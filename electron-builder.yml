@@ -1,0 +1,28 @@
+appId: com.arenavictrix.game
+productName: ARENA VICTRIX
+asar: true
+directories:
+  output: release
+files:
+  - dist/**
+  - electron/**
+  - package.json
+linux:
+  category: Game
+  icon: build/icons/arena-victrix.png
+  target:
+    - dir
+    - AppImage
+  artifactName: ${productName}-${version}-${arch}.${ext}
+win:
+  icon: build/icons/arena-victrix.ico
+  target:
+    - dir
+    - nsis
+  artifactName: ${productName}-${version}-${arch}.${ext}
+mac:
+  icon: build/icons/arena-victrix.icns
+  target:
+    - dir
+    - dmg
+  artifactName: ${productName}-${version}-${arch}.${ext}

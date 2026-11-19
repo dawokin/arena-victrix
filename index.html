@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Barlow+Condensed:ital,wght@0,400;0,600;0,700;0,800;1,600&display=swap"
+      rel="stylesheet"
+    />
+    <title>ARENA VICTRIX — 3D Colosseum Gladiator Combat</title>
+  </head>
+  <body class="bg-stone-950 text-amber-50 overflow-hidden select-none">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+    <script>
+      // Если через 1.5 с игра не отрисовалась — подсказываем, как запускать, вместо белого экрана.
+      setTimeout(function () {
+        var root = document.getElementById("root");
+        if (root && !root.childElementCount) {
+          root.innerHTML =
+            '<div style="max-width:640px;margin:10vh auto;padding:24px;font:16px/1.6 system-ui,sans-serif;color:#fde68a">' +
+            '<h1 style="font-size:24px;margin:0 0 12px">ARENA VICTRIX не запущена</h1>' +
+            '<p>Это исходный index.html, его нельзя открывать двойным кликом. Запустите игру так:</p>' +
+            '<p><b>Windows:</b> двойной клик по <code>play.bat</code><br><b>Linux/macOS:</b> <code>./play.sh</code><br>' +
+            '<b>Вручную:</b> <code>npm ci</code> → <code>npm run dev</code> → http://localhost:5173<br>' +
+            '<b>Без сервера:</b> <code>npm run build</code> → откройте <code>dist/index.html</code></p></div>';
+        }
+      }, 1500);
+    </script>
+  </body>
+</html>

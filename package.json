@@ -1,0 +1,52 @@
+{
+  "name": "arena-victrix",
+  "description": "A top-down 3D gladiator combat game",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "main": "electron/main.cjs",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test:game": "node scripts/run-game-tests.mjs",
+    "desktop:run": "npm run build && electron .",
+    "steam:linux": "npm run build && electron-builder --linux dir",
+    "steam:windows": "npm run build && electron-builder --win dir"
+  },
+  "dependencies": {
+    "@types/three": "^0.187.0",
+    "clsx": "2.1.1",
+    "lucide-react": "^1.70.0",
+    "peerjs": "^1.5.5",
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "tailwind-merge": "3.4.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.1.17",
+    "@types/node": "22.19.17",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "5.1.1",
+    "electron": "^45.3.0",
+    "electron-builder": "^26.18.0",
+    "tailwindcss": "4.1.17",
+    "tsx": "^4.23.15",
+    "typescript": "5.9.3",
+    "vite": "^7.3.8",
+    "vite-plugin-singlefile": "2.3.0"
+  },
+  "overrides": {
+    "app-builder-lib": {
+      "minimatch": "11.0.8"
+    },
+    "@electron/universal": {
+      "minimatch": "11.0.8"
+    }
+  }
+}
