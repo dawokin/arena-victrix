@@ -1,0 +1,710 @@
+/**
+ * Exhaustive Russian content dictionary for in-game data strings.
+ *
+ * The engine/catalogue store canonical English text (so saves, network packets
+ * and tests stay stable). Translation is a pure presentation-layer function:
+ * `ruText()` maps exact strings, then long-to-short fragments, then dynamic
+ * regex patterns. No DOM, no globals — fully unit-testable.
+ */
+
+const EXACT: Record<string, string> = {
+  /* ---------------- weapons ---------------- */
+  'Legionary Gladius': 'Легионерский гладиус',
+  'Gladius Hispaniensis': 'Gladius Hispaniensis',
+  'Balanced legionary short-sword built for crisp parries and steady three-hit combos.':
+    'Сбалансированный короткий меч легионера: чёткие парирования и связка из трёх ударов.',
+  '3rd hit shoves enemies back; +25% Green Counter-Attack damage.':
+    'Третий удар отбрасывает врагов; +25% к урону зелёной контратаки.',
+  'Retiarius Trident': 'Трезубец ретиария',
+  'Fuscina Longa': 'Fuscina Longa',
+  'Long three-pronged arena spear that skewers multiple foes along a narrow line.':
+    'Длинное трёхзубое копьё, пронзающее нескольких врагов по узкой линии.',
+  'Longest reach (4.8m) & pierces all enemies in line; keeps flankers away.':
+    'Максимальная дальность (4,8 м), пробивает всех на линии, держит фланги.',
+  'Dimachaerus Twin Sicae': 'Парные сики димахера',
+  'Sicae Geminae': 'Sicae Geminae',
+  'Dual curved blades wielded at blistering speed for relentless flurry kills.':
+    'Два изогнутых клинка в бешеном темпе для непрерывной серии ударов.',
+  'Fastest attack speed (0.23s), 30% crit chance & +15% move speed.':
+    'Самая быстрая атака (0,23 с), 30% крита и +15% к скорости.',
+  'Colossal Malleus': 'Гигантский маллеус',
+  'Malleus Ferreus': 'Malleus Ferreus',
+  'Crushing bronze-banded war maul that sends gladiators flying into the arena walls.':
+    'Бронзовая кувалда, отправляющая гладиаторов прямиком в стену арены.',
+  'Massive damage (42) & colossal shove force that triggers Wall Slams.':
+    'Огромный урон (42) и чудовищный толчок, вызывающий удары о стену.',
+  'Dacian Great Falx': 'Дакийская большая фалькс',
+  'Falx Supina': 'Falx Supina',
+  'Sweeping two-handed curved blade that carves huge circles and shreds enemy shields.':
+    'Двуручный изогнутый клинок: сметает круги и разбивает вражеские щиты.',
+  'Huge 230° sweeping cleave & inflicts deep bleeding (8 DPS for 3s).':
+    'Размах 230° и глубокое кровотечение (8 урона/с в течение 3 с).',
+
+  /* ---------------- abilities ---------------- */
+  'Pilum Volley': 'Залп пилумов',
+  Pilum: 'Пилум',
+  'Hurl 3 piercing Roman javelins toward your cursor that shove & skewer enemies.':
+    'Три пробивающих дротика к курсору: отбрасывают и пронзают врагов.',
+  'Whirlwind Cleave': 'Вихрь клинков',
+  Whirl: 'Вихрь',
+  'Spin in a 360° storm of bronze and steel, slicing and shoving all surrounding foes.':
+    'Вихрь на 360° из бронзы и стали: разрезает и расталкивает всех вокруг.',
+  "Caesar's War Cry": 'Боевой клич Цезаря',
+  'War Cry': 'Клич',
+  'Shockwave roar knocking back nearby foes and granting +30% attack speed & +25% damage for 6s.':
+    'Рёв-шоквейв отбрасывает врагов и даёт +30% к скорости атаки и +25% к урону на 6 с.',
+  'Seismic Slam': 'Сейсмический удар',
+  Slam: 'Удар',
+  'Vault into the air toward your cursor and smash down, launching enemies radially.':
+    'Прыжок к курсору и удар о землю, разбрасывающий врагов во все стороны.',
+  "Lanista's Rally": 'Клич ланисты',
+  Rally: 'Сбор',
+  'Heal drafted allies 35% and rally them for 8s (+45% damage, +30% speed, stun immunity). With no allies present, summon costs are halved for 8s.':
+    'Лечит союзников на 35% и воодушевляет на 8 с (+45% урона, +30% скорости, иммунитет к стану). Без союзников призыв вдвое дешевле 8 с.',
+  'Testudo Formation': 'Строй «Черепаха»',
+  Testudo: 'Черепаха',
+  'Lock your shield for 3.5s: take 60% less damage and shrug off stuns, but move 30% slower.':
+    'Сомкнуть щиты на 3,5 с: получаете на 60% меньше урона и не поддаётесь оглушению, но двигаетесь на 30% медленнее.',
+  'Fistful of Sand': 'Горсть песка',
+  Sand: 'Песок',
+  'Fling sand in a wide cone: foes in front are blinded — stunned for 0.9s and slowed for 3s.':
+    'Бросок песка широким конусом: враги впереди ослеплены — оглушены на 0,9 с и замедлены на 3 с.',
+  'Retiarius Chain Hook': 'Цепь ретиария',
+  Hook: 'Цепь',
+  'Cast a chain along your cursor line: the first foe hit is yanked to your feet, hurt and stunned for 0.9s. Bosses resist the pull.':
+    'Цепь вдоль линии курсора: первый задетый враг притягивается к вам, получает урон и оглушён на 0,9 с. Боссы сопротивляются притяжению.',
+  "Gladiator's Thirst": 'Жажда гладиатора',
+  Thirst: 'Жажда',
+  'Heal 6% max HP and gain +22% lifesteal on melee hits for 5s.':
+    'Лечит 6% макс. здоровья и даёт +22% вампиризма от ударов ближнего боя на 5 с.',
+  'Greek Fire Flask': 'Сосуд греческого огня',
+  Fire: 'Огонь',
+  'Lob a flask to your cursor (up to 11m): it bursts after a short fuse for 40 damage and sets foes ablaze (9 DPS for 3.5s). Never harms you.':
+    'Бросок сосуда к курсору (до 11 м): после короткого запала взрывается на 40 урона и поджигает врагов (9 урона/с, 3,5 с). Вам не вредит.',
+  'TESTUDO!': 'ЧЕРЕПАХА!',
+  Block: 'Блок',
+  Summon: 'Призыв',
+  Dash: 'Рывок',
+  Grab: 'Хват',
+  Rage: 'Ярость',
+  Finish: 'Добить',
+  Weapon: 'Оружие',
+  'THIRST!': 'ЖАЖДА!',
+  'BLINDED!': 'ОСЛЕПЛЁН!',
+  'HOOKED!': 'ЗАЦЕПЛЕН!',
+  'MISSED': 'ПРОМАХ',
+  'NO TARGETS': 'НЕТ ЦЕЛЕЙ',
+  'GREEK FIRE!': 'ГРЕЧЕСКИЙ ОГОНЬ!',
+
+  /* ---------------- upgrade badges / subtitles ---------------- */
+  WEAPON: 'ОРУЖИЕ',
+  'WEAPON MASTERY': 'МАСТЕРСТВО ОРУЖИЯ',
+  'UNLOCK STUN': 'ОТКРЫТЬ СТАН',
+  'BASH II': 'УДАР ЩИТОМ II',
+  'BASH III': 'УДАР ЩИТОМ III',
+  '+1 CHARGE': '+1 ЗАРЯД',
+  'DASH II': 'РЫВОК II',
+  'DASH III': 'РЫВОК III',
+  HEALING: 'ЛЕЧЕНИЕ',
+  POWER: 'СИЛА',
+  AGILITY: 'ЛОВКОСТЬ',
+  AMBUSH: 'ЗАСАДА',
+  ALLIES: 'СОЮЗНИКИ',
+  '-25% COST': '−25% ЦЕНЫ',
+  PACT: 'ПАКТ',
+  SHIELDS: 'ЩИТЫ',
+  RAGE: 'ЯРОСТЬ',
+  PACK: 'СТАЯ',
+  WRATH: 'ГНЕВ',
+  GRIP: 'ХВАТКА',
+  'SHIELD BASH [Q] UPGRADE': 'УЛУЧШЕНИЕ УДАРА ЩИТОМ [Q]',
+  'SHIELD BASH [Q] TIER II': 'УДАР ЩИТОМ [Q] • УРОВЕНЬ II',
+  'SHIELD BASH [Q] TIER III': 'УДАР ЩИТОМ [Q] • УРОВЕНЬ III',
+  'DASH [SHIFT] UPGRADE': 'УЛУЧШЕНИЕ РЫВКА [SHIFT]',
+  'DASH [SHIFT] TIER II': 'РЫВОК [SHIFT] • УРОВЕНЬ II',
+  'DASH [SHIFT] TIER III': 'РЫВОК [SHIFT] • УРОВЕНЬ III',
+  'GREEN BLOCK COUNTER UPGRADE': 'УЛУЧШЕНИЕ ЗЕЛЁНОЙ КОНТРАТАКИ',
+  'GLADIATOR PASSIVE': 'ПАССИВНОЕ УМЕНИЕ',
+  'BACKSTAB PASSIVE': 'ПАССИВКА: УДАР В СПИНУ',
+  'DRAFTED ALLY UPGRADE': 'УЛУЧШЕНИЕ ПРИЗВАННЫХ СОЮЗНИКов',
+  'BERSERK [F] UPGRADE': 'УЛУЧШЕНИЕ БЕРСЕРКА [F]',
+  'SHOVE & GRAB [G] UPGRADE': 'УЛУЧШЕНИЕ ТОЛЧКА И ЗАХВАТА [G]',
+
+  /* ---------------- upgrade titles ---------------- */
+  'Concussive Shield Bash': 'Оглушающий удар щитом',
+  'Shield Bash now STUNS struck enemies for 1.6s, interrupting windups and leaving them helpless.':
+    'Удар щитом оглушает врагов на 1,6 с, прерывая замахи и оставляя их беспомощными.',
+  'Skull-Cracker Aegis': 'Череподробящий эгис',
+  'Increases Shield Bash stun to 2.4s, widens knockback cone by +35%, and shatters enemy shields.':
+    'Стан до 2,4 с, конус отбрасывания шире на 35%, вражеские щиты разлетаются.',
+  'Earthshaker Rim': 'Землетрясающий обод',
+  'Shield Bash erupts a seismic shockwave (+45% knockback, 2.8s stun, -25% cooldown).':
+    'Удар щитом порождает сейсмическую волну: +45% к толчку, стан 2,8 с, −25% к перезарядке.',
+  'Battering Bull Charge': 'Таран быка',
+  'Dash deals +75% collision damage, pushes enemies aside with +50% force, and grants +1 Dash Charge.':
+    'Рывок наносит +75% урона при столкновении, толкает на +50% сильнее и даёт +1 заряд.',
+  'Juggernaut Impact': 'Неудержимый таран',
+  'Enemies hit by Dash are stunned for 1.1s and bowl into nearby enemies for chain damage.':
+    'Сбитые рывком враги оглушаются на 1,1 с и врезаются в соседей, нанося цепной урон.',
+  'Blazing Sand Stride': 'Пылающий шаг по песку',
+  'Gain a 3rd Dash Charge, -25% recharge time, and Dash burns enemies caught in your path.':
+    'Третий заряд рывка, −25% к восстановлению, рывок поджигает врагов на пути.',
+  'Emerald Riposte Mastery': 'Мастерство изумрудного ответа',
+  'Blocking GREEN attacks triggers +45% counter damage, heals +10 HP, and stuns enemies for 2.0s.':
+    'Блок ЗЕЛЁНЫХ атак даёт +45% к контратаке, +10 HP и оглушение врагов на 2,0 с.',
+  'Thunderous Parry Wave': 'Громовая волна парирования',
+  'Green Counters unleash a wide 5.5m emerald shockwave that launches all nearby enemies.':
+    'Зелёная контратака выпускает изумрудную волну 5,5 м, раскидывающую всех вокруг.',
+  'Invictus Counter-God': 'Непобеждённый бог контратаки',
+  'Green Counters deal massive critical burst (+80%) and immediately reset Shield Bash & Dash cooldowns.':
+    'Зелёные контратаки наносят сокрушительный крит (+80%) и мгновенно перезаряжают удар щитом и рывок.',
+  'Sanguine Glory': 'Кровавая слава',
+  'Recover +10 extra HP on every kill and gain +6% melee lifesteal.':
+    '+10 HP за каждое убийство и 6% вампиризма в ближнем бою.',
+  'Colossus of Rome': 'Колосс Рима',
+  '+35 Max HP (instantly healed), +15% all damage, and +20% shove knockback.':
+    '+35 к максимуму HP (сразу лечит), +15% ко всему урону и +20% к силе толчка.',
+  'Sand Runner Reflexes': 'Рефлексы бегуна по песку',
+  '+12% movement speed and -15% cooldowns on all abilities and weapons.':
+    '+12% к скорости движения и −15% к перезарядке всех способностей и оружия.',
+  'Silent Sand Ambusher': 'Бесшумный убийца песков',
+  'Backstab multiplier rises from ×1.8 to ×2.15, +8% move speed, +5 HP on finishing blows.':
+    'Множитель удара в спину растёт с ×1,8 до ×2,15, +8% к скорости, +5 HP за добивание.',
+  "Lanista's Drill": 'Муштра ланисты',
+  "Lanista's Advanced Drill": 'Продвинутая муштра ланисты',
+  'Spectators you summon fight with +35% HP and +35% damage.':
+    'Призванные зрители сражаются с +35% к HP и +35% к урону.',
+  'Patron of the Plebs': 'Патрон плебса',
+  'Summoning spectators costs 25% fewer Denarii. Receive 25 Denarii now.':
+    'Призыв зрителей дешевле на 25%. Сразу выдаётся 25 денариев.',
+  'Blood Pact': 'Кровавый пакт',
+  'Kills by your allies heal you 10 HP and pay full Denarii. Allies gain 10% lifesteal.':
+    'Убийства союзников лечат вас на 10 HP и приносят полную плату. У союзников 10% вампиризма.',
+  'Iron Discipline': 'Железная дисциплина',
+  'Allies arrive shielded with +25% HP and cannot be stunned.':
+    'Союзники прибывают со щитами, +25% к HP и не оглушаются.',
+  'Berserker Blood': 'Кровь берсерка',
+  '+30% Rage generation and +2s Berserk duration.':
+    '+30% к набору ярости и +2 с к длительности берсерка.',
+  'Frenzied Pack': 'Неистовая стая',
+  'Entering Berserk rallies all drafted allies for its full duration (+45% damage, +30% speed).':
+    'Вход в берсерк воодушевляет всех союзников на всё время (+45% урона, +30% скорости).',
+  'Unending Wrath': 'Непрекращающийся гнев',
+  'Kills during Berserk extend it by 1s (up to +4s) and refund 10 Rage when it ends.':
+    'Убийства в берсерке продлевают его на 1 с (до +4 с) и возвращают 10 ярости в конце.',
+  'Iron Grip': 'Железная хватка',
+  'Shove and Grab recharge 25% faster; shoved bodies deal +50% crash damage.':
+    'Толчок и захват перезаряжаются на 25% быстрее; брошенные тела наносят +50% урона при столкновении.',
+
+  /* ---------------- barracks power-ups ---------------- */
+  Might: 'Мощь',
+  Damage: 'Урон',
+  Sicarius: 'Сикарий',
+  'Backstab Mastery': 'Мастерство удара в спину',
+  'Backstab multiplier': 'Множитель удара в спину',
+  Fortuna: 'Фортуна',
+  'Critical Luck': 'Удача крита',
+  'Crit chance': 'Шанс крита',
+  Fury: 'Ярость',
+  'Rage generation': 'Набор ярости',
+  Wrath: 'Гнев',
+  'Berserk duration': 'Длительность берсерка',
+  Vitality: 'Живучесть',
+  'Max health': 'Максимум HP',
+  Ward: 'Оберег',
+  'Damage taken': 'Получаемый урон',
+  Recovery: 'Восстановление',
+  'Health regen': 'Регенерация HP',
+  Swiftness: 'Проворство',
+  'Move speed': 'Скорость движения',
+  Alacrity: 'Расторопность',
+  'All cooldowns': 'Все перезарядки',
+  'Manus Ferrea': 'Manus Ferrea',
+  'Grab/Shove cooldown -6%, grab range +0.2m': 'Захват/толчок −6% КД, дальность захвата +0,2 м',
+  'per level': 'за уровень',
+  Lanista: 'Ланиста',
+  'Ally Training': 'Обучение союзников',
+  'Summoned ally power': 'Сила призванных союзников',
+  Greed: 'Алчность',
+  'Denarii gained': 'Получаемые денарии',
+  Growth: 'Рост',
+  'Glory XP gained': 'Получаемый опыт славы',
+  'Deep Purse': 'Тугой кошелёк',
+  'Starting Denarii': 'Стартовые денарии',
+  Phoenix: 'Феникс',
+  'Second Wind': 'Второе дыхание',
+  'Revive once per run at 40% HP with a shockwave': 'Одно воскрешение за забег с 40% HP и ударной волной',
+  unique: 'уникальное',
+  "Veteran's Arms": 'Оружие ветерана',
+  'Arma Veterani': 'Arma Veterani',
+  'Start every run with the Dacian Great Falx already unlocked':
+    'Начинать каждый забег с уже открытой дакийской фалькс',
+  Offense: 'Атака',
+  Defense: 'Защита',
+  Utility: 'Утилиты',
+  Economy: 'Экономика',
+  Legendary: 'Легендарные',
+
+  /* ---------------- spectators ---------------- */
+  'Citizen Volunteer': 'Доброволец из граждан',
+  Citizen: 'Гражданин',
+  'Cheap and eager. Fragile, but numbers win brawls.':
+    'Дёшев и рьян. Хрупок, но числом берут.',
+  Senator: 'Сенатор',
+  'Weak sword, loud mouth: enemies swarm him. The crowd adores it (+25 Favor).':
+    'Слабый меч, громкий рот: враги липнут к нему. Толпа в восторге (+25 к благосклонности).',
+  'Legion Veteran': 'Ветеран легиона',
+  Veteran: 'Ветеран',
+  'Retired legionary with a scutum. Reliable frontline.':
+    'Отставной легионер со скутумом. Надёжный фронт.',
+  'Praetorian Guard': 'Преторианец',
+  Praetorian: 'Преторианец',
+  'Imperial bodyguard. Heavy armor, crushing strikes.':
+    'Телохранитель императора. Тяжёлый доспех, сокрушительные удары.',
+  'Rudiarius Champion': 'Чемпион-рударий',
+  Champion: 'Чемпион',
+  'A freed champion watching from the stands. Rare, lethal, expensive.':
+    'Отпущенный на волю чемпион с трибун. Редкий, смертоносный, дорогой.',
+
+  /* ---------------- affixes ---------------- */
+  Swift: 'Стремительный',
+  Brutal: 'Свирепый',
+  Aegis: 'Эгида',
+  Vampiric: 'Вампир',
+  Frenzied: 'Неистовый',
+  Titan: 'Титан',
+  Unstoppable: 'Неудержимый',
+  Burning: 'Пылающий',
+
+  /* ---------------- enemies ---------------- */
+  'Pit Fighter': 'Боец ямы',
+  'Agile Skirmisher': 'Ловкий застрельщик',
+  'Armored Murmillo': 'Бронированный мурмиллон',
+  'Imperial Champion': 'Имперский чемпион',
+  Gladiator: 'Гладиатор',
+  'Partner Gladiator': 'Гладиатор-напарник',
+
+  /* ---------------- contracts ---------------- */
+  'Crowd Contract': 'Контракт толпы',
+  'Dagger in the Dark': 'Кинжал во тьме',
+  'Strike gladiators from behind for double damage.': 'Бейте гладиаторов в спину ради двойного урона.',
+  'Into the Stone': 'В камень',
+  'Hurl gladiators into the arena wall.': 'Швыряйте гладиаторов в стену арены.',
+  'Emerald Discipline': 'Изумрудная выучка',
+  'Block GREEN attacks and land counters.': 'Блокируйте ЗЕЛЁНЫЕ атаки и проводите контратаки.',
+  'Trial by Fire': 'Испытание огнём',
+  'Shove a gladiator into a burning brazier.': 'Толкните гладиатора в горящую жаровню.',
+  'Bread and Circuses': 'Хлеба и зрелищ',
+  'Grab a spectator and hurl them onto the sand.': 'Схватите зрителя и швырните на песок.',
+  'The Crowd Thirsts': 'Толпа жаждет',
+  'Slay gladiators on the sand.': 'Убивайте гладиаторов на песке.',
+
+  /* ---------------- UI micro-labels ---------------- */
+  'NEW WEAPON': 'НОВОЕ ОРУЖИЕ',
+  'NEW ACTIVE ABILITY [E]': 'НОВАЯ СПОСОБНОСТЬ [E]',
+  'NEW ACTIVE ABILITY [R]': 'НОВАЯ СПОСОБНОСТЬ [R]',
+  'KEY E': 'КЛАВИША E',
+  'KEY R': 'КЛАВИША R',
+  'Lv Up': 'Уровень',
+  'Near stands': 'У трибун',
+  DMG: 'УРОН',
+  Reach: 'Дальность',
+  Arc: 'Дуга',
+  Shove: 'Толчок',
+  Blocking: 'Блок',
+  Ready: 'Готово',
+  Special: 'Особое',
+  'Tap / Hold': 'Тап / держ.',
+  'Green=Parry': 'Зелёный=пари',
+  HOST: 'ХОСТ',
+  GUEST: 'ГОСТЬ',
+  'Duel won': 'Дуэль выиграна',
+  'Duel lost': 'Дуэль проиграна',
+  'New code': 'Новый код',
+  'Move closer': 'Подойдите ближе',
+  'Click: lands beside you': 'Клик: приземлится рядом',
+  'Drag: place': 'Перетащите: поставить',
+  'too far to grab': 'слишком далеко для захвата',
+  'hold [G] / Alt+Click: grab': 'удерж. [G] / Alt+клик: захват',
+  'Claim blessing →': 'Забрать благословение →',
+  'NEW WEAPON •': 'НОВОЕ ОРУЖИЕ •',
+  'Advantage:': 'Преимущество:',
+
+  /* ---------------- banners ---------------- */
+  'THE GAMES BEGIN!': 'ИГРЫ НАЧИНАЮТСЯ!',
+  'BERSERK!': 'БЕРСЕРК!',
+  'BERSERK FADES': 'БЕРСЕРК УГАС',
+  'PHOENIX RISES!': 'ФЕНИКС ВОССТАЁТ!',
+  'PHOENIX SAVES YOUR PARTNER': 'ФЕНИКС СПАСАЕТ НАПАРНИКА',
+  'PARTNER FELL': 'НАПАРНИК ПАЛ',
+  'PARTNER LEFT': 'НАПАРНИК ВЫШЕЛ',
+  'CROWD FAVOR GIFT!': 'ДАР БЛАГОСКЛОННОСТИ ТОЛПЫ!',
+  'THE CROWD ROARS!': 'ТОЛПА РЕВЁТ!',
+  'CROWD CONTRACT COMPLETE!': 'КОНТРАКТ ТОЛПЫ ВЫПОЛНЕН!',
+  'SPECTATOR TOSSED TO ARENA!': 'ЗРИТЕЛЬ БРОШЕН НА АРЕНУ!',
+  'DUEL — BEST OF THREE': 'ДУЭЛЬ — ДО ДВУХ ПОБЕД',
+  'CO-OP — TWO GLADIATORS, ONE SAND': 'КООП — ДВА ГЛАДИАТОРА, ОДИН ПЕСОК',
+  'ROUND TO THE HOST': 'РАУНД ЗА ХОСТОМ',
+  'ROUND TO THE CHALLENGER': 'РАУНД ЗА ПРЕТЕНДЕНТОМ',
+  Fight: 'Бой!',
+  'No waves. No mercy. First to two rounds takes the crown.':
+    'Без волн. Без пощады. Кто первым возьмёт два раунда — тот и цезарь.',
+  'Shared armory, shared Denarii, shared blessings. Fall and you return in 6s.':
+    'Общий арсенал, общие денарии, общие благословения. Падёте — вернётесь через 6 с.',
+  'Shield down, blood up: +40% damage, +30% attack speed, lifesteal, unstoppable.':
+    'Щит долой, кровь вверх: +40% урона, +30% к скорости атаки, вампиризм, неукротимость.',
+  'Exhausted for 3s: slower, and rage builds half as fast.':
+    'Истощение 3 с: медленнее и ярость копится вдвое медленнее.',
+  'No allies to rally — summon costs halved for 8s. Draft someone!':
+    'Некого воодушевлять — призыв вдвое дешевле 8 с. Призовите кого-нибудь!',
+  'The Colosseum throws a gift into the sand!': 'Колизей швырнул дар на песок!',
+  'The second gladiator withdrew from the sand.': 'Второй гладиатор покинул песок.',
+  'One shared charge spent — they rise at half health.':
+    'Один общий заряд потрачен — напарник встаёт с половиной HP.',
+  'They return to the sand in 6 seconds.': 'Они вернутся на песок через 6 секунд.',
+  'Kills during Berserk feed the frenzy.': 'Убийства в берсерке продлевают неистовство.',
+  'Score': 'Счёт',
+  'first to two takes the crown': 'кто первым наберёт два — возьмёт венец',
+  'Final score': 'Итоговый счёт',
+  'Revived at 40% HP with full Rage — the last of your borrowed lives.':
+    'Возрождение с 40% HP и полной яростью — последняя одолженная жизнь.',
+  'The crowd waits. Hold RMB to block, parry GREEN attacks for massive counters.':
+    'Толпа ждёт. Держите ПКМ для блока, парируйте ЗЕЛЁНЫЕ удары ради мощных контратак.',
+  'The crowd waits. Hold RMB to block. An enemy weapon that glows GREEN can be parried for a massive counter — RED cannot.':
+    'Толпа ждёт. Держите ПКМ для блока. Оружие врага, светящееся ЗЕЛЁНЫМ, можно парировать для мощной контратаки, КРАСНОЕ — нельзя.',
+  'PERFECT PARRY!': 'ИДЕАЛЬНОЕ ПАРИ!',
+  'EXECUTE': 'ДОБИТЬ',
+  'SOAKED! SLOWED': 'ПРОМОК! ЗАМЕДЛЕН',
+  'PARTNER DOWN — RESPAWNING': 'НАПАРНИК ПАЛ — ВОЗРОЖДЕНИЕ',
+  'YOUR PARTNER IS DOWN': 'ВАШ НАПАРНИК ПАЛ',
+  'They will rejoin the fight in a few seconds.': 'Они вернутся в бой через несколько секунд.',
+  'DUEL WON': 'ДУЭЛЬ ВЫИГРАНА',
+  'DUEL LOST': 'ДУЭЛЬ ПРОИГРАНА',
+  'Match point': 'Матчбол',
+  'ROUND WON': 'РАУНД ВЗЯТ',
+  'ROUND LOST': 'РАУНД ПРОИГРАН',
+  'No spectators in reach — hug the wall': 'Зрителей нет рядом — идите к стене',
+  'PAUSED': 'ПАУЗА',
+  'RESUME': 'ПРОДОЛЖИТЬ',
+
+  'BACKSTAB!': 'В СПИНУ!',
+  'EXECUTION!': 'КАЗНЬ!',
+  'SHOVE!': 'ТОЛЧОК!',
+  'BASH STUN!': 'СТАН ОТ УДАРА!',
+  'BASH SHOVE!': 'ОТБРОШЕН УДАРОМ!',
+  'DASH RAM!': 'ТАРАН РЫВКОМ!',
+  'WHIRL!': 'ВИХРЬ!',
+  'SEISMIC SLAM!': 'СЕЙСМОУДАР!',
+  'SKEWER!': 'ПРОНЗЁН!',
+  'BODY DROP!': 'ПАДЕНИЕ ТЕЛА!',
+  'BODY SLAM!': 'ПРИЗЕМЛЕНИЕ!',
+  'PHOENIX!': 'ФЕНИКС!',
+  'ALLY HURLED!': 'СОЮЗНИК БРОШЕН!',
+  'NO ONE TO SHOVE': 'НЕКОГО ТОЛКАТЬ',
+  'BROKE FREE!': 'ВЫРВАЛСЯ!',
+  'BREAK FREE!': 'ВЫРВАЛСЯ!',
+  'EXHAUSTED...': 'ИСТОЩЕНИЕ...',
+  'BERSERK READY — PRESS F': 'БЕРСЕРК ГОТОВ — НАЖМИТЕ F',
+  'FOR ROME! +40 RAGE': 'ЗА РИМ! +40 ЯРОСТИ',
+  'ARENA FURY +50 RAGE!': 'ЯРОСТЬ АРЕНЫ +50!',
+  'GOLDEN LAUREL!': 'ЗОЛОТОЙ ЛАВР!',
+  'CROWD ROAST +35 HP!': 'ДАР ТОЛПЫ +35 HP!',
+  'NET DEFLECTED!': 'СЕТЬ ОТБИТА!',
+  'SNARED!': 'В СЕТИ!',
+  'SHIELD DOWN • +40% DMG': 'ЩИТ ОПУЩЕН • +40% УРОНА',
+  'PERFECT PARRY': 'ИДЕАЛЬНОЕ ПАРИ',
+  'Backstab': 'Удар в спину',
+  'Shield Block': 'Блок щитом',
+  'Shove / Grab': 'Толчок / захват',
+  'Summon Spectator': 'Призвать зрителя',
+  'Bash / Dash': 'Удар щитом / рывок',
+  'Specials': 'Особые',
+  'Restart': 'Заново',
+  'Muted': 'Без звука',
+  'Sound': 'Звук',
+  'Personal best': 'Личный рекорд',
+  'kills': 'убийств',
+  'survived': 'продержались',
+  'Blood on the Marble': 'Кровь на мраморе',
+  'CRIT!': 'КРИТ!',
+  'SHOVE CRASH!': 'ЦЕПНОЙ УДАР!',
+  'BLOCKED': 'БЛОК',
+  'Sagittarius Archer': 'Лучник-сагиттарий',
+  'ARROW REFLECTED!': 'СТРЕЛА ОТРАЖЕНА!',
+  'GREEN VOLLEY!': 'ЗЕЛЁНЫЙ ЗАЛП!',
+  'GREEN ARROW!': 'ЗЕЛЁНАЯ СТРЕЛА!',
+  'RICOCHET!': 'РИКОШЕТ!',
+  'BLOCKED!': 'БЛОК!',
+  'GREEN VOLLEY': 'ЗЕЛЁНЫЙ ЗАЛП',
+  'Hasta Spear': 'Копьё-хаста',
+  'Hasta Longa': 'Hasta Longa',
+  'Long two-handed thrusting spear with a leaf blade and bronze butt-spike.':
+    'Длинное двуручное колющее копьё с листовидным клинком и бронзовым подтоком.',
+  'Longest reach (4.8m); SHIFT becomes a piercing Spear Charge that skewers a whole line.':
+    'Максимальная дальность (4,8 м); SHIFT превращается в пробивающий копейный рывок через всю линию врагов.',
+  'Only weapon that keeps the Scutum: Shield Block & Shield Bash.':
+    'Единственное оружие со скутумом: блок щитом и удар щитом.',
+  'Two curved blades; both hands are full, so no shield — pure aggression.':
+    'Два изогнутых клинка: обе руки заняты, щита нет — только агрессия.',
+  'A two-handed bronze war maul: no shield, but the Quake Slam shakes the sand.':
+    'Двуручная бронзовая кувалда: без щита, но «Сотрясение» заставляет песок дрожать.',
+  'Two-handed curved blade; a Reaper Sweep replaces the shield bash.':
+    'Двуручный изогнутый клинок; вместо удара щитом — «Жатва».',
+  'Fastest attacks (0.23s), 30% crit & Blade Flurry spins through crowds.':
+    'Самые быстрые атаки (0,23 с), 30% крита и «Шквал клинков» сквозь толпу.',
+  'Huge damage (42), colossal shove & an AoE Quake Slam that stuns everything nearby.':
+    'Огромный урон (42), чудовищный толчок и «Сотрясение» с оглушением всех вокруг.',
+  'Huge 230° cleave, deep bleeding & a Reaper Sweep that shreds shields.':
+    'Размах 230°, сильное кровотечение и «Жатва», разбивающая щиты.',
+  'Scutum Block': 'Блок скутумом',
+  'Spear Guard': 'Защита копьём',
+  'Crossed Blades': 'Перекрёстная защита',
+  'Maul Guard': 'Защита кувалдой',
+  'Falx Guard': 'Защита фальксом',
+  'Weapon Parry': 'Парирование оружием',
+  'Shield Bash': 'Удар щитом',
+  'Spear Sweep': 'Сметающий удар копьём',
+  'Blade Flurry': 'Шквал клинков',
+  'Quake Slam': 'Сотрясение земли',
+  'Reaper Sweep': 'Жатва',
+  'Sweep': 'Смета',
+  'Flurry': 'Шквал',
+  'Quake': 'Сотрясение',
+  'Reaper': 'Жатва',
+  'SPEAR SWEEP!': 'СМЕТАЮЩИЙ УДАР!',
+  'BLADE FLURRY!': 'ШКВАЛ КЛИНКОВ!',
+  'QUAKE SLAM!': 'СОТРЯСЕНИЕ ЗЕМЛИ!',
+  'REAPER SWEEP!': 'ЖАТВА!',
+  'SPEAR CHARGE!': 'КОПЕЙНЫЙ РЫВОК!',
+  'Hold / Green': 'Держать / ЗЕЛЁНЫЙ',
+  'Knockback': 'Отбрасывание',
+  'Shove Ram': 'Таран-толчок',
+  'Invulnerable': 'Неуязвимость',
+  'Pierce Line': 'Пробивает линию',
+  'READY!': 'ГОТОВО!',
+  'Stun T1': 'Стан I',
+  'Stun T2': 'Стан II',
+  'Stun T3': 'Стан III',
+  'Roll T1': 'Перекат I',
+  'Roll T2': 'Перекат II',
+  'Roll T3': 'Перекат III',
+  'Ram T1': 'Таран I',
+  'Ram T2': 'Таран II',
+  'Ram T3': 'Таран III',
+  'Exit to menu': 'В главное меню',
+  'RESUME BATTLE': 'ПРОДОЛЖИТЬ БОЙ',
+  'MENU': 'МЕНЮ',
+  'renown': 'славы',
+  'Glory': 'Славы',
+  'Denarii': 'Денариев',
+  'Renown': 'Славы',
+  'HP': 'HP',
+  '30 HP • 55 Glory • 60 Denarii • +150 Renown': '30 HP • 55 славы • 60 денариев • +150 славы',
+  'Reward': 'Награда',
+  'Slam the scutum into foes: knockback, and with upgrades a stun or seismic wave.':
+    'Удар скутумом: отбрасывание, а с улучшениями — стан или сейсмическая волна.',
+  'Sweep the haft in a wide circle, shoving every foe back and opening their guard.':
+    'Широкий круг древком: отбрасывает всех врагов и раскрывает их защиту.',
+  'A lightning 360° flurry of alternating diagonal cuts with a high crit chance.':
+    'Молниеносный шквал диагональных ударов на 360° с высоким шансом крита.',
+  'Bring both hands down: a radial shockwave that stuns and launches nearby foes.':
+    'Удар двумя руками: радиальная волна оглушает и подбрасывает врагов.',
+  'A full-circle harvest: heavy bleeding and a wide knockback on every foe caught.':
+    'Круговой размах: сильное кровотечение и широкое отбрасывание всех задетых.',
+  'First Blood': 'Первая кровь',
+  'The Sand Awakens': 'Песок просыпается',
+  'Horn of the Lanista': 'Рог ланисты',
+  'Swift Blades': 'Быстрые клинки',
+  'The Crowd Roars': 'Толпа ревёт',
+  'Brutal Games': 'Жестокие игры',
+  'Aegis of Rome': 'Эгида Рима',
+  'Frenzied Legion': 'Неистовый легион',
+  'Titan of the Pit': 'Титан ямы',
+  'Unstoppable Tide': 'Неудержимый прилив',
+  'Burning Sands': 'Пылающие пески',
+  'Emperor’s Wrath': 'Гнев императора',
+  'The Last Legion': 'Последний легион',
+  'Eternal Gauntlet': 'Вечная арена',
+  'Unmute audio': 'Включить звук',
+  'Mute audio': 'Выключить звук',
+  'Special / Roll': 'Приём / перекат',
+  'Arena Time': 'Время арены',
+  'Best Streak': 'Лучшая серия',
+  'Options': 'Настройки',
+  'Fullscreen': 'Во весь экран',
+  'Wave': 'Волна',
+  'WEAPON SPECIAL [Q] UPGRADE': 'УЛУЧШЕНИЕ ПРИЁМА [Q]',
+  'SPECIAL 1': 'ПРИЁМ I',
+  'SPECIAL 2': 'ПРИЁМ II',
+  'SPECIAL 3': 'ПРИЁМ III',
+  'BLOODTHIRSTY': 'КРОВОЖАДНЫЙ',
+  'RAMPAGE': 'БУЙСТВО',
+  'SAVAGE': 'СВИРЕПЫЙ',
+  'UNSTOPPABLE': 'НЕУДЕРЖИМЫЙ',
+  'GODLIKE': 'БОГОПОДОБНЫЙ',
+  'KILL STREAK': 'СЕРИЯ УБИЙСТВ',
+  'FINISH HIM — PRESS X': 'ДОБЕЙ! — НАЖМИ X',
+  'FINISH HIM': 'ДОБЕЙ!',
+  'PRESS X': 'НАЖМИ X',
+  'CLOSER!': 'БЛИЖЕ!',
+  'MINIONS!': 'ПРИСПЕШНИКИ!',
+  'Amilcar the Dune Tyrant': 'Амилькар, Тиран Дюн',
+  'Tyrant of the Dunes': 'Тиран дюн',
+  'Wulfhere Stormchief': 'Вульфхер Грозовой Вождь',
+  'Voice of the Storm': 'Голос бури',
+  'Jarl Frostmaw': 'Ярл Морозная Пасть',
+  'Maw of the Frozen River': 'Пасть замёрзшей реки',
+  'Cinder Colossus': 'Пепельный Колосс',
+  'Fist of Vesuvius': 'Кулак Везувия',
+  'Decisive Thrust': 'Решающий выпад',
+  'Desert Burial': 'Погребение в песках',
+  'Skyfall': 'Небесная кара',
+  'Shatter': 'Раскол',
+  'Eruption': 'Извержение',
+  'Champion of the Sand': 'Чемпион песка',
+};
+
+/** Fragments inlined into larger strings; longest first so they win. */
+const FRAGMENTS = ([
+  ['Advantage: ', 'Преимущество: '],
+  ['NEW WEAPON • ', 'НОВОЕ ОРУЖИЕ • '],
+  ['NEW ACTIVE ABILITY [', 'НОВАЯ СПОСОБНОСТЬ ['],
+  ['Shield Bash', 'Удар щитом'],
+  ['Green Counter', 'Зелёная контратака'],
+  ['GREEN', 'ЗЕЛЁНЫЙ'],
+  ['Dash Charge', 'Заряд рывка'],
+  ['Dash', 'Рывок'],
+  ['Berserk', 'Берсерк'],
+  ['Rage', 'Ярость'],
+  ['Denarii', 'Денариев'],
+  ['Renown', 'Славы'],
+  ['Wave', 'Волна'],
+  ['weapon damage', 'урона оружия'],
+  ['shove force', 'силы толчка'],
+  ['faster swing recovery', 'быстрее восстановление замаха'],
+  ['the crowd throws a gift', 'толпа швыряет дар'],
+  ['the sand runs gold', 'песок становится золотым'],
+  ['Block ', 'Блок '],
+  [' and ', ' и '],
+  ['Damage', 'Урон'],
+  ['Health', 'Здоровье'],
+  ['Speed', 'Скорость'],
+  ['Cooldown', 'Перезарядка'],
+  ['Ally', 'Союзник'],
+  ['allies', 'союзники'],
+  ['enemies', 'враги'],
+  ['stun', 'оглушение'],
+  ['kill', 'убийство'],
+  ['Kills', 'Убийства'],
+  ['Boss of', 'Босс'],
+  ['slain', 'повержен'],
+  ['joins the pit brawl!', 'вступает в схватку!'],
+  ['KILL STREAK!', 'СЕРИЯ УБИЙСТВ!'],
+  ['GLADIATOR STREAK!', 'СЕРИЯ ГЛАДИАТОРОВ!'],
+  ['WAVE', 'ВОЛНА'],
+  ['SURVIVED', 'ПРОЙДЕНА'],
+  ['HAS FALLEN', 'ПОВЕРЖЕН'],
+  ['ENTERS THE ARENA', 'ВЫХОДИТ НА АРЕНУ'],
+] as [string, string][]).sort((a, b) => b[0].length - a[0].length);
+
+interface Pattern {
+  re: RegExp;
+  fn: (m: RegExpMatchArray) => string;
+}
+
+const PATTERNS: Pattern[] = [
+  { re: /^(.+) Mastery (\d+)$/, fn: (m) => `Мастерство «${ruText(m[1])}» ${m[2]}` },
+  { re: /^(.+) deals \+30% damage, \+15% knockback and gains a wider arc\.$/, fn: (m) => `«${ruText(m[1])}»: +30% урона, +15% к отбрасыванию и шире дуга.` },
+  { re: /^SPECIAL (\d+)$/, fn: (m) => `ПРИЁМ ${m[1]}` },
+  { re: /^([IVXLCDM\d]+) HP • (\d+) Glory • (\d+) Denarii • \+(\d+) Renown$/, fn: (m) => `${m[1]} HP • ${m[2]} славы • ${m[3]} денариев • +${m[4]} славы` },
+  { re: /^Stun T(\d+)$/, fn: (m) => `Стан ${m[1]}` },
+  { re: /^Roll T(\d+)$/, fn: (m) => `Перекат ${m[1]}` },
+  { re: /^Ram T(\d+)$/, fn: (m) => `Таран ${m[1]}` },
+  { re: /^Eternal Gauntlet ([IVXLCDM]+)$/, fn: (m) => `Вечная арена ${m[1]}` },
+  { re: /^(.+) — move closer \(([\d.]+)m\)$/, fn: (m) => `${ruText(m[1])} — подойдите ближе (${m[2]} м)` },
+  { re: /^(.+) — (\d+)◎ • Click: lands beside you • Drag: place$/, fn: (m) => `${ruText(m[1])} — ${m[2]}◎ • Клик: приземлится рядом • Перетащите: поставить` },
+  { re: /^(.+) — need (\d+)◎ \(you have (\d+)\)$/, fn: (m) => `${ruText(m[1])} — нужно ${m[2]}◎ (у вас ${m[3]})` },
+  { re: /^(.+) — \[G\] shove • hold \[G\] \/ Alt\+Click: grab$/, fn: (m) => `${ruText(m[1])} — [G] толчок • удерж. [G] / Alt+клик: захват` },
+  { re: /^(.+) — too far to grab \(([\d.]+)m\)$/, fn: (m) => `${ruText(m[1])} — слишком далеко для захвата (${m[2]} м)` },
+  { re: /^WALL SLAM! -(\d+)$/, fn: (m) => `УДАР О СТЕНУ! -${m[1]}` },
+  { re: /^COUNTER! -(\d+)$/, fn: (m) => `КОНТРАТАКА! -${m[1]}` },
+  { re: /^BRAZIER BURN! -(\d+)$/, fn: (m) => `ОЖОГ О ЖАРОВНЮ! -${m[1]}` },
+  { re: /^PILLAR SMASH! -(\d+)$/, fn: (m) => `УДАР О КОЛОННУ! -${m[1]}` },
+  { re: /^ICE PLUNGE! -(\d+)$/, fn: (m) => `ПОЛЫНЬЯ! -${m[1]}` },
+  { re: /^CRASH -(\d+) • SLOWED$/, fn: (m) => `ТАРАН -${m[1]} • ЗАМЕДЛЕН` },
+  { re: /^FREEZING -(\d+)$/, fn: (m) => `ОБМОРОЖЕНИЕ -${m[1]}` },
+  { re: /^LAVA -(\d+)$/, fn: (m) => `ЛАВА -${m[1]}` },
+  { re: /^BURNING -(\d+)$/, fn: (m) => `ГОРЕНИЕ -${m[1]}` },
+  { re: /^BLOCKED \(-(\d+)\)$/, fn: (m) => `БЛОК (-${m[1]})` },
+  { re: /^BACKSTABBED! -(\d+)$/, fn: (m) => `УДАР В СПИНУ! -${m[1]}` },
+  { re: /^AMBUSH ×([\d.]+)$/, fn: (m) => `ЗАСАДА ×${m[1]}` },
+  { re: /^\+(\d+) DENARII • \+(\d+) RENOWN( ×([\d.]+))?$/, fn: (m) => `+${m[1]} ДЕН. • +${m[2]} СЛАВЫ${m[4] ? ` ×${m[4]}` : ''}` },
+  { re: /^\+(\d+) RENOWN( ×([\d.]+))?$/, fn: (m) => `+${m[1]} СЛАВЫ${m[3] ? ` ×${m[3]}` : ''}` },
+  { re: /^SUCKED IN!$/, fn: () => 'ЗАТЯНУЛО!' },
+  { re: /^WAVE ([IVXLCDM]+) — (.+)$/, fn: (m) => `ВОЛНА ${m[1]} — ${ruText(m[2])}` },
+
+  { re: /^Master (.+) \(Rank (\d+)\)$/, fn: (m) => `Освоить «${ruText(m[1])}» (ранг ${m[2]})` },
+  {
+    re: /^Sharpens (.+): \+18% weapon damage, \+12% shove force, and faster swing recovery\.$/,
+    fn: (m) => `Закаляет «${ruText(m[1])}»: +18% урона оружия, +12% силы толчка и быстрее восстановление замаха.`,
+  },
+  { re: /^NEW WEAPON • (.+)$/, fn: (m) => `НОВОЕ ОРУЖИЕ • ${ruText(m[1])}` },
+  { re: /^(.+) Advantage: (.+)$/, fn: (m) => `${ruText(m[1])} Преимущество: ${ruText(m[2])}` },
+  { re: /^RANK (\d+)$/, fn: (m) => `РАНГ ${m[1]}` },
+  { re: /^COUNTER (\d+)$/, fn: (m) => `КОНТРАТАКА ${m[1]}` },
+  { re: /^KEY ([ER])$/, fn: (m) => `КЛАВИША ${m[1]}` },
+  { re: /^ROUND (\d+)$/, fn: (m) => `РАУНД ${m[1]}` },
+  { re: /^ROUND ([IVXLCDM]+)$/, fn: (m) => `РАУНД ${m[1]}` },
+  { re: /^Score (\d+) : (\d+) — (.+)$/, fn: (m) => `Счёт ${m[1]} : ${m[2]} — ${ruText(m[3])}` },
+  { re: /^Final score (\d+) : (\d+)$/, fn: (m) => `Итоговый счёт ${m[1]} : ${m[2]}` },
+  { re: /^(\d+) KILL STREAK!$/, fn: (m) => `СЕРИЯ ИЗ ${m[1]} УБИЙСТВ!` },
+  { re: /^(\d+) GLADIATOR STREAK!$/, fn: (m) => `СЕРИЯ ИЗ ${m[1]} ГЛАДИАТОРОВ!` },
+  { re: /^([IVXLCDM]+) — (.+)$/, fn: (m) => `${m[1]} — ${ruText(m[2])}` },
+  { re: /^WAVE ([IVXLCDM]+) — (.+)$/, fn: (m) => `ВОЛНА ${m[1]} — ${ruText(m[2])}` },
+  { re: /^WAVE ([IVXLCDM]+) SURVIVED$/, fn: (m) => `ВОЛНА ${m[1]} ПРОЙДЕНА` },
+  { re: /^(.+) JOINS! -(\d+) DENARII$/, fn: (m) => `${ruText(m[1])} ВСТУПАЕТ В БОЙ! -${m[2]} ДЕН.` },
+  { re: /^(.+) HAS FALLEN$/, fn: (m) => `${ruText(m[1])} ПОВЕРЖЕН` },
+  { re: /^(.+) ENTERS THE ARENA!$/, fn: (m) => `${ruText(m[1])} ВЫХОДИТ НА АРЕНУ!` },
+  { re: /^(.+) — THE GAMES BEGIN!$/, fn: (m) => `${ruText(m[1])} — ИГРЫ НАЧИНАЮТСЯ!` },
+  { re: /^Boss of Wave ([IVXLCDM]+) slain • \+250 Renown • the sand runs gold$/,
+    fn: (m) => `Босс волны ${m[1]} повержен • +250 славы • песок становится золотым` },
+  { re: /^×([0-9.]+) Renown — the crowd throws a gift!$/,
+    fn: (m) => `×${m[1]} славы — толпа швыряет дар!` },
+  { re: /^\+(\d+) Denarii • \+(\d+) Renown • the crowd throws gifts$/,
+    fn: (m) => `+${m[1]} денариев • +${m[2]} славы • толпа швыряет дары` },
+  { re: /^Slay the warlord to advance$/, fn: () => 'Убейте варлорда, чтобы пройти дальше' },
+  { re: /^(\d+) (ALLY|ALLIES) RALLIED!$/, fn: (m) => `ВОДУШЕВЛЕНО СОЮЗНИКОВ: ${m[1]}` },
+  { re: /^VICTORY — THE CROWD CHANTS YOUR NAME$/, fn: () => 'ПОБЕДА — ТОЛПА СКАНДИРУЕТ ВАШЕ ИМЯ' },
+  { re: /^DEFEAT — THE SAND REMEMBERS$/, fn: () => 'ПОРАЖЕНИЕ — ПЕСОК ВСЁ ПОМНИТ' },
+  { re: /^ROUND TO THE HOST$/, fn: () => 'РАУНД ЗА ХОСТОМ' },
+  { re: /^ROUND TO THE CHALLENGER$/, fn: () => 'РАУНД ЗА ПРЕТЕНДЕНТОМ' },
+  { re: /^THREAT TIER (\d+): (.+)$/, fn: (m) => `УРОВЕНЬ УГРОЗЫ ${m[1]}: ${ruText(m[2])}` },
+  { re: /^BOSS WAVE$/, fn: () => 'ВОЛНА БОССА' },
+  { re: /^New affix: (.+)$/, fn: (m) => `Новый аффикс: ${ruText(m[1])}` },
+  { re: /^(\d+) enemies$/, fn: (m) => `${m[1]} врагов` },
+  { re: /^×([0-9.]+) stats$/, fn: (m) => `×${m[1]} характеристик` },
+];
+
+/** Translates an English data/UI string into Russian. Unknown strings pass through unchanged. */
+export function ruText(text: string): string {
+  if (!text) return text;
+  const exact = EXACT[text];
+  if (exact !== undefined) return exact;
+  for (const { re, fn } of PATTERNS) {
+    const m = text.match(re);
+    if (m) return fn(m);
+  }
+  let out = text;
+  for (const [en, ru] of FRAGMENTS) {
+    if (out.includes(en)) out = out.split(en).join(ru);
+  }
+  return out;
+}
+
+/** True when a string has a dedicated translation (used by tests & QA). */
+export function hasRussian(text: string): boolean {
+  return EXACT[text] !== undefined || PATTERNS.some(({ re }) => re.test(text));
+}
+
+export const RU_DICTIONARY_SIZE = Object.keys(EXACT).length;
+export { EXACT as RU_EXACT };
