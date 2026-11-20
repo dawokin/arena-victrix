@@ -28,14 +28,14 @@ jobs:
       - name: Build web app
         run: npm run build
 
-      - name: Init Android and build signed APK
+      - name: Init Android and build signed Release APK
         run: |
           npx cap init "Arena Victrix" "com.arenavictrix.game" --web-dir=dist
           npx cap add android
           npx cap sync android
 
           keytool -genkeypair -v \
-            -keystore release.keystore \
+            -keystore android/app/release.keystore \
             -alias arenavictrix \
             -keyalg RSA \
             -keysize 2048 \
@@ -44,25 +44,36 @@ jobs:
             -keypass android123 \
             -dname "CN=ArenaVictrix, OU=Game, O=ArenaVictrix, L=Rome, S=Lazio, C=IT"
 
+          cat << 'EOF' >> android/app/build.gradle
+
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file("release.keystore")
+                      storePassword "android123"
+                      keyAlias "arenavictrix"
+                      keyPassword "android123"
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                      minifyEnabled false
+                      shrinkResources false
+                  }
+              }
+          }
+          EOF
+
           cd android
           chmod +x gradlew
           ./gradlew assembleRelease
 
           BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)
-          UNSIGNED_APK="app/build/outputs/apk/release/app-release-unsigned.apk"
-          ALIGNED_APK="app/build/outputs/apk/release/app-release-aligned.apk"
-          SIGNED_APK="app/build/outputs/apk/release/ArenaVictrix.apk"
-
-          "$BUILD_TOOLS/zipalign" -v -p 4 "$UNSIGNED_APK" "$ALIGNED_APK"
-          "$BUILD_TOOLS/apksigner" sign \
-            --ks ../release.keystore \
-            --ks-pass pass:android123 \
-            --key-pass pass:android123 \
-            --out "$SIGNED_APK" \
-            "$ALIGNED_APK"
+          "$BUILD_TOOLS/apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: arena-victrix-apk
-          path: android/app/build/outputs/apk/release/ArenaVictrix.apk
+          name: arena-victrix-signed
+          path: android/app/build/outputs/apk/release/app-release.apk
