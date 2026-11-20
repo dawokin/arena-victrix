@@ -1708,17 +1708,7 @@ export function createFighterRig(fighter: FighterState, weaponId: WeaponId): Fig
   /* ---- weapon pivot + swing trail ---- */
   const weaponPivot = new THREE.Group();
   weaponPivot.position.set(0.54, 1.05, 0.18);
-  const initialWepId: FighterVisual['currentWeaponId'] = isPlayer
-    ? weaponId
-    : fighter.archetype === 'sagittarius'
-    ? 'enemy_bow'
-    : fighter.archetype === 'retiarius'
-    ? 'enemy_trident'
-    : fighter.archetype === 'champion' || fighter.archetype === 'conscript_praetorian'
-    ? 'enemy_maul'
-    : fighter.archetype === 'conscript_champion'
-    ? 'gladius'
-    : 'enemy_club';
+  const initialWepId: FighterVisual['currentWeaponId'] = isPlayer ? weaponId : enemyWeaponId(fighter);
   const weaponMesh = createWeaponMesh(initialWepId);
   weaponPivot.add(weaponMesh);
   hips.add(weaponPivot);
@@ -1822,4 +1812,22 @@ export function createFighterRig(fighter: FighterState, weaponId: WeaponId): Fig
   };
   configureWeaponGrip(visual, initialWepId);
   return visual;
+}
+
+export function enemyWeaponId(
+  fighter: Pick<FighterState, 'archetype'>
+): WeaponId | 'enemy_club' | 'enemy_trident' | 'enemy_maul' | 'enemy_bow' {
+  switch (fighter.archetype) {
+    case 'sagittarius':
+      return 'enemy_bow';
+    case 'retiarius':
+      return 'enemy_trident';
+    case 'champion':
+    case 'conscript_praetorian':
+      return 'enemy_maul';
+    case 'conscript_champion':
+      return 'gladius';
+    default:
+      return 'enemy_club';
+  }
 }
