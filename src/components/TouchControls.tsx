@@ -355,7 +355,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({ hud, autoAttack, o
   //   bottom row — auto-attack toggle, weapon swap, finisher (boss only).
   const innerIds = ['block', 'dash', 'strike'];
   const outerIds = ['grab', 'bash', 'summon', ...(rMeta ? ['ability2'] : []), 'rage'];
-  const rowIds = ['auto', ...(hud.unlockedWeapons.length > 1 ? ['weapon'] : []), ...(hud.boss ? ['finish'] : [])];
+  const rowIds = ['auto', ...(hud.unlockedWeapons.length > 1 ? ['weapon'] : []), ...(hud.finisher ? ['finish'] : [])];
   const sizes = fitFanSizes(vp.w, vp.h, innerIds, outerIds, rowIds);
   const layout = fanLayout(sizes, innerIds, outerIds, rowIds);
   const slot = (id: string): FanSlot => {
@@ -531,13 +531,17 @@ export const TouchControls: React.FC<TouchControlsProps> = ({ hud, autoAttack, o
               onDown={tap('weapon_next')}
             />
           )}
-          {hud.boss && (
+          {/* The Finish button exists only while a weakened boss can be (almost) finished:
+              it shows up as you close in, and lights up once the execution is in reach. */}
+          {hud.finisher && (
             <TouchButton
               label={tr('Finish')}
               icon={<Skull className="h-4 w-4" />}
               color="#fde047"
               size={at('finish').size}
               style={at('finish').style}
+              glow={hud.finisher.inRange}
+              off={!hud.finisher.inRange}
               onDown={tap('finisher')}
             />
           )}

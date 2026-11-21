@@ -1,19 +1,11 @@
 import * as THREE from 'three';
 import { pickSpectatorRole, SPECTATOR_ROLES } from './catalog';
 import { getContactShadowTexture } from './fx';
-import {
-  bladeGeometry,
-  buildCuirass,
-  buildHelmet,
-  buildSandal,
-  buildScutum,
-  getMetalTexture,
-  lathe,
-  makeMaterialKit,
-  scutumGeometry,
-  segmentedBand,
-} from './modelDetail';
+import { bladeGeometry, buildCuirass, buildHelmet, buildSandal, buildScutum, getMetalTexture, lathe, makeMaterialKit, scutumGeometry, segmentedBand } from './modelDetail';
 import { ARENA_RADIUS } from './physics';
+import type { AuraSprite } from './aura';
+import type { HpArc } from './hpArc';
+import { BOSSES } from './bosses';
 import { ArenaHazard, FighterState, SpectatorState, WeaponId } from './types';
 
 export interface FighterVisual {
@@ -42,8 +34,10 @@ export interface FighterVisual {
   plume: THREE.Mesh | null;
   pteruges: THREE.Mesh[];
   statusRing: THREE.Mesh;
-  telegraphWedge: THREE.Mesh;
-  greenBeacon: THREE.Mesh;
+  /** Animated floor aura for elites & bosses (replaces the plain status ring). */
+  aura: AuraSprite | null;
+  /** Health / stamina arc under a gladiator's feet. */
+  hpArc: HpArc | null;
   stunGroup: THREE.Group;
   hpBarBg: THREE.Mesh;
   hpBarFill: THREE.Mesh;
@@ -65,7 +59,7 @@ function std(
   return new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...opts });
 }
 
-/** Build one articulated arm: sculpted deltoid pauldron -> muscular upper arm -> elbow -> forearm bracer -> armored gauntlet. */
+/** Build one articulated arm: shoulder pivot → upper arm → elbow pivot → forearm → hand. */
 function buildArm(
   skin: THREE.MeshStandardMaterial,
   armor: THREE.MeshStandardMaterial,
@@ -73,99 +67,41 @@ function buildArm(
   side: 1 | -1
 ): { arm: THREE.Group; forearm: THREE.Group; mats: THREE.MeshStandardMaterial[] } {
   const arm = new THREE.Group();
-
-  // Sculpted deltoid + bicep taper
-  const upper = new THREE.Mesh(
-    lathe(
-      [
-        [0.095, -0.36],
-        [0.115, -0.24],
-        [0.132, -0.11],
-        [0.125, 0.0],
-      ],
-      10
-    ),
-    skin
-  );
+  const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.1, 0.36, 8), skin);
+  upper.position.y = -0.18;
   upper.castShadow = true;
   arm.add(upper);
 
-  // Manica (overlapping segmented arm guard plates)
-  for (let i = 0; i < 4; i++) {
-    const seg = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.138 - i * 0.005, 0.144 - i * 0.005, 0.068, 10),
-      guard
-    );
-    seg.position.y = -0.09 - i * 0.065;
-    seg.castShadow = true;
-    arm.add(seg);
-  }
+  // Manica (segmented arm guard) — the iconic gladiator detail
+  const guardMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.125, 0.3, 8), guard);
+  guardMesh.position.y = -0.2;
+  arm.add(guardMesh);
 
-  // Layered Pauldron (Galerus shoulder armor)
-  const pad = new THREE.Mesh(
-    new THREE.SphereGeometry(0.19, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.62),
-    armor
-  );
-  pad.scale.set(1.05, 0.85, 1.05);
-  pad.position.set(side * 0.02, 0.02, 0);
-  pad.rotation.z = -side * 0.25;
+  const pad = new THREE.Mesh(new THREE.SphereGeometry(0.175, 10, 8), armor);
+  pad.scale.set(1, 0.82, 1);
   pad.castShadow = true;
   arm.add(pad);
 
-  const padTrim = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.02, 6, 14), guard);
-  padTrim.rotation.x = Math.PI / 2;
-  padTrim.rotation.y = side * 0.25;
-  padTrim.position.set(side * 0.02, -0.02, 0);
-  arm.add(padTrim);
-
-  // Elbow cop
-  const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.105, 8, 6), guard);
-  elbow.position.y = -0.36;
-  arm.add(elbow);
-
   const forearm = new THREE.Group();
   forearm.position.y = -0.36;
-  const lower = new THREE.Mesh(
-    lathe(
-      [
-        [0.082, -0.33],
-        [0.092, -0.2],
-        [0.108, -0.06],
-        [0.098, 0.0],
-      ],
-      10
-    ),
-    skin
-  );
+  const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.085, 0.34, 8), skin);
+  lower.position.y = -0.17;
   lower.castShadow = true;
   forearm.add(lower);
-
-  // Forearm vambrace with leather straps
-  const bracer = new THREE.Mesh(new THREE.CylinderGeometry(0.118, 0.104, 0.21, 10), guard);
-  bracer.position.y = -0.17;
-  bracer.castShadow = true;
+  const bracer = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.105, 0.2, 8), guard);
+  bracer.position.y = -0.16;
   forearm.add(bracer);
-
-  [-0.11, -0.23].forEach((sy) => {
-    const strap = new THREE.Mesh(new THREE.TorusGeometry(0.114, 0.014, 5, 12), std(0x4a2c16));
-    strap.rotation.x = Math.PI / 2;
-    strap.position.y = sy;
-    forearm.add(strap);
-  });
-
-  // Gauntlet fist
-  const hand = new THREE.Mesh(new THREE.SphereGeometry(0.102, 10, 8), guard);
-  hand.scale.set(1.0, 1.1, 0.92);
-  hand.position.y = -0.35;
+  const hand = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), skin);
+  hand.position.y = -0.36;
   forearm.add(hand);
   arm.add(forearm);
 
-  arm.position.set(side * 0.45, 1.29, 0);
+  arm.position.set(side * 0.44, 1.28, 0);
   arm.rotation.z = side * 0.34;
   return { arm, forearm, mats: [skin, armor, guard] };
 }
 
-/** Build one articulated leg: muscular thigh -> knee guard -> shin with ocrea greave -> sandal. */
+/** Build one articulated leg: hip pivot → thigh → knee pivot → shin → foot. */
 function buildLeg(
   skin: THREE.MeshStandardMaterial,
   greave: THREE.MeshStandardMaterial,
@@ -174,61 +110,23 @@ function buildLeg(
 ): { thigh: THREE.Group; shin: THREE.Group } {
   const thigh = new THREE.Group();
   thigh.position.set(side * 0.19, 0.74, 0);
-  const upper = new THREE.Mesh(
-    lathe(
-      [
-        [0.115, -0.34],
-        [0.138, -0.2],
-        [0.155, -0.06],
-        [0.145, 0.0],
-      ],
-      10
-    ),
-    skin
-  );
+  const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.125, 0.34, 8), skin);
+  upper.position.y = -0.17;
   upper.castShadow = true;
   thigh.add(upper);
 
-  // Quilted thigh padding band
-  const thighBand = new THREE.Mesh(new THREE.TorusGeometry(0.132, 0.018, 5, 12), sandal);
-  thighBand.rotation.x = Math.PI / 2;
-  thighBand.position.y = -0.24;
-  thigh.add(thighBand);
-
   const shin = new THREE.Group();
   shin.position.y = -0.34;
-
-  // Knee poleyn
-  const knee = new THREE.Mesh(new THREE.SphereGeometry(0.125, 10, 8), greave);
-  knee.scale.set(1.0, 0.95, 1.15);
-  knee.position.set(0, -0.01, 0.03);
-  shin.add(knee);
-
-  const lower = new THREE.Mesh(
-    lathe(
-      [
-        [0.095, -0.34],
-        [0.105, -0.22],
-        [0.132, -0.1],
-        [0.118, 0.0],
-      ],
-      10
-    ),
-    skin
-  );
+  const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.1, 0.34, 8), skin);
+  lower.position.y = -0.17;
   lower.castShadow = true;
   shin.add(lower);
-
-  // Bronze Ocrea (shin greave)
-  const greaveMesh = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.142, 0.112, 0.31, 10, 1, true, -Math.PI * 0.45, Math.PI * 0.9),
-    greave
-  );
-  greaveMesh.position.set(0, -0.17, 0.015);
+  // Ocrea (bronze greave) on the leading leg
+  const greaveMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.115, 0.3, 8, 1, true), greave);
+  greaveMesh.position.y = -0.17;
   shin.add(greaveMesh);
-
-  const foot = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.09, 0.3), sandal);
-  foot.position.set(0, -0.37, 0.05);
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.1, 0.3), sandal);
+  foot.position.set(0, -0.38, 0.05);
   foot.castShadow = true;
   shin.add(foot);
   thigh.add(shin);
@@ -236,24 +134,21 @@ function buildLeg(
 }
 
 /** Segmented cape with three nested groups so it can ripple segment by segment. */
-function buildCape(
-  color: number,
-  trim: number
-): { cape: THREE.Group; segs: THREE.Group[]; mat: THREE.MeshStandardMaterial } {
+function buildCape(color: number, trim: number): { cape: THREE.Group; segs: THREE.Group[]; mat: THREE.MeshStandardMaterial } {
   const cape = new THREE.Group();
-  cape.position.set(0, 1.37, -0.26);
+  cape.position.set(0, 1.36, -0.26);
   const segs: THREE.Group[] = [];
   let parent: THREE.Group = cape;
-  const capeMat = std(color, { roughness: 0.9, side: THREE.DoubleSide });
-  const trimMat = std(trim, { roughness: 0.42, metalness: 0.55, side: THREE.DoubleSide });
+  const capeMat = std(color, { roughness: 0.92, side: THREE.DoubleSide });
+  const trimMat = std(trim, { roughness: 0.5, metalness: 0.4, side: THREE.DoubleSide });
   for (let i = 0; i < 3; i++) {
     const seg = new THREE.Group();
     seg.position.y = i === 0 ? 0 : -0.42;
-    const panel = new THREE.Mesh(new THREE.PlaneGeometry(0.96 - i * 0.1, 0.44, 1, 1), capeMat);
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(0.92 - i * 0.12, 0.44, 1, 1), capeMat);
     panel.position.set(0, -0.22, -0.02);
     panel.castShadow = true;
     seg.add(panel);
-    const hem = new THREE.Mesh(new THREE.PlaneGeometry(0.96 - i * 0.1, 0.065), trimMat);
+    const hem = new THREE.Mesh(new THREE.PlaneGeometry(0.92 - i * 0.12, 0.06), trimMat);
     hem.position.set(0, -0.44, -0.02);
     seg.add(hem);
     parent.add(seg);
@@ -264,7 +159,10 @@ function buildCape(
 }
 
 /**
- * Signature headgear per unique boss so every warlord reads instantly.
+ * Signature headgear per unique boss so every warlord reads instantly:
+ * warlord = gilded laurel + transverse crest; dune = desert turban + sun disc;
+ * storm = horned helm; frost = ice crown + frost beard; cinder = obsidian
+ * crown with ember slits.
  */
 function buildBossAdornment(
   headGroup: THREE.Group,
@@ -283,9 +181,7 @@ function buildBossAdornment(
   if (kind === 'dune_tyrant') {
     const turbanMat = std(0xe8d9b0, { roughness: 0.9 });
     mats.push(turbanMat);
-    const turban = add(
-      new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), turbanMat)
-    );
+    const turban = add(new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), turbanMat));
     turban.position.y = 0.22;
     const band = add(new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.035, 6, 16), gold));
     band.rotation.x = Math.PI / 2;
@@ -336,6 +232,7 @@ function buildBossAdornment(
       hips.add(pauldron);
     });
   } else {
+    // warlord: gilded laurel wreath + transverse officer crest
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * Math.PI * 2;
       const leaf = add(new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.15, 4), gold));
@@ -345,6 +242,7 @@ function buildBossAdornment(
     }
   }
 }
+
 
 function makeSandTexture(): THREE.CanvasTexture {
   const size = 512;
@@ -360,6 +258,7 @@ function makeSandTexture(): THREE.CanvasTexture {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
 
+  // Grain speckles
   for (let i = 0; i < 6500; i++) {
     const x = Math.random() * size;
     const y = Math.random() * size;
@@ -368,6 +267,7 @@ function makeSandTexture(): THREE.CanvasTexture {
     ctx.fillRect(x, y, 2, 2);
   }
 
+  // Concentric Roman arena sand rings & subtle center mosaic emblem
   ctx.strokeStyle = 'rgba(140, 98, 48, 0.22)';
   ctx.lineWidth = 3;
   [80, 145, 205].forEach((r) => {
@@ -376,6 +276,7 @@ function makeSandTexture(): THREE.CanvasTexture {
     ctx.stroke();
   });
 
+  // Subtle carved sun-compass lines in center
   ctx.strokeStyle = 'rgba(155, 58, 36, 0.16)';
   ctx.lineWidth = 2;
   for (let a = 0; a < 8; a++) {
@@ -386,6 +287,7 @@ function makeSandTexture(): THREE.CanvasTexture {
     ctx.stroke();
   }
 
+  // SPQR emblem stamped into the sand at the arena heart
   ctx.save();
   ctx.translate(size / 2, size / 2);
   ctx.strokeStyle = 'rgba(122, 44, 26, 0.30)';
@@ -402,22 +304,17 @@ function makeSandTexture(): THREE.CanvasTexture {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('S·P·Q·R', 0, 0);
+  // Laurel sprigs flanking the emblem
   ctx.strokeStyle = 'rgba(96, 62, 26, 0.28)';
   ctx.lineWidth = 3;
   [-1, 1].forEach((side) => {
     ctx.beginPath();
-    ctx.arc(
-      side * 46,
-      0,
-      26,
-      side > 0 ? Math.PI * 0.6 : Math.PI * 1.4,
-      side > 0 ? Math.PI * 1.4 : Math.PI * 0.4,
-      side < 0
-    );
+    ctx.arc(side * 46, 0, 26, side > 0 ? Math.PI * 0.6 : Math.PI * 1.4, side > 0 ? Math.PI * 1.4 : Math.PI * 0.4, side < 0);
     ctx.stroke();
   });
   ctx.restore();
 
+  // Scuff & blood stains so the sand reads as fought-over
   for (let i = 0; i < 26; i++) {
     const a = Math.random() * Math.PI * 2;
     const r = 40 + Math.random() * 190;
@@ -449,6 +346,7 @@ export function buildColosseumEnvironment(scene: THREE.Object3D): {
   const brazierFlames: THREE.Mesh[] = [];
   const brazierLights: THREE.PointLight[] = [];
 
+  // Sand floor
   const sandGeo = new THREE.CircleGeometry(ARENA_RADIUS + 0.5, 64);
   sandGeo.rotateX(-Math.PI / 2);
   const sandMat = new THREE.MeshStandardMaterial({
@@ -460,6 +358,7 @@ export function buildColosseumEnvironment(scene: THREE.Object3D): {
   sandMesh.receiveShadow = true;
   envGroup.add(sandMesh);
 
+  // Subtle stone rim border inside floor
   const rimGeo = new THREE.RingGeometry(ARENA_RADIUS - 0.35, ARENA_RADIUS + 0.3, 64);
   rimGeo.rotateX(-Math.PI / 2);
   const rimMat = new THREE.MeshStandardMaterial({ color: 0x8f7e67, roughness: 0.85 });
@@ -468,12 +367,14 @@ export function buildColosseumEnvironment(scene: THREE.Object3D): {
   rimMesh.receiveShadow = true;
   envGroup.add(rimMesh);
 
+  // Materials for travertine stone
   const stoneLight = new THREE.MeshStandardMaterial({ color: 0xc9b595, roughness: 0.82 });
   const stoneMid = new THREE.MeshStandardMaterial({ color: 0xa89274, roughness: 0.88 });
   const stoneDark = new THREE.MeshStandardMaterial({ color: 0x6f5e4a, roughness: 0.92 });
   const imperialPurple = new THREE.MeshStandardMaterial({ color: 0x6b21a8, roughness: 0.65 });
   const goldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3, metalness: 0.7 });
 
+  // Inner Podium Wall (cylinder shell made of segments + arch columns)
   const podiumSegs = 40;
   for (let i = 0; i < podiumSegs; i++) {
     const angle = (i / podiumSegs) * Math.PI * 2;
@@ -492,11 +393,13 @@ export function buildColosseumEnvironment(scene: THREE.Object3D): {
     block.receiveShadow = true;
     envGroup.add(block);
 
+    // Podium ledge coping
     const coping = new THREE.Mesh(new THREE.BoxGeometry(3.65, 0.35, 2.2), stoneLight);
     coping.position.set(x, 3.4, z);
     coping.rotation.y = -angle + Math.PI / 2;
     envGroup.add(coping);
 
+    // Decorative pilasters every 2 segments
     if (i % 2 === 0) {
       const pilaster = new THREE.Mesh(new THREE.BoxGeometry(0.65, 3.6, 0.55), stoneLight);
       pilaster.position.set(
@@ -510,6 +413,7 @@ export function buildColosseumEnvironment(scene: THREE.Object3D): {
     }
   }
 
+  // Tiered Colosseum Seating Rings (3 rising stone amphitheater tiers)
   const tiers = [
     { innerR: 20.9, outerR: 24.1, y: 3.3, height: 1.4, mat: stoneMid },
     { innerR: 23.9, outerR: 27.2, y: 4.6, height: 1.6, mat: stoneLight },
@@ -531,6 +435,7 @@ export function buildColosseumEnvironment(scene: THREE.Object3D): {
     }
   });
 
+  // Outer Colonnade Arches & Pillars
   const colonnadeCount = 28;
   for (let i = 0; i < colonnadeCount; i++) {
     const a = (i / colonnadeCount) * Math.PI * 2;
@@ -540,12 +445,14 @@ export function buildColosseumEnvironment(scene: THREE.Object3D): {
     col.castShadow = true;
     envGroup.add(col);
 
+    // Top lintel ring piece
     const lintel = new THREE.Mesh(new THREE.BoxGeometry(7.4, 1.3, 1.8), stoneLight);
     lintel.position.set(Math.cos(a) * r, 11.9, Math.sin(a) * r);
     lintel.rotation.y = -a + Math.PI / 2;
     envGroup.add(lintel);
   }
 
+  // Emperor's Imperial Box (Pulvinar) at North rim (angle = -PI/2, z < 0)
   const boxGroup = new THREE.Group();
   boxGroup.position.set(0, 4.6, -(ARENA_RADIUS + 3.2));
   const canopy = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.5, 4.4), imperialPurple);
@@ -568,6 +475,7 @@ export function buildColosseumEnvironment(scene: THREE.Object3D): {
   boxGroup.add(throne);
   envGroup.add(boxGroup);
 
+  // 4 Flaming Spiked Arena Braziers (interactive shove hazards!)
   const hazardAngles = [Math.PI * 0.25, Math.PI * 0.75, Math.PI * 1.25, Math.PI * 1.75];
   const ironMat = new THREE.MeshStandardMaterial({ color: 0x3f3a36, roughness: 0.45, metalness: 0.7 });
   const spikeMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.3, metalness: 0.85 });
@@ -592,6 +500,7 @@ export function buildColosseumEnvironment(scene: THREE.Object3D): {
     bowl.castShadow = true;
     brazier.add(bowl);
 
+    // Iron spikes around base so shoving enemies into it clearly hurts!
     for (let s = 0; s < 8; s++) {
       const sa = (s / 8) * Math.PI * 2;
       const spike = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.65, 6), spikeMat);
@@ -606,6 +515,7 @@ export function buildColosseumEnvironment(scene: THREE.Object3D): {
     brazier.add(flame);
     brazierFlames.push(flame);
 
+    // Danger ring on sand
     const hazardRing = new THREE.Mesh(
       new THREE.RingGeometry(1.25, 1.48, 24),
       new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.38, side: THREE.DoubleSide })
@@ -653,6 +563,7 @@ export interface AtmosphereOptions {
     color: number;
     size: number;
     count: number;
+    /** + rises (dust, embers, fireflies), − falls (snow, ash) */
     speed: number;
     opacity: number;
     wind: number;
@@ -667,6 +578,10 @@ export const DEFAULT_ATMOSPHERE: AtmosphereOptions = {
   particles: { color: 0xffe6b0, size: 0.16, count: 420, speed: 0.4, opacity: 0.5, wind: 0.004 },
 };
 
+/**
+ * Sky dome, optional imperial awning & vexilla banners, plus themed particles
+ * (sunlit dust, snow, volcanic ash, forest fireflies, desert sand).
+ */
 export function createAtmosphere(
   scene: THREE.Object3D,
   opts: AtmosphereOptions = DEFAULT_ATMOSPHERE
@@ -797,6 +712,7 @@ export function createAtmosphere(
   };
 }
 
+/** Vertical light column marking elites (affix colour) and bosses (gold). */
 export function createEliteBeam(colorHex: number, boss = false): THREE.Group {
   const g = new THREE.Group();
   const beam = new THREE.Mesh(
@@ -848,6 +764,7 @@ export function createSpectators(scene: THREE.Object3D, opts: CrowdOptions = {})
   let idx = 0;
   for (const cfg of tierConfigs) {
     for (let i = 0; i < cfg.count; i++) {
+      // Leave small gap right behind Emperor's seat
       const angle = (i / cfg.count) * Math.PI * 2 + (cfg.tierIndex === 1 ? 0.04 : 0);
       const normAngle = Math.atan2(Math.sin(angle), Math.cos(angle));
       if (Math.abs(normAngle + Math.PI / 2) < 0.22 && cfg.tierIndex === 0) continue;
@@ -897,35 +814,26 @@ export function createSpectators(scene: THREE.Object3D, opts: CrowdOptions = {})
 
       const tunicMat = new THREE.MeshStandardMaterial({ color: tunicColor, roughness: 0.82 });
       const accentMat = new THREE.MeshStandardMaterial({
-        color: accentColor,
-        roughness: 0.46,
+        color: accentColor, roughness: 0.46,
         metalness: role === 'praetorian' || role === 'champion' ? 0.62 : 0.12,
       });
       const skinTones = [0xe8b48c, 0xd9a06f, 0xb97f52, 0x8a5a34];
       const skinMat = new THREE.MeshStandardMaterial({
-        color: skinTones[idx % skinTones.length],
-        roughness: 0.75,
+        color: skinTones[idx % skinTones.length], roughness: 0.75,
       });
-      g.scale.y *= 0.92 + (((idx * 37) % 10) / 10) * 0.16;
+      // Vary stature so the crowd doesn't read as clones
+      g.scale.y *= 0.92 + ((idx * 37) % 10) / 10 * 0.16;
 
+      // Draped tunic: lathed profile + shoulder folds instead of a plain cylinder
       const body = new THREE.Mesh(
-        lathe(
-          [
-            [0.16, 0],
-            [0.33, 0.04],
-            [0.35, 0.3],
-            [0.3, 0.62],
-            [0.26, 0.86],
-            [0.16, 0.92],
-          ],
-          10
-        ),
+        lathe([[0.16, 0], [0.33, 0.04], [0.35, 0.3], [0.3, 0.62], [0.26, 0.86], [0.16, 0.92]], 10),
         tunicMat
       );
       body.position.y = 0.02;
       body.castShadow = true;
       g.add(body);
 
+      // Toga folds / clavus stripes
       [-1, 1].forEach((sx) => {
         const fold = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.72, 0.03), accentMat);
         fold.position.set(sx * 0.14, 0.5, 0.3);
@@ -933,13 +841,16 @@ export function createSpectators(scene: THREE.Object3D, opts: CrowdOptions = {})
         g.add(fold);
       });
       if (role === 'senator') {
-        const sash = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.045, 6, 14, Math.PI * 1.2), accentMat);
+        const sash = new THREE.Mesh(
+          new THREE.TorusGeometry(0.3, 0.045, 6, 14, Math.PI * 1.2), accentMat
+        );
         sash.rotation.x = Math.PI / 2.4;
         sash.rotation.z = 0.5;
         sash.position.y = 0.58;
         g.add(sash);
       }
 
+      // Neck + face with hair and a simple nose
       const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.13, 8), skinMat);
       neck.position.y = 0.94;
       g.add(neck);
@@ -958,6 +869,7 @@ export function createSpectators(scene: THREE.Object3D, opts: CrowdOptions = {})
       nose.position.set(0, 1.1, 0.22);
       g.add(nose);
 
+      // Elite spectators: crested helmet + armored pauldrons
       if (role === 'praetorian' || role === 'champion') {
         const helm = new THREE.Mesh(
           new THREE.SphereGeometry(0.245, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.62),
@@ -976,6 +888,7 @@ export function createSpectators(scene: THREE.Object3D, opts: CrowdOptions = {})
         });
       }
 
+      // Articulated cheering arms with hands
       [-0.36, 0.36].forEach((ax) => {
         const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.06, 0.46, 7), skinMat);
         arm.position.set(ax, 0.88, 0.08);
@@ -987,6 +900,7 @@ export function createSpectators(scene: THREE.Object3D, opts: CrowdOptions = {})
         g.add(hand);
       });
 
+      // Crowd variety: pileus caps, fans and scrolls
       if (role === 'pleb' && idx % 3 === 0) {
         const cap = new THREE.Mesh(
           new THREE.ConeGeometry(0.16, 0.2, 8),
@@ -1018,6 +932,7 @@ export function createSpectators(scene: THREE.Object3D, opts: CrowdOptions = {})
     }
   }
 
+  // Non-interactive background Tier 2 spectators via InstancedMesh for grand scale
   const bgCount = opts.background === false ? 0 : 120;
   const bgBodyGeo = new THREE.CylinderGeometry(0.3, 0.38, 1.0, 6);
   const bgMat = new THREE.MeshStandardMaterial({ color: 0xd6c7b2, roughness: 0.85 });
@@ -1042,10 +957,6 @@ export function createSpectators(scene: THREE.Object3D, opts: CrowdOptions = {})
   return { spectators, spectatorMeshes };
 }
 
-/**
- * Upgraded weapon library: fuller-grooved blades, multi-part guards,
- * sculpted pommels, winged spear sockets, barbed tridents, and studded mauls.
- */
 export function createWeaponMesh(
   weaponId: WeaponId | 'enemy_club' | 'enemy_trident' | 'enemy_maul' | 'enemy_bow'
 ): THREE.Group {
@@ -1056,316 +967,218 @@ export function createWeaponMesh(
   const wood = kit.wood;
   const leather = kit.leather;
 
-  const honedEdgeMat = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    metalness: 0.96,
-    roughness: 0.1,
-  });
-
-  /** Adds a ribbed leather grip, bronze ferrules, and a multi-stage pommel. */
-  const grip = (length: number, radius = 0.055, zStart = 0, target: THREE.Object3D = g) => {
-    const core = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 0.92, length, 12), wood);
+  /** Adds a wrapped grip and a pommel to any hafted weapon. */
+  const grip = (length: number, radius = 0.055, zStart = 0) => {
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 0.92, length, 10), wood);
     core.rotation.x = Math.PI / 2;
     core.position.z = zStart + length / 2;
     core.castShadow = true;
-    target.add(core);
-
-    const wraps = Math.max(4, Math.round(length * 14));
-    for (let i = 0; i < wraps; i++) {
-      const wrap = new THREE.Mesh(new THREE.TorusGeometry(radius * 1.07, 0.011, 5, 12), leather);
-      wrap.position.z = zStart + 0.05 + (i * (length - 0.1)) / Math.max(1, wraps - 1);
-      target.add(wrap);
+    g.add(core);
+    for (let i = 0; i < 5; i++) {
+      const wrap = new THREE.Mesh(new THREE.TorusGeometry(radius * 1.06, 0.012, 4, 10), leather);
+      wrap.position.z = zStart + 0.08 + i * (length - 0.16) / 4;
+      g.add(wrap);
     }
-
-    // Top & bottom metal ferrules
-    [zStart + 0.015, zStart + length - 0.015].forEach((fz) => {
-      const ferrule = new THREE.Mesh(new THREE.CylinderGeometry(radius * 1.15, radius * 1.15, 0.032, 12), bronze);
-      ferrule.rotation.x = Math.PI / 2;
-      ferrule.position.z = fz;
-      target.add(ferrule);
-    });
-
     const pommel = new THREE.Mesh(
-      lathe(
-        [
-          [0.015, 0],
-          [radius * 1.45, 0.025],
-          [radius * 1.6, 0.065],
-          [radius * 0.85, 0.11],
-          [0.01, 0.13],
-        ],
-        12
-      ),
-      kit.gold
+      lathe([[0.02, 0], [radius * 1.4, 0.02], [radius * 1.5, 0.07], [radius * 0.8, 0.11], [0, 0.12]], 10),
+      bronze
     );
     pommel.rotation.x = Math.PI / 2;
-    pommel.position.z = zStart - 0.055;
-    target.add(pommel);
+    pommel.position.z = zStart - 0.05;
+    g.add(pommel);
   };
 
-  if (weaponId === 'gladius') {
-    grip(0.36, 0.054, -0.02);
-    // Boat-shaped Roman handguard (capulus) with inset gold plate
-    const guard = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.082, 0.115), bronze);
-    guard.position.z = 0.335;
+  const rivet = (x: number, z: number) => {
+    const r = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 5), kit.gold);
+    r.position.set(x, 0.035, z);
+    g.add(r);
+  };
+
+  if (weaponId === 'gladius' || weaponId === 'enemy_club') {
+    const isEnemy = weaponId === 'enemy_club';
+    grip(0.36, 0.055, -0.02);
+    const guard = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.075, 0.11), bronze);
+    guard.position.z = 0.33;
     g.add(guard);
-
-    const guardInlay = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.088, 0.065), kit.gold);
-    guardInlay.position.z = 0.335;
-    g.add(guardInlay);
-
-    [-0.15, 0.15].forEach((x) => {
-      const finial = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 6), kit.gold);
-      finial.position.set(x, 0, 0.335);
-      g.add(finial);
+    [-0.13, 0.13].forEach((x) => {
+      const q = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), kit.gold);
+      q.position.set(x, 0, 0.33);
+      g.add(q);
     });
-
-    const blade = new THREE.Mesh(bladeGeometry(1.34, 0.112, 0.034), steel);
-    blade.position.z = 0.39;
+    const blade = new THREE.Mesh(
+      bladeGeometry(isEnemy ? 1.0 : 1.3, 0.105, 0.032),
+      isEnemy ? kit.darkSteel : steel
+    );
+    blade.position.z = 0.38;
     blade.castShadow = true;
     g.add(blade);
-
-    // Double blood-fullers + mirror-honed edges
-    [-0.022, 0.022].forEach((fx) => {
-      const fuller = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.008, 0.92), kit.darkSteel);
-      fuller.position.set(fx, 0.033, 0.92);
-      g.add(fuller);
-    });
+    // Fuller line + ricasso + honed bright edges that catch the sun
+    const fuller = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.006, 0.9), kit.darkSteel);
+    fuller.position.set(0, 0.034, 0.9);
+    g.add(fuller);
     [-1, 1].forEach((sx) => {
-      const edge = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.008, 1.14), honedEdgeMat);
-      edge.position.set(sx * 0.09, 0, 0.96);
+      const edge = new THREE.Mesh(
+        new THREE.BoxGeometry(0.014, 0.008, 1.15),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.95, roughness: 0.12 })
+      );
+      edge.position.set(sx * 0.085, 0, 0.95);
       g.add(edge);
     });
-  } else if (weaponId === 'enemy_club') {
-    // Iron-banded spiked gladiatorial cudgel / Spatha-mace
-    grip(0.42, 0.055, -0.02);
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.068, 0.92, 10), wood);
-    shaft.rotation.x = Math.PI / 2;
-    shaft.position.z = 0.82;
-    shaft.castShadow = true;
-    g.add(shaft);
-
-    for (let i = 0; i < 3; i++) {
-      const bandZ = 0.58 + i * 0.28;
-      const r = 0.082 + i * 0.014;
-      const band = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.065, 10), kit.darkSteel);
-      band.rotation.x = Math.PI / 2;
-      band.position.z = bandZ;
-      g.add(band);
-
-      for (let s = 0; s < 4; s++) {
-        const a = (s / 4) * Math.PI * 2 + i * 0.4;
-        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.085, 5), steel);
-        spike.position.set(Math.cos(a) * (r + 0.03), Math.sin(a) * (r + 0.03), bandZ);
-        spike.rotation.z = -Math.cos(a) * (Math.PI / 2);
-        spike.rotation.x = Math.sin(a) * (Math.PI / 2);
-        g.add(spike);
-      }
-    }
-    const crown = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.16, 10), kit.darkSteel);
-    crown.rotation.x = Math.PI / 2;
-    crown.position.z = 1.35;
-    g.add(crown);
   } else if (weaponId === 'trident') {
-    // Winged Roman Hasta Spear: tapered ash shaft, bronze socket, winged lugs, leaf blade & sauroter spike
-    grip(2.48, 0.048, -0.32);
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.062, 0.2, 12), bronze);
+    // HASTA: two-handed thrusting spear with a single leaf-shaped blade.
+    grip(2.45, 0.05, -0.3);
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.065, 0.16, 10), bronze);
     collar.rotation.x = Math.PI / 2;
     collar.position.z = 2.06;
     g.add(collar);
-
-    // Winged cross-lugs at socket base
-    [-1, 1].forEach((sx) => {
-      const lug = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.18, 6), kit.gold);
-      lug.position.set(sx * 0.11, 0, 2.08);
-      lug.rotation.z = -sx * 1.15;
-      g.add(lug);
-    });
-
-    const blade = new THREE.Mesh(bladeGeometry(0.88, 0.12, 0.034), steel);
-    blade.position.z = 2.16;
+    const blade = new THREE.Mesh(bladeGeometry(0.85, 0.11, 0.032), steel);
+    blade.position.z = 2.14;
     blade.castShadow = true;
     g.add(blade);
-
-    const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.014, 0.78), kit.gold);
-    ridge.position.set(0, 0.034, 2.52);
+    // Central ridge + socket rings
+    const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.012, 0.76), kit.darkSteel);
+    ridge.position.set(0, 0.035, 2.5);
     g.add(ridge);
-
-    for (let i = 0; i < 4; i++) {
-      const band = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.013, 6, 12), bronze);
-      band.position.z = 0.25 + i * 0.48;
+    for (let i = 0; i < 3; i++) {
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.057, 0.012, 5, 10), bronze);
+      band.position.z = 0.35 + i * 0.55;
       g.add(band);
     }
-
-    // Faceted bronze sauroter butt-spike
-    const butt = new THREE.Mesh(new THREE.ConeGeometry(0.064, 0.28, 8), bronze);
+    // Counterweight / bronze butt-spike (sauroter)
+    const butt = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.24, 8), bronze);
     butt.rotation.x = -Math.PI / 2;
-    butt.position.z = -0.44;
+    butt.position.z = -0.4;
     g.add(butt);
+    // Two-handed grip markers
+    [-0.05, 0.42].forEach((z) => {
+      const wrap = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.018, 5, 10), kit.leather);
+      wrap.position.z = z;
+      g.add(wrap);
+    });
   } else if (weaponId === 'enemy_trident') {
-    // Retiarius barbed three-pronged trident (fuscina)
+    // Retiarius still carries the three-pronged fishing spear.
     grip(2.35, 0.048, -0.25);
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.065, 0.16, 12), bronze);
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.065, 0.14, 10), bronze);
     collar.rotation.x = Math.PI / 2;
     collar.position.z = 2.02;
     g.add(collar);
-
-    const crossbar = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.08, 0.095), bronze);
+    const crossbar = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.075, 0.09), bronze);
     crossbar.position.z = 2.16;
     g.add(crossbar);
-
-    [-0.27, 0, 0.27].forEach((px, idx) => {
-      const len = idx === 1 ? 0.64 : 0.5;
-      const prong = new THREE.Mesh(bladeGeometry(len, 0.055, 0.024), steel);
-      prong.position.set(px, 0, 2.18);
+    [-0.25, 0, 0.25].forEach((px, idx) => {
+      const prong = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.012, 0.05, idx === 1 ? 0.6 : 0.48, 7), steel
+      );
+      prong.rotation.x = Math.PI / 2;
+      prong.position.set(px, 0, 2.16 + (idx === 1 ? 0.35 : 0.29));
       prong.castShadow = true;
       g.add(prong);
-
-      // Barbed hooks on outer tines
-      if (idx !== 1) {
-        const barb = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.1, 5), steel);
-        barb.position.set(px + (px > 0 ? 0.03 : -0.03), 0, 2.52);
-        barb.rotation.z = px > 0 ? 2.4 : -2.4;
-        g.add(barb);
-      }
     });
-
-    const butt = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.2, 8), bronze);
+    const butt = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.18, 7), bronze);
     butt.rotation.x = -Math.PI / 2;
-    butt.position.z = -0.35;
+    butt.position.z = -0.33;
     g.add(butt);
   } else if (weaponId === 'twin_blades') {
-    // Dimachaerus Twin Curved Sicae with knuckle guards and blood-etched crimson-steel blades
-    const sicaMat = new THREE.MeshStandardMaterial({
-      color: 0xf8c6dc,
-      metalness: 0.9,
-      roughness: 0.18,
-      roughnessMap: getMetalTexture(),
-    });
     [-0.15, 0.15].forEach((ox, i) => {
-      const sub = new THREE.Group();
-      sub.position.x = ox;
-      g.add(sub);
-      grip(0.28, 0.044, -0.05, sub);
-
-      const hilt = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.065, 0.085), kit.gold);
-      hilt.position.set(0, 0, 0.24);
-      sub.add(hilt);
-
-      const sica = new THREE.Mesh(bladeGeometry(1.06, 0.09, 0.03, i === 0 ? -0.16 : 0.16), sicaMat);
-      sica.position.set(0, 0, 0.28);
+      const bladeGroup = new THREE.Group();
+      bladeGroup.position.x = ox;
+      g.add(bladeGroup);
+      grip(0.28, 0.045, -0.05);
+      const hilt = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.06, 0.08), kit.gold);
+      hilt.position.set(ox, 0, 0.24);
+      g.add(hilt);
+      const sica = new THREE.Mesh(
+        bladeGeometry(1.02, 0.085, 0.028, i === 0 ? -0.14 : 0.14),
+        new THREE.MeshStandardMaterial({ color: 0xf6b8d2, metalness: 0.88, roughness: 0.2 })
+      );
+      sica.position.set(ox, 0, 0.28);
       sica.castShadow = true;
-      sub.add(sica);
-
-      const edge = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.007, 0.92), honedEdgeMat);
-      edge.position.set(i === 0 ? 0.06 : -0.06, 0, 0.78);
-      edge.rotation.y = i === 0 ? -0.14 : 0.14;
-      sub.add(edge);
+      g.add(sica);
     });
   } else if (weaponId === 'war_hammer' || weaponId === 'enemy_maul') {
-    // Colossal Malleus: reinforced oak haft, octagonal dark-iron head, golden striking faces, pyramidal studs
-    grip(1.62, 0.06, -0.25);
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.14, 12), bronze);
+    grip(1.6, 0.06, -0.25);
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.1, 10), bronze);
     collar.rotation.x = Math.PI / 2;
     collar.position.z = 1.22;
     g.add(collar);
-
-    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.76, 8), kit.darkSteel);
+    const head = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.25, 0.25, 0.72, 10), kit.darkSteel
+    );
     head.rotation.z = Math.PI / 2;
-    head.position.z = 1.42;
+    head.position.z = 1.4;
     head.castShadow = true;
     g.add(head);
-
-    // Top spike finial on hammer crown
-    const topSpike = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.24, 6), kit.gold);
-    topSpike.rotation.x = Math.PI / 2;
-    topSpike.position.z = 1.72;
-    g.add(topSpike);
-
     [-1, 1].forEach((s) => {
-      const face = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.24, 0.11, 8), kit.gold);
+      const face = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.23, 0.1, 10), kit.gold);
       face.rotation.z = Math.PI / 2;
-      face.position.set(s * 0.4, 0, 1.42);
+      face.position.set(s * 0.38, 0, 1.4);
       g.add(face);
       for (let i = 0; i < 6; i++) {
-        const stud = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.1, 4), bronze);
+        const stud = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.09, 5), bronze);
         stud.rotation.z = s * Math.PI / 2;
-        stud.position.set(
-          s * 0.48,
-          Math.cos((i / 6) * Math.PI * 2) * 0.165,
-          1.42 + Math.sin((i / 6) * Math.PI * 2) * 0.165
-        );
+        stud.position.set(s * 0.45, Math.cos((i / 6) * Math.PI * 2) * 0.16, 1.4 + Math.sin((i / 6) * Math.PI * 2) * 0.16);
         g.add(stud);
       }
     });
-
-    [-0.22, 0, 0.22].forEach((ox) => {
-      const band = new THREE.Mesh(new THREE.TorusGeometry(0.268, 0.022, 6, 12), bronze);
-      band.rotation.y = Math.PI / 2;
-      band.position.set(ox, 0, 1.42);
+    rivet(0, 1.05);
+    [-0.2, 0.2].forEach((oz) => {
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.02, 5, 12), bronze);
+      band.position.z = 1.4 + oz;
       g.add(band);
     });
   } else if (weaponId === 'enemy_bow') {
+    // Recurve bow: two curved limbs, grip, string and a nocked arrow.
     const bowMat = kit.wood;
     const limbMat = kit.bronze;
     [-1, 1].forEach((sy) => {
-      const limb = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.038, 8, 20, Math.PI * 0.64), limbMat);
+      const limb = new THREE.Mesh(
+        new THREE.TorusGeometry(0.52, 0.035, 6, 18, Math.PI * 0.62), limbMat
+      );
       limb.position.set(0, sy * 0.5 - 0.25, 0.1);
       limb.rotation.z = sy > 0 ? -Math.PI * 0.3 : Math.PI * 1.3;
       limb.rotation.y = Math.PI / 2;
       g.add(limb);
-
-      const nock = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 5), kit.gold);
-      nock.position.set(0, sy * 0.82 - 0.25, -0.12);
-      g.add(nock);
     });
-    const bowGrip = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.36, 10), bowMat);
-    bowGrip.position.set(0, -0.25, 0.1);
-    g.add(bowGrip);
-
-    const bowString = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 1.14, 4), kit.leather);
-    bowString.position.set(0, -0.25, -0.12);
-    g.add(bowString);
-
-    const arrow = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 1.14, 6), bowMat);
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.34, 8), bowMat);
+    grip.position.set(0, -0.25, 0.1);
+    g.add(grip);
+    const string = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1.1, 4), kit.leather);
+    string.position.set(0, -0.25, -0.12);
+    g.add(string);
+    const arrow = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.1, 6), bowMat);
     arrow.rotation.x = Math.PI / 2;
-    arrow.position.set(0, -0.25, 0.56);
+    arrow.position.set(0, -0.25, 0.55);
     g.add(arrow);
-
-    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.14, 6), steel);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.12, 6), steel);
     tip.rotation.x = Math.PI / 2;
-    tip.position.set(0, -0.25, 1.18);
+    tip.position.set(0, -0.25, 1.15);
     g.add(tip);
   } else if (weaponId === 'great_falx') {
-    // Dacian Great Falx: two-handed long ash haft + forward-hooking heavy sickle blade with reinforced spine
-    grip(1.02, 0.056, -0.16);
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.076, 0.07, 0.14, 12), bronze);
+    grip(1.0, 0.055, -0.15);
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.1, 10), bronze);
     collar.rotation.x = Math.PI / 2;
-    collar.position.z = 0.84;
+    collar.position.z = 0.82;
     g.add(collar);
-
     const blade = new THREE.Mesh(
-      bladeGeometry(1.5, 0.14, 0.038, 0.36),
-      new THREE.MeshStandardMaterial({
-        color: 0xfca5a5,
-        metalness: 0.88,
-        roughness: 0.2,
-        roughnessMap: getMetalTexture(),
-      })
+      bladeGeometry(1.45, 0.13, 0.035, 0.32),
+      new THREE.MeshStandardMaterial({ color: 0xfca5a5, metalness: 0.86, roughness: 0.22 })
     );
-    blade.position.z = 0.9;
-    blade.rotation.y = Math.PI;
+    blade.position.z = 0.87;
+    blade.rotation.y = Math.PI; // curve hooks inward
     blade.castShadow = true;
     g.add(blade);
-
-    const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.3, 10), leather);
+    // Two-handed lower grip
+    const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.28, 8), leather);
     lower.rotation.x = Math.PI / 2;
     lower.position.z = 0.18;
     g.add(lower);
-
-    const falxEdge = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.012, 1.35), honedEdgeMat);
-    falxEdge.position.set(0.32, 0, 1.72);
-    falxEdge.rotation.y = -0.32;
+    // Bright inner cutting edge following the sickle curve
+    const falxEdge = new THREE.Mesh(
+      new THREE.BoxGeometry(0.02, 0.012, 1.3),
+      new THREE.MeshStandardMaterial({ color: 0xffe4e4, metalness: 0.95, roughness: 0.12 })
+    );
+    falxEdge.position.set(0.3, 0, 1.7);
+    falxEdge.rotation.y = -0.3;
     g.add(falxEdge);
   }
 
@@ -1378,6 +1191,11 @@ export function createWeaponMesh(
   return g;
 }
 
+
+/**
+ * Disposes geometries/materials of a detached object tree. Shared by the engine
+ * when waves of fighters, projectiles and pickups are cleared between runs.
+ */
 export function disposeTree(root: THREE.Object3D): void {
   root.traverse((obj) => {
     const mesh = obj as THREE.Mesh;
@@ -1388,6 +1206,7 @@ export function disposeTree(root: THREE.Object3D): void {
   });
 }
 
+/** Dispose uniquely-owned mesh resources before removing a transient group snapshot. */
 export function clearAndDisposeGroup(group: THREE.Group): void {
   for (const child of [...group.children]) {
     group.remove(child);
@@ -1397,6 +1216,11 @@ export function clearAndDisposeGroup(group: THREE.Group): void {
 
 type GripWeaponId = WeaponId | 'enemy_club' | 'enemy_trident' | 'enemy_maul' | 'enemy_bow';
 
+/**
+ * Places the weapon and its two grip anchors for a believable hold. One-handed
+ * (shield) weapons sit in the right hand; two-handed & dual weapons are centred
+ * and angled across the body so BOTH hands rest on the haft within arm's reach.
+ */
 export function configureWeaponGrip(vis: FighterVisual, weaponId: GripWeaponId): void {
   const p = vis.weaponPivot;
   const setGrips = (mainZ: number, offZ: number, mainX = 0, offX = 0) => {
@@ -1406,6 +1230,7 @@ export function configureWeaponGrip(vis: FighterVisual, weaponId: GripWeaponId):
   switch (weaponId) {
     case 'trident':
     case 'enemy_trident':
+      // Spear held across the body, blade forward-left; both hands on the haft.
       vis.twoHanded = true;
       p.position.set(0.12, 1.02, 0.24);
       vis.restWeaponRot.set(0.1, -0.82, 0);
@@ -1431,6 +1256,7 @@ export function configureWeaponGrip(vis: FighterVisual, weaponId: GripWeaponId):
       setGrips(0.06, 0.06, 0.15, -0.15);
       break;
     default:
+      // gladius / enemy_club / enemy_bow — single-hand hold, shield arm free.
       vis.twoHanded = false;
       p.position.set(0.54, 1.05, 0.18);
       vis.restWeaponRot.set(0, 0, 0);
@@ -1438,6 +1264,18 @@ export function configureWeaponGrip(vis: FighterVisual, weaponId: GripWeaponId):
       break;
   }
   p.rotation.copy(vis.restWeaponRot);
+}
+
+/** The weapon an AI fighter wields: bosses their own, everyone else by archetype. */
+export function enemyWeaponId(
+  f: Pick<FighterState, 'archetype' | 'isBoss' | 'bossKind'>
+): FighterVisual['currentWeaponId'] {
+  if (f.isBoss && f.bossKind && BOSSES[f.bossKind]) return BOSSES[f.bossKind].weapon;
+  if (f.archetype === 'sagittarius') return 'enemy_bow';
+  if (f.archetype === 'retiarius') return 'enemy_trident';
+  if (f.archetype === 'champion' || f.archetype === 'conscript_praetorian') return 'enemy_maul';
+  if (f.archetype === 'conscript_champion') return 'gladius';
+  return 'enemy_club';
 }
 
 export function createFighterRig(fighter: FighterState, weaponId: WeaponId): FighterVisual {
@@ -1466,7 +1304,7 @@ export function createFighterRig(fighter: FighterState, weaponId: WeaponId): Fig
   shadow.position.y = 0.022;
   root.add(shadow);
 
-  /* ---- status ring ---- */
+  /* ---- status ring (player / enemy / conscript / green counter / grab hover) ---- */
   const ringColor = isPlayer ? 0x38bdf8 : isConscript ? 0xc084fc : 0xef4444;
   const statusRing = new THREE.Mesh(
     new THREE.RingGeometry(fighter.radius * 0.92, fighter.radius * 1.18, 32),
@@ -1480,38 +1318,6 @@ export function createFighterRig(fighter: FighterState, weaponId: WeaponId): Fig
   statusRing.rotation.x = -Math.PI / 2;
   statusRing.position.y = 0.04;
   root.add(statusRing);
-
-  /* ---- attack telegraph arc ---- */
-  const telegraphGeo = new THREE.RingGeometry(
-    0.35,
-    2.7,
-    26,
-    1,
-    -Math.PI / 2 - (130 * Math.PI) / 360,
-    (130 * Math.PI) / 180
-  );
-  telegraphGeo.rotateX(-Math.PI / 2);
-  const telegraphWedge = new THREE.Mesh(
-    telegraphGeo,
-    new THREE.MeshBasicMaterial({
-      color: 0xef4444,
-      transparent: true,
-      opacity: 0,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-    })
-  );
-  telegraphWedge.position.y = 0.055;
-  root.add(telegraphWedge);
-
-  /* ---- green counter beacon ---- */
-  const greenBeacon = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.36, 0),
-    new THREE.MeshBasicMaterial({ color: 0x22ff66 })
-  );
-  greenBeacon.position.set(0, 2.75 * fighter.scale, 0);
-  greenBeacon.visible = false;
-  root.add(greenBeacon);
 
   /* ---- stun stars ---- */
   const stunGroup = new THREE.Group();
@@ -1528,114 +1334,77 @@ export function createFighterRig(fighter: FighterState, weaponId: WeaponId): Fig
   stunGroup.visible = false;
   root.add(stunGroup);
 
-  /* ---- materials ---- */
+  /* ---- materials: shared metal kit + role-specific tunic/plume ---- */
   const kit = makeMaterialKit(fighter.colorPrimary, fighter.colorPlume, isBoss);
   const armorMat = new THREE.MeshStandardMaterial({
-    color: fighter.colorPrimary,
-    roughness: 0.44,
-    metalness: 0.42,
-    roughnessMap: getMetalTexture(),
+    color: fighter.colorPrimary, roughness: 0.46, metalness: 0.4, roughnessMap: getMetalTexture(),
   });
   const skinMat = kit.skin;
-  const plumeMat = new THREE.MeshStandardMaterial({ color: fighter.colorPlume, roughness: 0.72 });
+  const plumeMat = new THREE.MeshStandardMaterial({ color: fighter.colorPlume, roughness: 0.76 });
   const leatherMat = kit.leather;
   const guardMat = kit.bronze;
   const trimMat = kit.gold;
   const mats: THREE.MeshStandardMaterial[] = [
-    armorMat,
-    trimMat,
-    skinMat,
-    kit.darkSteel,
-    plumeMat,
-    leatherMat,
-    guardMat,
-    kit.wood,
-    ...kit.all,
+    armorMat, trimMat, skinMat, kit.darkSteel, plumeMat, leatherMat, guardMat, kit.wood, ...kit.all,
   ];
 
   const hips = new THREE.Group();
   bodyGroup.add(hips);
 
-  /* ---- muscle cuirass ---- */
+  /* ---- muscle cuirass with pectoral plates and abdominal ridges ---- */
   const cuirassGroup = new THREE.Group();
   cuirassGroup.position.y = 0.66;
   hips.add(cuirassGroup);
   const torso = buildCuirass(cuirassGroup, kit, fighter.colorPrimary);
 
-  // Overlapping lorica segmentata bands
+  // Lorica segmentata: overlapping iron hoops around the chest
   segmentedBand(cuirassGroup, {
-    count: 10,
-    radius: 0.415,
-    y: 0.28,
-    stripHeight: 0.16,
-    stripWidth: 0.19,
-    mat: kit.darkSteel,
-    tilt: 0.05,
+    count: 10, radius: 0.41, y: 0.28, stripHeight: 0.16, stripWidth: 0.19,
+    mat: kit.darkSteel, tilt: 0.05,
   });
   segmentedBand(cuirassGroup, {
-    count: 10,
-    radius: 0.405,
-    y: 0.46,
-    stripHeight: 0.16,
-    stripWidth: 0.19,
-    mat: kit.bronze,
-    tilt: -0.04,
-    phase: 0.14,
+    count: 10, radius: 0.4, y: 0.46, stripHeight: 0.16, stripWidth: 0.19,
+    mat: kit.bronze, tilt: -0.04, phase: 0.14,
   });
 
-  // Cingulum militare belt + studded leather groin apron (balteus)
-  const belt = new THREE.Mesh(new THREE.TorusGeometry(0.375, 0.048, 8, 22), trimMat);
+  // Cingulum militare: studded belt with a hanging apron
+  const belt = new THREE.Mesh(new THREE.TorusGeometry(0.37, 0.045, 8, 20), trimMat);
   belt.rotation.x = Math.PI / 2;
   belt.position.y = 0.63;
   hips.add(belt);
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
     const stud = new THREE.Mesh(new THREE.SphereGeometry(0.028, 6, 5), kit.gold);
-    stud.position.set(Math.cos(a) * 0.385, 0.63, Math.sin(a) * 0.385);
+    stud.position.set(Math.cos(a) * 0.38, 0.63, Math.sin(a) * 0.38);
     hips.add(stud);
   }
-  const buckle = new THREE.Mesh(scutumGeometry(0.17, 0.15, 0.038), kit.gold);
-  buckle.position.set(0, 0.63, 0.395);
+  const buckle = new THREE.Mesh(
+    scutumGeometry(0.16, 0.15, 0.035), kit.gold
+  );
+  buckle.position.set(0, 0.63, 0.39);
   hips.add(buckle);
 
-  // Roman cingulum hanging front leather straps with bronze discs
-  [-0.08, 0, 0.08].forEach((ax) => {
-    const apronStrap = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.34, 0.025), leatherMat);
-    apronStrap.position.set(ax, 0.44, 0.38);
-    apronStrap.rotation.x = -0.06;
-    hips.add(apronStrap);
-    for (let d = 0; d < 3; d++) {
-      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.015, 8), kit.gold);
-      disc.rotation.x = Math.PI / 2;
-      disc.position.set(ax, 0.54 - d * 0.1, 0.395);
-      hips.add(disc);
-    }
-  });
-
-  /* ---- pteruges ---- */
+  /* ---- pteruges: leather skirt strips, individually animated ---- */
   const pteruges = segmentedBand(hips, {
-    count: 11,
-    radius: 0.345,
-    y: 0.44,
-    stripHeight: 0.36,
-    stripWidth: 0.145,
-    mat: leatherMat,
-    tilt: 0.08,
+    count: 11, radius: 0.34, y: 0.44, stripHeight: 0.36, stripWidth: 0.14,
+    mat: leatherMat, tilt: 0.08,
   });
+  // Bronze tips on every strip
   pteruges.forEach((strip) => {
-    const tip = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.048, 0.056), trimMat);
+    const tip = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.045, 0.055), trimMat);
     tip.position.y = -0.17;
     strip.add(tip);
   });
 
-  /* ---- legs ---- */
+  /* ---- legs: tapered limbs, greaves, laced sandals ---- */
   const legs: { thigh: THREE.Group; shin: THREE.Group }[] = [];
   ([-1, 1] as const).forEach((side) => {
     const leg = buildLeg(skinMat, guardMat, kit.leather, side);
     buildSandal(leg.shin, kit);
+    // Ocrea plates stacked over the shin
     for (let i = 0; i < 3; i++) {
       const plate = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.144 - i * 0.008, 0.138, 0.09, 10, 1, true, -Math.PI * 0.4, Math.PI * 1.5),
+        new THREE.CylinderGeometry(0.14 - i * 0.008, 0.135, 0.09, 10, 1, true, -Math.PI * 0.4, Math.PI * 1.5),
         kit.bronze
       );
       plate.position.y = -0.06 - i * 0.1;
@@ -1645,47 +1414,46 @@ export function createFighterRig(fighter: FighterState, weaponId: WeaponId): Fig
     legs.push(leg);
   });
 
-  /* ---- arms ---- */
+  /* ---- arms: manica hoops + riveted pauldrons ---- */
   const left = buildArm(skinMat, armorMat, guardMat, -1);
   const right = buildArm(skinMat, armorMat, guardMat, 1);
   for (const built of [left, right]) {
+    for (let i = 0; i < 3; i++) {
+      const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.018, 5, 12), kit.bronze);
+      hoop.rotation.x = Math.PI / 2;
+      hoop.position.y = -0.08 - i * 0.09;
+      built.arm.add(hoop);
+    }
+    // Shoulder rivets
     for (let i = 0; i < 4; i++) {
-      const r = new THREE.Mesh(new THREE.SphereGeometry(0.024, 6, 5), kit.gold);
+      const r = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 5), kit.gold);
       const a = (i / 4) * Math.PI * 2;
-      r.position.set(Math.cos(a) * 0.145, Math.sin(a) * 0.1, 0.11);
+      r.position.set(Math.cos(a) * 0.14, Math.sin(a) * 0.1, 0.1);
       built.arm.add(r);
     }
   }
   hips.add(left.arm, right.arm);
 
-  /* ---- head ---- */
+  /* ---- head: detailed galea helmet with crest, nasal, cheek guards ---- */
   const headGroup = new THREE.Group();
   headGroup.position.y = 1.5;
   hips.add(headGroup);
   const neck = new THREE.Mesh(
-    lathe(
-      [
-        [0.125, 0],
-        [0.155, 0.06],
-        [0.135, 0.14],
-      ],
-      10
-    ),
-    skinMat
+    lathe([[0.12, 0], [0.15, 0.06], [0.13, 0.14]], 10), skinMat
   );
   neck.position.y = -0.08;
   headGroup.add(neck);
   const helmetGroup = buildHelmet(
-    headGroup,
-    kit,
-    fighter.colorPlume,
+    headGroup, kit, fighter.colorPlume,
     isPlayer ? 'player' : isBoss ? 'boss' : isConscript ? 'conscript' : 'enemy'
   );
   helmetGroup.position.y = 0.15;
   if (isBoss) buildBossAdornment(headGroup, hips, fighter.bossKind ?? 'warlord', kit, mats);
-  const plume = (helmetGroup.children.find((c) => c instanceof THREE.Group) as unknown as THREE.Mesh) ?? null;
+  const plume = helmetGroup.children.find(
+    (c) => c instanceof THREE.Group
+  ) as unknown as THREE.Mesh ?? null;
 
-  /* ---- cape ---- */
+  /* ---- cape for heroes, bosses, champions and conscripts ---- */
   let cape: THREE.Group | null = null;
   let capeSegs: THREE.Group[] = [];
   const wantsCape = isPlayer || isBoss || isConscript || fighter.archetype === 'champion';
@@ -1697,9 +1465,10 @@ export function createFighterRig(fighter: FighterState, weaponId: WeaponId): Fig
     cape = built.cape;
     capeSegs = built.segs;
     mats.push(built.mat);
+    // Clasp pins at the shoulders
     [-1, 1].forEach((s) => {
-      const pin = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), trimMat);
-      pin.position.set(s * 0.34, 1.37, -0.2);
+      const pin = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), trimMat);
+      pin.position.set(s * 0.34, 1.36, -0.2);
       hips.add(pin);
     });
     hips.add(cape);
@@ -1713,12 +1482,14 @@ export function createFighterRig(fighter: FighterState, weaponId: WeaponId): Fig
   weaponPivot.add(weaponMesh);
   hips.add(weaponPivot);
 
+  // Grip anchors: invisible points on the haft the hands are IK-solved onto.
   const gripMain = new THREE.Object3D();
   gripMain.position.set(0, 0, 0.08);
   const gripOff = new THREE.Object3D();
   gripOff.position.set(0, 0, 0.42);
   weaponPivot.add(gripMain, gripOff);
   const restWeaponRot = new THREE.Euler(0, 0, 0);
+  // Enemy mauls / tridents are two-handed too; the bow is held across the body.
   const twoHanded =
     initialWepId === 'trident' ||
     initialWepId === 'twin_blades' ||
@@ -1741,7 +1512,7 @@ export function createFighterRig(fighter: FighterState, weaponId: WeaponId): Fig
   trail.visible = false;
   weaponPivot.add(trail);
 
-  /* ---- left-arm scutum ---- */
+  /* ---- left-arm scutum: curved bevelled face, boss, wings, rivets ---- */
   const shieldGroup = new THREE.Group();
   shieldGroup.position.set(-0.56, 1.0, 0.28);
   if (isPlayer || fighter.shielded) {
@@ -1796,8 +1567,8 @@ export function createFighterRig(fighter: FighterState, weaponId: WeaponId): Fig
     plume,
     pteruges,
     statusRing,
-    telegraphWedge,
-    greenBeacon,
+    aura: null,
+    hpArc: null,
     stunGroup,
     hpBarBg,
     hpBarFill,
@@ -1812,22 +1583,4 @@ export function createFighterRig(fighter: FighterState, weaponId: WeaponId): Fig
   };
   configureWeaponGrip(visual, initialWepId);
   return visual;
-}
-
-export function enemyWeaponId(
-  fighter: Pick<FighterState, 'archetype'>
-): WeaponId | 'enemy_club' | 'enemy_trident' | 'enemy_maul' | 'enemy_bow' {
-  switch (fighter.archetype) {
-    case 'sagittarius':
-      return 'enemy_bow';
-    case 'retiarius':
-      return 'enemy_trident';
-    case 'champion':
-    case 'conscript_praetorian':
-      return 'enemy_maul';
-    case 'conscript_champion':
-      return 'gladius';
-    default:
-      return 'enemy_club';
-  }
 }

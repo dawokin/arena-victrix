@@ -230,6 +230,19 @@ export function getBossForLocation(loc: LocationId): BossDef {
 export const FINISHER_THRESHOLD = 0.22;
 /** How close the player must be to start the finisher. */
 export const FINISHER_RANGE = 5.0;
+/** The Finish button appears a little BEFORE the finisher is in reach, and hides only once you leave. */
+export const FINISHER_PROMPT_SHOW = FINISHER_RANGE + 1.2;
+export const FINISHER_PROMPT_HIDE = FINISHER_RANGE + 2.6;
+
+/**
+ * Whether the on-screen Finish button is shown. `armed` = the boss is weak enough to be finished.
+ * `wasShown` gives hysteresis so the button does not flicker while the boss moves around.
+ */
+export function finisherPrompt(armed: boolean, distance: number, wasShown: boolean): { show: boolean; inRange: boolean } {
+  if (!armed) return { show: false, inRange: false };
+  const limit = wasShown ? FINISHER_PROMPT_HIDE : FINISHER_PROMPT_SHOW;
+  return { show: distance <= limit, inRange: distance <= FINISHER_RANGE };
+}
 
 export interface FinisherPose {
   /** 0..1 progress through the cinematic. */

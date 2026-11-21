@@ -51,9 +51,9 @@ import { AIM_DISTANCE, detectMobileDevice, nearestTargetDir, touchAttackIntent, 
 import { COMBO_WINDOW, comboMultiplier, comboState, crossedTier } from './combo';
 import { corpseFromFighter, CorpseSpawn, Ragdoll } from './ragdoll';
 import { createHeroLight } from './firefx';
-import { BOSSES, FINISHER_RANGE, FINISHER_THRESHOLD, getBossForLocation, sampleFinisher } from './bosses';
+import { BOSSES, FINISHER_RANGE, FINISHER_THRESHOLD, finisherPrompt, getBossForLocation, sampleFinisher } from './bosses';
 import { GREEN_WINDUP_SECONDS, archerRecovery, planArcherAttack, volleyAngles, pickRicochetTargets, SAGITTARIUS_GREEN_CHANCE } from './ranged';
-import { CAST_PROFILES, SWING_PROFILES, sampleCast, sampleSwing, sampleRoll, sampleSpearCharge, sampleSpecial, ROLL_DURATION, SPEAR_CHARGE_DURATION, SPECIAL_DURATION, LEAP_AIR_TIME, AbilityIdForAnim, MotionPose } from './weaponAnim';
+import { CAST_PROFILES, SWING_PROFILES, sampleCast, sampleSwing, sampleRoll, sampleSpearCharge, sampleSpecial, ROLL_DURATION, SPEAR_CHARGE_DURATION, SPECIAL_DURATION, LEAP_AIR_TIME, sampleFinisherPose, AbilityIdForAnim, MotionPose } from './weaponAnim';
 import { getLang, localizeBanner, localizeLabel } from './i18n';
 import {
   applyLocationToWave,
@@ -164,6 +164,8 @@ interface AnimState {
   swingWeapon: WeaponId;
   swingComboFlip: number;
   cast: { id: AbilityIdForAnim; t: number } | null;
+  /** Boss-finisher performance (drives the hero's whole body through the cinematic). */
+  finisher: { t: number; duration: number; beats: { t: number; kind: string }[] } | null;
   motionKind: MotionKind;
   motionTimer: number;
   motionSpecialId: string;
@@ -174,6 +176,7 @@ const newAnimState = (): AnimState => ({
   swingWeapon: 'gladius',
   swingComboFlip: 1,
   cast: null,
+  finisher: null,
   motionKind: 'none',
   motionTimer: 0,
   motionSpecialId: '',
@@ -1015,6 +1018,8 @@ export class ColosseumEngine {
   /* ================================================================== */
 
   private tutorialPrevLocation: LocationId | null = null;
+  /** Hysteresis state of the on-screen Finish button. */
+  private finisherPromptShown = false;
 
   /** Forwards a gameplay event to the tutorial (no-op in normal play; only the host's hero counts). */
   private tEmit(type: TutorialEventType, id?: string): void {
@@ -3821,6 +3826,12 @@ export class ColosseumEngine {
 
     // Epic finisher tableau: the world freezes while the execution plays.
     if (this.updateFinisher(dt)) {
+      // The world holds still, but the PERFORMANCE does not: models, sparks, shockwaves and the
+      // crowd keep animating (before, the execution showed no hero animation or effects at all).
+      this.updateEffects(dt);
+      this.animateSpectators(dt);
+      this.animateBraziers(this.elapsedTime);
+      this.syncFighterVisuals(dt);
       this.updateCamera(dt);
       this.hudSyncTimer -= dt;
       if (this.hudSyncTimer <= 0) {
@@ -4789,6 +4800,23 @@ export class ColosseumEngine {
     return false;
   }
 
+  /**
+   * What the on-screen Finish button should do: absent until the boss is weak enough, shown just
+   * BEFORE the finisher is in reach, lit up once it is. (null = hide the button.)
+   */
+  private finisherHud(): { inRange: boolean } | null {
+    if (this.finisher) return null;
+    const boss = this.bossId ? this.fighters.find((f) => f.id === this.bossId && f.hp > 0 && f.finisherArmed) : null;
+    const actor = this.playerFighters().find((p) => p.hp > 0) ?? (this.player.hp > 0 ? this.player : null);
+    if (!boss || !actor) {
+      this.finisherPromptShown = false;
+      return null;
+    }
+    const prompt = finisherPrompt(true, Math.hypot(actor.x - boss.x, actor.z - boss.z), this.finisherPromptShown);
+    this.finisherPromptShown = prompt.show;
+    return prompt.show ? { inRange: prompt.inRange } : null;
+  }
+
   /** Arm the finisher prompt once the boss is on its last legs. */
   private updateFinisherArming(): void {
     if (this.finisher) return;
@@ -4801,10 +4829,8 @@ export class ColosseumEngine {
     arenaAudio.playGreenTelegraph();
     this.triggerSlowmo(0.35);
     this.pushBanner(
-      getLang() === 'ru' ? 'ДОБЕЙ! НАЖМИ X' : 'FINISH HIM — PRESS X',
-      getLang() === 'ru'
-        ? `Подойди к ${boss.name} и нажми X`
-        : `Get close to ${boss.name} and press X`,
+      getLang() === 'ru' ? 'ДОБЕЙ!' : 'FINISH HIM!',
+      getLang() === 'ru' ? `Подойди к ${boss.name}` : `Get close to ${boss.name}`,
       'gold'
     );
   }
@@ -4824,6 +4850,13 @@ export class ColosseumEngine {
     }
     const def = this.bossDefOf(boss);
     this.finisher = { bossId: boss.id, kind: def.kind, t: 0, fired: [], px: actor.x, pz: actor.z };
+    {
+      const a = this.animOf(actor);
+      a.swingTimer = -1;
+      a.cast = null;
+      a.motionKind = 'none';
+      this.finisherPromptShown = false;
+    }
     boss.windupTimer = 0;
     boss.windupType = 'none';
     boss.stunTimer = 99;
@@ -4847,6 +4880,7 @@ export class ColosseumEngine {
     const def = BOSSES[fin.kind];
     if (!boss || boss.hp <= 0 || !actor || actor.hp <= 0) {
       this.finisher = null;
+      for (const a of this.anims.values()) a.finisher = null;
       return false;
     }
     fin.t += dt;
@@ -4865,11 +4899,19 @@ export class ColosseumEngine {
     actor.facing = Math.atan2(boss.x - actor.x, boss.z - actor.z);
     boss.x += (Math.random() - 0.5) * pose.bossShake * 0.3;
     boss.z += (Math.random() - 0.5) * pose.bossShake * 0.3;
+    // The hero's performance: a whole-body pose timeline (wind-up → blow for every beat) plus a
+    // weapon swing restarted on each beat. The sim loop that normally advances these is frozen.
     const finAnim = this.animOf(actor);
-    finAnim.swingTimer = Math.max(finAnim.swingTimer, 0);
     finAnim.swingWeapon = this.progression.equippedWeapon;
+    if (finAnim.swingTimer >= 0) finAnim.swingTimer += dt;
+    finAnim.finisher = {
+      t: fin.t,
+      duration: def.finisher.duration,
+      beats: def.finisher.beats.map((b) => ({ t: b.t, kind: b.kind })),
+    };
 
     for (const bi of pose.dueBeats) {
+      finAnim.swingTimer = 0; // a fresh weapon swing on every beat
       this.executeFinisherBeat(def, boss, actor, bi);
     }
 
@@ -4950,6 +4992,7 @@ export class ColosseumEngine {
     boss.vy = 6;
     boss.stunTimer = 0;
     this.finisher = null;
+    for (const a of this.anims.values()) a.finisher = null;
     this.camZoom = Math.min(1.42, this.camZoom + 0.18);
     this.damageFighter(boss, boss.maxHp * 10, actor.x, actor.z, 4, `${def.finisher.name[lang].toUpperCase()}!`);
     this.awardDenarii(50);
@@ -6411,7 +6454,9 @@ export class ColosseumEngine {
       }
 
       // Ability cast animation: whirlwind spins, war cry vaults, volley thrusts…
-      if (anim?.cast) {
+      if (anim?.finisher) {
+        applyCastPose(vis, sampleFinisherPose(anim.finisher.beats, anim.finisher.t, anim.finisher.duration));
+      } else if (anim?.cast) {
         applyCastPose(vis, sampleCast(anim.cast.id, anim.cast.t));
       }
 
@@ -6824,6 +6869,7 @@ export class ColosseumEngine {
     this.callbacks.onHudUpdate({
       phase: this.phase,
       tutorial: this.tutorial ? this.tutorial.view(getLang()) : null,
+      finisher: this.finisherHud(),
       elapsedTime: this.elapsedTime,
       backstabReady,
       denarii: this.progression.denarii,

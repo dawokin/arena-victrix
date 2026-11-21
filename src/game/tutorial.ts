@@ -296,10 +296,16 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
   {
     id: 'bosses',
     title: { en: 'Bosses', ru: 'Боссы' },
-    teach: same({
-      en: 'Every 5th wave a boss shows up — a different one on every arena: lightning, meteors, ice, sand.\nTheir special strikes are red: dodge. Finish one for a flashy execution.',
-      ru: 'Каждую 5-ю волну выходит босс — на каждой арене свой: молнии, метеориты, лёд, песок.\nИх особые удары красные: уворачивайся. Добей босса — получишь эффектную казнь.',
-    }),
+    teach: {
+      pc: {
+        en: 'Every 5th wave a boss shows up — a different one on every arena: lightning, meteors, ice, sand.\nTheir special strikes are red: dodge.\nWhen a boss is nearly dead, get close and press X for a flashy execution.',
+        ru: 'Каждую 5-ю волну выходит босс — на каждой арене свой: молнии, метеориты, лёд, песок.\nИх особые удары красные: уворачивайся.\nКогда босс почти убит — подойди и жми X: эффектное добивание.',
+      },
+      touch: {
+        en: 'Every 5th wave a boss shows up — a different one on every arena: lightning, meteors, ice, sand.\nTheir special strikes are red: dodge.\nWhen a boss is nearly dead, a Finish button pops up — get close and tap it for a flashy execution.',
+        ru: 'Каждую 5-ю волну выходит босс — на каждой арене свой: молнии, метеориты, лёд, песок.\nИх особые удары красные: уворачивайся.\nКогда босс почти убит, появляется кнопка «Добить» — подойди и жми: эффектное добивание.',
+      },
+    },
     setup: ['clear'],
   },
   {

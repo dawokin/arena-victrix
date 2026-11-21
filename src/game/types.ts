@@ -413,6 +413,8 @@ export interface WaveSnapshot {
 export interface HudSnapshot {
   /** Present only during the training level: the current popup / task. */
   tutorial?: TutorialView | null;
+  /** The Finish button: present only while a weakened boss can be (almost) finished. */
+  finisher?: { inRange: boolean } | null;
   phase: GamePhase;
   elapsedTime: number;
   threatTier: number;

@@ -481,7 +481,7 @@ export function App() {
 
       {touchUi && (view === 'guest' || activeHud.phase === 'playing') && (
         <TouchControls
-          hud={view === 'guest' ? { ...guestHud, phase: 'playing' } : activeHud}
+          hud={view === 'guest' ? { ...guestHud, phase: 'playing', finisher: null } : activeHud}
           autoAttack={settings.touchAutoAttack}
           onToggleAutoAttack={() => updateSettings({ touchAutoAttack: !settings.touchAutoAttack })}
         />
