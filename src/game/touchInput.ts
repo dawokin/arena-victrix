@@ -25,7 +25,7 @@ export type TouchAction =
   | 'summon'
   | 'weapon_next';
 
-export type TouchHeld = 'block' | 'grab';
+export type TouchHeld = 'block' | 'grab' | 'attack';
 
 /** Fraction of the stick radius that is ignored (thumb jitter). */
 export const STICK_DEADZONE = 0.14;
@@ -33,6 +33,8 @@ export const STICK_DEADZONE = 0.14;
 export const ATTACK_THRESHOLD = 0.35;
 /** How far ahead of the gladiator (world units) the aim point sits while aiming. */
 export const AIM_DISTANCE = 8;
+/** With no aim stick, an attack turns toward the nearest enemy within this distance. */
+export const AIM_ASSIST_RANGE = 9;
 /** Queued button presses older than this (ms) are dropped (e.g. tapped while paused). */
 export const ACTION_TTL_MS = 350;
 
@@ -64,6 +66,48 @@ export function isAttackAim(magnitude: number): boolean {
   return magnitude >= ATTACK_THRESHOLD;
 }
 
+/** Unit direction (world x/z) to the nearest target within `range`, or null when none is close. */
+export function nearestTargetDir(
+  px: number,
+  pz: number,
+  targets: readonly { x: number; z: number }[],
+  range: number = AIM_ASSIST_RANGE
+): { x: number; z: number } | null {
+  let best: { x: number; z: number; d: number } | null = null;
+  for (const t of targets) {
+    const dx = t.x - px;
+    const dz = t.z - pz;
+    const d = Math.hypot(dx, dz);
+    if (d > range || d < 1e-6) continue;
+    if (!best || d < best.d) best = { x: dx / d, z: dz / d, d };
+  }
+  return best ? { x: best.x, z: best.z } : null;
+}
+
+export interface TouchAttackInput {
+  /** Setting: keep swinging while the button / aim stick is held. */
+  autoAttack: boolean;
+  /** Attack button is down this tick. */
+  attackHeld: boolean;
+  /** Attack button was down on the previous tick. */
+  prevAttackHeld: boolean;
+  /** Aim stick is pushed past the attack threshold. */
+  stickAttacking: boolean;
+}
+
+/**
+ * What the attack controls mean this tick:
+ *  - `swingNow`: a fresh tap on the attack button → exactly one swing (always, in either mode);
+ *  - `hold`: keep swinging every time the cooldown allows — ONLY with auto-attack on.
+ * With auto-attack off nothing swings unless the player taps the button.
+ */
+export function touchAttackIntent(i: TouchAttackInput): { swingNow: boolean; hold: boolean } {
+  return {
+    swingNow: i.attackHeld && !i.prevAttackHeld,
+    hold: i.autoAttack && (i.attackHeld || i.stickAttacking),
+  };
+}
+
 /** Walking speed factor for an analog stick: gentle pushes walk slowly, never below a creep. */
 export function walkFactor(magnitude: number): number {
   if (magnitude <= 0) return 0;
@@ -82,7 +126,9 @@ export class TouchInput {
   enabled = false;
   move: StickVector = { ...ZERO_STICK };
   aim: StickVector & { active: boolean } = { ...ZERO_STICK, active: false };
-  held: Record<TouchHeld, boolean> = { block: false, grab: false };
+  held: Record<TouchHeld, boolean> = { block: false, grab: false, attack: false };
+  /** Mirrors the "Auto-attack" setting (set by the app) so the engine and the co-op client agree. */
+  autoAttack = true;
 
   private queue: QueuedAction[] = [];
   private listeners = new Set<Listener>();
@@ -129,7 +175,7 @@ export class TouchInput {
   reset(): void {
     this.move = { ...ZERO_STICK };
     this.aim = { ...ZERO_STICK, active: false };
-    this.held = { block: false, grab: false };
+    this.held = { block: false, grab: false, attack: false };
     this.queue = [];
   }
 

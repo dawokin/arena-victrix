@@ -6,6 +6,8 @@ import { PauseOverlay } from './components/PauseOverlay';
 import { PowerUpsScreen } from './components/PowerUpsScreen';
 import { GameOverScreen } from './components/GameOverScreen';
 import { TouchControls } from './components/TouchControls';
+import { FitScreen } from './components/FitScreen';
+import { TutorialOverlay } from './components/TutorialOverlay';
 import { ColosseumEngine } from './game/engine';
 import { getLang } from './game/i18n';
 import { LocationId, loadSelectedLocation } from './game/locations';
@@ -154,19 +156,29 @@ export function App() {
 
   const activeHud = view === 'guest' ? guestHud : hud;
 
+  // The "Auto-attack" option is read by the engine and the co-op client through touchInput.
+  touchInput.autoAttack = settings.touchAutoAttack;
+
   // Phones & tablets (the Android build) get the on-screen sticks and buttons.
   const [touchUi, setTouchUi] = useState(() => touchInput.enabled);
   useEffect(() => {
     touchInput.setEnabled(detectTouchDevice());
+    // "Compact" layout: phones, and any window too small for the desktop menus. It switches the
+    // `compact:` Tailwind variant on (tighter menus); FitScreen then scales whatever is left.
+    const small = [window.matchMedia('(max-height: 640px)'), window.matchMedia('(max-width: 900px)')];
     const sync = () => {
       setTouchUi(touchInput.enabled);
-      document.documentElement.classList.toggle('touch-ui', touchInput.enabled);
+      const root = document.documentElement;
+      root.classList.toggle('touch-ui', touchInput.enabled);
+      root.classList.toggle('compact-ui', touchInput.enabled || small.some((m) => m.matches));
     };
     sync();
     const off = touchInput.subscribe(sync);
+    for (const m of small) m.addEventListener('change', sync);
     return () => {
       off();
-      document.documentElement.classList.remove('touch-ui');
+      for (const m of small) m.removeEventListener('change', sync);
+      document.documentElement.classList.remove('touch-ui', 'compact-ui');
     };
   }, []);
 
@@ -459,11 +471,24 @@ export function App() {
         )
       )}
 
+      {activeHud.tutorial && view === 'host' && (
+        <TutorialOverlay
+          view={activeHud.tutorial}
+          onDismiss={() => engineRef.current?.tutorialDismiss()}
+          onSkip={() => engineRef.current?.tutorialSkip()}
+        />
+      )}
+
       {touchUi && (view === 'guest' || activeHud.phase === 'playing') && (
-        <TouchControls hud={view === 'guest' ? { ...guestHud, phase: 'playing' } : activeHud} />
+        <TouchControls
+          hud={view === 'guest' ? { ...guestHud, phase: 'playing' } : activeHud}
+          autoAttack={settings.touchAutoAttack}
+          onToggleAutoAttack={() => updateSettings({ touchAutoAttack: !settings.touchAutoAttack })}
+        />
       )}
 
       {activeHud.phase === 'level_up' && (
+        <FitScreen zIndex={30}>
         <LevelUpModal
           level={activeHud.level}
           choices={activeHud.pendingLevelChoices}
@@ -472,9 +497,11 @@ export function App() {
             else engineRef.current?.pickUpgrade(optId);
           }}
         />
+        </FitScreen>
       )}
 
       {activeHud.phase === 'paused' && view === 'host' && (
+        <FitScreen zIndex={40}>
         <PauseOverlay
           hud={activeHud}
           records={records}
@@ -490,9 +517,11 @@ export function App() {
           onLeaveNet={leaveNet}
           onExitToMenu={exitToMenu}
         />
+        </FitScreen>
       )}
 
       {(view === 'menu' || activeHud.phase === 'title') && view !== 'guest' && (
+        <FitScreen zIndex={20}>
         <LobbyScreen
           records={records}
           meta={meta}
@@ -503,6 +532,10 @@ export function App() {
             setView('host');
             engineRef.current?.startNewGame();
           }}
+          onStartTutorial={() => {
+            setView('host');
+            engineRef.current?.startTutorial();
+          }}
           onStartNet={startNet}
           netStatus={netStatus}
           netError={netError}
@@ -511,9 +544,11 @@ export function App() {
             if (engineRef.current?.setLocation(id)) setSelectedLocation(id);
           }}
         />
+        </FitScreen>
       )}
 
       {activeHud.phase === 'game_over' && (
+        <FitScreen zIndex={30}>
         <GameOverScreen
           hud={activeHud}
           records={records}
@@ -528,9 +563,11 @@ export function App() {
           onLeave={leaveNet}
           onExitToMenu={exitToMenu}
         />
+        </FitScreen>
       )}
 
       {showBarracks && (
+        <FitScreen zIndex={50}>
         <PowerUpsScreen
           meta={meta}
           onMetaChange={(next) => {
@@ -539,6 +576,7 @@ export function App() {
           }}
           onClose={() => setShowBarracks(false)}
         />
+        </FitScreen>
       )}
     </div>
   );

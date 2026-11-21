@@ -89,25 +89,25 @@ export const PowerUpsScreen: React.FC<PowerUpsScreenProps> = ({ meta, onMetaChan
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-stone-950/94 backdrop-blur-md">
       {/* Header */}
-      <div className="relative shrink-0 border-b border-amber-500/25 bg-gradient-to-b from-stone-900 to-stone-950 px-5 py-4">
+      <div className="relative shrink-0 border-b border-amber-500/25 bg-gradient-to-b from-stone-900 to-stone-950 px-5 py-4 compact:px-2.5 compact:py-1.5">
         <div className="pointer-events-none absolute inset-0 opacity-[0.07] sheen" />
-        <div className="relative flex flex-wrap items-center justify-between gap-3">
+        <div className="relative flex flex-wrap items-center justify-between gap-3 compact:flex-nowrap compact:gap-2">
           <div>
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-imperial text-amber-400/90">
+            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-imperial text-amber-400/90 compact:hidden">
               <Crown className="h-3.5 w-3.5" /> {t('barracks.badge')}
             </div>
-            <h1 className="font-display text-3xl font-black tracking-imperial text-amber-50">
+            <h1 className="font-display text-3xl font-black tracking-imperial text-amber-50 compact:text-lg">
               {t('barracks.title')}
             </h1>
-            <p className="max-w-xl text-sm text-stone-400">
+            <p className="max-w-xl text-sm text-stone-400 compact:hidden">
               {t('barracks.subtitle')}
             </p>
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="rounded-xl border border-amber-400/40 bg-amber-500/10 px-4 py-2 text-center">
+            <div className="rounded-xl border border-amber-400/40 bg-amber-500/10 px-4 py-2 text-center compact:px-2 compact:py-0.5">
               <div className="text-[10px] font-bold uppercase tracking-widest text-amber-300/80">{t('menu.laurels')}</div>
-              <div className="font-display text-2xl font-black text-amber-200">
+              <div className="font-display text-2xl font-black text-amber-200 compact:text-base">
                 {meta.laurels.toLocaleString()}
               </div>
               <div className="text-[10px] text-stone-400">
@@ -116,7 +116,7 @@ export const PowerUpsScreen: React.FC<PowerUpsScreenProps> = ({ meta, onMetaChan
             </div>
             <button
               onClick={onClose}
-              className="flex items-center gap-2 rounded-xl border border-stone-700 bg-stone-900 px-4 py-3 text-sm font-bold text-stone-200 transition hover:border-amber-400 hover:text-amber-200"
+              className="flex items-center gap-2 rounded-xl border border-stone-700 bg-stone-900 px-4 py-3 text-sm font-bold text-stone-200 transition hover:border-amber-400 hover:text-amber-200 compact:px-2.5 compact:py-1.5 compact:text-xs"
             >
               <ArrowLeft className="h-4 w-4" /> {t('menu.back')}
             </button>
@@ -125,10 +125,10 @@ export const PowerUpsScreen: React.FC<PowerUpsScreenProps> = ({ meta, onMetaChan
       </div>
 
       {/* Body */}
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden p-4 lg:flex-row">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden p-4 lg:flex-row compact:flex-row compact:gap-2 compact:overflow-visible compact:p-2">
         {/* Left rail: career + wave intel */}
-        <div className="flex w-full shrink-0 flex-col gap-3 lg:w-72">
-          <div className="rounded-xl border border-stone-800 bg-stone-900/70 p-3">
+        <div className="flex w-full shrink-0 flex-col gap-3 lg:w-72 compact:w-32 compact:gap-1.5">
+          <div className="rounded-xl border border-stone-800 bg-stone-900/70 p-3 compact:hidden">
             <div className="mb-2 text-[10px] font-extrabold uppercase tracking-imperial text-amber-300">
               {t('barracks.career')}
             </div>
@@ -150,7 +150,7 @@ export const PowerUpsScreen: React.FC<PowerUpsScreenProps> = ({ meta, onMetaChan
             </div>
           </div>
 
-          <div className="rounded-xl border border-rose-900/50 bg-rose-950/25 p-3">
+          <div className="rounded-xl border border-rose-900/50 bg-rose-950/25 p-3 compact:hidden">
             <div className="mb-1.5 text-[10px] font-extrabold uppercase tracking-imperial text-rose-300">
               {t('barracks.preview')}
             </div>
@@ -184,12 +184,12 @@ export const PowerUpsScreen: React.FC<PowerUpsScreenProps> = ({ meta, onMetaChan
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1.5 compact:flex-col compact:gap-1">
             {(['all', 'offense', 'defense', 'utility', 'economy', 'legend'] as const).map((cat) => (
               <button
                 key={cat}
                 onClick={() => setFilter(cat)}
-                className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide transition ${
+                className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide transition compact:py-1.5 ${
                   filter === cat
                     ? 'border-amber-400 bg-amber-500/20 text-amber-100'
                     : 'border-stone-800 bg-stone-900/70 text-stone-400 hover:border-stone-600 hover:text-stone-200'
@@ -202,8 +202,8 @@ export const PowerUpsScreen: React.FC<PowerUpsScreenProps> = ({ meta, onMetaChan
         </div>
 
         {/* Power-up grid */}
-        <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="min-h-0 flex-1 overflow-y-auto pr-1 compact:overflow-visible compact:pr-0">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 compact:grid-cols-3 compact:gap-1.5">
             {visible.map((def) => {
               const level = meta.levels[def.id] || 0;
               const maxed = level >= def.maxLevel;
@@ -214,7 +214,7 @@ export const PowerUpsScreen: React.FC<PowerUpsScreenProps> = ({ meta, onMetaChan
                   key={def.id}
                   onClick={() => handleBuy(def)}
                   disabled={maxed || !affordable}
-                  className={`group relative overflow-hidden rounded-xl border p-3 text-left transition duration-150 ${
+                  className={`group relative overflow-hidden rounded-xl border p-3 text-left transition duration-150 compact:p-1.5 ${
                     maxed
                       ? 'border-amber-400/60 bg-amber-500/10'
                       : affordable
@@ -229,37 +229,37 @@ export const PowerUpsScreen: React.FC<PowerUpsScreenProps> = ({ meta, onMetaChan
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span
-                        className="flex h-9 w-9 items-center justify-center rounded-lg border"
+                        className="flex h-9 w-9 items-center justify-center rounded-lg border compact:h-6 compact:w-6"
                         style={{ borderColor: `${def.accent}55`, color: def.accent, backgroundColor: `${def.accent}14` }}
                       >
                         {ICONS[def.icon] ?? <Star className="h-5 w-5" />}
                       </span>
                       <div>
-                        <div className="font-display text-base font-bold leading-tight text-amber-50">
+                        <div className="font-display text-base font-bold leading-tight text-amber-50 compact:text-xs">
                           {tr(def.name)}
                         </div>
-                        <div className="text-[10px] uppercase tracking-widest text-stone-500">{tr(def.latin)}</div>
+                        <div className="text-[10px] uppercase tracking-widest text-stone-500 compact:hidden">{tr(def.latin)}</div>
                       </div>
                     </div>
                     <span
-                      className="rounded px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider"
+                      className="rounded px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider compact:hidden"
                       style={{ backgroundColor: `${def.accent}22`, color: def.accent }}
                     >
                       {t(`barracks.cat.${def.category}`)}
                     </span>
                   </div>
 
-                  <div className="mt-2 text-[11px] leading-snug text-stone-300">
+                  <div className="mt-2 text-[11px] leading-snug text-stone-300 compact:mt-1 compact:text-[10px] compact:leading-tight">
                     <span className="font-bold text-stone-100">{tr(def.effectLabel)}</span>{' '}
                     <span style={{ color: def.accent }}>{tr(def.effectPerLevel)}</span>
                   </div>
 
-                  <div className="mt-2.5 flex items-center justify-between gap-2">
+                  <div className="mt-2.5 flex items-center justify-between gap-2 compact:mt-1">
                     <div className="flex gap-1">
                       {Array.from({ length: def.maxLevel }).map((_, i) => (
                         <span
                           key={i}
-                          className="h-1.5 w-4 rounded-full transition-colors"
+                          className="h-1.5 w-4 rounded-full transition-colors compact:w-2.5"
                           style={{
                             backgroundColor: i < level ? def.accent : 'rgba(120,113,108,0.35)',
                           }}

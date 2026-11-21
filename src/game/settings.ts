@@ -8,6 +8,11 @@ export interface GameSettings {
   graphics: GraphicsQuality;
   /** Blood sprays and stains on the sand. */
   gore: boolean;
+  /**
+   * Touch controls: with auto-attack ON the weapon keeps swinging while the attack button or the
+   * aim stick is held. OFF = one swing per tap, nothing attacks by itself.
+   */
+  touchAutoAttack: boolean;
 }
 
 const STORAGE_KEY = 'arena-victrix-settings-v1';
@@ -21,6 +26,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   shadows: true,
   graphics: 'high',
   gore: true,
+  touchAutoAttack: true,
 };
 
 /** Phones start on cheaper rendering (no shadow maps, no post-processing); players can raise it. */
@@ -42,6 +48,7 @@ export function loadSettings(): GameSettings {
       shadows: parsed.shadows ?? DEFAULT_SETTINGS.shadows,
       graphics: parsed.graphics === 'low' ? 'low' : 'high',
       gore: parsed.gore ?? DEFAULT_SETTINGS.gore,
+      touchAutoAttack: parsed.touchAutoAttack ?? DEFAULT_SETTINGS.touchAutoAttack,
     };
   } catch {
     return { ...DEFAULT_SETTINGS };

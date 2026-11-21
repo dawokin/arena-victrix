@@ -1,3 +1,5 @@
+import { stripKeyHints } from './keyHints';
+import { touchInput } from './touchInput';
 import { useSyncExternalStore } from 'react';
 import { ruText as translateContent } from './ru';
 
@@ -302,6 +304,15 @@ const EN: Dict = {
   'lobby.postfx': 'Post FX',
   'lobby.shadows': 'Shadows',
   'lobby.gore': 'Gore',
+  'lobby.autoattack': 'Auto-attack',
+  'pause.autoattack': 'Auto-attack',
+  'menu.tutorial': 'Training',
+  'menu.tutorial.desc': 'A guided level that teaches every mechanic. About 3 minutes.',
+  'menu.tutorial.new': 'NEW',
+  'tutorial.label': 'Training',
+  'tutorial.task': 'Task',
+  'tutorial.skip': 'Skip training',
+  'tutorial.done': 'Done!',
 };
 
 const RU: Dict = {
@@ -588,6 +599,15 @@ const RU: Dict = {
   'lobby.postfx': 'Постобработка',
   'lobby.shadows': 'Тени',
   'lobby.gore': 'Кровь',
+  'lobby.autoattack': 'Авто-атака',
+  'pause.autoattack': 'Авто-атака',
+  'menu.tutorial': 'Обучение',
+  'menu.tutorial.desc': 'Уровень-тренажёр: покажем все механики. Около 3 минут.',
+  'menu.tutorial.new': 'НОВОЕ',
+  'tutorial.label': 'Обучение',
+  'tutorial.task': 'Задача',
+  'tutorial.skip': 'Пропустить обучение',
+  'tutorial.done': 'Готово!'
 };
 
 const DICTS: Record<Lang, Dict> = { en: EN, ru: RU };
@@ -641,7 +661,7 @@ export function translate(key: string, vars?: Record<string, string | number>): 
       out = out.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v));
     }
   }
-  return out;
+  return touchInput.enabled ? stripKeyHints(out) : out;
 }
 
 /** React-friendly translator that re-renders on language switch. */
@@ -1074,5 +1094,7 @@ export function localizeBanner(title: string, subtitle: string): [string, string
 
 /** Generic content translator for options, abilities, power-ups and banners. */
 export function tr(text: string): string {
-  return getLang() === 'ru' ? translateContent(text) : text;
+  const out = getLang() === 'ru' ? translateContent(text) : text;
+  // The Android build never shows keyboard hints ("[Q]", "[F]" …).
+  return touchInput.enabled ? stripKeyHints(out) : out;
 }

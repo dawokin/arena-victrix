@@ -1,3 +1,5 @@
+import type { TutorialView } from './tutorial';
+
 export type WeaponId = 'gladius' | 'trident' | 'twin_blades' | 'war_hammer' | 'great_falx';
 
 export type AbilityId =
@@ -190,6 +192,8 @@ export interface FighterState {
   volleyMode?: 'single' | 'multi';
   /** Boss signature attack queued behind a 'cast' windup. */
   pendingBossSpecial?: string;
+  /** Tutorial actors: a passive training dummy or a sparring partner with scripted attacks. */
+  tutorialRole?: 'dummy' | 'sparring';
   pendingDashTargetX: number;
   pendingDashTargetZ: number;
   stunTimer: number;
@@ -407,6 +411,8 @@ export interface WaveSnapshot {
 }
 
 export interface HudSnapshot {
+  /** Present only during the training level: the current popup / task. */
+  tutorial?: TutorialView | null;
   phase: GamePhase;
   elapsedTime: number;
   threatTier: number;

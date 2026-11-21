@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* `compact:` applies on phones / small windows (the <html> element gets .compact-ui). */
+@custom-variant compact (&:where(.compact-ui, .compact-ui *));
+
 @theme {
   --font-display: "Cinzel", "Trajan Pro", Georgia, serif;
   --font-body: "Barlow Condensed", "Oswald", sans-serif;
