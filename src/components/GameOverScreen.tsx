@@ -45,13 +45,13 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({
   const duelWon = duel ? duel.winsHost >= duel.winsGuest : false;
 
   return (
-    <div className="fixed inset-0 z-30 flex items-center justify-center bg-stone-950/82 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-30 flex items-center justify-center bg-stone-950/82 p-4 backdrop-blur-sm compact:p-2">
       <div
-        className={`w-full max-w-2xl rounded-2xl border bg-stone-950/95 p-6 shadow-2xl ${
+        className={`w-full max-w-2xl rounded-2xl border bg-stone-950/95 p-6 shadow-2xl compact:max-w-3xl compact:p-3 ${
           isDuel && duelWon ? 'border-amber-400/50' : 'border-rose-500/40'
         }`}
       >
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 compact:mb-1">
           <span
             className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-extrabold uppercase tracking-imperial ${
               isDuel && duelWon
@@ -71,7 +71,7 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({
         </div>
 
         {!isDuel && (
-          <div className="relative mb-3 h-20 overflow-hidden rounded-xl border border-stone-800">
+          <div className="relative mb-3 h-20 overflow-hidden rounded-xl border border-stone-800 compact:mb-1 compact:h-10">
             <img
               src={LOCATION_ART[getLocation(hud.locationId).id]}
               alt=""
@@ -96,10 +96,10 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({
           </div>
         )}
 
-        <h2 className="font-display mb-1 text-3xl font-black tracking-imperial text-amber-50">
+        <h2 className="font-display mb-1 text-3xl font-black tracking-imperial text-amber-50 compact:text-xl">
           {isDuel ? (duelWon ? t('duel.victory') : t('duel.defeat')) : t('over.title')}
         </h2>
-        <p className="mb-4 text-xs text-stone-400">
+        <p className="mb-4 text-xs text-stone-400 compact:mb-1.5">
           {isDuel && duel
             ? t('duel.score', { a: duel.winsHost, b: duel.winsGuest })
             : t('over.fell', {
@@ -111,7 +111,7 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({
               })}
         </p>
 
-        <div className="mb-4 grid grid-cols-2 gap-2.5 text-left sm:grid-cols-4">
+        <div className="mb-4 grid grid-cols-2 gap-2.5 text-left sm:grid-cols-4 compact:mb-1.5 compact:grid-cols-4 compact:gap-1">
           <Stat label={isDuel ? t('over.stat.level') : t('over.stat.wave')} value={isDuel ? `${hud.level}` : toRoman(Math.max(1, hud.wave.wave))} color="text-rose-300" />
           <Stat label={t('over.stat.slain')} value={`${hud.kills}`} color="text-amber-300" />
           <Stat label={t('over.stat.bosses')} value={`${hud.bossKills}`} color="text-orange-300" />
@@ -123,7 +123,7 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({
         </div>
 
         {!isDuel && (
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200 compact:mb-1.5 compact:py-1">
             <span className="flex items-center gap-1.5">
               <Flame className="h-3.5 w-3.5" />
               <strong className="font-display tracking-imperial">{t('menu.laurels')}:</strong>{' '}
@@ -137,30 +137,30 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({
           </div>
         )}
 
-        <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="flex flex-col gap-2 sm:flex-row compact:flex-row compact:gap-1.5">
           {!isDuel && (
             <button
               onClick={onOpenBarracks}
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-amber-300/70 bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 py-3 font-display text-sm font-black tracking-imperial text-stone-950 shadow-lg transition hover:brightness-110"
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-amber-300/70 bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 py-3 font-display text-sm font-black tracking-imperial text-stone-950 shadow-lg transition hover:brightness-110 compact:py-1.5 compact:text-xs"
             >
               <Crown className="h-4 w-4" /> {t('over.spend')}
             </button>
           )}
           <button
             onClick={onExitToMenu}
-            className="flex items-center justify-center gap-2 rounded-xl border border-stone-600 bg-stone-900 px-5 py-3 text-sm font-bold text-amber-200 transition hover:border-amber-400"
+            className="flex items-center justify-center gap-2 rounded-xl border border-stone-600 bg-stone-900 px-5 py-3 text-sm font-bold text-amber-200 transition hover:border-amber-400 compact:px-3 compact:py-1.5 compact:text-xs"
           >
             <LogOut className="h-4 w-4" /> {tr('Exit to menu')}
           </button>
           <button
             onClick={onStart}
-            className="flex items-center justify-center gap-2 rounded-xl border border-stone-600 bg-stone-900 px-5 py-3 text-sm font-bold text-stone-200 transition hover:border-amber-400 hover:text-amber-200"
+            className="flex items-center justify-center gap-2 rounded-xl border border-stone-600 bg-stone-900 px-5 py-3 text-sm font-bold text-stone-200 transition hover:border-amber-400 hover:text-amber-200 compact:px-3 compact:py-1.5 compact:text-xs"
           >
             <Target className="h-4 w-4" /> {isDuel ? t('duel.rematch') : t('over.again')}
           </button>
           <button
             onClick={onLeave}
-            className="flex items-center justify-center gap-2 rounded-xl border border-stone-700 bg-stone-950 px-5 py-3 text-sm font-bold text-stone-400 transition hover:border-amber-400 hover:text-amber-200"
+            className="flex items-center justify-center gap-2 rounded-xl border border-stone-700 bg-stone-950 px-5 py-3 text-sm font-bold text-stone-400 transition hover:border-amber-400 hover:text-amber-200 compact:px-3 compact:py-1.5 compact:text-xs"
           >
             <LogOut className="h-4 w-4" /> {isGuest ? t('pause.net.leave') : t('menu.back')}
           </button>
@@ -171,7 +171,7 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({
 };
 
 const Stat: React.FC<{ label: string; value: string; color: string }> = ({ label, value, color }) => (
-  <div className="rounded-xl border border-stone-800 bg-stone-900/80 p-2.5">
+  <div className="rounded-xl border border-stone-800 bg-stone-900/80 p-2.5 compact:p-1.5">
     <div className="text-[10px] font-bold uppercase tracking-wider text-stone-400">{label}</div>
     <div className={`font-display text-xl font-black ${color}`}>{value}</div>
   </div>

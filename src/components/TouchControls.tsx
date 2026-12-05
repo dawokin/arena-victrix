@@ -5,6 +5,7 @@ import { arenaAudio } from '../game/audio';
 import { tr } from '../game/i18n';
 import { HudSnapshot } from '../game/types';
 import { StickVector, TouchAction, stickFromDrag, touchInput } from '../game/touchInput';
+import { FanSlot, fanLayout, fitFanSizes } from '../game/fanLayout';
 
 /**
  * On-screen controls for phones/tablets: a floating move stick (left), a floating aim stick
@@ -17,6 +18,9 @@ import { StickVector, TouchAction, stickFromDrag, touchInput } from '../game/tou
 
 interface TouchControlsProps {
   hud: HudSnapshot;
+  /** The "Auto-attack" setting and its toggle (a small button on the bottom row). */
+  autoAttack: boolean;
+  onToggleAutoAttack: () => void;
 }
 
 /** Pixel radius at which a stick counts as fully pushed (scales a bit with the screen). */
@@ -29,11 +33,29 @@ interface FloatingStickProps {
   className: string;
   style?: React.CSSProperties;
   tint: string;
+  /** 'move' draws the always-visible joystick pad (arrows) in its resting spot. */
+  variant: 'move' | 'aim';
   onChange: (v: StickVector, active: boolean) => void;
 }
 
-/** A stick that appears wherever the thumb lands inside its zone. */
-const FloatingStick: React.FC<FloatingStickProps> = ({ className, style, tint, onChange }) => {
+/** The four arrow heads drawn on the resting joystick pad (as in the reference screenshot). */
+const PadArrows: React.FC<{ color: string }> = ({ color }) => (
+  <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full">
+    <g fill={color} opacity="0.85">
+      <path d="M50 14 L62 30 L38 30 Z" />
+      <path d="M50 86 L62 70 L38 70 Z" />
+      <path d="M14 50 L30 38 L30 62 Z" />
+      <path d="M86 50 L70 38 L70 62 Z" />
+    </g>
+    <circle cx="50" cy="50" r="9" fill={color} opacity="0.55" />
+  </svg>
+);
+
+/**
+ * A stick with a visible resting pad. The pad is where thumbs naturally land, but a touch
+ * anywhere in the zone works: the stick re-centres under the finger and returns home on release.
+ */
+const FloatingStick: React.FC<FloatingStickProps> = ({ className, style, tint, variant, onChange }) => {
   const zoneRef = useRef<HTMLDivElement | null>(null);
   const baseRef = useRef<HTMLDivElement | null>(null);
   const knobRef = useRef<HTMLDivElement | null>(null);
@@ -75,7 +97,6 @@ const FloatingStick: React.FC<FloatingStickProps> = ({ className, style, tint, o
     (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
     pointer.current = { id: e.pointerId, ox: e.clientX, oy: e.clientY };
     setShown(true);
-    // Place the base after the state flush so the element exists.
     requestAnimationFrame(() => place(e.clientX, e.clientY));
     onChange({ x: 0, z: 0, magnitude: 0 }, true);
   };
@@ -114,6 +135,7 @@ const FloatingStick: React.FC<FloatingStickProps> = ({ className, style, tint, o
       onPointerCancel={onUp}
       onContextMenu={(e) => e.preventDefault()}
     >
+      {/* Active stick under the finger */}
       <div
         ref={baseRef}
         className="pointer-events-none absolute rounded-full"
@@ -122,7 +144,7 @@ const FloatingStick: React.FC<FloatingStickProps> = ({ className, style, tint, o
           height: radius * 2,
           transform: 'translate(-50%, -50%)',
           border: `2px solid ${tint}`,
-          background: `radial-gradient(circle, ${tint}22 0%, ${tint}0d 70%)`,
+          background: `radial-gradient(circle, ${tint}30 0%, ${tint}14 70%)`,
           opacity: shown ? 1 : 0,
           transition: 'opacity 90ms',
         }}
@@ -139,18 +161,34 @@ const FloatingStick: React.FC<FloatingStickProps> = ({ className, style, tint, o
           }}
         />
       </div>
-      {/* A faint hint where the stick will appear, so a new player finds it. */}
-      {!shown && (
+
+      {/* Resting pad: always visible so a new player sees where the stick lives. */}
+      {!shown && variant === 'move' && (
         <div
           className="pointer-events-none absolute rounded-full"
           style={{
-            left: '50%',
-            bottom: '18%',
-            width: radius * 1.6,
-            height: radius * 1.6,
-            transform: 'translateX(-50%)',
-            border: `1.5px dashed ${tint}55`,
-            background: `${tint}0a`,
+            left: 14,
+            bottom: 14,
+            width: radius * 2,
+            height: radius * 2,
+            border: `2px solid ${tint}88`,
+            background: `radial-gradient(circle, ${tint}30 0%, ${tint}12 75%)`,
+            boxShadow: `inset 0 0 18px ${tint}22`,
+          }}
+        >
+          <PadArrows color={tint} />
+        </div>
+      )}
+      {!shown && variant === 'aim' && (
+        <div
+          className="pointer-events-none absolute rounded-full"
+          style={{
+            right: 10,
+            bottom: 14,
+            width: radius * 1.5,
+            height: radius * 1.5,
+            border: `1.5px dashed ${tint}66`,
+            background: `${tint}0d`,
           }}
         />
       )}
@@ -170,6 +208,8 @@ interface TouchButtonProps {
   /** Glows when the action is ready/active. */
   glow?: boolean;
   disabled?: boolean;
+  /** Clickable but shown dim (a toggle that is switched off). */
+  off?: boolean;
   badge?: string;
   onDown?: () => void;
   onUp?: () => void;
@@ -185,6 +225,7 @@ const TouchButton: React.FC<TouchButtonProps> = ({
   cooldownMax = 1,
   glow,
   disabled,
+  off,
   badge,
   onDown,
   onUp,
@@ -234,13 +275,13 @@ const TouchButton: React.FC<TouchButtonProps> = ({
         width: size,
         height: size,
         touchAction: 'none',
-        border: `2px solid ${disabled ? '#57534e' : color}`,
+        border: `2px solid ${disabled ? '#57534e' : off ? '#78716c' : color}`,
         background: pressed ? `${color}66` : 'rgba(12,10,8,0.62)',
-        color: disabled ? '#78716c' : '#fef3c7',
+        color: disabled || off ? '#a8a29e' : '#fef3c7',
         boxShadow: glow ? `0 0 16px ${color}aa, inset 0 0 10px ${color}55` : '0 2px 10px rgba(0,0,0,0.5)',
         transform: pressed ? 'scale(0.93)' : 'scale(1)',
         transition: 'transform 60ms, background 60ms',
-        opacity: disabled ? 0.55 : 1,
+        opacity: disabled ? 0.55 : off ? 0.75 : 1,
         WebkitTapHighlightColor: 'transparent',
         ...style,
       }}
@@ -270,8 +311,25 @@ const TouchButton: React.FC<TouchButtonProps> = ({
   );
 };
 
-export const TouchControls: React.FC<TouchControlsProps> = ({ hud }) => {
+/** Current viewport size, kept up to date on rotation / resize. */
+function useViewport(): { w: number; h: number } {
+  const read = () => ({ w: window.innerWidth, h: window.innerHeight });
+  const [vp, setVp] = useState(read);
+  useEffect(() => {
+    const on = () => setVp(read());
+    window.addEventListener('resize', on);
+    window.addEventListener('orientationchange', on);
+    return () => {
+      window.removeEventListener('resize', on);
+      window.removeEventListener('orientationchange', on);
+    };
+  }, []);
+  return vp;
+}
+
+export const TouchControls: React.FC<TouchControlsProps> = ({ hud, autoAttack, onToggleAutoAttack }) => {
   const playing = hud.phase === 'playing';
+  const vp = useViewport();
 
   // Letting go of everything the moment the fight is not live avoids a stuck stick on resume.
   useEffect(() => {
@@ -284,9 +342,6 @@ export const TouchControls: React.FC<TouchControlsProps> = ({ hud }) => {
 
   if (!playing) return null;
 
-  const S = 'clamp(50px, 14vh, 70px)'; // primary button
-  const s = 'clamp(40px, 11vh, 54px)'; // secondary button
-  const gap = 10;
   const eId = hud.abilitySlots.e;
   const rId = hud.abilitySlots.r;
   const eMeta = eId ? ABILITY_META[eId] : null;
@@ -294,40 +349,80 @@ export const TouchControls: React.FC<TouchControlsProps> = ({ hud }) => {
   const cd = hud.cooldowns;
   const rageReady = hud.rage >= hud.rageMax && !hud.berserkActive && !hud.exhausted;
 
-  // The primary 2×2 grid hugs the bottom-right corner; the aim stick owns the space to its left.
-  const gridRight = 14;
-  const gridBottom = 14;
+  // The combat fan around the ATTACK button (see fanLayout.ts):
+  //   inner arc  — block, dash, strike (the first ability);
+  //   outer arc  — grab, bash, summon, [second ability], rage;
+  //   bottom row — auto-attack toggle, weapon swap, finisher (boss only).
+  const innerIds = ['block', 'dash', 'strike'];
+  const outerIds = ['grab', 'bash', 'summon', ...(rMeta ? ['ability2'] : []), 'rage'];
+  const rowIds = ['auto', ...(hud.unlockedWeapons.length > 1 ? ['weapon'] : []), ...(hud.finisher ? ['finish'] : [])];
+  const sizes = fitFanSizes(vp.w, vp.h, innerIds, outerIds, rowIds);
+  const layout = fanLayout(sizes, innerIds, outerIds, rowIds);
+  const slot = (id: string): FanSlot => {
+    const all = [...layout.inner, ...layout.outer, ...layout.row];
+    return all.find((x) => x.id === id) as FanSlot;
+  };
+  const at = (id: string): { size: string; style: React.CSSProperties } => {
+    const sl = slot(id);
+    return { size: `${sl.size}px`, style: { right: sl.right, bottom: sl.bottom } };
+  };
+
+  const block = at('block');
+  const dash = at('dash');
+  const strike = at('strike');
+  const grab = at('grab');
+  const bash = at('bash');
+  const summon = at('summon');
+  const rage = at('rage');
+  const auto = at('auto');
 
   return (
     <div
       className="fixed inset-0 z-[40]"
-      style={{ touchAction: 'none', pointerEvents: 'none', paddingBottom: 'env(safe-area-inset-bottom)' }}
+      style={{ touchAction: 'none', pointerEvents: 'none' }}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {/* Left half: move stick */}
+      {/* Left half: the joystick (a visible pad; touch anywhere here to steer). Nothing else lives on the left. */}
       <FloatingStick
         className="pointer-events-auto absolute bottom-0 left-0"
-        style={{ width: '40%', height: '72%' }}
+        style={{ width: '38%', height: '76%' }}
         tint="#f5d28a"
+        variant="move"
         onChange={setMove}
       />
-      {/* Right: aim / attack stick (leaves room for the buttons) */}
+      {/* Between the joystick and the fan: manual aim */}
       <FloatingStick
         className="pointer-events-auto absolute bottom-0"
-        style={{ left: '42%', right: `calc(2 * ${S} + ${gridRight + gap * 2}px)`, height: '72%' }}
+        style={{ left: '40%', right: layout.width + 4, height: '76%' }}
         tint="#f87171"
+        variant="aim"
         onChange={setAim}
       />
 
-      {/* Primary buttons (2×2) */}
-      <div className="pointer-events-none absolute" style={{ right: gridRight, bottom: gridBottom, width: `calc(2 * ${S} + ${gap}px)`, height: `calc(2 * ${S} + ${gap}px)` }}>
+      {/* The fan is anchored to the bottom-right corner (inside the safe area). */}
+      <div
+        className="pointer-events-none absolute"
+        style={{ right: 'env(safe-area-inset-right)', bottom: 'env(safe-area-inset-bottom)', width: layout.width, height: layout.height }}
+      >
         <div className="pointer-events-auto">
+          {/* ATTACK — big, in the corner (hold = keep swinging when auto-attack is on) */}
+          <TouchButton
+            label={tr('Attack')}
+            icon={<Swords className="h-8 w-8" />}
+            color="#f87171"
+            size={`${layout.attack.size}px`}
+            style={{ right: layout.attack.right, bottom: layout.attack.bottom }}
+            onDown={() => touchInput.setHeld('attack', true)}
+            onUp={() => touchInput.setHeld('attack', false)}
+          />
+
+          {/* INNER ARC: block · dash · strike */}
           <TouchButton
             label={tr('Block')}
             icon={<Shield className="h-5 w-5" />}
             color="#60a5fa"
-            size={S}
-            style={{ right: 0, bottom: 0 }}
+            size={block.size}
+            style={block.style}
             glow={hud.blocking}
             onDown={() => touchInput.setHeld('block', true)}
             onUp={() => touchInput.setHeld('block', false)}
@@ -336,8 +431,8 @@ export const TouchControls: React.FC<TouchControlsProps> = ({ hud }) => {
             label={tr('Dash')}
             icon={<Wind className="h-5 w-5" />}
             color="#38bdf8"
-            size={S}
-            style={{ right: `calc(${S} + ${gap}px)`, bottom: 0 }}
+            size={dash.size}
+            style={dash.style}
             cooldown={hud.dashCharges > 0 ? 0 : cd.dash}
             cooldownMax={cd.dashMax}
             badge={hud.dashMaxCharges > 1 ? String(hud.dashCharges) : undefined}
@@ -348,53 +443,24 @@ export const TouchControls: React.FC<TouchControlsProps> = ({ hud }) => {
               label={tr(eMeta.shortLabel)}
               icon={<Zap className="h-5 w-5" />}
               color={eMeta.color}
-              size={S}
-              style={{ right: 0, bottom: `calc(${S} + ${gap}px)` }}
+              size={strike.size}
+              style={strike.style}
               cooldown={cd.abilityE}
               cooldownMax={cd.abilityEMax}
               glow={cd.abilityE <= 0.05}
               onDown={tap('ability_e')}
             />
           ) : (
-            <TouchButton label="E" color="#57534e" size={S} disabled style={{ right: 0, bottom: `calc(${S} + ${gap}px)` }} />
+            <TouchButton label={tr('Strike')} color="#57534e" size={strike.size} style={strike.style} disabled />
           )}
-          {rMeta ? (
-            <TouchButton
-              label={tr(rMeta.shortLabel)}
-              icon={<Zap className="h-5 w-5" />}
-              color={rMeta.color}
-              size={S}
-              style={{ right: `calc(${S} + ${gap}px)`, bottom: `calc(${S} + ${gap}px)` }}
-              cooldown={cd.abilityR}
-              cooldownMax={cd.abilityRMax}
-              glow={cd.abilityR <= 0.05}
-              onDown={tap('ability_r')}
-            />
-          ) : (
-            <TouchButton label="R" color="#57534e" size={S} disabled style={{ right: `calc(${S} + ${gap}px)`, bottom: `calc(${S} + ${gap}px)` }} />
-          )}
-        </div>
-      </div>
 
-      {/* Secondary column along the right edge */}
-      <div className="pointer-events-none absolute" style={{ right: 12, top: '22%', width: s, height: `calc(5 * (${s} + 8px))` }}>
-        <div className="pointer-events-auto">
-          <TouchButton
-            label={hud.weaponCombat.specialShort || tr('Special')}
-            icon={<Swords className="h-4 w-4" />}
-            color="#fbbf24"
-            size={s}
-            style={{ right: 0, top: 0 }}
-            cooldown={cd.bash}
-            cooldownMax={cd.bashMax}
-            onDown={tap('special')}
-          />
+          {/* OUTER ARC: grab · bash · summon · (second ability) · rage */}
           <TouchButton
             label={tr('Grab')}
             icon={<Hand className="h-4 w-4" />}
             color="#f59e0b"
-            size={s}
-            style={{ right: 0, top: `calc(${s} + 8px)` }}
+            size={grab.size}
+            style={grab.style}
             cooldown={hud.grabCooldown}
             cooldownMax={hud.grabCooldownMax}
             glow={Boolean(hud.grabbing)}
@@ -402,44 +468,83 @@ export const TouchControls: React.FC<TouchControlsProps> = ({ hud }) => {
             onUp={() => touchInput.setHeld('grab', false)}
           />
           <TouchButton
-            label={tr('Rage')}
-            icon={<Flame className="h-4 w-4" />}
-            color="#ef4444"
-            size={s}
-            style={{ right: 0, top: `calc(2 * (${s} + 8px))` }}
-            glow={rageReady || hud.berserkActive}
-            disabled={!rageReady}
-            onDown={tap('berserk')}
+            label={hud.weaponCombat.specialShort || tr('Bash')}
+            icon={<Swords className="h-4 w-4" />}
+            color="#fbbf24"
+            size={bash.size}
+            style={bash.style}
+            cooldown={cd.bash}
+            cooldownMax={cd.bashMax}
+            onDown={tap('special')}
           />
           <TouchButton
             label={tr('Summon')}
             icon={<Users className="h-4 w-4" />}
             color="#d946ef"
-            size={s}
-            style={{ right: 0, top: `calc(3 * (${s} + 8px))` }}
+            size={summon.size}
+            style={summon.style}
             glow={Boolean(hud.summonPrompt?.affordable)}
             disabled={!hud.summonPrompt}
             onDown={tap('summon')}
           />
-          {hud.boss ? (
+          {rMeta && (
             <TouchButton
-              label={tr('Finish')}
-              icon={<Skull className="h-4 w-4" />}
-              color="#fde047"
-              size={s}
-              style={{ right: 0, top: `calc(4 * (${s} + 8px))` }}
-              onDown={tap('finisher')}
+              label={tr(rMeta.shortLabel)}
+              icon={<Zap className="h-4 w-4" />}
+              color={rMeta.color}
+              size={at('ability2').size}
+              style={at('ability2').style}
+              cooldown={cd.abilityR}
+              cooldownMax={cd.abilityRMax}
+              glow={cd.abilityR <= 0.05}
+              onDown={tap('ability_r')}
             />
-          ) : hud.unlockedWeapons.length > 1 ? (
+          )}
+          <TouchButton
+            label={tr('Rage')}
+            icon={<Flame className="h-4 w-4" />}
+            color="#ef4444"
+            size={rage.size}
+            style={rage.style}
+            glow={rageReady || hud.berserkActive}
+            disabled={!rageReady}
+            onDown={tap('berserk')}
+          />
+
+          {/* BOTTOM ROW: a small, isolated auto-attack toggle (away from the fighting buttons) */}
+          <TouchButton
+            label="AUTO"
+            color="#f59e0b"
+            size={auto.size}
+            style={auto.style}
+            glow={autoAttack}
+            off={!autoAttack}
+            onDown={onToggleAutoAttack}
+          />
+          {hud.unlockedWeapons.length > 1 && (
             <TouchButton
               label={tr('Weapon')}
               icon={<Swords className="h-4 w-4" />}
               color="#a8a29e"
-              size={s}
-              style={{ right: 0, top: `calc(4 * (${s} + 8px))` }}
+              size={at('weapon').size}
+              style={at('weapon').style}
               onDown={tap('weapon_next')}
             />
-          ) : null}
+          )}
+          {/* The Finish button exists only while a weakened boss can be (almost) finished:
+              it shows up as you close in, and lights up once the execution is in reach. */}
+          {hud.finisher && (
+            <TouchButton
+              label={tr('Finish')}
+              icon={<Skull className="h-4 w-4" />}
+              color="#fde047"
+              size={at('finish').size}
+              style={at('finish').style}
+              glow={hud.finisher.inRange}
+              off={!hud.finisher.inRange}
+              onDown={tap('finisher')}
+            />
+          )}
         </div>
       </div>
     </div>

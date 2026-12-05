@@ -419,3 +419,66 @@ export function sampleSpecial(id: string, t: number): MotionPose {
   if (n < 0.35) return blendMotion(MOTION_IDLE, peak, n / 0.35);
   return blendMotion(peak, MOTION_IDLE, (n - 0.35) / 0.65);
 }
+
+/* ------------------------------------------------------------------ */
+/* Boss finisher: the hero's full-body performance                      */
+/* ------------------------------------------------------------------ */
+
+export interface FinisherBeatLite {
+  /** Seconds into the cinematic when the blow lands. */
+  t: number;
+  kind: string;
+}
+
+type PosePart = Partial<CastPose>;
+
+/** Per beat kind: how the body winds up BEFORE the blow ('antic') and lands it ('hit'). */
+const FINISHER_BEATS: Record<string, { antic: PosePart; hit: PosePart }> = {
+  // a rushing lunge: hunch, then stretch forward
+  dash: { antic: { crouch: -0.15, lean: -0.1, raise: 0.3 }, hit: { lean: 0.5, raise: -0.2, spread: 0.3 } },
+  // coil low, then fling up into the air with the arms high
+  leap: { antic: { crouch: -0.32, lean: -0.12 }, hit: { hop: 0.32, raise: 1.5, lean: -0.1, spread: 0.4 } },
+  // a whirling cut: coil against the turn, then arms and blade flung wide
+  spin: { antic: { crouch: -0.12, twist: -0.4, spread: 0.2 }, hit: { lean: 0.2, spread: 0.8, weaponYaw: 0.9 } },
+  // weapon high overhead, then a crushing chop
+  slam: { antic: { raise: 1.9, lean: -0.25, crouch: -0.05 }, hit: { lean: 0.55, crouch: -0.3, raise: -0.35 } },
+  // draw back for the thrust, drive it home with the whole body
+  impale: { antic: { raise: 1.2, twist: -0.5, lean: -0.2, crouch: -0.1 }, hit: { lean: 0.6, twist: 0.4, crouch: -0.25, raise: 0.4 } },
+  // the ground-shaking finishers: weapon to the sky, stomp down
+  bury: { antic: { raise: 2.0, lean: -0.3, hop: 0.12 }, hit: { lean: 0.6, crouch: -0.35, raise: -0.3 } },
+  skyfall: { antic: { raise: 2.0, lean: -0.3, hop: 0.12 }, hit: { lean: 0.6, crouch: -0.35, raise: -0.3 } },
+  shatter: { antic: { raise: 2.0, lean: -0.3, hop: 0.12 }, hit: { lean: 0.6, crouch: -0.35, raise: -0.3 } },
+  erupt: { antic: { raise: 2.0, lean: -0.3, hop: 0.12 }, hit: { lean: 0.6, crouch: -0.35, raise: -0.3 } },
+};
+
+const FIN_KEYS = ['hop', 'raise', 'crouch', 'lean', 'twist', 'weaponYaw', 'spread'] as const;
+
+/**
+ * The hero's pose during a boss finisher: every beat of the cinematic gets a wind-up before it
+ * and a heavy impact on it, so the execution reads as a sequence of real moves (rush, leap,
+ * spin, slam…) instead of a static model. Pure; applied with `applyCastPose` in the rig.
+ * Neutral at both ends of the timeline.
+ */
+export function sampleFinisherPose(beats: readonly FinisherBeatLite[], t: number, duration: number): CastPose {
+  const pose: CastPose = { ...CAST_IDLE };
+  if (t < 0 || duration <= 0) return pose;
+  const tt = Math.min(t, duration);
+
+  for (const b of beats) {
+    const def = FINISHER_BEATS[b.kind] ?? FINISHER_BEATS.slam;
+    const u = tt - b.t;
+    // wind-up rises in the 0.35 s before the blow and snaps off as it lands…
+    const antic = sstep(-0.35, -0.1, u) * (1 - sstep(-0.1, 0.05, u));
+    // …the impact peaks right after the beat and fades over the next half second.
+    const hit = sstep(-0.04, 0.05, u) * (1 - sstep(0.08, 0.5, u));
+    for (const k of FIN_KEYS) {
+      pose[k] += (def.antic[k] ?? 0) * antic + (def.hit[k] ?? 0) * hit;
+    }
+    if (b.kind === 'spin') pose.spin += Math.PI * 2 * sstep(-0.05, 0.45, u);
+  }
+
+  // Blend in at the start and out at the end so the pose never pops.
+  const k = sstep(0, 0.12, tt) * (1 - sstep(Math.max(0, duration - 0.3), duration, tt));
+  for (const key of FIN_KEYS) pose[key] = Math.max(-0.6, Math.min(2.2, pose[key] * k));
+  return pose;
+}

@@ -8,3 +8,9 @@ coverage/
 .env.*
 !.env.example
 .DS_Store
+
+# Android build output
+/release/
+/android/app/build/
+/android/.gradle/
+/android/build/

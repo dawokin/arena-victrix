@@ -1,11 +1,16 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   ACTION_TTL_MS,
+  AIM_ASSIST_RANGE,
   ATTACK_THRESHOLD,
   STICK_DEADZONE,
   TouchInput,
   isAttackAim,
+  nearestTargetDir,
   stickFromDrag,
+  touchAttackIntent,
   walkFactor,
 } from './touchInput';
 
@@ -115,6 +120,62 @@ const near = (a: number, b: number, eps = 1e-9): boolean => Math.abs(a - b) < ep
   off();
   t.setEnabled(true);
   assert.equal(notified, 2, 'unsubscribed listeners stay quiet');
+}
+
+// --- Auto-attack option: tap = one swing; holding repeats ONLY when auto-attack is on ---
+{
+  const base = { autoAttack: true, attackHeld: false, prevAttackHeld: false, stickAttacking: false };
+  // Nothing pressed → nothing happens (the weapon never swings by itself).
+  assert.deepEqual(touchAttackIntent(base), { swingNow: false, hold: false });
+  assert.deepEqual(touchAttackIntent({ ...base, autoAttack: false }), { swingNow: false, hold: false });
+
+  // A fresh tap always swings once, in both modes.
+  assert.equal(touchAttackIntent({ ...base, attackHeld: true }).swingNow, true);
+  assert.equal(touchAttackIntent({ ...base, autoAttack: false, attackHeld: true }).swingNow, true);
+  // Still held next tick → no second tap.
+  assert.equal(touchAttackIntent({ ...base, attackHeld: true, prevAttackHeld: true }).swingNow, false);
+
+  // Auto-attack ON: holding the button or pushing the aim stick keeps swinging.
+  assert.equal(touchAttackIntent({ ...base, attackHeld: true, prevAttackHeld: true }).hold, true);
+  assert.equal(touchAttackIntent({ ...base, stickAttacking: true }).hold, true);
+  // Auto-attack OFF: holding does NOTHING extra, and the aim stick only aims.
+  const off = { ...base, autoAttack: false };
+  assert.equal(touchAttackIntent({ ...off, attackHeld: true, prevAttackHeld: true }).hold, false);
+  assert.equal(touchAttackIntent({ ...off, stickAttacking: true }).hold, false, 'the stick never attacks on its own');
+  assert.equal(touchAttackIntent({ ...off, stickAttacking: true, attackHeld: true }).swingNow, true, 'but the button still swings');
+
+  // The shared state defaults to auto-attack and releases the attack button on reset.
+  const t = new TouchInput();
+  assert.equal(t.autoAttack, true);
+  t.setHeld('attack', true);
+  assert.equal(t.held.attack, true);
+  t.reset();
+  assert.equal(t.held.attack, false);
+}
+
+// --- Aim assist: an attack turns toward the nearest enemy in range ---
+{
+  assert.equal(nearestTargetDir(0, 0, []), null);
+  assert.equal(nearestTargetDir(0, 0, [{ x: AIM_ASSIST_RANGE + 1, z: 0 }]), null, 'out of range is ignored');
+  const d = nearestTargetDir(0, 0, [{ x: 6, z: 0 }, { x: 0, z: -3 }, { x: -2, z: 5 }])!;
+  assert.ok(near(d.x, 0) && near(d.z, -1), 'picks the nearest one (3 units north)');
+  const diag = nearestTargetDir(1, 1, [{ x: 4, z: 5 }])!;
+  assert.ok(near(Math.hypot(diag.x, diag.z), 1), 'unit direction');
+  assert.equal(nearestTargetDir(2, 2, [{ x: 2, z: 2 }]), null, 'a target exactly on top gives no direction');
+}
+
+// --- Regression: phantom mouse events on touch devices froze the hero's facing ---
+{
+  const root = process.cwd();
+  const engine = fs.readFileSync(path.join(root, 'src/game/engine.ts'), 'utf8');
+  const remote = fs.readFileSync(path.join(root, 'src/game/remoteArena.ts'), 'utf8');
+  // The stale-cursor re-cast must not run on touch devices (it overwrote the joystick aim every frame).
+  assert.match(engine, /private refreshAimFromCursor\(\): void \{[\s\S]{0,400}?if \(touchInput\.enabled\) return;/);
+  for (const handler of ['onMouseMove', 'onMouseDown', 'onMouseUp']) {
+    assert.match(engine, new RegExp(`private ${handler} = \\(e: MouseEvent\\): void => \\{[\\s\\S]{0,120}?if \\(touchInput\\.enabled\\) return;`), `host ${handler} ignores touch-generated mouse events`);
+    assert.match(remote, new RegExp(`private ${handler} = \\(e: MouseEvent\\) => \\{[\\s\\S]{0,160}?if \\(touchInput\\.enabled\\) return;`), `guest ${handler} ignores touch-generated mouse events`);
+  }
+  assert.match(remote, /private updateAimFromNdc\(\): void \{\s*if \(touchInput\.enabled/);
 }
 
 console.log('ALL TOUCH INPUT TESTS PASSED!');

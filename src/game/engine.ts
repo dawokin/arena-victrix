@@ -43,13 +43,17 @@ import { createGraphicsPipeline, GRADE_PRESETS, GraphicsPipeline } from './graph
 import { FxManager } from './fx';
 import { animateRig, applyCastPose, applyMotionPose, clearCastPose, poseTwoHandedGrip, setWeaponTint } from './rig';
 import { auraSpecFor, syncAura } from './aura';
-import { AIM_DISTANCE, detectMobileDevice, touchInput, walkFactor } from './touchInput';
+import { createHpArc, updateHpArc } from './hpArc';
+import { staminaFraction } from './arcMath';
+import { stripKeyHints } from './keyHints';
+import { TutorialController, TutorialEventType, TutorialSetup, markTutorialDone } from './tutorial';
+import { AIM_DISTANCE, detectMobileDevice, nearestTargetDir, touchAttackIntent, touchInput, walkFactor } from './touchInput';
 import { COMBO_WINDOW, comboMultiplier, comboState, crossedTier } from './combo';
 import { corpseFromFighter, CorpseSpawn, Ragdoll } from './ragdoll';
 import { createHeroLight } from './firefx';
-import { BOSSES, FINISHER_RANGE, FINISHER_THRESHOLD, getBossForLocation, sampleFinisher } from './bosses';
+import { BOSSES, FINISHER_RANGE, FINISHER_THRESHOLD, finisherPrompt, getBossForLocation, sampleFinisher } from './bosses';
 import { GREEN_WINDUP_SECONDS, archerRecovery, planArcherAttack, volleyAngles, pickRicochetTargets, SAGITTARIUS_GREEN_CHANCE } from './ranged';
-import { CAST_PROFILES, SWING_PROFILES, sampleCast, sampleSwing, sampleRoll, sampleSpearCharge, sampleSpecial, ROLL_DURATION, SPEAR_CHARGE_DURATION, SPECIAL_DURATION, LEAP_AIR_TIME, AbilityIdForAnim, MotionPose } from './weaponAnim';
+import { CAST_PROFILES, SWING_PROFILES, sampleCast, sampleSwing, sampleRoll, sampleSpearCharge, sampleSpecial, ROLL_DURATION, SPEAR_CHARGE_DURATION, SPECIAL_DURATION, LEAP_AIR_TIME, sampleFinisherPose, AbilityIdForAnim, MotionPose } from './weaponAnim';
 import { getLang, localizeBanner, localizeLabel } from './i18n';
 import {
   applyLocationToWave,
@@ -160,6 +164,8 @@ interface AnimState {
   swingWeapon: WeaponId;
   swingComboFlip: number;
   cast: { id: AbilityIdForAnim; t: number } | null;
+  /** Boss-finisher performance (drives the hero's whole body through the cinematic). */
+  finisher: { t: number; duration: number; beats: { t: number; kind: string }[] } | null;
   motionKind: MotionKind;
   motionTimer: number;
   motionSpecialId: string;
@@ -170,6 +176,7 @@ const newAnimState = (): AnimState => ({
   swingWeapon: 'gladius',
   swingComboFlip: 1,
   cast: null,
+  finisher: null,
   motionKind: 'none',
   motionTimer: 0,
   motionSpecialId: '',
@@ -333,10 +340,14 @@ export class ColosseumEngine {
   private mouseClient = { x: 0, y: 0 };
   /** Last known cursor position in client pixels (null until the mouse moved over the canvas). */
   private lastMouseClient: { x: number; y: number } | null = null;
+  /** The training level (null in normal play). */
+  private tutorial: TutorialController | null = null;
+  private tutorialLastPos = { x: 0, z: 0 };
   /** Touch-control bookkeeping (see applyTouchInput). */
   private touchBlockHeld = false;
   private touchGrabHeld = false;
   private touchAttackOn = false;
+  private touchAttackBtnWas = false;
   private raycaster = new THREE.Raycaster();
   private aimWorld = new THREE.Vector3(0, 0, 1);
   private mouseMode: MouseMode = 'attack';
@@ -1002,6 +1013,218 @@ export class ColosseumEngine {
     return this.netMode;
   }
 
+  /* ================================================================== */
+  /* Training level                                                      */
+  /* ================================================================== */
+
+  private tutorialPrevLocation: LocationId | null = null;
+  /** Hysteresis state of the on-screen Finish button. */
+  private finisherPromptShown = false;
+
+  /** Forwards a gameplay event to the tutorial (no-op in normal play; only the host's hero counts). */
+  private tEmit(type: TutorialEventType, id?: string): void {
+    if (!this.tutorial || this.player.id !== 'player') return;
+    this.tutorial.emit({ type, id });
+  }
+
+  public isTutorial(): boolean {
+    return this.tutorial !== null;
+  }
+
+  /** Starts the scripted training level on the Colosseum sand. Nothing in it is saved or scored. */
+  public startTutorial(): void {
+    arenaAudio.unlock();
+    this.refreshMeta();
+    this.netMode = 'solo';
+    this.guestId = null;
+    this.guestInput = null;
+    this.tutorialPrevLocation = this.locDef.id;
+    if (this.locDef.id !== 'colosseum') this.buildLocationScene('colosseum');
+    this.resetWorldState('playing');
+    this.tutorial = new TutorialController(touchInput.enabled);
+    this.tutorialLastPos = { x: this.player.x, z: this.player.z };
+    this.applyTutorialSetups(this.tutorial.consumeSetups());
+    this.emitHudSnapshot();
+  }
+
+  /** The player closed a popup ("Got it"). */
+  public tutorialDismiss(): void {
+    const t = this.tutorial;
+    if (!t) return;
+    t.dismiss();
+    this.applyTutorialSetups(t.consumeSetups());
+    if (t.finished) this.finishTutorial();
+    else this.emitHudSnapshot();
+  }
+
+  public tutorialSkip(): void {
+    const t = this.tutorial;
+    if (!t) return;
+    t.skip();
+    this.finishTutorial();
+  }
+
+  private finishTutorial(): void {
+    markTutorialDone();
+    const back = this.tutorialPrevLocation;
+    this.tutorialPrevLocation = null;
+    this.keys.clear();
+    this.lmbDown = false;
+    this.rmbDown = false;
+    // Put the player's chosen arena back (the tutorial borrowed the Colosseum).
+    if (back && back !== this.locDef.id) this.buildLocationScene(back);
+    this.returnToTitle();
+  }
+
+  private updateTutorial(dt: number): void {
+    const t = this.tutorial;
+    if (!t) return;
+    const p = this.player;
+
+    // The "Get moving" task counts metres actually run.
+    const moved = Math.hypot(p.x - this.tutorialLastPos.x, p.z - this.tutorialLastPos.z);
+    this.tutorialLastPos = { x: p.x, z: p.z };
+    if (moved > 0 && moved < 2.5 && p.y < 0.5) t.emit({ type: 'moved', amount: moved });
+
+    // The training ground is forgiving: no deaths, and the dummies take any beating.
+    if (p.hp < p.maxHp * 0.4) p.hp = p.maxHp;
+    for (const f of this.fighters) {
+      if (f.tutorialRole && f.hp < f.maxHp * 0.5) f.hp = f.maxHp;
+    }
+
+    t.update(dt);
+    const setups = t.consumeSetups();
+    if (setups.length) {
+      this.applyTutorialSetups(setups);
+      this.emitHudSnapshot();
+    }
+    if (t.finished) this.finishTutorial();
+  }
+
+  /** Silently removes every training actor and projectile (no loot, no corpses). */
+  private clearTutorialActors(): void {
+    this.cancelGrab();
+    for (let i = this.fighters.length - 1; i >= 0; i--) {
+      const f = this.fighters[i];
+      if (f.isPlayer) continue;
+      const vis = this.fighterVisuals.get(f.id);
+      if (vis) {
+        this.scene.remove(vis.root);
+        disposeTree(vis.root);
+        this.fighterVisuals.delete(f.id);
+      }
+      const beam = this.beams.get(f.id);
+      if (beam) this.beams.delete(f.id);
+      this.fighters.splice(i, 1);
+    }
+    for (const m of this.projectileMeshes.values()) {
+      this.scene.remove(m);
+      disposeTree(m);
+    }
+    this.projectileMeshes.clear();
+    this.projectiles.length = 0;
+  }
+
+  private spawnTutorialActor(role: 'dummy' | 'sparring', x: number, z: number, green = 0): void {
+    const before = this.fighters.length;
+    this.spawnEnemy('pit_fighter', x, z, []);
+    const f = this.fighters[this.fighters.length - 1];
+    if (!f || this.fighters.length === before) return;
+    f.tutorialRole = role;
+    f.name = role === 'dummy' ? 'Training Dummy' : 'Sparring Partner';
+    f.maxHp = 600;
+    f.hp = 600;
+    f.xpValue = 0;
+    f.healValue = 0;
+    f.facing = Math.atan2(this.player.x - f.x, this.player.z - f.z);
+    if (role === 'dummy') {
+      f.damage = 0;
+      f.moveSpeed = 0;
+      f.stunResist = false;
+    } else {
+      // A gentle sparring partner: swings often enough to practise on, but hardly hurts.
+      f.damage = 4;
+      f.moveSpeed = 3.2;
+      f.greenChance = green;
+      f.attackSpeedMult = 0.9;
+    }
+  }
+
+  /** Puts the arena into the state a tutorial step needs (see TutorialSetup). */
+  private applyTutorialSetups(list: TutorialSetup[]): void {
+    const p = this.player;
+    for (const setup of list) {
+      switch (setup) {
+        case 'clear':
+          this.clearTutorialActors();
+          break;
+        case 'center':
+          p.x = 0;
+          p.z = 3;
+          p.vx = 0;
+          p.vz = 0;
+          p.facing = Math.PI;
+          this.tutorialLastPos = { x: p.x, z: p.z };
+          break;
+        case 'dummy':
+          this.spawnTutorialActor('dummy', p.x, p.z - 5);
+          break;
+        case 'dummies_ring':
+          for (let i = 0; i < 4; i++) {
+            const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+            this.spawnTutorialActor('dummy', p.x + Math.cos(a) * 3.2, p.z + Math.sin(a) * 3.2);
+          }
+          break;
+        case 'dummies_line':
+          p.facing = Math.PI;
+          for (let i = 0; i < 4; i++) this.spawnTutorialActor('dummy', p.x, p.z - 4 - i * 2.4);
+          break;
+        case 'dummy_pair':
+          this.spawnTutorialActor('dummy', p.x - 1.8, p.z - 4.5);
+          this.spawnTutorialActor('dummy', p.x + 1.8, p.z - 4.5);
+          break;
+        case 'sparring_red':
+          this.spawnTutorialActor('sparring', p.x, p.z - 7, 0);
+          break;
+        case 'sparring_green':
+          this.spawnTutorialActor('sparring', p.x, p.z - 7, 1);
+          break;
+        case 'give_whirlwind':
+          if (!this.progression.unlockedAbilities.includes('whirlwind')) this.progression.unlockedAbilities.push('whirlwind');
+          this.progression.abilitySlots.e = 'whirlwind';
+          p.abilityECooldown = 0;
+          break;
+        case 'give_pilum':
+          if (!this.progression.unlockedAbilities.includes('pilum_volley')) this.progression.unlockedAbilities.push('pilum_volley');
+          this.progression.abilitySlots.r = 'pilum_volley';
+          p.abilityRCooldown = 0;
+          break;
+        case 'full_rage':
+          this.rage = RAGE_MAX;
+          break;
+        case 'gold':
+          this.progression.denarii = Math.max(this.progression.denarii, 300);
+          break;
+        case 'near_stands': {
+          // Spectators only join if you stand close to the stands.
+          const r = ARENA_RADIUS - 2.2;
+          p.x = r;
+          p.z = 0;
+          p.vx = 0;
+          p.vz = 0;
+          p.facing = Math.PI / 2;
+          this.tutorialLastPos = { x: p.x, z: p.z };
+          break;
+        }
+        case 'second_weapon': {
+          const extra = (Object.keys(WEAPONS) as WeaponId[]).find((w) => !this.progression.unlockedWeapons.includes(w));
+          if (extra) this.progression.unlockedWeapons.push(extra);
+          break;
+        }
+      }
+    }
+  }
+
   public startNewGame(): void {
     arenaAudio.unlock();
     // Always start from the freshest Barracks state.
@@ -1010,11 +1233,7 @@ export class ColosseumEngine {
     this.guestId = null;
     this.guestInput = null;
     this.resetWorldState('playing');
-    this.pushBanner(
-      'THE GAMES BEGIN!',
-      'Hold RMB to Block. Strike exposed backs for ×1.8 Backstab damage!',
-      'gold'
-    );
+    this.pushBanner('THE GAMES BEGIN!', 'Survive the sand. Be remembered.', 'gold');
     arenaAudio.playWarHorn();
     this.emitHudSnapshot();
   }
@@ -1441,7 +1660,9 @@ export class ColosseumEngine {
 
   public selectWeapon(weaponId: WeaponId): void {
     if (!this.progression.unlockedWeapons.includes(weaponId)) return;
+    const changed = this.progression.equippedWeapon !== weaponId;
     this.progression.equippedWeapon = weaponId;
+    if (changed) this.tEmit('weapon');
     this.syncPlayerWeaponVisual();
     this.emitHudSnapshot();
   }
@@ -1472,11 +1693,13 @@ export class ColosseumEngine {
 
     this.pendingLevelChoices = [];
     this.phase = 'playing';
-    this.pushBanner(`${chosen.title.toUpperCase()}`, chosen.subtitle, 'gold');
+    // A slim toast (no keyboard hints): the new ability shows up in its slot, not in a big popup.
+    this.pushBanner(`${chosen.title.toUpperCase()}`, stripKeyHints(chosen.subtitle), 'gold');
     this.emitHudSnapshot();
   }
 
   private resetWorldState(nextPhase: GamePhase): void {
+    this.tutorial = null;
     // Remove dynamic meshes and release their GPU memory (long sessions spawn thousands).
     for (const v of this.fighterVisuals.values()) {
       this.scene.remove(v.root);
@@ -1868,6 +2091,10 @@ export class ColosseumEngine {
    * attacks, abilities and the spear charge always go where the cursor really is.
    */
   private refreshAimFromCursor(): void {
+    // On touch devices the browser sends phantom mouse events after every tap; re-casting that
+    // stale cursor each frame used to overwrite the joystick aim, so the hero stopped turning
+    // toward where he walked and looked frozen.
+    if (touchInput.enabled) return;
     if (!this.lastMouseClient) return;
     this.updateMouseRay(this.lastMouseClient.x, this.lastMouseClient.y);
   }
@@ -1891,10 +2118,12 @@ export class ColosseumEngine {
   }
 
   private onMouseMove = (e: MouseEvent): void => {
+    if (touchInput.enabled) return;
     this.updateMouseRay(e.clientX, e.clientY);
   };
 
   private onMouseDown = (e: MouseEvent): void => {
+    if (touchInput.enabled) return; // phantom mouse events from taps must never attack/grab
     if (this.phase !== 'playing') return;
     arenaAudio.unlock();
     this.updateMouseRay(e.clientX, e.clientY);
@@ -1922,6 +2151,7 @@ export class ColosseumEngine {
   };
 
   private onMouseUp = (e: MouseEvent): void => {
+    if (touchInput.enabled) return;
     if (e.button === 0) {
       this.lmbDown = false;
       if (this.grabbedTarget && !this.grabbedTarget.viaKey) {
@@ -2126,7 +2356,7 @@ export class ColosseumEngine {
     if (this.phase !== 'playing' || this.grabbedTarget) return;
     const found = findNearestSpectator(this.player.x, this.player.z, this.spectators, SUMMON_RANGE);
     if (!found) {
-      this.spawnFloatingText(this.player.x, 2.4, this.player.z, 'NO SPECTATORS IN REACH — HUG THE WALL', '#a8a29e');
+      this.spawnFloatingText(this.player.x, 2.4, this.player.z, 'NO SPECTATORS NEARBY', '#a8a29e');
       return;
     }
     const cost = this.summonCostFor(found.spectator.role);
@@ -2147,6 +2377,7 @@ export class ColosseumEngine {
 
   /** Pays the Denarii and turns a spectator standing on the sand into a drafted ally. */
   private placeConscript(s: SpectatorState): void {
+    this.tEmit('summon');
     const def = SPECTATOR_ROLES[s.role];
     const cost = this.summonCostFor(s.role);
     this.progression.denarii = Math.max(0, this.progression.denarii - cost);
@@ -2301,6 +2532,7 @@ export class ColosseumEngine {
     this.rage = 0;
     this.berserkExtension = 0;
     p.berserkTimer = BERSERK_BASE_DURATION + this.progression.passives.berserkDurationBonus;
+    this.tEmit('berserk');
     p.blocking = false;
     p.slowTimer = 0;
     p.stunTimer = 0;
@@ -2354,6 +2586,7 @@ export class ColosseumEngine {
       }
       this.grabCooldown = GRAB_COOLDOWN * this.progression.passives.grabCooldownMult;
       arenaAudio.playThrow();
+      this.tEmit('thrown');
     } else {
       const s = this.spectators.find((x) => x.id === g.targetId);
       if (s) {
@@ -2485,17 +2718,41 @@ export class ColosseumEngine {
       }
     }
 
-    // Aim: the right stick points the weapon; with no aim input the gladiator faces his walk.
+    // What the attack controls mean this tick (tap = one swing; hold only with auto-attack on).
+    const attackHeld = touchInput.held.attack;
+    const intent = touchAttackIntent({
+      autoAttack: touchInput.autoAttack,
+      attackHeld,
+      prevAttackHeld: this.touchAttackBtnWas,
+      stickAttacking: touchInput.attacking,
+    });
+    this.touchAttackBtnWas = attackHeld;
+
+    // Aim: the right stick points the weapon. Without it an attack turns toward the nearest enemy
+    // (aim assist); otherwise the gladiator simply faces where he walks.
     const aim = touchInput.aim;
     const move = touchInput.move;
     if (aim.active && aim.magnitude > 0) {
       this.aimWorld.set(p.x + aim.x * AIM_DISTANCE, 0, p.z + aim.z * AIM_DISTANCE);
-    } else if (move.magnitude > 0) {
-      this.aimWorld.set(p.x + move.x * AIM_DISTANCE, 0, p.z + move.z * AIM_DISTANCE);
+    } else {
+      const assist =
+        attackHeld || intent.hold
+          ? nearestTargetDir(
+              p.x,
+              p.z,
+              this.fighters.filter((f) => f.faction === 'enemy' && f.hp > 0)
+            )
+          : null;
+      if (assist) {
+        this.aimWorld.set(p.x + assist.x * AIM_DISTANCE, 0, p.z + assist.z * AIM_DISTANCE);
+      } else if (move.magnitude > 0) {
+        this.aimWorld.set(p.x + move.x * AIM_DISTANCE, 0, p.z + move.z * AIM_DISTANCE);
+      }
     }
 
-    // Attack: pushing the aim stick far enough swings continuously (like holding the left mouse).
-    const wantAttack = touchInput.attacking && !this.grabbedTarget;
+    // Attack: a tap swings once; holding keeps swinging only when auto-attack is enabled.
+    if (intent.swingNow && !this.grabbedTarget) this.tryPlayerAttack();
+    const wantAttack = intent.hold && !this.grabbedTarget;
     if (wantAttack !== this.touchAttackOn) {
       this.touchAttackOn = wantAttack;
       this.lmbDown = wantAttack;
@@ -2704,6 +2961,7 @@ export class ColosseumEngine {
     const sp = weaponSpecial(this.progression.equippedWeapon);
     p.blocking = false;
     p.bashCooldown = sp.cooldown * this.progression.passives.cooldownMult;
+    this.tEmit('special');
     {
       const a = this.animOf(this.player);
       a.motionKind = 'special';
@@ -2757,6 +3015,7 @@ export class ColosseumEngine {
     const maxCd = (tier >= 3 ? 2.7 : 3.6) * this.progression.passives.cooldownMult;
     this.player.bashCooldown = maxCd;
     this.player.blocking = false;
+    this.tEmit('special');
     {
       const a = this.animOf(this.player);
       a.motionKind = 'special';
@@ -2836,6 +3095,7 @@ export class ColosseumEngine {
     // charge came back the very next frame and Shift had no real cooldown).
     const dashRecharge = dashRechargeSeconds(mobility, this.progression.dashTier) * this.progression.passives.cooldownMult;
     if (!spendDashCharge(p, dashRecharge)) return;
+    this.tEmit('dash');
     p.blocking = false;
     p.dashHitIds.clear();
     p.invulnTimer = Math.max(p.invulnTimer, mobility === 'roll' ? 0.42 : 0.3);
@@ -2899,6 +3159,7 @@ export class ColosseumEngine {
 
     const meta = ABILITY_META[abId];
     this.animOf(this.player).cast = { id: abId as AbilityIdForAnim, t: 0 };
+    this.tEmit('ability', abId);
     const cd = meta.cooldown * this.progression.passives.cooldownMult;
     if (slot === 'e') this.player.abilityECooldown = cd;
     else this.player.abilityRCooldown = cd;
@@ -3487,7 +3748,11 @@ export class ColosseumEngine {
     this.cineZoom += (targetZoom - this.cineZoom) * Math.min(1, rawDt * 9);
 
     if (this.phase === 'playing') {
-      if (this.hitstopTimer > 0) {
+      if (this.tutorial?.blocking) {
+        // A tutorial popup is open: the world holds its breath until the player taps "Got it".
+        this.syncFighterVisuals(0.0001);
+        this.updateCamera(rawDt);
+      } else if (this.hitstopTimer > 0) {
         this.hitstopTimer -= rawDt;
       } else {
         this.stepSimulation(rawDt * simScale);
@@ -3561,6 +3826,12 @@ export class ColosseumEngine {
 
     // Epic finisher tableau: the world freezes while the execution plays.
     if (this.updateFinisher(dt)) {
+      // The world holds still, but the PERFORMANCE does not: models, sparks, shockwaves and the
+      // crowd keep animating (before, the execution showed no hero animation or effects at all).
+      this.updateEffects(dt);
+      this.animateSpectators(dt);
+      this.animateBraziers(this.elapsedTime);
+      this.syncFighterVisuals(dt);
       this.updateCamera(dt);
       this.hudSyncTimer -= dt;
       if (this.hudSyncTimer <= 0) {
@@ -3572,7 +3843,8 @@ export class ColosseumEngine {
     this.updateFinisherArming();
 
     // Endless wave director (duels skip it entirely: two gladiators, no crowd of foes).
-    if (this.netMode === 'duel') this.updateDuel(dt);
+    if (this.tutorial) this.updateTutorial(dt);
+    else if (this.netMode === 'duel') this.updateDuel(dt);
     else this.updateWaveDirector(dt);
 
     // Fallen bodies settle with real physics.
@@ -3588,7 +3860,7 @@ export class ColosseumEngine {
       this.sendSnapshot();
     }
     this.atmosphere?.update(this.elapsedTime, dt);
-    this.updateLocationEvent(dt);
+    if (!this.tutorial) this.updateLocationEvent(dt);
 
     // Banner decay
     if (this.bannerClearTimer > 0) {
@@ -4055,6 +4327,17 @@ export class ColosseumEngine {
       if (f.rallyTimer > 0 || this.progression.passives.conscriptDiscipline) f.stunTimer = 0;
     }
 
+    if (f.tutorialRole === 'dummy') {
+      // Training dummy: stands there and takes it. It never attacks; a shove just settles.
+      f.windupTimer = 0;
+      f.windupType = 'none';
+      if (!f.isGrabbed && f.y <= 0.35) {
+        f.vx *= Math.pow(0.04, dt);
+        f.vz *= Math.pow(0.04, dt);
+      }
+      return;
+    }
+
     if (f.isGrabbed || f.y > 0.35) return;
 
     if (f.stunTimer > 0) {
@@ -4517,6 +4800,23 @@ export class ColosseumEngine {
     return false;
   }
 
+  /**
+   * What the on-screen Finish button should do: absent until the boss is weak enough, shown just
+   * BEFORE the finisher is in reach, lit up once it is. (null = hide the button.)
+   */
+  private finisherHud(): { inRange: boolean } | null {
+    if (this.finisher) return null;
+    const boss = this.bossId ? this.fighters.find((f) => f.id === this.bossId && f.hp > 0 && f.finisherArmed) : null;
+    const actor = this.playerFighters().find((p) => p.hp > 0) ?? (this.player.hp > 0 ? this.player : null);
+    if (!boss || !actor) {
+      this.finisherPromptShown = false;
+      return null;
+    }
+    const prompt = finisherPrompt(true, Math.hypot(actor.x - boss.x, actor.z - boss.z), this.finisherPromptShown);
+    this.finisherPromptShown = prompt.show;
+    return prompt.show ? { inRange: prompt.inRange } : null;
+  }
+
   /** Arm the finisher prompt once the boss is on its last legs. */
   private updateFinisherArming(): void {
     if (this.finisher) return;
@@ -4529,10 +4829,8 @@ export class ColosseumEngine {
     arenaAudio.playGreenTelegraph();
     this.triggerSlowmo(0.35);
     this.pushBanner(
-      getLang() === 'ru' ? 'ДОБЕЙ! НАЖМИ X' : 'FINISH HIM — PRESS X',
-      getLang() === 'ru'
-        ? `Подойди к ${boss.name} и нажми X`
-        : `Get close to ${boss.name} and press X`,
+      getLang() === 'ru' ? 'ДОБЕЙ!' : 'FINISH HIM!',
+      getLang() === 'ru' ? `Подойди к ${boss.name}` : `Get close to ${boss.name}`,
       'gold'
     );
   }
@@ -4552,6 +4850,13 @@ export class ColosseumEngine {
     }
     const def = this.bossDefOf(boss);
     this.finisher = { bossId: boss.id, kind: def.kind, t: 0, fired: [], px: actor.x, pz: actor.z };
+    {
+      const a = this.animOf(actor);
+      a.swingTimer = -1;
+      a.cast = null;
+      a.motionKind = 'none';
+      this.finisherPromptShown = false;
+    }
     boss.windupTimer = 0;
     boss.windupType = 'none';
     boss.stunTimer = 99;
@@ -4575,6 +4880,7 @@ export class ColosseumEngine {
     const def = BOSSES[fin.kind];
     if (!boss || boss.hp <= 0 || !actor || actor.hp <= 0) {
       this.finisher = null;
+      for (const a of this.anims.values()) a.finisher = null;
       return false;
     }
     fin.t += dt;
@@ -4593,11 +4899,19 @@ export class ColosseumEngine {
     actor.facing = Math.atan2(boss.x - actor.x, boss.z - actor.z);
     boss.x += (Math.random() - 0.5) * pose.bossShake * 0.3;
     boss.z += (Math.random() - 0.5) * pose.bossShake * 0.3;
+    // The hero's performance: a whole-body pose timeline (wind-up → blow for every beat) plus a
+    // weapon swing restarted on each beat. The sim loop that normally advances these is frozen.
     const finAnim = this.animOf(actor);
-    finAnim.swingTimer = Math.max(finAnim.swingTimer, 0);
     finAnim.swingWeapon = this.progression.equippedWeapon;
+    if (finAnim.swingTimer >= 0) finAnim.swingTimer += dt;
+    finAnim.finisher = {
+      t: fin.t,
+      duration: def.finisher.duration,
+      beats: def.finisher.beats.map((b) => ({ t: b.t, kind: b.kind })),
+    };
 
     for (const bi of pose.dueBeats) {
+      finAnim.swingTimer = 0; // a fresh weapon swing on every beat
       this.executeFinisherBeat(def, boss, actor, bi);
     }
 
@@ -4678,6 +4992,7 @@ export class ColosseumEngine {
     boss.vy = 6;
     boss.stunTimer = 0;
     this.finisher = null;
+    for (const a of this.anims.values()) a.finisher = null;
     this.camZoom = Math.min(1.42, this.camZoom + 0.18);
     this.damageFighter(boss, boss.maxHp * 10, actor.x, actor.z, 4, `${def.finisher.name[lang].toUpperCase()}!`);
     this.awardDenarii(50);
@@ -4970,6 +5285,7 @@ export class ColosseumEngine {
         attacker.vz += (dz / len) * 11;
         this.addRage(14);
         this.addCrowdFavor(4);
+        this.tEmit('blocked');
         this.healPlayer(5, undefined);
         this.spawnShockwave(p.x, p.z, 2.8, 0xfbbf24);
         this.spawnFloatingText(p.x, 2.3, p.z, 'PERFECT PARRY!', '#fde047', true);
@@ -4995,6 +5311,7 @@ export class ColosseumEngine {
       );
       this.spawnFloatingText(p.x, 2.1, p.z, `BLOCKED (-${chip})`, '#93c5fd');
       this.addRage(2);
+      this.tEmit('blocked');
       return;
     }
 
@@ -5038,6 +5355,12 @@ export class ColosseumEngine {
     if (backstab) this.addCrowdFavor(3);
 
     if (p.hp <= 0) {
+      if (this.tutorial && p.id === 'player') {
+        // Nobody dies in training.
+        p.hp = p.maxHp * 0.6;
+        p.invulnTimer = Math.max(p.invulnTimer, 1.2);
+        return;
+      }
       if (p.id === 'player') this.tryReviveOrGameOver();
       else this.handlePlayerDown(p);
     }
@@ -5082,6 +5405,7 @@ export class ColosseumEngine {
 
   private triggerGreenCounterAttack(attacker: FighterState, victim?: FighterState): void {
     const p = victim ?? this.player;
+    this.tEmit('counter');
     const cTier = this.progression.counterTier;
     const wep = WEAPONS[this.progression.equippedWeapon];
 
@@ -5156,6 +5480,7 @@ export class ColosseumEngine {
     source: 'player' | 'conscript' | 'other' = 'player'
   ): void {
     const dmg = Math.max(1, Math.round(amount));
+    if (target.tutorialRole === 'dummy' && source === 'player') this.tEmit('dummyHit');
     const wasAlive = target.hp > 0;
     target.hp -= dmg;
     target.hitFlashTimer = 0.16;
@@ -6129,7 +6454,9 @@ export class ColosseumEngine {
       }
 
       // Ability cast animation: whirlwind spins, war cry vaults, volley thrusts…
-      if (anim?.cast) {
+      if (anim?.finisher) {
+        applyCastPose(vis, sampleFinisherPose(anim.finisher.beats, anim.finisher.t, anim.finisher.duration));
+      } else if (anim?.cast) {
         applyCastPose(vis, sampleCast(anim.cast.id, anim.cast.t));
       }
 
@@ -6198,6 +6525,22 @@ export class ColosseumEngine {
           );
           ringMat.opacity = f.isBoss ? 0.95 : f.affixes.length > 0 ? 0.78 : 0.48;
         }
+      }
+
+      // Gladiators carry a health (+ dash stamina) arc on the sand under their feet.
+      if (f.isPlayer) {
+        if (!vis.hpArc) {
+          vis.hpArc = createHpArc(f.radius, f.id === 'player');
+          vis.root.add(vis.hpArc.group);
+        }
+        let stamina: number | null = null;
+        if (f.id === 'player') {
+          const recharge =
+            dashRechargeSeconds(weaponMobility(this.progression.equippedWeapon), this.progression.dashTier) *
+            this.progression.passives.cooldownMult;
+          stamina = staminaFraction(f.dashCharges, this.progression.dashMaxCharges, f.dashCooldown, recharge);
+        }
+        updateHpArc(vis.hpArc, f.hp / Math.max(1, f.maxHp), stamina, f.hp > 0);
       }
 
       // Elites & bosses wear an animated floor aura instead of the plain circle.
@@ -6525,6 +6868,8 @@ export class ColosseumEngine {
 
     this.callbacks.onHudUpdate({
       phase: this.phase,
+      tutorial: this.tutorial ? this.tutorial.view(getLang()) : null,
+      finisher: this.finisherHud(),
       elapsedTime: this.elapsedTime,
       backstabReady,
       denarii: this.progression.denarii,

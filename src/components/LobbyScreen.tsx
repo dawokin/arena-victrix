@@ -1,17 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import {
-  Copy,
-  Crown,
-  Flame,
-  Hand,
-  Link2,
-  Shield,
-  Swords,
-  Trophy,
-  Users,
-  Volume2,
-  Wifi,
-} from 'lucide-react';
+import { Copy, Crown, Flame, Hand, Link2, Shield, Swords, Trophy, Users, Volume2, Wifi, GraduationCap } from 'lucide-react';
 import { computeMetaStats, MetaSave } from '../game/meta';
 import { ArenaRecords } from '../game/records';
 import { GameSettings } from '../game/settings';
@@ -20,6 +8,8 @@ import { isValidRoomCode, makeRoomCode, NetMode, normalizeRoomCode, TransportKin
 import { toRoman } from '../game/waves';
 import { LocationId } from '../game/locations';
 import { LocationPicker } from './LocationPicker';
+import { useTouchEnabled } from './useTouchEnabled';
+import { isTutorialDone } from '../game/tutorial';
 
 export interface LobbyStartRequest {
   mode: 'solo' | NetMode;
@@ -35,6 +25,7 @@ interface LobbyScreenProps {
   onSettingsChange: (patch: Partial<GameSettings>) => void;
   onOpenBarracks: () => void;
   onStartSolo: () => void;
+  onStartTutorial: () => void;
   onStartNet: (req: LobbyStartRequest) => void;
   netStatus: string | null;
   netError: string | null;
@@ -55,6 +46,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   onSettingsChange,
   onOpenBarracks,
   onStartSolo,
+  onStartTutorial,
   onStartNet,
   netStatus,
   netError,
@@ -63,6 +55,8 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
 }) => {
   const t = useT();
   const lang = getLang();
+  const touchOn = useTouchEnabled();
+  const tutorialDone = isTutorialDone();
   const stats = computeMetaStats(meta);
   const [mode, setMode] = useState<'solo' | NetMode>('solo');
   const [panel, setPanel] = useState<'host' | 'join'>('host');
@@ -99,14 +93,14 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
 
   return (
     <div className="fixed inset-0 z-20 overflow-y-auto bg-gradient-to-b from-stone-950/55 via-stone-950/70 to-stone-950/92 backdrop-blur-[3px]">
-      <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col gap-4 p-4 lg:p-6">
+      <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col gap-4 p-4 lg:p-6 compact:max-w-none compact:gap-1.5 compact:p-2 compact:lg:p-2">
         {/* Header strip */}
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-wrap items-end justify-between gap-3 compact:flex-nowrap compact:items-center compact:gap-2">
           <div>
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-imperial text-amber-400/90">
+            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-imperial text-amber-400/90 compact:hidden">
               <Crown className="h-3.5 w-3.5" /> {t('menu.badge')}
             </div>
-            <h1 className="font-display text-5xl font-black leading-none tracking-imperial text-amber-50 sm:text-6xl">
+            <h1 className="font-display text-5xl font-black leading-none tracking-imperial text-amber-50 sm:text-6xl compact:text-xl compact:sm:text-xl">
               ARENA VICTRIX
             </h1>
           </div>
@@ -114,7 +108,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
             <LangSwitch lang={lang} />
             <button
               onClick={onOpenBarracks}
-              className="flex items-center gap-2 rounded-xl border border-amber-400/50 bg-stone-900/85 px-4 py-2.5 font-display text-sm font-bold tracking-imperial text-amber-200 transition hover:border-amber-300 hover:bg-stone-800"
+              className="flex items-center gap-2 rounded-xl border border-amber-400/50 bg-stone-900/85 px-4 py-2.5 font-display text-sm font-bold tracking-imperial text-amber-200 transition hover:border-amber-300 hover:bg-stone-800 compact:px-2.5 compact:py-1.5 compact:text-xs"
             >
               <Crown className="h-4 w-4" /> {t('menu.barracks')}
               <span className="rounded bg-amber-400/20 px-1.5 py-0.5 text-[11px] font-black">
@@ -124,10 +118,10 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
           </div>
         </div>
 
-        <div className="grid min-w-0 flex-1 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <div className="grid min-w-0 flex-1 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] compact:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] compact:gap-2">
           {/* Mode select */}
-          <div className="flex min-w-0 flex-col gap-3">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="flex min-w-0 flex-col gap-3 compact:gap-1.5">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-4 compact:grid-cols-4 compact:gap-1.5">
               <ModeCard
                 active={mode === 'solo'}
                 onClick={() => setMode('solo')}
@@ -152,11 +146,20 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 desc={t('menu.duel.desc')}
                 accent="#fb7185"
               />
+              <ModeCard
+                active={false}
+                onClick={onStartTutorial}
+                icon={<GraduationCap className="h-5 w-5" />}
+                title={t('menu.tutorial')}
+                desc={t('menu.tutorial.desc')}
+                accent="#34d399"
+                badge={tutorialDone ? undefined : t('menu.tutorial.new')}
+              />
             </div>
 
             <LocationPicker meta={meta} selected={selectedLocation} onSelect={onSelectLocation} />
 
-            <div className="grid grid-cols-2 gap-2.5 text-xs sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2.5 text-xs sm:grid-cols-4 compact:hidden">
               <FeaturePill
                 icon={<Shield className="h-4 w-4 text-emerald-400" />}
                 title={t('menu.feature.block')}
@@ -182,13 +185,13 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
             {mode === 'solo' ? (
               <button
                 onClick={onStartSolo}
-                className="mt-auto rounded-xl border border-amber-300/70 bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 px-8 py-4 font-display text-lg font-black tracking-imperial text-stone-950 shadow-[0_0_30px_rgba(245,158,11,0.4)] transition hover:scale-[1.01] hover:brightness-110 active:scale-[0.99]"
+                className="mt-auto rounded-xl border border-amber-300/70 bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 px-8 py-4 font-display text-lg font-black tracking-imperial text-stone-950 shadow-[0_0_30px_rgba(245,158,11,0.4)] transition hover:scale-[1.01] hover:brightness-110 active:scale-[0.99] compact:py-2.5 compact:text-base"
               >
                 {t('menu.play')}
               </button>
             ) : (
-              <div className="mt-auto rounded-2xl border border-stone-700/80 bg-stone-900/80 p-4">
-                <div className="mb-3 flex gap-1.5">
+              <div className="mt-auto rounded-2xl border border-stone-700/80 bg-stone-900/80 p-4 compact:p-2">
+                <div className="mb-3 flex gap-1.5 compact:mb-1.5">
                   {(['host', 'join'] as const).map((p) => (
                     <button
                       key={p}
@@ -210,7 +213,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
 
                 {panel === 'host' ? (
                   <div className="flex flex-wrap items-center gap-2">
-                    <div className="font-display flex-1 rounded-xl border border-amber-400/40 bg-stone-950 px-4 py-3 text-center text-2xl font-black tracking-[0.35em] text-amber-200">
+                    <div className="font-display flex-1 rounded-xl border border-amber-400/40 bg-stone-950 px-4 py-3 text-center text-2xl font-black tracking-[0.35em] text-amber-200 compact:py-1 compact:text-lg">
                       {code}
                     </div>
                     <button
@@ -234,11 +237,11 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                     onChange={(e) => setJoinCode(normalizeRoomCode(e.target.value))}
                     placeholder={t('menu.code.placeholder')}
                     maxLength={8}
-                    className="font-display w-full rounded-xl border border-stone-700 bg-stone-950 px-4 py-3 text-center text-2xl font-black tracking-[0.35em] text-amber-100 outline-none transition placeholder:text-stone-600 focus:border-amber-400"
+                    className="font-display w-full rounded-xl border border-stone-700 bg-stone-950 px-4 py-3 text-center text-2xl font-black tracking-[0.35em] text-amber-100 outline-none transition placeholder:text-stone-600 focus:border-amber-400 compact:py-1 compact:text-lg"
                   />
                 )}
 
-                <div className="mt-3 flex flex-wrap items-center gap-3 text-[11px] text-stone-400">
+                <div className="mt-3 flex flex-wrap items-center gap-3 text-[11px] text-stone-400 compact:mt-1.5">
                   <label className="flex cursor-pointer items-center gap-2">
                     <input
                       type="checkbox"
@@ -256,7 +259,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 </div>
 
                 {panel === 'host' && (
-                  <p className="mt-2 text-[11px] text-stone-400">{t('menu.waiting.hint')}</p>
+                  <p className="mt-2 text-[11px] text-stone-400 compact:hidden">{t('menu.waiting.hint')}</p>
                 )}
 
                 {statusText && (
@@ -290,19 +293,19 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               </div>
             )}
 
-            <div className="text-center text-[10px] text-stone-500">{t('menu.hintline')}</div>
+            <div className="text-center text-[10px] text-stone-500 compact:hidden">{t('menu.hintline')}</div>
           </div>
 
           {/* Right rail: records + bonuses + volume */}
-          <div className="flex min-w-0 flex-col gap-3">
-            <div className="rounded-2xl border border-stone-800 bg-stone-900/75 p-4">
-              <div className="mb-2 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-imperial text-amber-300">
+          <div className="flex min-w-0 flex-col gap-3 compact:gap-1.5">
+            <div className="rounded-2xl border border-stone-800 bg-stone-900/75 p-4 compact:p-2">
+              <div className="mb-2 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-imperial text-amber-300 compact:mb-1">
                 <Trophy className="h-3.5 w-3.5" /> {t('menu.records')}
               </div>
               {records.runs === 0 ? (
                 <div className="text-xs text-stone-400">{t('menu.records.empty')}</div>
               ) : (
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-2 compact:grid-cols-3 compact:gap-1">
                   <Record label={t('menu.bestWave')} value={toRoman(Math.max(1, meta.bestWave))} />
                   <Record label={t('menu.bestKills')} value={`${records.bestKills}`} />
                   <Record label={t('menu.bestTime')} value={formatClock(records.bestTime)} />
@@ -313,7 +316,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               )}
             </div>
 
-            <div className="rounded-2xl border border-amber-500/25 bg-amber-500/[0.06] p-4">
+            <div className="rounded-2xl border border-amber-500/25 bg-amber-500/[0.06] p-4 compact:hidden">
               <div className="mb-2 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-imperial text-amber-300">
                 <Crown className="h-3.5 w-3.5" /> {t('menu.bonuses')}
               </div>
@@ -341,8 +344,8 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               )}
             </div>
 
-            <div className="rounded-2xl border border-stone-800 bg-stone-900/75 p-4">
-              <div className="mb-2 flex items-center justify-between">
+            <div className="rounded-2xl border border-stone-800 bg-stone-900/75 p-4 compact:p-2">
+              <div className="mb-2 flex items-center justify-between compact:mb-1">
                 <span className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-imperial text-amber-300">
                   <Volume2 className="h-3.5 w-3.5" /> {t('menu.settings')}
                 </span>
@@ -358,7 +361,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 onChange={(e) => onSettingsChange({ volume: Number(e.target.value) / 100 })}
                 className="w-full accent-amber-400"
               />
-              <div className="mt-2 grid grid-cols-3 gap-1.5">
+              <div className="mt-2 grid grid-cols-3 gap-1.5 compact:mt-1 compact:grid-cols-2 compact:gap-1">
                 <MiniToggle
                   label={t('lobby.postfx')}
                   on={settings.graphics === 'high'}
@@ -374,6 +377,13 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                   on={settings.gore}
                   onClick={() => onSettingsChange({ gore: !settings.gore })}
                 />
+                {touchOn && (
+                  <MiniToggle
+                    label={t('lobby.autoattack')}
+                    on={settings.touchAutoAttack}
+                    onClick={() => onSettingsChange({ touchAutoAttack: !settings.touchAutoAttack })}
+                  />
+                )}
               </div>
             </div>
           </div>
@@ -406,24 +416,30 @@ const ModeCard: React.FC<{
   title: string;
   desc: string;
   accent: string;
-}> = ({ active, onClick, icon, title, desc, accent }) => (
+  badge?: string;
+}> = ({ active, onClick, icon, title, desc, accent, badge }) => (
   <button
     onClick={onClick}
-    className={`group relative overflow-hidden rounded-2xl border p-4 text-left transition duration-150 ${
+    className={`group relative overflow-hidden rounded-2xl border p-4 text-left transition duration-150 compact:p-2 ${
       active
         ? 'border-transparent bg-stone-800/90 shadow-[0_10px_30px_rgba(0,0,0,0.45)]'
         : 'border-stone-800 bg-stone-900/70 hover:-translate-y-0.5 hover:border-stone-600'
     }`}
     style={active ? { boxShadow: `inset 0 0 0 2px ${accent}` } : undefined}
   >
+    {badge && (
+      <span className="absolute right-2 top-2 rounded-full bg-emerald-500 px-1.5 py-0.5 text-[9px] font-black text-stone-950 compact:right-1 compact:top-1">
+        {badge}
+      </span>
+    )}
     <span
-      className="mb-2 flex h-9 w-9 items-center justify-center rounded-lg"
+      className="mb-2 flex h-9 w-9 items-center justify-center rounded-lg compact:mb-1 compact:h-6 compact:w-6"
       style={{ backgroundColor: `${accent}1f`, color: accent }}
     >
       {icon}
     </span>
-    <div className="font-display text-base font-bold leading-tight text-amber-50">{title}</div>
-    <div className="mt-1 text-[11px] leading-snug text-stone-400">{desc}</div>
+    <div className="font-display text-base font-bold leading-tight text-amber-50 compact:text-xs">{title}</div>
+    <div className="mt-1 text-[11px] leading-snug text-stone-400 compact:hidden">{desc}</div>
     {active && (
       <span
         className="absolute right-3 top-3 h-2 w-2 rounded-full"

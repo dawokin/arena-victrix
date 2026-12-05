@@ -4,7 +4,8 @@ import { createGraphicsPipeline, GRADE_PRESETS, GraphicsPipeline } from './graph
 import { FxManager } from './fx';
 import { animateRig, applyCastPose, applyMotionPose, clearCastPose, poseTwoHandedGrip, setWeaponTint } from './rig';
 import { auraSpecFor, syncAura } from './aura';
-import { AIM_DISTANCE, touchInput } from './touchInput';
+import { createHpArc, updateHpArc } from './hpArc';
+import { AIM_DISTANCE, nearestTargetDir, touchAttackIntent, touchInput } from './touchInput';
 import { CorpseSpawn, Ragdoll } from './ragdoll';
 import { GameSettings } from './settings';
 import { WeaponId } from './types';
@@ -76,6 +77,10 @@ export class RemoteArena {
   };
   private weaponIndex = -1;
   private touchGrabWasHeld = false;
+  private touchAttackWasHeld = false;
+  /** A tapped attack is held for a moment so the host sees exactly one swing. */
+  private touchSwingUntil = 0;
+  private touchHold = false;
   private lastUnlocked: string[] = [];
 
   /** Sends a weapon swap once per key press, and only for unlocked weapons. */
@@ -218,6 +223,7 @@ export class RemoteArena {
     if (e.code === 'KeyG') this.edge.shove = true; // tap G = shove, mirroring the host controls
   };
   private onMouseMove = (e: MouseEvent) => {
+    if (touchInput.enabled) return; // phantom mouse events after taps would freeze the aim
     const rect = this.renderer.domElement.getBoundingClientRect();
     this.mouseNdc.set(
       ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1,
@@ -228,7 +234,7 @@ export class RemoteArena {
   };
   /** Re-cast the cursor every tick: the camera follows the gladiator, so the aim point moves with it. */
   private updateAimFromNdc(): void {
-    if (!this.hasMouse) return;
+    if (touchInput.enabled || !this.hasMouse) return;
     this.raycaster.setFromCamera(this.mouseNdc, this.camera);
     const dir = this.raycaster.ray.direction;
     if (Math.abs(dir.y) > 1e-5) {
@@ -243,10 +249,12 @@ export class RemoteArena {
     }
   }
   private onMouseDown = (e: MouseEvent) => {
+    if (touchInput.enabled) return;
     if (e.button === 0) this.mouse.attack = true;
     if (e.button === 2) this.mouse.block = true;
   };
   private onMouseUp = (e: MouseEvent) => {
+    if (touchInput.enabled) return;
     if (e.button === 0) this.mouse.attack = false;
     if (e.button === 2) this.mouse.block = false;
   };
@@ -367,15 +375,36 @@ export class RemoteArena {
     if (!grab && this.touchGrabWasHeld) this.edge.shove = true;
     this.touchGrabWasHeld = grab;
 
-    // Aim stick points the weapon; with no aim input the gladiator faces where he walks.
+    // What the attack controls mean (tap = one swing; hold only with auto-attack on).
+    const attackHeld = touchInput.held.attack;
+    const intent = touchAttackIntent({
+      autoAttack: touchInput.autoAttack,
+      attackHeld,
+      prevAttackHeld: this.touchAttackWasHeld,
+      stickAttacking: touchInput.attacking,
+    });
+    this.touchAttackWasHeld = attackHeld;
+    if (intent.swingNow) this.touchSwingUntil = performance.now() + 140;
+    this.touchHold = intent.hold;
+
+    // Aim stick points the weapon; without it an attack turns to the nearest enemy, else to the walk.
     const self = this.latest?.fighters.find((f) => f.isSelf);
     if (self) {
       const aim = touchInput.aim;
       const move = touchInput.move;
       if (aim.active && aim.magnitude > 0) {
         this.aimWorld.set(self.x + aim.x * AIM_DISTANCE, 0, self.z + aim.z * AIM_DISTANCE);
-      } else if (move.magnitude > 0) {
-        this.aimWorld.set(self.x + move.x * AIM_DISTANCE, 0, self.z + move.z * AIM_DISTANCE);
+      } else {
+        const assist =
+          attackHeld || intent.hold
+            ? nearestTargetDir(
+                self.x,
+                self.z,
+                (this.latest?.fighters ?? []).filter((f) => f.faction === 'enemy' && f.hp > 0)
+              )
+            : null;
+        if (assist) this.aimWorld.set(self.x + assist.x * AIM_DISTANCE, 0, self.z + assist.z * AIM_DISTANCE);
+        else if (move.magnitude > 0) this.aimWorld.set(self.x + move.x * AIM_DISTANCE, 0, self.z + move.z * AIM_DISTANCE);
       }
     }
   }
@@ -402,7 +431,7 @@ export class RemoteArena {
       mz,
       aimX: this.aimWorld.x,
       aimZ: this.aimWorld.z,
-      attack: this.mouse.attack || touchInput.attacking,
+      attack: this.mouse.attack || (touchInput.enabled && (this.touchHold || performance.now() < this.touchSwingUntil)),
       block: this.mouse.block || this.keys.has('Space') || (touchInput.enabled && touchInput.held.block),
       bash: this.edge.bash,
       dash: this.edge.dash,
@@ -605,6 +634,14 @@ export class RemoteArena {
             ? AFFIXES[f.affixes[0]]?.colorHex ?? 0xef4444
             : 0xef4444
         );
+      }
+      // Every gladiator (you and your partner) carries a health arc on the sand under the feet.
+      if (f.faction === 'player') {
+        if (!entry.vis.hpArc) {
+          entry.vis.hpArc = createHpArc(f.radius, false);
+          entry.vis.root.add(entry.vis.hpArc.group);
+        }
+        updateHpArc(entry.vis.hpArc, f.hp / Math.max(1, f.maxHp), null, f.hp > 0);
       }
       syncAura(
         entry.vis,

@@ -1,0 +1,13 @@
+{
+  "appId": "com.arenavictrix.game",
+  "appName": "Arena Victrix",
+  "webDir": "dist",
+  "backgroundColor": "#120d08",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
+}

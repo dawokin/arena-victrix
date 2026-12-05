@@ -75,13 +75,13 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({ meta, selected, 
   const active = LOCATIONS.find((l) => l.id === selected) ?? LOCATIONS[0];
 
   return (
-    <div className="rounded-2xl border border-stone-800 bg-stone-900/75 p-3">
-      <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
+    <div className="rounded-2xl border border-stone-800 bg-stone-900/75 p-3 compact:p-1.5">
+      <div className="mb-2 flex flex-wrap items-end justify-between gap-2 compact:mb-1 compact:flex-nowrap compact:items-center">
         <div>
           <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-imperial text-amber-300">
             <Map className="h-3.5 w-3.5" /> {t('loc.title')}
           </div>
-          <div className="text-[11px] text-stone-400">{t('loc.subtitle')}</div>
+          <div className="text-[11px] text-stone-400 compact:hidden">{t('loc.subtitle')}</div>
         </div>
         <div className="flex items-center gap-1.5">
           <span className="rounded-full border border-emerald-400/60 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-black text-emerald-200">
@@ -94,7 +94,7 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({ meta, selected, 
       </div>
 
       {/* Campaign route */}
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <div className="flex gap-2 overflow-x-auto pb-1 compact:grid compact:grid-cols-5 compact:gap-1 compact:overflow-visible compact:pb-0">
         {LOCATIONS.map((loc, idx) => (
           <React.Fragment key={loc.id}>
             <LocationCard
@@ -105,7 +105,7 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({ meta, selected, 
               lang={lang}
             />
             {idx < LOCATIONS.length - 1 && (
-              <div className="flex shrink-0 items-center">
+              <div className="flex shrink-0 items-center compact:hidden">
                 <span
                   className={`h-0.5 w-3 rounded-full ${
                     isLocationConquered(loc.id, meta) ? 'bg-amber-400' : 'bg-stone-700'
@@ -119,7 +119,7 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({ meta, selected, 
 
       {/* Detail strip for the selected location */}
       <div
-        className="mt-2 rounded-xl border px-3 py-2"
+        className="mt-2 rounded-xl border px-3 py-2 compact:mt-1 compact:px-2 compact:py-1"
         style={{ borderColor: `${active.accent}55`, backgroundColor: `${active.accent}0f` }}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -141,8 +141,8 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({ meta, selected, 
             )}
           </div>
         </div>
-        <p className="mt-1 text-[11px] leading-snug text-stone-300">{active.description[lang]}</p>
-        <p className="mt-0.5 flex items-start gap-1 text-[11px] leading-snug text-amber-100/90">
+        <p className="mt-1 text-[11px] leading-snug text-stone-300 compact:hidden">{active.description[lang]}</p>
+        <p className="mt-0.5 flex items-start gap-1 text-[11px] leading-snug text-amber-100/90 compact:text-[10px] compact:leading-tight">
           <Sparkles className="mt-0.5 h-3 w-3 shrink-0 text-amber-300" />
           {active.gimmick[lang]}
         </p>
@@ -169,7 +169,7 @@ const LocationCard: React.FC<{
       onClick={unlocked ? onSelect : undefined}
       disabled={!unlocked}
       title={unlocked ? loc.gimmick[lang] : t('loc.locked', { name: prev?.name[lang] ?? '' })}
-      className={`group relative h-36 w-44 shrink-0 overflow-hidden rounded-xl border text-left transition duration-150 ${
+      className={`group relative h-36 w-44 shrink-0 overflow-hidden rounded-xl border text-left transition duration-150 compact:h-[76px] compact:w-full compact:min-w-0 ${
         selected
           ? 'scale-[1.02] border-transparent'
           : unlocked
@@ -226,9 +226,9 @@ const LocationCard: React.FC<{
         </div>
       )}
 
-      <div className="absolute inset-x-0 bottom-0 space-y-1 p-2">
-        <div className="font-display text-sm font-bold leading-tight text-amber-50 [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] overflow-hidden">{loc.name[lang]}</div>
-        <div className="flex flex-wrap gap-1">
+      <div className="absolute inset-x-0 bottom-0 space-y-1 p-2 compact:space-y-0.5 compact:p-1">
+        <div className="font-display text-sm font-bold leading-tight text-amber-50 [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] overflow-hidden compact:text-[10px] compact:[-webkit-line-clamp:1]">{loc.name[lang]}</div>
+        <div className="flex flex-wrap gap-1 compact:hidden">
           {loc.tags.slice(0, 2).map((tag) => (
             <span key={tag} className="rounded bg-stone-950/70 px-1 py-px text-[9px] font-bold text-stone-300">
               {t(`loc.tag.${tag}`)}

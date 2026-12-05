@@ -66,6 +66,8 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
   const t = useT();
   const hpPct = Math.max(0, Math.min(100, (hud.hp / Math.max(1, hud.maxHp)) * 100));
   const xpPct = Math.max(0, Math.min(100, (hud.xp / Math.max(1, hud.xpToNext)) * 100));
+  const ragePct = Math.min(100, Math.round((hud.rage / Math.max(1, hud.rageMax)) * 100));
+  const rageFull = hud.rage >= hud.rageMax;
   const activeWeapon = WEAPONS[hud.equippedWeapon];
   const grip = hud.weaponCombat.grip;
   const hasShield = grip === 'shield';
@@ -101,28 +103,88 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
         />
       )}
 
-      {/* Hover Grab Hint Tag */}
-      {hud.phase === 'playing' && hud.hoverTarget && !hud.grabbing && (
-        <div
-          className="pointer-events-none absolute -translate-x-1/2 -translate-y-full max-w-[260px] truncate whitespace-nowrap rounded-full border border-amber-400/70 bg-stone-950/95 px-2.5 py-1 text-[11px] font-bold text-amber-200 shadow-lg"
-          style={{ left: hud.hoverTarget.screenX, top: hud.hoverTarget.screenY - 6 }}
-        >
-          {tr(
-            hud.hoverTarget.targetType === 'spectator'
-              ? !hud.hoverTarget.inRange
-                ? `${hud.hoverTarget.label} — move closer (${hud.hoverTarget.distance.toFixed(1)}m)`
-                : hud.hoverTarget.affordable
-                ? `${hud.hoverTarget.label} — ${hud.hoverTarget.cost}◎ • Click: lands beside you • Drag: place`
-                : `${hud.hoverTarget.label} — need ${hud.hoverTarget.cost}◎ (you have ${hud.denarii})`
-              : hud.hoverTarget.inRange
-              ? `${hud.hoverTarget.label} — [G] shove • hold [G] / Alt+Click: grab`
-              : `${hud.hoverTarget.label} — too far to grab (${hud.hoverTarget.distance.toFixed(1)}m)`
-          )}
+      {/* COMPACT HUD (phones / small windows): status block top-left, wave pill centre, one PAUSE top-right. */}
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 hidden items-start justify-between gap-2 compact:flex"
+        style={{
+          paddingTop: 'max(6px, env(safe-area-inset-top))',
+          paddingLeft: 'max(8px, env(safe-area-inset-left))',
+          paddingRight: 'max(8px, env(safe-area-inset-right))',
+        }}
+      >
+        {/* ONE status block: rage orb + level + health + experience */}
+        <div className="pointer-events-none relative flex items-center">
+          <div
+            className={`relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 shadow-lg ${
+              hud.berserkActive
+                ? 'animate-pulse border-rose-300 bg-rose-950'
+                : rageFull
+                ? 'border-amber-300 bg-stone-950 shadow-[0_0_14px_rgba(251,146,60,0.8)]'
+                : 'border-amber-500/70 bg-stone-950'
+            }`}
+            style={{
+              background: `conic-gradient(${hud.berserkActive || rageFull ? '#fb923c' : '#e11d48'} ${ragePct * 3.6}deg, rgba(28,25,23,0.95) 0deg)`,
+            }}
+          >
+            <span className="flex h-[38px] w-[38px] items-center justify-center rounded-full bg-stone-950">
+              <Flame className={`h-5 w-5 ${hud.berserkActive || rageFull ? 'text-amber-300' : 'text-rose-400'}`} />
+            </span>
+          </div>
+          <div className="-ml-4 w-[min(36vw,250px)] rounded-xl border border-amber-500/40 bg-stone-950/80 py-1 pl-6 pr-2 shadow-lg">
+            <div className="flex items-center justify-between gap-2 leading-none">
+              <span className="rounded border border-amber-400/60 bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-black text-amber-300">
+                LV {hud.level}
+              </span>
+              <span className="text-[11px] font-bold tabular-nums text-amber-100">
+                {hud.hp}/{hud.maxHp}
+              </span>
+            </div>
+            <div className="mt-1 h-2.5 w-full overflow-hidden rounded-full border border-stone-700 bg-stone-900">
+              <div
+                className="h-full bg-gradient-to-r from-rose-600 via-red-500 to-amber-500 transition-all duration-150"
+                style={{ width: `${hpPct}%` }}
+              />
+            </div>
+            <div className="mt-0.5 h-1 w-full overflow-hidden rounded-full bg-stone-900">
+              <div
+                className="h-full bg-gradient-to-r from-amber-400 to-yellow-300 transition-all duration-150"
+                style={{ width: `${xpPct}%` }}
+              />
+            </div>
+          </div>
         </div>
-      )}
+
+        {/* Wave clock, gold, allies */}
+        <div className="pointer-events-none flex flex-col items-center rounded-xl border border-amber-500/30 bg-stone-950/70 px-3 py-0.5 text-center leading-tight shadow-lg">
+          <span className="font-display text-[12px] font-bold uppercase tracking-imperial text-amber-100">
+            {hud.tutorial
+              ? t('tutorial.label')
+              : duel
+              ? `${t('hud.round')} ${duel.round} • ${duel.winsHost}:${duel.winsGuest}`
+              : `${t('hud.wave')} ${toRoman(Math.max(1, hud.wave.wave))} • ${formatClock(hud.elapsedTime)}`}
+          </span>
+          <span className="flex items-center gap-2.5 text-[10px] font-extrabold text-amber-300">
+            <span className="flex items-center gap-0.5">
+              <Coins className="h-3 w-3" /> {hud.denarii}
+            </span>
+            <span className="flex items-center gap-0.5 text-purple-200">
+              <Users className="h-3 w-3" /> {hud.activeConscripts}
+            </span>
+          </span>
+        </div>
+
+        {/* The only system button on the HUD: sound and exit live in the pause menu */}
+        <button
+          onClick={onPause}
+          aria-label={t('hud.pause')}
+          className="pointer-events-auto rounded-xl border border-amber-400/60 bg-stone-950/80 px-3.5 py-2 font-display text-xs font-black uppercase tracking-imperial text-amber-100 shadow-lg active:scale-95"
+        >
+          {t('hud.pause')}
+        </button>
+      </div>
 
       {/* TOP-LEFT: Player Vitals, Threat Clock, Weapons */}
-      <div className="pointer-events-auto absolute top-3 left-3 flex max-h-[calc(100vh-110px)] w-[min(320px,28vw)] min-w-[248px] flex-col gap-2 overflow-y-auto pr-0.5">
+      <div className="pointer-events-auto absolute top-3 left-3 flex max-h-[calc(100vh-110px)] w-[min(320px,28vw)] min-w-[248px] flex-col gap-2 overflow-y-auto pr-0.5 compact:hidden">
         <div className="rounded-xl border border-amber-500/30 bg-stone-950/80 p-3 shadow-2xl backdrop-blur-md">
           {/* Level + Wave + Timer */}
           <div className="mb-2 flex items-center justify-between gap-2">
@@ -380,7 +442,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
       </div>
 
       {/* TOP-RIGHT: Simple Control Legend + Pause */}
-      <div className="pointer-events-auto absolute top-3 right-3 max-h-[calc(100vh-110px)] w-[min(256px,24vw)] min-w-[208px] overflow-y-auto rounded-xl border border-amber-500/30 bg-stone-950/85 p-3 shadow-2xl backdrop-blur-md">
+      <div className="pointer-events-auto absolute top-3 right-3 max-h-[calc(100vh-110px)] w-[min(256px,24vw)] min-w-[208px] overflow-y-auto rounded-xl border border-amber-500/30 bg-stone-950/85 p-3 shadow-2xl backdrop-blur-md compact:hidden">
         <div className="mb-2 flex items-center justify-between border-b border-stone-800 pb-1">
           <span className="text-[11px] font-extrabold uppercase tracking-widest text-amber-300">
             {t('hud.controls')}
@@ -399,26 +461,6 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
           >
             <LogOut className="h-3 w-3" /> {t('hud.exitMenu')}
           </button>
-        </div>
-        <div data-kbd-only className="space-y-1 text-[11px] text-stone-200">
-          <LegendRow keys="W A S D" label={t('legend.move')} />
-          <LegendRow keys="LMB" label={t('legend.lmb')} />
-          <LegendRow
-            keys="RMB"
-            label={hasShield ? t('legend.rmb') : tr(hud.weaponCombat.guardName)}
-            accent="text-emerald-400"
-          />
-          <LegendRow keys="RMB tap" label={t('legend.perfect')} accent="text-amber-300" />
-          <LegendRow keys="G tap" label={t('legend.gtap')} accent="text-amber-300" />
-          <LegendRow keys="G hold" label={t('legend.ghold')} accent="text-purple-300" />
-          <LegendRow keys="T / Click" label={t('legend.t')} accent="text-fuchsia-300" />
-          <LegendRow keys="F" label={t('legend.f')} accent="text-rose-300" />
-          <LegendRow keys="Q" label={tr(hud.weaponCombat.specialName)} accent="text-sky-300" />
-          <LegendRow keys="SHIFT" label={t(isSpear ? 'legend.spearCharge' : 'legend.roll')} />
-          <LegendRow keys="E / R" label={t('legend.er')} />
-          <LegendRow keys="V / Alt+LMB" label={t('legend.v')} />
-          <LegendRow keys="1–5 / Wheel" label={t('legend.digits')} />
-          <LegendRow keys="ESC / P" label={t('legend.esc')} />
         </div>
 
         {hud.challenge && (
@@ -478,7 +520,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
 
       {/* BOSS HEALTH BAR */}
       {hud.boss && (
-        <div className="pointer-events-none absolute left-1/2 top-20 w-[min(460px,40vw)] min-w-[280px] -translate-x-1/2 lg:top-3">
+        <div className="pointer-events-none absolute left-1/2 top-20 w-[min(460px,40vw)] min-w-[280px] -translate-x-1/2 lg:top-3 compact:top-[78px] compact:w-[min(380px,36vw)] compact:min-w-[210px] compact:lg:top-[78px]">
           <div className="rounded-xl border border-rose-500/50 bg-stone-950/85 px-3 py-2 shadow-2xl backdrop-blur-md">
             <div className="mb-1 flex items-end justify-between gap-3">
               <div>
@@ -519,12 +561,12 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
       {hud.recentBanner && (
         <div
           key={hud.recentBanner.id}
-          className={`animate-banner pointer-events-none absolute left-1/2 max-w-[min(520px,40vw)] -translate-x-1/2 ${
+          className={`animate-banner pointer-events-none absolute left-1/2 max-w-[min(520px,40vw)] -translate-x-1/2 compact:top-[46px] compact:max-w-[min(440px,56vw)] ${
           hud.boss ? 'top-28' : 'top-4'
         }`}
         >
           <div
-            className={`rounded-xl border px-5 py-2 text-center shadow-2xl backdrop-blur-md ${
+            className={`rounded-xl border px-5 py-2 text-center shadow-2xl backdrop-blur-md compact:flex compact:items-baseline compact:justify-center compact:gap-2 compact:rounded-lg compact:px-3 compact:py-0.5 compact:shadow-lg ${
               hud.recentBanner.tone === 'emerald'
                 ? 'border-emerald-400/70 bg-emerald-950/90 text-emerald-100'
                 : hud.recentBanner.tone === 'crimson'
@@ -534,58 +576,11 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
                 : 'border-amber-400/70 bg-stone-950/90 text-amber-100'
             }`}
           >
-            <div className="truncate text-xs font-black uppercase tracking-widest">{hud.recentBanner.title}</div>
-            <div className="truncate text-[11px] opacity-90">{hud.recentBanner.subtitle}</div>
+            <div className="truncate text-xs font-black uppercase tracking-widest compact:text-[11px]">{hud.recentBanner.title}</div>
+            <div className="truncate text-[11px] opacity-90 compact:text-[10px]">{hud.recentBanner.subtitle}</div>
           </div>
         </div>
       )}
-
-      {/* Single bottom-centre message stack.
-           One column with fixed gaps: nothing can overlap the hotbar or each other. */}
-      {(hud.phase === 'playing' || hud.grabbing) &&
-        (hud.backstabReady || hud.grabbing || hud.summonPrompt || hud.grabPrompt) && (
-          <div className="pointer-events-none absolute bottom-[92px] left-1/2 z-20 flex w-[min(560px,60vw)] min-w-[240px] -translate-x-1/2 flex-col items-center gap-1.5">
-            {hud.backstabReady && !hud.grabbing && (
-              <div className="max-w-full animate-pulse truncate whitespace-nowrap rounded-full border border-pink-400/80 bg-pink-950/95 px-3 py-1 text-[11px] font-black text-pink-200 shadow-lg">
-                <Swords className="mr-1 inline h-3.5 w-3.5" />
-                {t('hud.backstabReady')}
-              </div>
-            )}
-
-            {hud.grabbing && (
-              <div className="max-w-full truncate whitespace-nowrap rounded-full border border-amber-400 bg-stone-950/95 px-3 py-1 text-[11px] font-bold text-amber-200 shadow-lg">
-                <span className="text-amber-400">{t('hud.holding')}</span> {tr(hud.grabbing.label)}{' '}
-                {hud.grabbing.targetType === 'spectator'
-                  ? hud.grabbing.overArena
-                    ? t('hud.holding.spec.in')
-                    : t('hud.holding.spec.out')
-                  : t('hud.holding.fighter')}
-              </div>
-            )}
-
-            {!hud.grabbing && hud.summonPrompt && (
-              <div
-                className={`max-w-full truncate whitespace-nowrap rounded-full border px-3 py-1 text-[11px] font-bold shadow-lg ${
-                  hud.summonPrompt.affordable
-                    ? 'border-fuchsia-400/70 bg-fuchsia-950/95 text-fuchsia-100'
-                    : 'border-stone-600 bg-stone-950/95 text-stone-400'
-                }`}
-              >
-                {t('hud.summonAt', { name: tr(hud.summonPrompt.roleName), cost: hud.summonPrompt.cost })}
-                {hud.summonPrompt.affordable
-                  ? ''
-                  : t('hud.summonNeed', { n: hud.summonPrompt.cost - hud.denarii })}
-              </div>
-            )}
-
-            {!hud.grabbing && hud.grabPrompt && (
-              <div className="max-w-full truncate whitespace-nowrap rounded-full border border-amber-400/60 bg-stone-950/95 px-3 py-1 text-[11px] font-bold text-amber-200 shadow-lg">
-                {t('hud.shoveAt', { name: tr(hud.grabPrompt) })}
-                {hud.grabCooldown > 0.05 ? t('hud.grabCd', { s: hud.grabCooldown.toFixed(1) }) : ''}
-              </div>
-            )}
-          </div>
-        )}
 
       {/* BOTTOM-CENTER: Mouse Grab GUI Control + Combat Ability Hotbar */}
       <div data-kbd-only className="pointer-events-auto absolute bottom-3 left-1/2 flex max-w-[96vw] -translate-x-1/2 items-end gap-2.5 overflow-x-auto pb-0.5">
@@ -748,19 +743,6 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
   );
 };
 
-const LegendRow: React.FC<{ keys: string; label: string; accent?: string }> = ({
-  keys,
-  label,
-  accent,
-}) => (
-  <div className="flex items-center justify-between gap-2">
-    <kbd className="rounded border border-stone-700 bg-stone-900 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">
-      {keys}
-    </kbd>
-    <span className={`text-right ${accent || 'text-stone-300'}`}>{label}</span>
-  </div>
-);
-
 const AbilitySlot: React.FC<{
   hotkey: string;
   label: string;
@@ -826,7 +808,7 @@ const RampageMeter: React.FC<{
   const big = combo.tierIndex >= 3;
   return (
     <div
-      className="pointer-events-none absolute left-1/2 top-[15%] z-20 flex -translate-x-1/2 flex-col items-center"
+      className="pointer-events-none absolute left-1/2 top-[15%] z-20 flex -translate-x-1/2 flex-col items-center compact:left-[27%] compact:top-[20%] compact:origin-top compact:scale-[0.72]"
       style={{ opacity: fade, transform: `translateX(-50%) scale(${scale})`, transition: 'opacity 120ms linear' }}
     >
       <div

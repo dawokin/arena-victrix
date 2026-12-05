@@ -11,11 +11,17 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "postbuild": "node scripts/verify-dist.mjs",
     "preview": "vite preview",
     "test:game": "node scripts/run-game-tests.mjs",
     "desktop:run": "npm run build && electron .",
     "steam:linux": "npm run build && electron-builder --linux dir",
-    "steam:windows": "npm run build && electron-builder --win dir"
+    "steam:windows": "npm run build && electron-builder --win dir",
+    "android:doctor": "node scripts/android-setup.mjs doctor",
+    "android:setup": "node scripts/android-setup.mjs init",
+    "android:sync": "node scripts/android-setup.mjs sync",
+    "android:apk": "node scripts/android-setup.mjs apk",
+    "android:open": "node scripts/android-setup.mjs open"
   },
   "dependencies": {
     "@types/three": "^0.187.0",
