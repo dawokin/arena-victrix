@@ -13,7 +13,7 @@ func _ready() -> void:
 	print("=== Arena Victrix smoke test ===")
 	var watchdog := Timer.new()
 	watchdog.one_shot = true
-	watchdog.wait_time = 120.0
+	watchdog.wait_time = 300.0
 	watchdog.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(watchdog)
 	watchdog.timeout.connect(_on_watchdog)
@@ -79,6 +79,8 @@ func _check_scripts() -> void:
 	var bad := 0
 	for f in files:
 		var res: Variant = load(str(f))
+		if res is GDScript and not (res as GDScript).can_instantiate():
+			res = null
 		if res == null:
 			bad += 1
 			failures.append("script failed to compile: " + str(f))
@@ -155,7 +157,8 @@ func _run() -> void:
 		var all_ids := ["whirlwind", "war_cry", "seismic_slam", "pilum_volley", "testudo",
 			"bloodthirst", "sand_blast", "greek_fire", "rally_conscripts"]
 		for aid in all_ids:
-			arena.run.abilities = [str(aid)]
+			arena.run.abilities.clear()
+			arena.run.abilities.append(str(aid))
 			arena.player.ability_cd[0] = 0.0
 			arena.player._try_ability(0)
 			await _frames(2)

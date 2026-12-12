@@ -270,6 +270,7 @@ func _build_mechanics() -> Control:
 	]
 	for item in items:
 		var arr: Array = item
+		var accent_c: Color = arr[2]
 		var card = Ui.card(9)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var v = VBoxContainer.new()

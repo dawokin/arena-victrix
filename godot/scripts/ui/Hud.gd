@@ -224,6 +224,7 @@ func _build_bottom_bar() -> Control:
 	]
 	for spec in specs:
 		var arr: Array = spec
+		var accent_c: Color = arr[2]
 		var slot = Ui.card(8, Ui.LINE)
 		slot.custom_minimum_size = Vector2(96, 54)
 		var sv = Ui.vbox(1)

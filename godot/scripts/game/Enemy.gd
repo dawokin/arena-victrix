@@ -37,8 +37,8 @@ func configure(arch: Dictionary, wave: int, loc: Dictionary, side: String, elite
 	trait_speed = trait_speed_v
 	trait_damage = trait_dmg_v
 	trait_hp = trait_hp_v
-	var hp = float(arch["hp"]) * hp_scale * trait_hp * (1.25 if elite_v else 1.0)
-	var dmg = float(arch["damage"]) * dmg_scale * trait_dmg * (1.15 if elite_v else 1.0)
+	var hp = float(arch["hp"]) * hp_scale * trait_hp_v * (1.25 if elite_v else 1.0)
+	var dmg = float(arch["damage"]) * dmg_scale * trait_dmg_v * (1.15 if elite_v else 1.0)
 	ranged = bool(arch["ranged"])
 	preferred_range = float(arch["range"])
 	block_skill = 0.55 if bool(arch["shield"]) else 0.12

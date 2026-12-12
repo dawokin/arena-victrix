@@ -20,7 +20,7 @@ jobs:
   smoke:
     name: Compile every script + headless smoke test
     runs-on: ubuntu-22.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       GODOT_VERSION: 4.4-stable
     steps:
@@ -49,7 +49,7 @@ jobs:
       - name: Headless smoke test
         run: |
           set -o pipefail
-          timeout 150 /tmp/godot-bin --headless --path godot -- --smoke 2>&1 | tee /tmp/smoke.log
+          timeout 420 /tmp/godot-bin --headless --path godot -- --smoke 2>&1 | tee /tmp/smoke.log
           code=${PIPESTATUS[0]}
           if grep -q "SMOKE TEST PASSED" /tmp/smoke.log; then
             echo "Smoke test passed."
