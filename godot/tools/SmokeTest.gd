@@ -43,8 +43,40 @@ func _screen() -> Node:
 	return App.host.get_child(0)
 
 
+func _collect_scripts(dir_path: String, out: Array) -> void:
+	var d := DirAccess.open(dir_path)
+	if d == null:
+		return
+	d.list_dir_begin()
+	var entry := d.get_next()
+	while entry != "":
+		if d.current_is_dir():
+			_collect_scripts(dir_path + "/" + entry, out)
+		elif entry.ends_with(".gd"):
+			out.append(dir_path + "/" + entry)
+		entry = d.get_next()
+	d.list_dir_end()
+
+
+func _check_scripts() -> void:
+	var files: Array = []
+	_collect_scripts("res://scripts", files)
+	_collect_scripts("res://tools", files)
+	files.sort()
+	var bad := 0
+	for f in files:
+		var res: Variant = load(str(f))
+		if res == null:
+			bad += 1
+			failures.append("script failed to compile: " + str(f))
+			print("  FAIL compiles: ", f)
+	checks += 1
+	_check(bad == 0, "all %d scripts compile" % files.size())
+
+
 func _run() -> void:
 	await _frames(3)
+	_check_scripts()
 	_check(App.host != null, "App.host is bound to the boot scene")
 	_check(_screen() != null, "lobby screen was created")
 

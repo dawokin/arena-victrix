@@ -42,33 +42,6 @@ jobs:
       - name: Import the project
         run: /tmp/godot-bin --headless --path godot --import 2>&1 | tee /tmp/import.log
 
-      - name: Compile-check every GDScript
-        run: |
-          set -uo pipefail
-          fail=0
-          while IFS= read -r f; do
-            res="res://${f#godot/}"
-            log="/tmp/parse-$(echo "$f" | tr '/' '_').log"
-            /tmp/godot-bin --headless --path godot --check-only --script "$res" > "$log" 2>&1
-            code=$?
-            if [ $code -ne 0 ]; then
-              msg=$(tr '\n' '|' < "$log" | head -c 1200)
-              echo "::error file=$f,title=exit $code::PARSE $msg"
-              cat "$log"
-              fail=1
-            elif grep -qE "SCRIPT ERROR|Parse Error|Compile Error" "$log"; then
-              msg=$(grep -E "SCRIPT ERROR|Parse Error|Compile Error" "$log" | head -c 1200 | tr '\n' '|')
-              echo "::error file=$f,title=parse errors::PARSE $msg"
-              cat "$log"
-              fail=1
-            fi
-          done < <(find godot -name '*.gd' | sort)
-          if [ $fail -ne 0 ]; then
-            echo "GDScript compile check failed"
-            exit 1
-          fi
-          echo "All scripts compile."
-
       - name: Headless smoke test
         run: |
           set -o pipefail
