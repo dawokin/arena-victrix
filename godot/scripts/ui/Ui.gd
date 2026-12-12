@@ -16,7 +16,42 @@ const GREEN := Color("7fd07f")
 const BLUE := Color("6ea8fe")
 const PURPLE := Color("b98cff")
 
+const FONT_REG_LATIN := "res://assets/fonts/inter-latin-400.woff2"
+const FONT_REG_CYR := "res://assets/fonts/inter-cyrillic-400.woff2"
+const FONT_BOLD_LATIN := "res://assets/fonts/inter-latin-600.woff2"
+const FONT_BOLD_CYR := "res://assets/fonts/inter-cyrillic-600.woff2"
+
 static var _theme: Theme = null
+static var _font_regular: Font = null
+static var _font_bold: Font = null
+
+
+## Loads one script subset and chains the matching Cyrillic file as a fallback,
+## so Russian and English render with the same face.
+static func _load_font(latin_path: String, cyr_path: String) -> Font:
+	if not ResourceLoader.exists(latin_path):
+		return null
+	var base: Font = load(latin_path)
+	if base == null:
+		return null
+	if ResourceLoader.exists(cyr_path):
+		var cyr: Font = load(cyr_path)
+		if cyr != null:
+			var chain: Array[Font] = [cyr]
+			base.fallbacks = chain
+	return base
+
+
+static func font_regular() -> Font:
+	if _font_regular == null:
+		_font_regular = _load_font(FONT_REG_LATIN, FONT_REG_CYR)
+	return _font_regular
+
+
+static func font_bold() -> Font:
+	if _font_bold == null:
+		_font_bold = _load_font(FONT_BOLD_LATIN, FONT_BOLD_CYR)
+	return _font_bold
 
 
 static func sb(bg_color: Color, border: Color = LINE, border_w: int = 1, radius: int = 4) -> StyleBoxFlat:
@@ -37,6 +72,10 @@ static func theme() -> Theme:
 		return _theme
 	var t = Theme.new()
 	t.default_font_size = 15
+	var reg = font_regular()
+	var bold = font_bold()
+	if reg != null:
+		t.default_font = reg
 	t.set_color("font_color", "Label", TEXT)
 
 	var normal = sb(PANEL)
@@ -98,16 +137,22 @@ static func wrapped(text: String, size: int = 13, color: Color = MUTED) -> Label
 static func kicker(text: String) -> Label:
 	var l = label(text.to_upper(), 11, GOLD_DIM)
 	l.add_theme_constant_override("outline_size", 0)
+	if font_bold() != null:
+		l.add_theme_font_override("font", font_bold())
 	return l
 
 
 static func title(text: String, size: int = 30) -> Label:
 	var l = label(text.to_upper(), size, GOLD)
+	if font_bold() != null:
+		l.add_theme_font_override("font", font_bold())
 	return l
 
 
 static func big_title(text: String, size: int = 40) -> Label:
 	var l = label(text.to_upper(), size, Color("f4d79a"))
+	if font_bold() != null:
+		l.add_theme_font_override("font", font_bold())
 	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
 	l.add_theme_constant_override("shadow_offset_y", 3)
 	l.add_theme_constant_override("shadow_outline_size", 6)

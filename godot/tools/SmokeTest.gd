@@ -4,6 +4,8 @@ extends Node
 ## It boots the real game, walks every screen, starts a run in every arena,
 ## exercises combat/abilities/hazards/pause/save and exits 0 on success.
 
+const Ui = preload("res://scripts/ui/Ui.gd")
+
 var failures: Array = []
 var checks: int = 0
 
@@ -92,6 +94,14 @@ func _check_scripts() -> void:
 func _run() -> void:
 	await _frames(3)
 	_check_scripts()
+	# --- bundled UI font
+	var lat_font: Font = load(Ui.FONT_REG_LATIN) if ResourceLoader.exists(Ui.FONT_REG_LATIN) else null
+	var cyr_font: Font = load(Ui.FONT_REG_CYR) if ResourceLoader.exists(Ui.FONT_REG_CYR) else null
+	_check(Ui.font_regular() != null, "bundled UI font loads")
+	_check(lat_font != null and lat_font.get_supported_chars().contains("A"), "font covers Latin")
+	_check(cyr_font != null and cyr_font.get_supported_chars().contains("Ж"), "font covers Cyrillic")
+	_check(Ui.theme().default_font != null, "theme uses the bundled font")
+
 	_check(App.host != null, "App.host is bound to the boot scene")
 	_check(_screen() != null, "lobby screen was created")
 

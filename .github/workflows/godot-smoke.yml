@@ -59,8 +59,8 @@ jobs:
           cat /tmp/smoke.log
           exit 1
 
-      - name: Publish logs into .ci/ so the agent can read them
-        if: always()
+      - name: Publish logs into .ci/ when something fails
+        if: failure()
         run: |
           mkdir -p .ci
           cp /tmp/smoke.log .ci/smoke-log.txt 2>/dev/null || echo "missing smoke log" > .ci/smoke-log.txt
