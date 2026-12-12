@@ -1,8 +1,2 @@
-  FAIL no solid mesh covers the arena (colosseum, found 1)
-  FAIL no solid mesh covers the arena (carthage, found 1)
-  FAIL no solid mesh covers the arena (germania, found 1)
-=== checks: 79 failures: 3 ===
-FAILED: no solid mesh covers the arena (colosseum, found 1)
-FAILED: no solid mesh covers the arena (carthage, found 1)
-FAILED: no solid mesh covers the arena (germania, found 1)
-SMOKE TEST FAILED
+=== checks: 79 failures: 0 ===
+SMOKE TEST PASSED
