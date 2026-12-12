@@ -330,7 +330,7 @@ func _process(delta: float) -> void:
 	if player != null and is_instance_valid(player):
 		var frac: float = player.hp_fraction()
 		hp_bar.value = frac * 100.0
-		hp_label.text = "%int / %int" % [int(ceil(float(player.hp))), int(player.max_hp)]
+		hp_label.text = "%d / %d" % [int(ceil(float(player.hp))), int(player.max_hp)]
 		var fill_color = Ui.RED
 		if frac > 0.6:
 			fill_color = Color("7fd07f")

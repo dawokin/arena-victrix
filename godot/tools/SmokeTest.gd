@@ -179,8 +179,14 @@ func _run() -> void:
 			if str(hz["kind"]) == "fire":
 				fire_found = true
 				arena.player.hp = arena.player.max_hp
-				arena.player.position = hz["pos"]
+				var hz_pos: Vector3 = hz["pos"]
+				arena.player.position = hz_pos
+				print("  .. fire at ", hz_pos, " r=", hz["radius"], " paused=", get_tree().paused,
+					" alive=", arena.player.alive, " invuln=", arena.player.invuln_t,
+					" fighters=", arena.fighters.size(), " hp=", arena.player.hp)
 				await _wait(1.2)
+				print("  .. after 1.2s hp=", arena.player.hp, " pos=", arena.player.position,
+					" paused=", get_tree().paused, " alive=", arena.player.alive)
 				_check(arena.player.hp < arena.player.max_hp, "fire hazard burns the player (" + str(loc_id) + ")")
 				break
 		if not fire_found:
