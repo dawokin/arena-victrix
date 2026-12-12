@@ -51,17 +51,47 @@ func _count_meshes(node: Node) -> int:
 	return total
 
 
+func _meshes(node: Node, out: Array) -> void:
+	for c in node.get_children():
+		if c is MeshInstance3D:
+			out.append(c)
+		_meshes(c, out)
+
+
 func _report(stage: Node) -> void:
 	var cam: Camera3D = stage.get("camera")
 	var ply = stage.get("player")
-	print("REPORT meshes=", _count_meshes(stage), " fighters=", stage.get("fighters").size() if stage.get("fighters") != null else -1)
+	var dir = stage.get("director")
+	print("REPORT meshes=", _count_meshes(stage))
 	if cam != null:
 		print("REPORT camera pos=", cam.global_position, " rot_deg=", cam.rotation_degrees, " fov=", cam.fov)
 	if ply != null:
 		print("REPORT player pos=", ply.global_position, " scale=", ply.scale, " visible=", ply.visible)
-	for c in stage.get_children():
-		if c is Node3D:
-			print("REPORT node3d ", c.name, " ", (c as Node3D).global_position, " children=", c.get_child_count())
+		var pm: Array = []
+		_meshes(ply, pm)
+		print("REPORT player mesh count=", pm.size())
+		for m in pm:
+			var mm: MeshInstance3D = m
+			var box: AABB = mm.get_aabb()
+			print("   player mesh ", mm.name, " local_size=", box.size, " scale=", mm.scale, " pos=", mm.position)
+	if dir != null:
+		print("REPORT director state=", dir.get("state"), " queue=", dir.get("spawn_queue").size() if dir.get("spawn_queue") != null else -1)
+	var run = stage.get("run")
+	if run != null:
+		print("REPORT run wave=", run.get("wave"), " training=", run.get("training"), " loc=", str(run.get("loc")))
+	var all_meshes: Array = []
+	_meshes(stage, all_meshes)
+	var biggest: Array = []
+	for m in all_meshes:
+		var mm2: MeshInstance3D = m
+		var gs: Vector3 = mm2.global_transform.basis.get_scale()
+		var aabb: AABB = mm2.get_aabb()
+		biggest.append([aabb.size.x * gs.x * aabb.size.y * gs.y * aabb.size.z * gs.z, str(mm2.name), mm2.global_position, aabb.size, gs])
+	biggest.sort_custom(func(a, b): return a[0] > b[0])
+	var i := 0
+	while i < 8 and i < biggest.size():
+		print("   biggest ", biggest[i][1], " vol=", int(biggest[i][0]), " gpos=", biggest[i][2], " local_aabb=", biggest[i][3], " gscale=", biggest[i][4])
+		i += 1
 
 
 func _run() -> void:
