@@ -12,4 +12,6 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.has("--smoke") or OS.get_cmdline_args().has("--smoke"):
 		var runner: Node = SmokeTest.new()
-		add_child(runner)
+		# Parent it to the autoload, not to this scene: App._swap() clears the
+		# whole screen host, which would take the test runner with it.
+		App.add_child(runner)

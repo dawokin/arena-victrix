@@ -11,7 +11,20 @@ var checks: int = 0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	print("=== Arena Victrix smoke test ===")
+	var watchdog := Timer.new()
+	watchdog.one_shot = true
+	watchdog.wait_time = 120.0
+	watchdog.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(watchdog)
+	watchdog.timeout.connect(_on_watchdog)
+	watchdog.start()
 	_run()
+
+
+func _on_watchdog() -> void:
+	print("SMOKE WATCHDOG: the test did not finish in time")
+	push_error("SMOKE WATCHDOG: the test did not finish in time")
+	get_tree().quit(2)
 
 
 func _wait(seconds: float) -> void:
@@ -96,6 +109,7 @@ func _run() -> void:
 	Save.save_game()
 
 	# --- every arena builds and plays
+	print("phase: arenas")
 	var loc_ids := ["colosseum", "carthage", "germania"]
 	for loc_id in loc_ids:
 		App.start_run(str(loc_id), false)
@@ -183,6 +197,7 @@ func _run() -> void:
 		_check(not get_tree().paused, "resume unpauses the tree (" + str(loc_id) + ")")
 
 	# --- training mode
+	print("phase: training")
 	App.start_run("colosseum", true)
 	await _wait(0.6)
 	var training := _screen()
@@ -195,6 +210,7 @@ func _run() -> void:
 		await _frames(30)
 
 	# --- save round trip
+	print("phase: save")
 	Save.laurels = 777
 	Save.save_game()
 	Save.load_game()
