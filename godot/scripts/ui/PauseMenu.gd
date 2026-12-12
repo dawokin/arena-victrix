@@ -1,0 +1,277 @@
+extends CanvasLayer
+## Pause overlay: run stats, settings, contract and the way out.
+
+const Ui = preload("res://scripts/ui/Ui.gd")
+const Waves = preload("res://scripts/data/Waves.gd")
+
+var arena = null
+var root: Control
+var volume_slider: HSlider
+var toggle_buttons: Dictionary = {}
+var stat_labels: Dictionary = {}
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	layer = 20
+	root = Control.new()
+	add_child(root)
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.theme = Ui.theme()
+
+	var dim := ColorRect.new()
+	dim.color = Color(0.02, 0.015, 0.01, 0.74)
+	root.add_child(dim)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(center)
+	var panel := Ui.panel(22)
+	panel.custom_minimum_size = Vector2(660, 0)
+	center.add_child(panel)
+	var v := Ui.vbox(10)
+	panel.add_child(v)
+
+	var head := Ui.vbox(2)
+	var kick := Ui.kicker(Loc.t("pause.kicker"))
+	kick.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	head.add_child(kick)
+	var title := Ui.big_title(Loc.t("pause.title"), 38)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	head.add_child(title)
+	var desc := Ui.wrapped(Loc.t("pause.desc"), 12, Ui.MUTED)
+	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	head.add_child(desc)
+	v.add_child(head)
+
+	v.add_child(_build_stats())
+	v.add_child(_build_settings())
+	v.add_child(_build_contract())
+	v.add_child(_build_footer())
+	v.add_child(_build_buttons())
+	_refresh_stats()
+
+
+func _build_stats() -> Control:
+	var box := Ui.card(10)
+	var row := Ui.hbox(8)
+	box.add_child(row)
+	var specs := [
+		["wave", Loc.t("pause.wave")],
+		["time", Loc.t("pause.time")],
+		["denarii", Loc.t("pause.denarii")],
+		["series", Loc.t("pause.series")],
+	]
+	for spec in specs:
+		var arr: Array = spec
+		var cell := Ui.vbox(1)
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cell.add_child(Ui.label(str(arr[1]), 10, Ui.MUTED))
+		var val := Ui.label("—", 18, Ui.GOLD)
+		cell.add_child(val)
+		stat_labels[str(arr[0])] = val
+		row.add_child(cell)
+	return box
+
+
+func _build_settings() -> Control:
+	var box := Ui.panel(12)
+	var v := Ui.vbox(7)
+	box.add_child(v)
+	var head := Ui.hbox(8)
+	head.add_child(Ui.kicker(Loc.t("pause.settings")))
+	head.add_child(Ui.stretch(true, false))
+	var fs := Ui.button(Loc.t("pause.fullscreen"), 11)
+	fs.custom_minimum_size = Vector2(150, 28)
+	fs.pressed.connect(_toggle_fullscreen)
+	head.add_child(fs)
+	v.add_child(head)
+
+	var vol_row := Ui.hbox(10)
+	vol_row.add_child(Ui.label(Loc.t("pause.volume"), 12, Ui.MUTED))
+	volume_slider = HSlider.new()
+	volume_slider.min_value = 0.0
+	volume_slider.max_value = 100.0
+	volume_slider.step = 1.0
+	volume_slider.value = float(Save.get_setting("volume", 80))
+	volume_slider.custom_minimum_size = Vector2(0, 18)
+	volume_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	volume_slider.value_changed.connect(_on_volume)
+	vol_row.add_child(volume_slider)
+	var vol_val := Ui.label("%d%%" % int(volume_slider.value), 12, Ui.GOLD)
+	vol_row.add_child(vol_val)
+	volume_slider.value_changed.connect(func(v): vol_val.text = "%d%%" % int(v))
+	v.add_child(vol_row)
+
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 6)
+	v.add_child(grid)
+	var toggles := [
+		["shake", Loc.t("pause.shake")],
+		["damage_numbers", Loc.t("pause.damage_numbers")],
+		["shadows", Loc.t("pause.shadows")],
+		["post_fx", Loc.t("pause.postfx")],
+		["blood", Loc.t("pause.blood")],
+	]
+	for spec in toggles:
+		var arr: Array = spec
+		var key := str(arr[0])
+		var b := Ui.button("", 11)
+		b.custom_minimum_size = Vector2(0, 30)
+		b.pressed.connect(_on_toggle.bind(key))
+		grid.add_child(b)
+		toggle_buttons[key] = b
+	_refresh_toggles()
+
+	var lang_row := Ui.hbox(8)
+	lang_row.add_child(Ui.label(Loc.t("pause.language"), 12, Ui.MUTED))
+	lang_row.add_child(Ui.stretch(true, false))
+	var en := Ui.button("EN", 11)
+	en.custom_minimum_size = Vector2(52, 28)
+	en.pressed.connect(_set_lang.bind("en"))
+	lang_row.add_child(en)
+	var ru := Ui.button("РУ", 11)
+	ru.custom_minimum_size = Vector2(52, 28)
+	ru.pressed.connect(_set_lang.bind("ru"))
+	lang_row.add_child(ru)
+	v.add_child(lang_row)
+	return box
+
+
+func _build_contract() -> Control:
+	var box := Ui.card(10)
+	var v := Ui.vbox(3)
+	box.add_child(v)
+	v.add_child(Ui.kicker(Loc.t("hud.contract")))
+	var c: Dictionary = {}
+	if arena != null and arena.run != null:
+		c = arena.run.contract
+	if c.is_empty():
+		v.add_child(Ui.label("—", 12, Ui.MUTED))
+	else:
+		var progress: int = arena.run.contract_progress()
+		var goal := int(c.get("goal", 1))
+		var head := Ui.hbox(8)
+		head.add_child(Ui.label(Loc.l(c["name"]), 13, Ui.TEXT))
+		head.add_child(Ui.stretch(true, false))
+		head.add_child(Ui.label("%d/%d" % [mini(progress, goal), goal], 12, Ui.GOLD))
+		v.add_child(head)
+		var desc := Ui.wrapped(Loc.l(c["desc"]), 11, Ui.MUTED)
+		v.add_child(desc)
+	return box
+
+
+func _build_footer() -> Control:
+	var row := Ui.hbox(8)
+	row.add_child(Ui.label("ЛКМ — атака · ПКМ — блок · Q — спецудар · G — толчок", 11, Ui.MUTED))
+	row.add_child(Ui.stretch(true, false))
+	var rec := ""
+	if Save.runs > 0:
+		rec = Loc.tf("pause.record", [Save.best_kills, _formatted_time(), Save.best_wave])
+	row.add_child(Ui.label(rec, 11, Ui.GOLD_DIM))
+	return row
+
+
+func _build_buttons() -> Control:
+	var row := Ui.hbox(8)
+	var resume_btn := Ui.primary_button(Loc.t("pause.continue"), 18)
+	resume_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	resume_btn.custom_minimum_size = Vector2(0, 50)
+	resume_btn.pressed.connect(_on_resume)
+	row.add_child(resume_btn)
+	var menu_btn := Ui.button(Loc.t("pause.to_menu"), 13)
+	menu_btn.custom_minimum_size = Vector2(150, 50)
+	menu_btn.pressed.connect(_on_menu)
+	row.add_child(menu_btn)
+	return row
+
+
+func _formatted_time() -> String:
+	if arena == null:
+		return "0:00"
+	return Ui.clock(float(arena.elapsed))
+
+
+func _refresh_stats() -> void:
+	if arena == null or arena.run == null:
+		return
+	var run = arena.run
+	if stat_labels.has("wave"):
+		stat_labels["wave"].text = Waves.roman(int(run.wave))
+		stat_labels["time"].text = Ui.clock(float(arena.elapsed))
+		stat_labels["denarii"].text = str(int(run.denarii))
+		stat_labels["series"].text = str(int(run.best_series))
+
+
+func _refresh_toggles() -> void:
+	for key in toggle_buttons.keys():
+		var b: Button = toggle_buttons[key]
+		var on := bool(Save.get_setting(str(key), true))
+		b.text = "%s  %s" % [_label_for(str(key)), Loc.t("menu.on") if on else Loc.t("menu.off")]
+		Ui.style_toggle(b, on)
+
+
+func _label_for(key: String) -> String:
+	match key:
+		"shake":
+			return Loc.t("pause.shake")
+		"damage_numbers":
+			return Loc.t("pause.damage_numbers")
+		"shadows":
+			return Loc.t("pause.shadows")
+		"post_fx":
+			return Loc.t("pause.postfx")
+		"blood":
+			return Loc.t("pause.blood")
+	return key
+
+
+func _on_volume(value: float) -> void:
+	Save.set_setting("volume", value, false)
+	Sfx.apply_volume()
+
+
+func _on_toggle(key: String) -> void:
+	var current := bool(Save.get_setting(key, true))
+	Save.set_setting(key, not current)
+	_refresh_toggles()
+	if arena != null:
+		arena.apply_settings()
+	Sfx.play("click", -8.0)
+
+
+func _set_lang(code: String) -> void:
+	Loc.set_lang(code)
+	Sfx.play("click", -8.0)
+	_rebuild()
+
+
+func _rebuild() -> void:
+	for c in get_children():
+		remove_child(c)
+		c.queue_free()
+	_ready()
+
+
+func _toggle_fullscreen() -> void:
+	var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	if full:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	else:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+
+func _on_resume() -> void:
+	Sfx.play("click", -8.0)
+	if arena != null:
+		arena.resume()
+
+
+func _on_menu() -> void:
+	Sfx.play("click", -8.0)
+	get_tree().paused = false
+	if arena != null:
+		arena.quit_to_lobby()

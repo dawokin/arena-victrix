@@ -1,0 +1,274 @@
+extends RefCounted
+## Shared look & feel: gold-on-charcoal Roman UI built entirely in code.
+## Every screen calls Ui.* and assigns Ui.theme() to its root Control.
+
+const BG := Color("0b0908")
+const PANEL := Color("140f0b")
+const PANEL_HI := Color("1e1712")
+const PANEL_SOFT := Color("171310")
+const LINE := Color("3a2f22")
+const GOLD := Color("f0b64b")
+const GOLD_DIM := Color("a8843c")
+const TEXT := Color("e8ddc8")
+const MUTED := Color("9b8f7c")
+const RED := Color("e0553f")
+const GREEN := Color("7fd07f")
+const BLUE := Color("6ea8fe")
+const PURPLE := Color("b98cff")
+
+static var _theme: Theme = null
+
+
+static func sb(bg_color: Color, border: Color = LINE, border_w: int = 1, radius: int = 4) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg_color
+	s.border_color = border
+	s.set_border_width_all(border_w)
+	s.set_corner_radius_all(radius)
+	s.content_margin_left = 12
+	s.content_margin_right = 12
+	s.content_margin_top = 8
+	s.content_margin_bottom = 8
+	return s
+
+
+static func theme() -> Theme:
+	if _theme != null:
+		return _theme
+	var t := Theme.new()
+	t.default_font_size = 15
+	t.set_color("font_color", "Label", TEXT)
+
+	var normal := sb(PANEL)
+	normal.border_color = LINE
+	var hover := sb(PANEL_HI, GOLD_DIM, 1, 4)
+	var pressed := sb(Color("241a10"), GOLD, 1, 4)
+	var disabled := sb(Color("110e0b"), Color("2a231a"), 1, 4)
+
+	t.set_stylebox("normal", "Button", normal)
+	t.set_stylebox("hover", "Button", hover)
+	t.set_stylebox("pressed", "Button", pressed)
+	t.set_stylebox("disabled", "Button", disabled)
+	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
+	t.set_color("font_color", "Button", TEXT)
+	t.set_color("font_hover_color", "Button", GOLD)
+	t.set_color("font_pressed_color", "Button", Color("fff0cf"))
+	t.set_color("font_disabled_color", "Button", Color("6b6257"))
+	t.set_font_size("font_size", "Button", 14)
+
+	t.set_stylebox("panel", "PanelContainer", sb(PANEL))
+	t.set_stylebox("panel", "Panel", sb(PANEL))
+
+	var bar_bg := sb(Color("221a12"), Color("2e2519"), 1, 3)
+	bar_bg.content_margin_top = 0
+	bar_bg.content_margin_bottom = 0
+	var bar_fill := sb(GOLD, GOLD, 0, 3)
+	bar_fill.content_margin_top = 0
+	bar_fill.content_margin_bottom = 0
+	t.set_stylebox("background", "ProgressBar", bar_bg)
+	t.set_stylebox("fill", "ProgressBar", bar_fill)
+
+	t.set_stylebox("slider", "HSlider", sb(Color("221a12"), LINE, 1, 3))
+	t.set_stylebox("grabber_area", "HSlider", sb(GOLD_DIM, GOLD_DIM, 0, 3))
+	t.set_stylebox("grabber_area_highlight", "HSlider", sb(GOLD, GOLD, 0, 3))
+
+	t.set_color("font_color", "CheckButton", TEXT)
+	t.set_color("font_pressed_color", "CheckButton", GOLD)
+	t.set_stylebox("focus", "CheckButton", StyleBoxEmpty.new())
+	t.set_stylebox("focus", "HSlider", StyleBoxEmpty.new())
+	t.set_stylebox("scroll", "VScrollBar", StyleBoxEmpty.new())
+	_theme = t
+	return t
+
+
+static func label(text: String, size: int = 15, color: Color = TEXT) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	return l
+
+
+static func wrapped(text: String, size: int = 13, color: Color = MUTED) -> Label:
+	var l := label(text, size, color)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return l
+
+
+static func kicker(text: String) -> Label:
+	var l := label(text.to_upper(), 11, GOLD_DIM)
+	l.add_theme_constant_override("outline_size", 0)
+	return l
+
+
+static func title(text: String, size: int = 30) -> Label:
+	var l := label(text.to_upper(), size, GOLD)
+	return l
+
+
+static func big_title(text: String, size: int = 40) -> Label:
+	var l := label(text.to_upper(), size, Color("f4d79a"))
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
+	l.add_theme_constant_override("shadow_offset_y", 3)
+	l.add_theme_constant_override("shadow_outline_size", 6)
+	return l
+
+
+static func panel(pad: int = 16) -> PanelContainer:
+	var p := PanelContainer.new()
+	var s := sb(PANEL)
+	s.content_margin_left = pad
+	s.content_margin_right = pad
+	s.content_margin_top = pad - 4
+	s.content_margin_bottom = pad - 4
+	p.add_theme_stylebox_override("panel", s)
+	return p
+
+
+static func card(pad: int = 12, border: Color = LINE) -> PanelContainer:
+	var p := PanelContainer.new()
+	var s := sb(PANEL_SOFT, border)
+	s.content_margin_left = pad
+	s.content_margin_right = pad
+	s.content_margin_top = pad - 4
+	s.content_margin_bottom = pad - 4
+	p.add_theme_stylebox_override("panel", s)
+	return p
+
+
+static func hbox(sep: int = 12) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", sep)
+	return h
+
+
+static func vbox(sep: int = 8) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", sep)
+	return v
+
+
+static func spacer(w: float = 0.0, h: float = 0.0) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(w, h)
+	if w <= 0.0 and h <= 0.0:
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		c.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	return c
+
+
+static func stretch(w: bool = true, h: bool = false) -> Control:
+	var c := Control.new()
+	if w:
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if h:
+		c.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	return c
+
+
+static func button(text: String, size: int = 14, accent: bool = false) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.add_theme_font_size_override("font_size", size)
+	b.custom_minimum_size = Vector2(0, 38)
+	if accent:
+		var n := sb(Color("2a1e0e"), GOLD, 1, 4)
+		n.border_color = GOLD_DIM
+		b.add_theme_stylebox_override("normal", n)
+		var h := sb(Color("3a2a12"), GOLD, 1, 4)
+		b.add_theme_stylebox_override("hover", h)
+		b.add_theme_color_override("font_color", GOLD)
+	return b
+
+
+static func primary_button(text: String, size: int = 20) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.add_theme_font_size_override("font_size", size)
+	b.add_theme_color_override("font_color", Color("1a1206"))
+	b.add_theme_color_override("font_hover_color", Color("241806"))
+	b.add_theme_color_override("font_pressed_color", Color("120c04"))
+	var n := sb(GOLD, Color("ffd98a"), 0, 5)
+	var h := sb(Color("ffcc6a"), Color("fff0c0"), 0, 5)
+	var p := sb(Color("d9a02f"), Color("f0b64b"), 0, 5)
+	b.add_theme_stylebox_override("normal", n)
+	b.add_theme_stylebox_override("hover", h)
+	b.add_theme_stylebox_override("pressed", p)
+	b.custom_minimum_size = Vector2(0, 56)
+	return b
+
+
+static func pill(text: String, bg: Color, fg: Color, size: int = 10) -> Label:
+	var l := label(text.to_upper(), size, fg)
+	var s := sb(bg, bg, 0, 3)
+	s.content_margin_left = 7
+	s.content_margin_right = 7
+	s.content_margin_top = 2
+	s.content_margin_bottom = 2
+	l.add_theme_stylebox_override("normal", s)
+	var holder := l
+	holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	return l
+
+
+static func clock(seconds: float) -> String:
+	var total := int(maxf(0.0, seconds))
+	var m := total / 60
+	var s := total % 60
+	return "%d:%02d" % [m, s]
+
+
+static func badge(text: String, bg: Color, fg: Color, size: int = 10) -> PanelContainer:
+	var p := PanelContainer.new()
+	var s := sb(bg, bg, 0, 3)
+	s.content_margin_left = 7
+	s.content_margin_right = 7
+	s.content_margin_top = 2
+	s.content_margin_bottom = 2
+	p.add_theme_stylebox_override("panel", s)
+	p.add_child(label(text.to_upper(), size, fg))
+	p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	return p
+
+
+static func bar(color: Color, height: int = 8) -> ProgressBar:
+	var b := ProgressBar.new()
+	b.max_value = 100.0
+	b.value = 100.0
+	b.show_percentage = false
+	b.custom_minimum_size = Vector2(0, height)
+	var fill := sb(color, color, 0, 3)
+	fill.content_margin_top = 0
+	fill.content_margin_bottom = 0
+	b.add_theme_stylebox_override("fill", fill)
+	return b
+
+
+static func hline(color: Color = LINE) -> ColorRect:
+	var r := ColorRect.new()
+	r.color = color
+	r.custom_minimum_size = Vector2(0, 1)
+	return r
+
+
+static func accent_strip(color: Color) -> ColorRect:
+	var r := ColorRect.new()
+	r.color = color
+	r.custom_minimum_size = Vector2(3, 0)
+	return r
+
+
+static func clear(node: Node) -> void:
+	for c in node.get_children():
+		node.remove_child(c)
+		c.queue_free()
+
+
+static func style_toggle(b: Button, on: bool) -> void:
+	var n := sb(Color("231a11") if on else Color("151210"), GOLD if on else LINE)
+	b.add_theme_stylebox_override("normal", n)
+	b.add_theme_color_override("font_color", GOLD if on else MUTED)
+	var h := sb(Color("2c2115"), GOLD_DIM)
+	b.add_theme_stylebox_override("hover", h)
+	var p := sb(Color("2c2115"), GOLD_DIM)
+	b.add_theme_stylebox_override("pressed", p)

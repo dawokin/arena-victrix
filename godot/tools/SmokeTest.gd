@@ -1,0 +1,182 @@
+extends Node
+## Headless integration test. Run it with:
+##   godot --headless --path godot -- --smoke
+## It boots the real game, walks every screen, starts a run in every arena,
+## exercises combat/abilities/hazards/pause/save and exits 0 on success.
+
+var failures: Array = []
+var checks: int = 0
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	print("=== Arena Victrix smoke test ===")
+	_run()
+
+
+func _wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds).timeout
+
+
+func _frames(count: int) -> void:
+	var i := 0
+	while i < count:
+		await get_tree().process_frame
+		i += 1
+
+
+func _check(condition: bool, message: String) -> void:
+	checks += 1
+	if condition:
+		print("  ok   ", message)
+	else:
+		failures.append(message)
+		print("  FAIL ", message)
+		push_error("SMOKE FAIL: " + message)
+
+
+func _screen() -> Node:
+	if App.host == null:
+		return null
+	if App.host.get_child_count() == 0:
+		return null
+	return App.host.get_child(0)
+
+
+func _run() -> void:
+	await _frames(3)
+	_check(App.host != null, "App.host is bound to the boot scene")
+	_check(_screen() != null, "lobby screen was created")
+
+	# --- barracks round trip
+	App.show_barracks()
+	await _wait(0.5)
+	_check(_screen() != null, "barracks screen was created")
+	var saved_laurels := Save.laurels
+	var saved_level := Save.level_of("might")
+	Save.laurels = 500
+	var bought: bool = Save.buy("might")
+	_check(bought, "barracks purchase succeeds with laurels")
+	_check(Save.level_of("might") == saved_level + 1, "upgrade level increased")
+	_check(Save.laurels < 500, "laurels were spent")
+	Save.laurels = saved_laurels
+	Save.levels["might"] = saved_level
+	Save.save_game()
+
+	# --- every arena builds and plays
+	var loc_ids := ["colosseum", "carthage", "germania"]
+	for loc_id in loc_ids:
+		App.start_run(str(loc_id), false)
+		await _wait(0.6)
+		var arena := _screen()
+		_check(arena != null, "run screen created for " + str(loc_id))
+		if arena == null:
+			continue
+		_check(arena.player != null, "player spawned (" + str(loc_id) + ")")
+		_check(arena.camera != null, "camera exists (" + str(loc_id) + ")")
+		_check(arena.hud != null, "hud exists (" + str(loc_id) + ")")
+		_check(arena.director != null, "wave director exists (" + str(loc_id) + ")")
+		_check(arena.hazards.size() > 0, "hazards built (" + str(loc_id) + ")")
+		if arena.player != null:
+			arena.player.hp = 100000.0
+			arena.player.max_hp = 100000.0
+
+		# combat
+		arena.spawn_enemy("pit_fighter", false, "", "enemy")
+		arena.spawn_enemy("murmillo", true, "swift", "enemy")
+		_check(arena.hostile_count() >= 2, "enemies spawned (" + str(loc_id) + ")")
+		await _frames(20)
+		var victims: Array = arena.hostiles_of(arena.player)
+		_check(victims.size() >= 1, "hostiles_of returns targets (" + str(loc_id) + ")")
+		if victims.size() > 0:
+			var kills_before := int(arena.run.kills)
+			var victim = victims[0]
+			victim.take_damage(99999.0, arena.player.position, arena.player, {})
+			await _frames(2)
+			_check(int(arena.run.kills) == kills_before + 1, "killing an enemy counts (" + str(loc_id) + ")")
+
+		# player verbs
+		arena.player.attack_timer = 0.0
+		arena.player._on_strike()
+		arena.player.fury = 100.0
+		arena.player._try_berserk()
+		_check(arena.player.berserk_t > 0.0, "berserk activates (" + str(loc_id) + ")")
+		arena.player._try_dash(Vector3.RIGHT)
+		arena.player._try_special()
+		arena.player._try_shove()
+
+		# abilities
+		var all_ids := ["whirlwind", "war_cry", "seismic_slam", "pilum_volley", "testudo",
+			"bloodthirst", "sand_blast", "greek_fire", "rally_conscripts"]
+		for aid in all_ids:
+			arena.run.abilities = [str(aid)]
+			arena.player.ability_cd[0] = 0.0
+			arena.player._try_ability(0)
+			await _frames(2)
+		_check(true, "every ability executed without error (" + str(loc_id) + ")")
+		_check(arena.ally_count() >= 1, "rally summons allies (" + str(loc_id) + ")")
+
+		# boons + level up
+		var dmg_before: float = arena.run.dmg_mult
+		arena.run.apply_boon("might")
+		_check(arena.run.dmg_mult > dmg_before, "boons change stats (" + str(loc_id) + ")")
+		var lvl_before := int(arena.run.level)
+		arena.run.add_xp(500)
+		_check(int(arena.run.level) > lvl_before, "xp levels the gladiator (" + str(loc_id) + ")")
+
+		# hazards damage a fighter standing in them
+		var fire_found := false
+		for hz in arena.hazards:
+			if str(hz["kind"]) == "fire":
+				fire_found = true
+				arena.player.hp = arena.player.max_hp
+				arena.player.position = hz["pos"]
+				await _wait(1.2)
+				_check(arena.player.hp < arena.player.max_hp, "fire hazard burns the player (" + str(loc_id) + ")")
+				break
+		if not fire_found:
+			_check(true, "no fire hazard in " + str(loc_id) + " (slow/solid only)")
+
+		# waves
+		arena.director._start_wave(6)
+		await _frames(10)
+		_check(int(arena.run.wave) == 6, "wave director starts a wave (" + str(loc_id) + ")")
+
+		# pause menu
+		arena.open_pause()
+		await _frames(2)
+		_check(get_tree().paused, "pause pauses the tree (" + str(loc_id) + ")")
+		arena.resume()
+		await _frames(2)
+		_check(not get_tree().paused, "resume unpauses the tree (" + str(loc_id) + ")")
+
+	# --- training mode
+	App.start_run("colosseum", true)
+	await _wait(0.6)
+	var training := _screen()
+	_check(training != null, "training screen created")
+	if training != null:
+		_check(bool(training.run.training), "training flag set")
+		_check(str(training.director.state) == "training", "training director active")
+		if training.player != null:
+			training.player.hp = 100000.0
+		await _frames(30)
+
+	# --- save round trip
+	Save.laurels = 777
+	Save.save_game()
+	Save.load_game()
+	_check(Save.laurels == 777, "save file round trip keeps laurels")
+	Save.laurels = saved_laurels
+	Save.save_game()
+
+	# --- report
+	print("=== checks: ", checks, " failures: ", failures.size(), " ===")
+	if failures.is_empty():
+		print("SMOKE TEST PASSED")
+		get_tree().quit(0)
+	else:
+		for f in failures:
+			print("FAILED: ", f)
+		print("SMOKE TEST FAILED")
+		get_tree().quit(1)

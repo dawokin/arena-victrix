@@ -1,0 +1,218 @@
+extends "res://scripts/game/Fighter.gd"
+## Hostile gladiator AI (also used for summoned allies). Approach, circle,
+## telegraphed windup (green = parryable, red = not), strike, recover, block.
+
+const Enemies = preload("res://scripts/data/Enemies.gd")
+
+var target = null
+var arch_id: String = "pit_fighter"
+var ally_ttl: float = 0.0
+var ranged: bool = false
+var strafe_dir: float = 1.0
+var ai_t: float = 0.0
+var block_timer: float = 0.0
+var parryable: bool = true
+var trait_speed: float = 1.0
+var trait_damage: float = 1.0
+var trait_hp: float = 1.0
+var home: Vector3 = Vector3.ZERO
+var preferred_range: float = 2.0
+var block_skill: float = 0.0
+var _spawn_t: float = 0.0
+
+
+func configure(arch: Dictionary, wave: int, loc: Dictionary, side: String, elite_v: bool, trait: String, hp_scale: float, dmg_scale: float) -> void:
+	var trait_speed_v := 1.0
+	var trait_dmg_v := 1.0
+	var trait_hp_v := 1.0
+	var scale_v := 1.0
+	var trait_def: Dictionary = {}
+	if trait != "":
+		trait_def = Enemies.get_trait(trait)
+		if not trait_def.is_empty():
+			trait_speed_v = float(trait_def.get("speed", 1.0))
+			trait_dmg_v = float(trait_def.get("damage", 1.0))
+			trait_hp_v = float(trait_def.get("hp", 1.0))
+			scale_v = float(trait_def.get("scale", 1.0))
+	trait_speed = trait_speed_v
+	trait_damage = trait_dmg_v
+	trait_hp = trait_hp_v
+	var hp := float(arch["hp"]) * hp_scale * trait_hp * (1.25 if elite_v else 1.0)
+	var dmg := float(arch["damage"]) * dmg_scale * trait_dmg * (1.15 if elite_v else 1.0)
+	ranged = bool(arch["ranged"])
+	preferred_range = float(arch["range"])
+	block_skill = 0.55 if bool(arch["shield"]) else 0.12
+	if side == "ally":
+		hp *= 0.7
+		dmg *= 0.75
+	var colors := _side_colors(arch, side)
+	var cfg := {
+		"faction": side,
+		"is_ally": side == "ally",
+		"name": Loc.l(arch["name"]),
+		"hp": maxf(10.0, hp),
+		"damage": maxf(1.0, dmg),
+		"speed": float(arch["speed"]) * trait_speed_v * (0.9 if side == "ally" else 1.0),
+		"radius": float(arch["radius"]) * scale_v,
+		"range": float(arch["range"]),
+		"arc": float(arch["arc"]),
+		"windup": float(arch["windup"]),
+		"recover": float(arch["recover"]),
+		"cooldown": float(arch["cooldown"]),
+		"crit": 0.05,
+		"backstab": 1.5,
+		"ward": 0.1 if bool(arch["shield"]) else 0.0,
+		"shield": bool(arch["shield"]),
+		"color": colors[0],
+		"trim": colors[1],
+		"skin": colors[2],
+		"weapon": str(arch["weapon"]),
+		"weapon_len": float(arch["weapon_len"]),
+		"scale": scale_v,
+		"elite": elite_v,
+		"trait": trait,
+		"boss": str(arch["id"]) == "champion",
+		"yaw": randf() * TAU,
+	}
+	setup(cfg)
+	arch_id = str(arch["id"])
+	home = position
+	strafe_dir = 1.0 if randf() < 0.5 else -1.0
+	_spawn_t = 0.35
+	model.scale = Vector3.ZERO
+	block_timer = 0.0
+
+
+func _side_colors(arch: Dictionary, side: String) -> Array:
+	var body := str(arch["color"])
+	var trim := str(arch["trim"])
+	var skin := "c9986a"
+	if side == "ally":
+		body = "2f4f8a"
+		trim = "9fc0ff"
+		skin = "c9986a"
+	return [body, trim, skin]
+
+
+func _is_parryable() -> bool:
+	return parryable
+
+
+func _think(delta: float) -> void:
+	if _spawn_t > 0.0:
+		_spawn_t = maxf(0.0, _spawn_t - delta)
+		var k := clampf(1.0 - _spawn_t / 0.35, 0.0, 1.0)
+		model.scale = Vector3.ONE * body_scale * ease(k, 0.4)
+		if _spawn_t > 0.0:
+			return
+	ai_t += delta
+	if is_ally and ally_ttl > 0.0:
+		ally_ttl -= delta
+		if ally_ttl <= 0.0:
+			die()
+			return
+	block_timer = maxf(0.0, block_timer - delta)
+	if block_timer <= 0.0:
+		blocking = false
+	if arena == null:
+		return
+	target = arena.pick_target(self)
+	if target == null or not is_instance_valid(target):
+		desired_vel = Vector3.ZERO
+		return
+	if stun_t > 0.0:
+		desired_vel = Vector3.ZERO
+		return
+	if state == "windup" or state == "strike" or state == "recover":
+		desired_vel = Vector3.ZERO
+		turn_towards(target.position, delta, 5.0)
+		return
+
+	var to_target: Vector3 = target.position - position
+	to_target.y = 0.0
+	var dist := to_target.length()
+	var dir := to_target.normalized() if dist > 0.001 else Vector3.FORWARD
+	turn_towards(target.position, delta, 8.0)
+
+	var reach := attack_range
+	var move := Vector3.ZERO
+	if ranged:
+		var ideal := minf(9.5, attack_range - 1.5)
+		if dist < ideal - 1.2:
+			move = -dir
+		elif dist > ideal + 1.2:
+			move = dir
+		else:
+			move = Vector3(-dir.z, 0, dir.x) * strafe_dir * 0.7
+		if attack_timer <= 0.0 and dist < attack_range + 1.0 and arena.can_attack(self):
+			begin_attack()
+	else:
+		if dist > reach - 0.15:
+			move = dir
+			if dist < reach + 0.9:
+				move += Vector3(-dir.z, 0, dir.x) * strafe_dir * 0.5
+		else:
+			move = Vector3(-dir.z, 0, dir.x) * strafe_dir
+			if attack_timer <= 0.0 and arena.can_attack(self):
+				begin_attack()
+		if dist < 1.2:
+			move += -dir * 0.5
+	if ai_t > 2.4:
+		ai_t = 0.0
+		if randf() < 0.35:
+			strafe_dir = -strafe_dir
+	desired_vel = move.normalized() * move_speed if move.length_squared() > 0.01 else Vector3.ZERO
+	if blocking:
+		desired_vel = Vector3.ZERO
+
+
+func begin_attack() -> void:
+	parryable = randf() < 0.52
+	blocking = false
+	_set_state("windup")
+	state_t = 0.0
+	if not ranged:
+		Sfx.play("swing", -18.0, randf_range(0.8, 1.1))
+
+
+func _on_strike() -> void:
+	if arena == null:
+		return
+	if target == null or not is_instance_valid(target):
+		return
+	var dmg := damage * buff_damage()
+	if ranged:
+		var to: Vector3 = target.position - position
+		to.y = 0.0
+		arena.spawn_projectile(position + Vector3(0, 1.3, 0), to.normalized(), dmg, self, Color("e6d5a8"))
+		Sfx.play("bow", -8.0, randf_range(0.9, 1.1))
+		return
+	if in_arc(target, attack_arc, attack_range):
+		var knock := 3.0 if not is_boss else 7.0
+		target.take_damage(dmg, position, self, {"knock": knock, "stun": 0.15 if not is_boss else 0.5})
+		if is_boss:
+			arena.fx_shake(0.25)
+
+
+func buff_damage() -> float:
+	if is_ally and arena != null and arena.run != null:
+		return float(arena.run.ally_power)
+	return 1.0
+
+
+func take_damage(amount: float, from_pos: Vector3, attacker = null, opts: Dictionary = {}) -> Dictionary:
+	var res: Dictionary = super.take_damage(amount, from_pos, attacker, opts)
+	if float(res.get("damage", 0.0)) > 0.0 and not bool(res.get("blocked", false)):
+		if randf() < block_skill * 0.5 and state != "windup":
+			blocking = true
+			block_timer = 0.7
+		if trait_id == "vampiric" and attacker != null and is_instance_valid(attacker):
+			if attacker.has_method("take_damage"):
+				attacker.take_damage(float(res["damage"]) * 0.25, position, self, {"ignore_block": true})
+	return res
+
+
+func block_reduction() -> float:
+	if trait_id == "aegis":
+		return 0.75
+	return 0.6 if shield_capable else 0.25

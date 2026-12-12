@@ -1,0 +1,83 @@
+name: Godot 4 checks
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "godot/**"
+      - ".github/workflows/godot-smoke.yml"
+  pull_request:
+    paths:
+      - "godot/**"
+      - ".github/workflows/godot-smoke.yml"
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    name: Compile every script + headless smoke test
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    env:
+      GODOT_VERSION: 4.4-stable
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install runtime libraries
+        run: |
+          sudo apt-get update -qq || true
+          sudo apt-get install -y --no-install-recommends \
+            libasound2 libpulse0 libxcursor1 libxinerama1 libxrandr2 \
+            libxi6 libgl1 libfontconfig1 libxkbcommon0 unzip curl || true
+
+      - name: Fetch the Godot 4 editor
+        run: |
+          set -euo pipefail
+          curl -sSL -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d /tmp/godot-unpack
+          mv "/tmp/godot-unpack/Godot_v${GODOT_VERSION}_linux.x86_64" /tmp/godot-bin
+          chmod +x /tmp/godot-bin
+          /tmp/godot-bin --version
+
+      - name: Import the project
+        run: /tmp/godot-bin --headless --path godot --import 2>&1 | tee /tmp/import.log
+
+      - name: Compile-check every GDScript
+        run: |
+          set -uo pipefail
+          fail=0
+          while IFS= read -r f; do
+            res="res://${f#godot/}"
+            log="/tmp/parse-$(echo "$f" | tr '/' '_').log"
+            /tmp/godot-bin --headless --path godot --check-only --script "$res" > "$log" 2>&1
+            code=$?
+            if [ $code -ne 0 ]; then
+              echo "::error file=$f::exit code $code while parsing $res"
+              cat "$log"
+              fail=1
+            elif grep -qE "SCRIPT ERROR|Parse Error|Compile Error" "$log"; then
+              echo "::error file=$f::errors while parsing $res"
+              cat "$log"
+              fail=1
+            fi
+          done < <(find godot -name '*.gd' | sort)
+          if [ $fail -ne 0 ]; then
+            echo "GDScript compile check failed"
+            exit 1
+          fi
+          echo "All scripts compile."
+
+      - name: Headless smoke test
+        run: |
+          set -o pipefail
+          /tmp/godot-bin --headless --path godot -- --smoke 2>&1 | tee /tmp/smoke.log
+          code=${PIPESTATUS[0]}
+          if grep -qE "SCRIPT ERROR|Parse Error" /tmp/smoke.log; then
+            echo "::error::runtime script errors detected"
+            exit 1
+          fi
+          if ! grep -q "SMOKE TEST PASSED" /tmp/smoke.log; then
+            echo "::error::smoke test did not report success"
+            exit 1
+          fi
+          exit $code

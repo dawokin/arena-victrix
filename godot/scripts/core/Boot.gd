@@ -1,0 +1,15 @@
+extends Node
+## Entry point. Loads the save file, then hands control to the App router.
+## `--smoke` (after `--`) runs the headless integration test instead of waiting
+## for a human to press buttons.
+
+const SmokeTest = preload("res://tools/SmokeTest.gd")
+
+
+func _ready() -> void:
+	Save.load_game()
+	App.boot(self)
+	var args := OS.get_cmdline_user_args()
+	if args.has("--smoke") or OS.get_cmdline_args().has("--smoke"):
+		var runner: Node = SmokeTest.new()
+		add_child(runner)

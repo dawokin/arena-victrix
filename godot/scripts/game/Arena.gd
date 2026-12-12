@@ -1,0 +1,636 @@
+extends Node3D
+## Gameplay orchestrator: builds the amphitheatre, owns the player, enemies,
+## hazards, camera, HUD, pause menu and the run result.
+
+const PlayerScript = preload("res://scripts/game/Player.gd")
+const EnemyScript = preload("res://scripts/game/Enemy.gd")
+const ProjectileScript = preload("res://scripts/game/Projectile.gd")
+const WaveDirectorScript = preload("res://scripts/game/WaveDirector.gd")
+const ArenaBuilder = preload("res://scripts/game/ArenaBuilder.gd")
+const FxScript = preload("res://scripts/game/Fx.gd")
+const HudScript = preload("res://scripts/ui/Hud.gd")
+const PauseScript = preload("res://scripts/ui/PauseMenu.gd")
+const LevelUpScript = preload("res://scripts/ui/LevelUp.gd")
+const Enemies = preload("res://scripts/data/Enemies.gd")
+const Waves = preload("res://scripts/data/Waves.gd")
+
+var run = null
+var player = null
+var fighters: Array = []
+var hazards: Array = []
+var fx = null
+var hud = null
+var director = null
+var camera: Camera3D = null
+var world_env: WorldEnvironment = null
+var sun: DirectionalLight3D = null
+var crowd = null
+var flames: Array = []
+var lights: Array = []
+var radius_limit: float = 18.5
+var shake_amount: float = 0.0
+var input_locked: bool = false
+var ended: bool = false
+var level_up_pending: bool = false
+var player_dead: bool = false
+var death_timer: float = 0.0
+var elapsed: float = 0.0
+var mouse_point: Vector3 = Vector3.ZERO
+var training_mode: bool = false
+var buff_t: float = 0.0
+var buff_dmg: float = 1.0
+var buff_as: float = 1.0
+var paused_menu = null
+var level_up_modal = null
+var show_numbers: bool = true
+var show_blood: bool = true
+
+
+func _ready() -> void:
+	run = App.run
+	if run == null:
+		App.show_lobby()
+		return
+	training_mode = bool(run.training)
+	show_numbers = bool(Save.get_setting("damage_numbers", true))
+	show_blood = bool(Save.get_setting("blood", true))
+	_build_world()
+	_build_arena()
+	_spawn_player()
+	fx = FxScript.new()
+	fx.enabled = show_numbers
+	add_child(fx)
+	director = WaveDirectorScript.new()
+	director.arena = self
+	add_child(director)
+	hud = HudScript.new()
+	hud.arena = self
+	add_child(hud)
+	director.begin()
+
+
+func _build_world() -> void:
+	var env_def: Dictionary = run.loc["env"]
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(str(env_def["sky"]))
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(str(env_def["sun_color"])).lerp(Color(str(env_def["ground"])), 0.45)
+	env.ambient_light_energy = 0.65
+	env.fog_enabled = true
+	env.fog_light_color = Color(str(env_def["fog"]))
+	env.fog_density = float(env_def["fog_density"])
+	env.fog_sky_affect = 0.35
+	env.glow_enabled = bool(Save.get_setting("post_fx", true))
+	env.glow_intensity = 0.5
+	env.glow_bloom = 0.1
+	env.glow_hdr_threshold = 1.1
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.04
+	env.adjustment_saturation = 1.06
+	env.adjustment_brightness = 1.0
+	world_env = WorldEnvironment.new()
+	world_env.environment = env
+	add_child(world_env)
+
+	sun = DirectionalLight3D.new()
+	sun.light_color = Color(str(env_def["sun_color"]))
+	sun.light_energy = float(env_def["sun_energy"])
+	sun.rotation_degrees = Vector3(-56, 38, 0)
+	sun.shadow_enabled = bool(Save.get_setting("shadows", true))
+	sun.directional_shadow_max_distance = 80.0
+	add_child(sun)
+
+	camera = Camera3D.new()
+	camera.fov = 50.0
+	camera.near = 0.6
+	camera.far = 260.0
+	add_child(camera)
+	camera.position = Vector3(0, 32, 20)
+	camera.look_at(Vector3(0, 0, 0), Vector3.UP)
+	camera.current = true
+
+
+func _build_arena() -> void:
+	var data: Dictionary = ArenaBuilder.build(self, run.loc, radius_limit)
+	hazards = data["hazards"]
+	crowd = data.get("crowd", null)
+	flames = data.get("flames", [])
+	lights = data.get("lights", [])
+
+
+func _spawn_player() -> void:
+	player = PlayerScript.new()
+	player.arena = self
+	add_child(player)
+	player.configure(run)
+	player.position = Vector3(0, 0, -2.5)
+	fighters.append(player)
+
+
+func _process(delta: float) -> void:
+	elapsed += delta
+	if run != null:
+		run.elapsed = elapsed
+	if buff_t > 0.0:
+		buff_t = maxf(0.0, buff_t - delta)
+		if buff_t <= 0.0:
+			buff_dmg = 1.0
+			buff_as = 1.0
+	_update_hazards(delta)
+	_update_camera(delta)
+	_animate_fires(delta)
+	_separate()
+	if player_dead:
+		death_timer += delta
+		if death_timer > 1.7 and not ended:
+			ended = true
+			App.end_run(false)
+	if hud != null and crowd != null:
+		crowd.set_excite(float(run.crowd))
+
+
+func _update_hazards(delta: float) -> void:
+	var i := 0
+	while i < hazards.size():
+		var hz: Dictionary = hazards[i]
+		var kind := str(hz["kind"])
+		var center: Vector3 = hz["pos"]
+		var rad := float(hz["radius"])
+		if kind == "solid":
+			for f in fighters:
+				if f == null or not is_instance_valid(f) or not f.is_alive():
+					continue
+				var d: Vector3 = f.position - center
+				d.y = 0.0
+				var need := rad + float(f.radius)
+				if d.length() < need and d.length() > 0.001:
+					f.position = center + d.normalized() * need
+					f.knock_vel += d.normalized() * 1.5
+		elif kind == "slow":
+			for f in fighters:
+				if f == null or not is_instance_valid(f) or not f.is_alive():
+					continue
+				var d2: Vector3 = f.position - center
+				d2.y = 0.0
+				if d2.length() < rad + float(f.radius):
+					f.slow(0.25, 1.0 - float(hz.get("slow", 0.45)))
+		elif kind == "fire":
+			var tick := float(hz.get("tick", 0.0)) - delta
+			var fire_now := false
+			if tick <= 0.0:
+				tick = 0.5
+				fire_now = true
+			hz["tick"] = tick
+			if fire_now:
+				for f in fighters:
+					if f == null or not is_instance_valid(f) or not f.is_alive():
+						continue
+					var d3: Vector3 = f.position - center
+					d3.y = 0.0
+					if d3.length() < rad + float(f.radius):
+						f.take_damage(float(hz.get("dps", 20.0)) * 0.5, center, null, {"ignore_block": true})
+				if randf() < 0.5:
+					fx.dust(center + Vector3(randf_range(-0.5, 0.5), 1.0, randf_range(-0.5, 0.5)))
+		i += 1
+
+
+func _update_camera(delta: float) -> void:
+	if camera == null:
+		return
+	var focus := Vector3.ZERO
+	if player != null and is_instance_valid(player):
+		focus = player.position * 0.45
+	focus.y = 0.0
+	var desired := focus + Vector3(0, 32.0, 20.0)
+	camera.position = camera.position.lerp(desired, clampf(delta * 5.0, 0.0, 1.0))
+	var shake := Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0)) * shake_amount * 0.6
+	shake_amount = maxf(0.0, shake_amount - delta * 2.4)
+	camera.look_at(focus + Vector3(0, 0.5, 0) + shake, Vector3.UP)
+
+
+func _animate_fires(delta: float) -> void:
+	var t := float(Time.get_ticks_msec()) * 0.001
+	for f in flames:
+		var d: Dictionary = f
+		var node: Node3D = d["node"]
+		if node == null or not is_instance_valid(node):
+			continue
+		var seed_v := float(d["seed"])
+		var base_y := float(d["base"])
+		node.position.y = base_y + sin(t * 3.0 + seed_v) * 0.07
+		var s := 1.0 + sin(t * 7.0 + seed_v * 2.0) * 0.12
+		node.scale = Vector3(s, 1.0 + sin(t * 5.0 + seed_v) * 0.18, s)
+	for l in lights:
+		var ld: Dictionary = l
+		var light: OmniLight3D = ld["node"]
+		if light == null or not is_instance_valid(light):
+			continue
+		light.light_energy = 2.8 + sin(t * 9.0 + float(ld["seed"])) * 0.5
+
+
+func _separate() -> void:
+	var i := 0
+	var n := fighters.size()
+	while i < n:
+		var a = fighters[i]
+		if a == null or not is_instance_valid(a) or not a.is_alive():
+			i += 1
+			continue
+		var j := i + 1
+		while j < n:
+			var b = fighters[j]
+			if b != null and is_instance_valid(b) and b.is_alive():
+				var d: Vector3 = b.position - a.position
+				d.y = 0.0
+				var need := float(a.radius) + float(b.radius)
+				var dist := d.length()
+				if dist < need and dist > 0.001:
+					var push := d.normalized() * (need - dist) * 0.5
+					a.position -= push
+					b.position += push
+			j += 1
+		i += 1
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if ended:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ESCAPE:
+			if level_up_pending:
+				return
+			if paused_menu != null:
+				resume()
+			else:
+				open_pause()
+
+
+# ---------------------------------------------------------------- helpers
+
+func arena_radius() -> float:
+	return radius_limit
+
+
+func fx_shake(amount: float) -> void:
+	shake(amount)
+
+
+func clamp_position(pos: Vector3, _rad: float = 0.55) -> Vector3:
+	var flat := Vector2(pos.x, pos.z)
+	var limit := radius_limit - 1.1
+	if flat.length() > limit:
+		flat = flat.normalized() * limit
+	return Vector3(flat.x, 0.0, flat.y)
+
+
+func mouse_ground_point() -> Vector3:
+	if camera == null:
+		return Vector3.ZERO
+	var mp := get_viewport().get_mouse_position()
+	var origin := camera.project_ray_origin(mp)
+	var dir := camera.project_ray_normal(mp)
+	if absf(dir.y) < 0.0001:
+		return mouse_point
+	var tt := -origin.y / dir.y
+	if tt < 0.0:
+		return mouse_point
+	mouse_point = origin + dir * tt
+	return mouse_point
+
+
+func hostile_count() -> int:
+	var n := 0
+	for f in fighters:
+		if f != null and is_instance_valid(f) and f.is_alive() and str(f.faction) == "enemy":
+			n += 1
+	return n
+
+
+func ally_count() -> int:
+	var n := 0
+	for f in fighters:
+		if f != null and is_instance_valid(f) and f.is_alive() and str(f.faction) == "ally":
+			n += 1
+	return n
+
+
+func hostiles_of(source) -> Array:
+	var out: Array = []
+	if source == null:
+		return out
+	var source_enemy := str(source.faction) == "enemy"
+	for f in fighters:
+		if f == null or not is_instance_valid(f) or not f.is_alive():
+			continue
+		if f == source:
+			continue
+		var is_enemy := str(f.faction) == "enemy"
+		if is_enemy != source_enemy:
+			out.append(f)
+	return out
+
+
+func pick_target(from) -> Node3D:
+	if from == null or not is_instance_valid(from):
+		return null
+	if str(from.faction) == "enemy":
+		var allies: Array = []
+		for f in fighters:
+			if f != null and is_instance_valid(f) and f.is_alive() and str(f.faction) == "ally":
+				allies.append(f)
+		if allies.size() > 0 and randf() < 0.35:
+			return allies[randi() % allies.size()]
+		if player != null and is_instance_valid(player) and player.is_alive():
+			return player
+		if allies.size() > 0:
+			return allies[randi() % allies.size()]
+		return null
+	var best = null
+	var best_d := 99999.0
+	for f in fighters:
+		if f == null or not is_instance_valid(f) or not f.is_alive() or str(f.faction) != "enemy":
+			continue
+		var d: float = f.position.distance_squared_to(from.position)
+		if d < best_d:
+			best_d = d
+			best = f
+	return best
+
+
+func can_attack(fighter) -> bool:
+	var attacking := 0
+	for f in fighters:
+		if f == null or not is_instance_valid(f) or not f.is_alive():
+			continue
+		if str(f.faction) != str(fighter.faction):
+			continue
+		if f.state == "windup" or f.state == "strike":
+			attacking += 1
+	if str(fighter.faction) == "enemy":
+		return attacking < 2
+	return attacking < 2
+
+
+func spawn_enemy(type_id: String, elite: bool, trait: String, side: String) -> void:
+	var arch: Dictionary = Enemies.get_arch(type_id)
+	var e = EnemyScript.new()
+	e.arena = self
+	e.arch_id = type_id
+	add_child(e)
+	var gate := randi() % 4
+	var ang := PI * 0.25 + PI * 0.5 * float(gate) + randf_range(-0.2, 0.2)
+	var pos := Vector3(cos(ang), 0.0, sin(ang)) * (radius_limit - 1.8)
+	e.position = pos
+	var diff := float(run.loc["difficulty"])
+	var hp_scale := Waves.hp_scale(int(run.wave)) * diff
+	var dmg_scale := Waves.damage_scale(int(run.wave)) * diff
+	e.configure(arch, int(run.wave), run.loc, side, elite, trait, hp_scale, dmg_scale)
+	e.face_towards(Vector3.ZERO)
+	fighters.append(e)
+	if fx != null:
+		fx.ring(pos, 1.4, Color("f0b64b"))
+
+
+func summon_allies(count: int, duration: float, power: float) -> void:
+	var spawn := mini(count, 3 - ally_count())
+	var i := 0
+	var arch: Dictionary = Enemies.get_arch("pit_fighter")
+	while i < spawn:
+		var e = EnemyScript.new()
+		e.arena = self
+		e.arch_id = "pit_fighter"
+		e.ally_ttl = duration
+		add_child(e)
+		var ang := randf() * TAU
+		e.position = player.position + Vector3(cos(ang), 0.0, sin(ang)) * 1.6
+		e.configure(arch, int(run.wave), run.loc, "ally", false, "", 1.0, 1.0)
+		e.damage *= power
+		fighters.append(e)
+		fx.ring(e.position, 1.2, Color("6ea8fe"))
+		i += 1
+
+
+func spawn_projectile(from: Vector3, dir: Vector3, dmg: float, source, color: Color) -> void:
+	var p = ProjectileScript.new()
+	add_child(p)
+	p.setup(self, source, from, dir, dmg, color, 26.0)
+
+
+func damage_area(center: Vector3, radius_v: float, dmg: float, source, knock: float, stun_time: float) -> void:
+	for f in hostiles_of(source):
+		var d: Vector3 = f.position - center
+		d.y = 0.0
+		if d.length() <= radius_v + float(f.radius):
+			f.take_damage(dmg, center, source, {"knock": knock, "stun": stun_time})
+
+
+func explode(center: Vector3, radius_v: float, dmg: float, source, burn: float) -> void:
+	damage_area(center, radius_v, dmg, source, 12.0, 0.3)
+	for f in hostiles_of(source):
+		var d: Vector3 = f.position - center
+		d.y = 0.0
+		if d.length() <= radius_v + float(f.radius) and burn > 0.0:
+			f.apply_bleed(burn, 3.0)
+	if fx != null:
+		fx.boom(center, radius_v, Color("ff7a2a"))
+	shake(0.7)
+
+
+func add_buff(duration: float, dmg_mult: float, attack_speed_mult: float) -> void:
+	buff_t = duration
+	buff_dmg = dmg_mult
+	buff_as = attack_speed_mult
+
+
+func buff_damage_mult() -> float:
+	return buff_dmg if buff_t > 0.0 else 1.0
+
+
+func buff_attack_speed() -> float:
+	return buff_as if buff_t > 0.0 else 1.0
+
+
+# ---------------------------------------------------------------- events
+
+func on_wave_started(wave: int) -> void:
+	if fx != null:
+		fx.ring(Vector3.ZERO, radius_limit * 0.9, Color("f0b64b"))
+
+
+func on_wave_cleared(cleared: int) -> void:
+	if crowd != null:
+		crowd.set_excite(1.0)
+	if training_mode:
+		return
+	if cleared >= int(run.loc["goal_wave"]):
+		finish_run(true)
+
+
+func on_training_complete() -> void:
+	if ended:
+		return
+	banner(Loc.t("training.done"))
+	finish_run(false)
+
+
+func finish_run(conquered: bool) -> void:
+	if ended:
+		return
+	ended = true
+	input_locked = true
+	if hud != null:
+		hud.show_end(conquered)
+	if conquered:
+		Sfx.play("levelup", -2.0, 0.9)
+	var timer := get_tree().create_timer(2.2)
+	timer.timeout.connect(_finish_now.bind(conquered))
+
+
+func _finish_now(conquered: bool) -> void:
+	if App.run == null:
+		return
+	App.end_run(conquered)
+
+
+func on_fighter_died(f) -> void:
+	fighters.erase(f)
+	if f == null or not is_instance_valid(f):
+		return
+	if bool(f.is_player):
+		player_dead = true
+		input_locked = true
+		shake(0.9)
+		Sfx.set_crowd(0.2)
+		return
+	if str(f.faction) == "enemy":
+		var arch: Dictionary = Enemies.get_arch(str(f.arch_id))
+		var leveled: bool = run.on_kill(int(arch["denarii"]), int(arch["xp"]), bool(f.is_boss))
+		if crowd != null:
+			crowd.set_excite(1.0)
+		if fx != null:
+			fx.blood(f.position + Vector3(0, 1.0, 0), Vector3.UP, 10)
+			fx.ring(f.position, 1.1, Color("c02020"))
+		if leveled:
+			offer_level_up()
+
+
+func on_fighter_damaged(f, dmg: float, from_pos: Vector3, res: Dictionary) -> void:
+	if fx == null:
+		return
+	var color := Color("f2e6cc")
+	if bool(res.get("blocked", false)):
+		color = Color("9aa3ad")
+	elif bool(f.is_player):
+		color = Color("ff6a5a")
+	var big := float(dmg) >= 30.0
+	fx.number(f.position + Vector3(0, 2.0, 0), dmg, color, big)
+	if show_blood and randf() < 0.5:
+		var dir: Vector3 = f.position - from_pos
+		dir.y = 0.0
+		fx.blood(f.position + Vector3(0, 1.1, 0), dir.normalized(), 4)
+	if bool(f.is_player):
+		shake(0.3)
+
+
+func offer_level_up() -> void:
+	if level_up_pending or ended:
+		return
+	level_up_pending = true
+	level_up_modal = LevelUpScript.new()
+	level_up_modal.arena = self
+	add_child(level_up_modal)
+	get_tree().paused = true
+
+
+func close_level_up() -> void:
+	level_up_pending = false
+	if level_up_modal != null and is_instance_valid(level_up_modal):
+		level_up_modal.queue_free()
+	level_up_modal = null
+	get_tree().paused = false
+
+
+func open_pause() -> void:
+	if paused_menu != null or ended:
+		return
+	input_locked = true
+	paused_menu = PauseScript.new()
+	paused_menu.arena = self
+	add_child(paused_menu)
+	get_tree().paused = true
+
+
+func resume() -> void:
+	if paused_menu != null and is_instance_valid(paused_menu):
+		paused_menu.queue_free()
+	paused_menu = null
+	if level_up_pending:
+		return
+	get_tree().paused = false
+	input_locked = false
+
+
+func quit_to_lobby() -> void:
+	get_tree().paused = false
+	App.run = null
+	App.show_lobby()
+
+
+func retry() -> void:
+	get_tree().paused = false
+	App.restart_run()
+
+
+func apply_settings() -> void:
+	if sun != null:
+		sun.shadow_enabled = bool(Save.get_setting("shadows", true))
+	if world_env != null and world_env.environment != null:
+		world_env.environment.glow_enabled = bool(Save.get_setting("post_fx", true))
+	show_numbers = bool(Save.get_setting("damage_numbers", true))
+	show_blood = bool(Save.get_setting("blood", true))
+	if fx != null:
+		fx.enabled = show_numbers
+
+
+# ---------------------------------------------------------------- fx wrappers
+
+func shake(amount: float) -> void:
+	if bool(Save.get_setting("shake", true)):
+		shake_amount = minf(1.6, shake_amount + amount)
+
+
+func banner(text: String) -> void:
+	if hud != null:
+		hud.banner(text)
+
+
+func fx_ring(pos: Vector3, radius_v: float, color: Color) -> void:
+	if fx != null:
+		fx.ring(pos, radius_v, color)
+
+
+func fx_tag(pos: Vector3, text: String, color: Color) -> void:
+	if fx != null:
+		fx.tag(pos, text, color)
+
+
+func fx_parry(pos: Vector3) -> void:
+	if fx != null:
+		fx.ring(pos, 1.0, Color("6bff9c"))
+
+
+func fx_dust(pos: Vector3) -> void:
+	if fx != null:
+		fx.dust(pos)
+
+
+func fx_blood(pos: Vector3, dir: Vector3) -> void:
+	if fx != null and show_blood:
+		fx.blood(pos, dir, 5)
+
+
+func fx_boom(pos: Vector3, radius_v: float) -> void:
+	if fx != null:
+		fx.boom(pos, radius_v, Color("ff7a2a"))

@@ -1,0 +1,300 @@
+extends Control
+## Barracks of Glory: spend laurels on permanent upgrades.
+
+const Ui = preload("res://scripts/ui/Ui.gd")
+const Locations = preload("res://scripts/data/Locations.gd")
+const Upgrades = preload("res://scripts/data/Upgrades.gd")
+const Waves = preload("res://scripts/data/Waves.gd")
+const Enemies = preload("res://scripts/data/Enemies.gd")
+
+var filter: String = "all"
+var laurel_label: Label = null
+var grid: GridContainer = null
+
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	theme = Ui.theme()
+	_build()
+
+
+func _build() -> void:
+	for c in get_children():
+		remove_child(c)
+		c.queue_free()
+	_build_background()
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 30)
+	margin.add_theme_constant_override("margin_right", 30)
+	margin.add_theme_constant_override("margin_top", 16)
+	margin.add_theme_constant_override("margin_bottom", 16)
+	add_child(margin)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	margin.add_child(col)
+	col.add_child(_build_header())
+
+	var body := HBoxContainer.new()
+	body.add_theme_constant_override("separation", 12)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(body)
+
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 10)
+	left.custom_minimum_size = Vector2(300, 0)
+	body.add_child(left)
+	left.add_child(_build_career())
+	left.add_child(_build_threat())
+	left.add_child(Ui.stretch(false, true))
+
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 8)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(right)
+	right.add_child(_build_filters())
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	right.add_child(scroll)
+	grid = GridContainer.new()
+	grid.columns = 3
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	scroll.add_child(grid)
+	for def in Upgrades.LIST:
+		if filter != "all" and str(def["category"]) != filter:
+			continue
+		grid.add_child(_build_upgrade(def))
+
+
+func _build_background() -> void:
+	var bg := ColorRect.new()
+	bg.color = Color("0a0806")
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bg)
+	var grad := Gradient.new()
+	grad.set_color(0, Color("2a1f15"))
+	grad.set_color(1, Color("080706"))
+	var tex := GradientTexture2D.new()
+	tex.gradient = grad
+	tex.width = 512
+	tex.height = 512
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.42, 0.1)
+	tex.fill_to = Vector2(1.0, 1.0)
+	var tex_rect := TextureRect.new()
+	tex_rect.texture = tex
+	tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tex_rect.stretch_mode = TextureRect.STRETCH_SCALE
+	tex_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tex_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(tex_rect)
+
+
+func _build_header() -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 0)
+	left.add_child(Ui.kicker(Loc.t("barracks.kicker")))
+	left.add_child(Ui.big_title(Loc.t("barracks.title"), 42))
+	var desc := Ui.wrapped(Loc.t("barracks.desc"), 11, Ui.MUTED)
+	desc.custom_minimum_size = Vector2(620, 0)
+	left.add_child(desc)
+	row.add_child(left)
+	row.add_child(Ui.stretch(true, false))
+
+	var right := HBoxContainer.new()
+	right.add_theme_constant_override("separation", 8)
+	right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var laurel_box := Ui.card(10, Ui.GOLD_DIM)
+	var lv := VBoxContainer.new()
+	lv.add_theme_constant_override("separation", 0)
+	laurel_box.add_child(lv)
+	lv.add_child(Ui.kicker(Loc.t("barracks.laurels")))
+	laurel_label = Ui.label(str(Save.laurels), 26, Ui.GOLD)
+	lv.add_child(laurel_label)
+	lv.add_child(Ui.label(Loc.t("barracks.laurels.hint"), 9, Ui.MUTED))
+	right.add_child(laurel_box)
+
+	var back := Ui.button("←  " + Loc.t("barracks.back"), 13)
+	back.custom_minimum_size = Vector2(130, 44)
+	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	back.pressed.connect(_on_back)
+	right.add_child(back)
+	row.add_child(right)
+	return row
+
+
+func _build_career() -> Control:
+	var panel := Ui.panel(12)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 5)
+	panel.add_child(v)
+	v.add_child(Ui.kicker(Loc.t("barracks.career")))
+	var rows := [
+		[Loc.t("barracks.runs"), str(Save.runs)],
+		[Loc.t("barracks.best_wave"), Waves.roman(maxi(1, Save.best_wave))],
+		[Loc.t("barracks.best_kills"), str(Save.best_kills)],
+		[Loc.t("barracks.bosses"), str(Save.bosses)],
+		[Loc.t("barracks.invested"), str(Save.total_invested())],
+		[Loc.t("barracks.goal"), str(Save.next_upgrade_goal())],
+	]
+	var grid_c := GridContainer.new()
+	grid_c.columns = 2
+	grid_c.add_theme_constant_override("h_separation", 10)
+	v.add_child(grid_c)
+	for row in rows:
+		var arr: Array = row
+		grid_c.add_child(Ui.label(str(arr[0]).to_upper(), 9, Ui.MUTED))
+		var val := Ui.label(str(arr[1]), 13, Ui.TEXT)
+		val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		val.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid_c.add_child(val)
+	return panel
+
+
+func _build_threat() -> Control:
+	var panel := Ui.panel(12)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 5)
+	panel.add_child(v)
+	v.add_child(Ui.kicker(Loc.t("barracks.threat")))
+	var next_wave := maxi(1, Save.best_wave + 1)
+	var loc := Locations.get_loc("colosseum")
+	var summ: Dictionary = Waves.summary(next_wave, loc)
+	v.add_child(Ui.label(Loc.tf("barracks.threat.forecast", [Waves.roman(next_wave), Waves.title(next_wave)]), 13, Color("e08a6a")))
+	v.add_child(Ui.label(Loc.tf("barracks.threat.enemies", [int(summ["enemies"]), 1]), 10, Ui.MUTED))
+	v.add_child(Ui.label(Loc.tf("barracks.threat.scale", [int(round((float(summ["hp_scale"]) - 1.0) * 100.0)), int(round(float(summ["elite"]) * 100.0))]), 10, Ui.MUTED))
+	var chips := HBoxContainer.new()
+	chips.add_theme_constant_override("separation", 4)
+	var traits: Array = summ["affixes"]
+	if traits.is_empty():
+		chips.add_child(Ui.badge("—", Color("221a12"), Ui.MUTED))
+	for tid in traits:
+		var td: Dictionary = Enemies.get_trait(str(tid))
+		if td.is_empty():
+			continue
+		var col := Color(str(td["color"]))
+		chips.add_child(Ui.badge(Loc.l(td["name"]), Color(col.r * 0.25, col.g * 0.25, col.b * 0.25, 1.0), col, 9))
+	v.add_child(chips)
+	return panel
+
+
+func _build_filters() -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	var specs := [
+		["all", Loc.t("barracks.filter.all")],
+		["offense", Loc.t("barracks.filter.offense")],
+		["defense", Loc.t("barracks.filter.defense")],
+		["utility", Loc.t("barracks.filter.utility")],
+		["economy", Loc.t("barracks.filter.economy")],
+		["legend", Loc.t("barracks.filter.legend")],
+	]
+	for spec in specs:
+		var arr: Array = spec
+		var key := str(arr[0])
+		var b := Ui.button(str(arr[1]), 11)
+		b.custom_minimum_size = Vector2(0, 30)
+		if filter == key:
+			Ui.style_toggle(b, true)
+		b.pressed.connect(_on_filter.bind(key))
+		row.add_child(b)
+	row.add_child(Ui.stretch(true, false))
+	var total := Ui.label("%s %d" % [Loc.t("barracks.laurels"), Save.laurels], 12, Ui.GOLD)
+	row.add_child(total)
+	return row
+
+
+func _build_upgrade(def: Dictionary) -> PanelContainer:
+	var id := str(def["id"])
+	var level := Save.level_of(id)
+	var max_level := int(def["max_level"])
+	var accent := Upgrades.accent_of(def)
+	var maxed := level >= max_level
+	var card := Ui.card(10, accent.darkened(0.65))
+	card.custom_minimum_size = Vector2(0, 116)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	card.gui_input.connect(_on_card_input.bind(id))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 3)
+	card.add_child(v)
+
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 6)
+	head.add_child(Ui.label(Loc.l(def["name"]), 15, accent))
+	head.add_child(Ui.stretch(true, false))
+	head.add_child(Ui.badge(_category_label(str(def["category"])), Color(accent.r * 0.22, accent.g * 0.22, accent.b * 0.22, 1.0), accent, 9))
+	v.add_child(head)
+	v.add_child(Ui.label(str(def["latin"]).to_upper(), 9, Ui.MUTED))
+	var effect := Ui.wrapped(Loc.l(def["effect"]), 10, Ui.TEXT)
+	effect.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(effect)
+
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 4)
+	foot.add_child(_pips(level, max_level, accent))
+	foot.add_child(Ui.stretch(true, false))
+	if maxed:
+		foot.add_child(Ui.label(Loc.t("barracks.max"), 10, Ui.GOLD))
+	else:
+		var cost := Save.cost_of(id)
+		var affordable := Save.laurels >= cost
+		foot.add_child(Ui.label("%d" % cost, 12, Ui.GOLD if affordable else Color("7a6f60")))
+		foot.add_child(Ui.label(Loc.t("menu.laurels_short"), 9, Ui.MUTED))
+	v.add_child(foot)
+	return card
+
+
+func _pips(level: int, max_level: int, accent: Color) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 2)
+	var i := 0
+	while i < mini(max_level, 8):
+		var pip := ColorRect.new()
+		pip.custom_minimum_size = Vector2(10, 4)
+		pip.color = accent if i < level else Color("2c251c")
+		row.add_child(pip)
+		i += 1
+	if max_level > 8:
+		row.add_child(Ui.label("%d/%d" % [level, max_level], 9, Ui.MUTED))
+	return row
+
+
+func _category_label(cat: String) -> String:
+	match cat:
+		"offense":
+			return Loc.t("barracks.filter.offense")
+		"defense":
+			return Loc.t("barracks.filter.defense")
+		"utility":
+			return Loc.t("barracks.filter.utility")
+		"economy":
+			return Loc.t("barracks.filter.economy")
+		"legend":
+			return Loc.t("barracks.filter.legend")
+	return cat
+
+
+func _on_card_input(event: InputEvent, id: String) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if Save.buy(id):
+			_build()
+		else:
+			Sfx.play("deny", -6.0)
+
+
+func _on_filter(key: String) -> void:
+	filter = key
+	Sfx.play("click", -10.0)
+	_build()
+
+
+func _on_back() -> void:
+	Sfx.play("click", -8.0)
+	App.show_lobby()

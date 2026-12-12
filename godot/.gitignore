@@ -1,0 +1,4 @@
+# Godot 4 import cache and generated data
+.godot/
+*.translation
+export_credentials.cfg

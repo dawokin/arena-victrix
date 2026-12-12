@@ -1,0 +1,128 @@
+extends RefCounted
+## Wave pacing: titles, difficulty scaling, elite affixes and enemy composition.
+
+const Enemies = preload("res://scripts/data/Enemies.gd")
+
+const TITLES := [
+	{"ru": "Первая кровь", "en": "First Blood"},
+	{"ru": "Песок пробуждается", "en": "The Sand Awakens"},
+	{"ru": "Рог ланисты", "en": "Horn of the Lanista"},
+	{"ru": "Быстрые клинки", "en": "Swift Blades"},
+	{"ru": "Железная дисциплина", "en": "Iron Discipline"},
+	{"ru": "Толпа ревёт", "en": "The Crowd Roars"},
+	{"ru": "Кровавые игрища", "en": "Brutal Games"},
+	{"ru": "Эгида Рима", "en": "Aegis of Rome"},
+	{"ru": "Кровь на мраморе", "en": "Blood on the Marble"},
+	{"ru": "Безумный легион", "en": "Frenzied Legion"},
+	{"ru": "Титан ямы", "en": "Titan of the Pit"},
+	{"ru": "Неудержимый прилив", "en": "Unstoppable Tide"},
+	{"ru": "Горящие пески", "en": "Burning Sands"},
+	{"ru": "Гнев императора", "en": "Emperor's Wrath"},
+	{"ru": "Последний легион", "en": "The Last Legion"},
+	{"ru": "Вечная мясорубка", "en": "Eternal Gauntlet"},
+]
+
+const ROMAN := ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII",
+	"XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX"]
+
+
+static func roman(value: int) -> String:
+	if value >= 1 and value <= ROMAN.size():
+		return ROMAN[value - 1]
+	return str(value)
+
+
+static func title(wave: int) -> String:
+	var idx := (wave - 1) % TITLES.size()
+	return Loc.l(TITLES[idx])
+
+
+static func is_boss(wave: int) -> bool:
+	return wave > 0 and wave % 5 == 0
+
+
+static func hp_scale(wave: int) -> float:
+	return 1.0 + 0.11 * float(maxi(0, wave - 1))
+
+
+static func damage_scale(wave: int) -> float:
+	return 1.0 + 0.065 * float(maxi(0, wave - 1))
+
+
+static func elite_chance(wave: int, loc: Dictionary) -> float:
+	var bonus := float(loc.get("elite_bonus", 0.0))
+	return clampf(0.10 + 0.045 * float(wave - 6) + bonus, 0.0, 0.6)
+
+
+static func affixes(wave: int) -> Array:
+	var pool: Array = []
+	if wave < 6:
+		return pool
+	var all: Array = []
+	for t in Enemies.TRAITS:
+		all.append(str(t["id"]))
+	var count := 1
+	if wave >= 11:
+		count = 2
+	if wave >= 16:
+		count = 3
+	var pool_copy := all.duplicate()
+	var out: Array = []
+	var i := 0
+	while i < count and pool_copy.size() > 0:
+		var pick := randi() % pool_copy.size()
+		out.append(pool_copy[pick])
+		pool_copy.remove_at(pick)
+		i += 1
+	pool = out
+	return pool
+
+
+static func total_enemies(wave: int) -> int:
+	if wave <= 1:
+		return 3
+	return mini(3 + wave, 15)
+
+
+static func composition(wave: int, loc: Dictionary) -> Array:
+	var total := total_enemies(wave)
+	var pool: Array = ["pit_fighter"]
+	if wave >= 2:
+		pool.append("skirmisher")
+	if wave >= 3:
+		pool.append("murmillo")
+	if wave >= 5:
+		pool.append("retiarius")
+	if wave >= 6:
+		pool.append("sagittarius")
+	var bias: Array = []
+	if loc.has("bias"):
+		bias = loc["bias"]
+	var counts := {}
+	if is_boss(wave):
+		counts["champion"] = 1
+		total = maxi(2, total - 5)
+	var i := 0
+	while i < total:
+		var t := str(pool[i % pool.size()])
+		if i % 4 == 3 and bias.size() > 0:
+			t = str(bias[i % bias.size()])
+		counts[t] = int(counts.get(t, 0)) + 1
+		i += 1
+	var out: Array = []
+	for key in counts.keys():
+		out.append({"type": str(key), "count": int(counts[key])})
+	return out
+
+
+static func summary(wave: int, loc: Dictionary) -> Dictionary:
+	return {
+		"wave": wave,
+		"title": title(wave),
+		"boss": is_boss(wave),
+		"enemies": total_enemies(wave),
+		"hp_scale": hp_scale(wave),
+		"damage_scale": damage_scale(wave),
+		"elite": elite_chance(wave, loc),
+		"affixes": affixes(wave),
+	}
