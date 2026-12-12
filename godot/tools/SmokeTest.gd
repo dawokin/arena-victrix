@@ -231,6 +231,9 @@ func _run() -> void:
 		var capping := 0
 		for m in meshes:
 			var mi: MeshInstance3D = m
+			# a torus is hollow, so a wide AABB is harmless there
+			if mi.mesh is TorusMesh:
+				continue
 			var gs: Vector3 = mi.global_transform.basis.get_scale()
 			var gpos: Vector3 = mi.global_position
 			var sz: Vector3 = mi.get_aabb().size * gs
