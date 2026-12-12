@@ -17,6 +17,7 @@ const STR := {
 	"menu.campaign_count": ["Кампания %s/%s", "Campaign %s/%s"],
 	"menu.record": ["Рекорд %s/%s", "Record %s/%s"],
 	"menu.conquered": ["Завоёвано", "Conquered"],
+	"menu.selected": ["ВЫБРАНО", "SELECTED"],
 	"menu.enemies": ["Враги −%s", "Foes −%s"],
 	"menu.laurels": ["Лавры −%s", "Laurels −%s"],
 	"menu.chronicle": ["ЛЕТОПИСЬ КОЛИЗЕЯ", "CHRONICLE OF THE COLOSSEUM"],
