@@ -28,8 +28,8 @@ static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary
 	root.name = "Amphitheatre"
 	arena.add_child(root)
 
-	var ground_col = Color(str(env["ground"]))
-	var ground_dark = Color(str(env["ground_dark"]))
+	var ground_col = Color(str(env["ground"])).darkened(0.14)
+	var ground_dark = Color(str(env["ground_dark"])).darkened(0.12)
 	var wall_col = Color(str(env["wall"]))
 	var tier_col = Color(str(env["tier"]))
 	var accent = Color(str(loc["accent"]))

@@ -227,8 +227,11 @@ func _build_upgrade(def: Dictionary) -> PanelContainer:
 
 	var head = HBoxContainer.new()
 	head.add_theme_constant_override("separation", 6)
-	head.add_child(Ui.label(Loc.l(def["name"]), 15, accent))
-	head.add_child(Ui.stretch(true, false))
+	var title_l = Ui.label(Loc.l(def["name"]), 15, accent)
+	title_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_l.clip_text = true
+	title_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	head.add_child(title_l)
 	head.add_child(Ui.badge(_category_label(str(def["category"])), Color(accent.r * 0.22, accent.g * 0.22, accent.b * 0.22, 1.0), accent, 9))
 	v.add_child(head)
 	v.add_child(Ui.label(str(def["latin"]).to_upper(), 9, Ui.MUTED))

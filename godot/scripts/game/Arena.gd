@@ -28,7 +28,7 @@ var crowd = null
 var flames: Array = []
 var lights: Array = []
 var radius_limit: float = 18.5
-const CAMERA_OFFSET := Vector3(0.0, 26.0, 18.0)
+const CAMERA_OFFSET := Vector3(0.0, 23.0, 15.5)
 var shake_amount: float = 0.0
 var input_locked: bool = false
 var ended: bool = false
@@ -77,17 +77,17 @@ func _build_world() -> void:
 	env.background_color = Color(str(env_def["sky"]))
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(str(env_def["sun_color"])).lerp(Color(str(env_def["ground"])), 0.45)
-	env.ambient_light_energy = 0.38
+	env.ambient_light_energy = 0.30
 	env.fog_enabled = true
 	env.fog_light_color = Color(str(env_def["fog"]))
 	env.fog_density = float(env_def["fog_density"])
 	env.fog_sky_affect = 0.35
 	env.glow_enabled = bool(Save.get_setting("post_fx", true))
-	env.glow_intensity = 0.5
+	env.glow_intensity = 0.35
 	env.glow_bloom = 0.1
-	env.glow_hdr_threshold = 1.1
+	env.glow_hdr_threshold = 1.4
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 0.86
+	env.tonemap_exposure = 0.80
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.04
 	env.adjustment_saturation = 1.06
@@ -100,7 +100,7 @@ func _build_world() -> void:
 	sun.light_color = Color(str(env_def["sun_color"]))
 	# the location data is authored hot for the old look: tame it so the sand
 	# keeps its texture instead of blowing out to white
-	sun.light_energy = clampf(float(env_def["sun_energy"]) * 0.62, 0.8, 1.5)
+	sun.light_energy = clampf(float(env_def["sun_energy"]) * 0.44, 0.7, 1.2)
 	sun.rotation_degrees = Vector3(-56, 38, 0)
 	sun.shadow_enabled = bool(Save.get_setting("shadows", true))
 	sun.directional_shadow_max_distance = 80.0
