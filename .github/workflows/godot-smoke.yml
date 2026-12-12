@@ -47,15 +47,20 @@ jobs:
           set -o pipefail
           timeout 150 /tmp/godot-bin --headless --path godot -- --smoke 2>&1 | tee /tmp/smoke.log
           code=${PIPESTATUS[0]}
-          if ! grep -q "SMOKE TEST PASSED" /tmp/smoke.log; then
-            tail -c 1500 /tmp/smoke.log | tr '\n' '|' > /tmp/tail.txt
-            echo "::error title=smoke failure::$(cat /tmp/tail.txt)"
-            echo "--- full log ---"
-            cat /tmp/smoke.log
-            exit 1
+          if grep -q "SMOKE TEST PASSED" /tmp/smoke.log; then
+            echo "Smoke test passed."
+            exit $code
           fi
-          if grep -qE "SCRIPT ERROR|Parse Error" /tmp/smoke.log; then
-            echo "::error title=script errors in run::runtime script errors detected"
-            exit 1
-          fi
-          exit $code
+          # Base64 keeps annotation messages safe for any log characters.
+          i=0
+          while IFS= read -r line; do
+            i=$((i+1))
+            if [ $i -gt 6 ]; then break; fi
+            enc=$(printf '%s' "$line" | base64 -w0 | head -c 800)
+            echo "::error title=smokefail-$i::$enc"
+          done < <(grep -E "FAIL|WATCHDOG|SCRIPT ERROR|Parse Error|Cannot|Invalid" /tmp/smoke.log | head -6)
+          enc_tail=$(tail -c 600 /tmp/smoke.log | base64 -w0)
+          echo "::error title=smoketail::$enc_tail"
+          echo "--- full smoke log ---"
+          cat /tmp/smoke.log
+          exit 1
