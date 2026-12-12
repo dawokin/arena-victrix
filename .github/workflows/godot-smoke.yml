@@ -12,6 +12,10 @@ on:
       - ".github/workflows/godot-smoke.yml"
   workflow_dispatch:
 
+permissions:
+  contents: read
+  checks: write
+
 jobs:
   smoke:
     name: Compile every script + headless smoke test
@@ -51,16 +55,21 @@ jobs:
             echo "Smoke test passed."
             exit $code
           fi
-          # Base64 keeps annotation messages safe for any log characters.
-          i=0
-          while IFS= read -r line; do
-            i=$((i+1))
-            if [ $i -gt 6 ]; then break; fi
-            enc=$(printf '%s' "$line" | base64 -w0 | head -c 800)
-            echo "::error title=smokefail-$i::$enc"
-          done < <(grep -E "FAIL|WATCHDOG|SCRIPT ERROR|Parse Error|Cannot|Invalid" /tmp/smoke.log | head -6)
-          enc_tail=$(tail -c 600 /tmp/smoke.log | base64 -w0)
-          echo "::error title=smoketail::$enc_tail"
           echo "--- full smoke log ---"
           cat /tmp/smoke.log
           exit 1
+
+      - name: Publish full smoke log as a check run
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ ! -f /tmp/smoke.log ]; then echo "no log"; exit 0; fi
+          gh api repos/${{ github.repository }}/check-runs \
+            -f name="smoke-log" \
+            -f head_sha="${{ github.sha }}" \
+            -f status=completed \
+            -f conclusion=neutral \
+            -f "output[title]=Headless smoke log" \
+            -f "output[summary]=Full smoke test output" \
+            -F "output[text]=@/tmp/smoke.log" > /dev/null && echo "log published" || echo "log publish failed"
