@@ -19,7 +19,14 @@ WARNING: All audio drivers failed, falling back to the dummy driver.
   shot user://shots/01-lobby.png 1600x900 err=0
   shot user://shots/02-barracks.png 1600x900 err=0
   shot user://shots/03-arena.png 1600x900 err=0
+REPORT meshes=122 fighters=1
+REPORT camera pos=(0.0, 32.0, 18.875) rot_deg=(-57.5877, 0.0, 0.0) fov=50.0
+REPORT player pos=(0.0, 0.0, -2.5) scale=(1.0, 1.0, 1.0) visible=true
+REPORT node3d @DirectionalLight3D@559 (0.0, 0.0, 0.0) children=0
+REPORT node3d @Camera3D@560 (0.0, 32.0, 18.875) children=0
+REPORT node3d Amphitheatre (0.0, 0.0, 0.0) children=112
+REPORT node3d @Node3D@673 (0.0, 0.0, -2.5) children=3
+REPORT node3d @Node3D@703 (0.0, 0.0, 0.0) children=5
   shot user://shots/04-pause.png 1600x900 err=0
-=== shots: 4 ===
-WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
-     at: cleanup (core/object/object.cpp:2378)
+  shot user://shots/05-overhead.png 1600x900 err=0
+=== shots: 5 ===
