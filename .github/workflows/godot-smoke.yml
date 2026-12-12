@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   checks: write
 
 jobs:
@@ -58,6 +58,18 @@ jobs:
           echo "--- full smoke log ---"
           cat /tmp/smoke.log
           exit 1
+
+      - name: Publish logs into .ci/ so the agent can read them
+        if: always()
+        run: |
+          mkdir -p .ci
+          cp /tmp/smoke.log .ci/smoke-log.txt 2>/dev/null || echo "missing smoke log" > .ci/smoke-log.txt
+          cp /tmp/import.log .ci/import-log.txt 2>/dev/null || true
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git add -f .ci
+          git commit -m "ci: engine log [skip ci]" || true
+          git push origin "HEAD:${GITHUB_REF_NAME}" || echo "push failed"
 
       - name: Publish full smoke log as a check run
         if: always()
