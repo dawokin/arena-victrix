@@ -1,0 +1,99 @@
+Godot Engine v4.4.stable.official.4c311cbee - https://godotengine.org
+
+=== Arena Victrix smoke test ===
+  ok   all 31 scripts compile
+  ok   bundled UI font loads
+  ok   font covers Latin
+  ok   font covers Cyrillic
+  ok   theme uses the bundled font
+  ok   App.host is bound to the boot scene
+  ok   lobby screen was created
+  ok   barracks screen was created
+  ok   barracks purchase succeeds with laurels
+  ok   upgrade level increased
+  ok   laurels were spent
+phase: arenas
+  ok   run screen created for colosseum
+  ok   player spawned (colosseum)
+  ok   camera exists (colosseum)
+  ok   hud exists (colosseum)
+  ok   wave director exists (colosseum)
+  ok   hazards built (colosseum)
+  ok   enemies spawned (colosseum)
+  ok   hostiles_of returns targets (colosseum)
+  ok   killing an enemy counts (colosseum)
+  ok   berserk activates (colosseum)
+  ok   every ability executed without error (colosseum)
+  ok   rally summons allies (colosseum)
+  ok   boons change stats (colosseum)
+  ok   xp levels the gladiator (colosseum)
+  .. fire colosseum hp after standing in it: 99995.6 / 100000.0
+  ok   fire hazard burns the player (colosseum)
+  ok   wave director starts a wave (colosseum)
+  ok   wave deploys enemies (colosseum)
+  ok   wave is still running after deploy (colosseum)
+  FAIL no solid mesh covers the arena (colosseum, found 1)
+ERROR: SMOKE FAIL: no solid mesh covers the arena (colosseum, found 1)
+   at: push_error (core/variant/variant_utility.cpp:1098)
+  ok   pause pauses the tree (colosseum)
+  ok   resume unpauses the tree (colosseum)
+  ok   run screen created for carthage
+  ok   player spawned (carthage)
+  ok   camera exists (carthage)
+  ok   hud exists (carthage)
+  ok   wave director exists (carthage)
+  ok   hazards built (carthage)
+  ok   enemies spawned (carthage)
+  ok   hostiles_of returns targets (carthage)
+  ok   killing an enemy counts (carthage)
+  ok   berserk activates (carthage)
+  ok   every ability executed without error (carthage)
+  ok   rally summons allies (carthage)
+  ok   boons change stats (carthage)
+  ok   xp levels the gladiator (carthage)
+  ok   no fire hazard in carthage (slow/solid only)
+  ok   wave director starts a wave (carthage)
+  ok   wave deploys enemies (carthage)
+  ok   wave is still running after deploy (carthage)
+  FAIL no solid mesh covers the arena (carthage, found 1)
+ERROR: SMOKE FAIL: no solid mesh covers the arena (carthage, found 1)
+   at: push_error (core/variant/variant_utility.cpp:1098)
+  ok   pause pauses the tree (carthage)
+  ok   resume unpauses the tree (carthage)
+  ok   run screen created for germania
+  ok   player spawned (germania)
+  ok   camera exists (germania)
+  ok   hud exists (germania)
+  ok   wave director exists (germania)
+  ok   hazards built (germania)
+  ok   enemies spawned (germania)
+  ok   hostiles_of returns targets (germania)
+  ok   killing an enemy counts (germania)
+  ok   berserk activates (germania)
+  ok   every ability executed without error (germania)
+  ok   rally summons allies (germania)
+  ok   boons change stats (germania)
+  ok   xp levels the gladiator (germania)
+  .. fire germania hp after standing in it: 99994.8 / 100000.0
+  ok   fire hazard burns the player (germania)
+  ok   wave director starts a wave (germania)
+  ok   wave deploys enemies (germania)
+  ok   wave is still running after deploy (germania)
+  FAIL no solid mesh covers the arena (germania, found 1)
+ERROR: SMOKE FAIL: no solid mesh covers the arena (germania, found 1)
+   at: push_error (core/variant/variant_utility.cpp:1098)
+  ok   pause pauses the tree (germania)
+  ok   resume unpauses the tree (germania)
+phase: training
+  ok   training screen created
+  ok   training flag set
+  ok   training director active
+phase: save
+  ok   save file round trip keeps laurels
+=== checks: 79 failures: 3 ===
+FAILED: no solid mesh covers the arena (colosseum, found 1)
+FAILED: no solid mesh covers the arena (carthage, found 1)
+FAILED: no solid mesh covers the arena (germania, found 1)
+SMOKE TEST FAILED
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
