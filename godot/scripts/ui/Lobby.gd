@@ -31,9 +31,16 @@ func _build() -> void:
 	margin.add_theme_constant_override("margin_top", 18)
 	margin.add_theme_constant_override("margin_bottom", 16)
 	add_child(margin)
+	# the lobby is taller than 900 px on small screens: scroll instead of clipping
+	var scroll = ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	margin.add_child(scroll)
 	var col = VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 10)
-	margin.add_child(col)
+	scroll.add_child(col)
 	col.add_child(_build_header())
 	col.add_child(_build_modes())
 	var middle = HBoxContainer.new()
@@ -142,9 +149,10 @@ func _mode_card(key: String, title: String, desc: String, enabled: bool, badge: 
 	head.add_theme_constant_override("separation", 6)
 	var t = Ui.label(title, 14, Ui.GOLD if enabled else Ui.MUTED)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# without an expand flag an autowrapping label collapses to one character
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(t)
 	if badge != "":
-		head.add_child(Ui.stretch(true, false))
 		head.add_child(Ui.badge(badge, Color("2f6f4f") if badge == Loc.t("mode.new") else Color("2a231a"), Color("c9f0d6") if badge == Loc.t("mode.new") else Ui.MUTED))
 	v.add_child(head)
 	var d = Ui.wrapped(desc, 11, Ui.MUTED)
