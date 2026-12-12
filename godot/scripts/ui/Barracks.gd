@@ -13,7 +13,7 @@ var grid: GridContainer = null
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = Ui.theme()
 	_build()
 
@@ -24,7 +24,7 @@ func _build() -> void:
 		c.queue_free()
 	_build_background()
 	var margin = MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 30)
 	margin.add_theme_constant_override("margin_right", 30)
 	margin.add_theme_constant_override("margin_top", 16)
@@ -72,7 +72,7 @@ func _build() -> void:
 func _build_background() -> void:
 	var bg = ColorRect.new()
 	bg.color = Color("0a0806")
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
 	var grad = Gradient.new()
@@ -89,7 +89,7 @@ func _build_background() -> void:
 	tex_rect.texture = tex
 	tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tex_rect.stretch_mode = TextureRect.STRETCH_SCALE
-	tex_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tex_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	tex_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(tex_rect)
 

@@ -42,7 +42,7 @@ func _ready() -> void:
 	layer = 5
 	root = Control.new()
 	add_child(root)
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.theme = Ui.theme()
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_vignette()
@@ -56,12 +56,12 @@ func _build_vignette() -> void:
 	flash.color = Color(0.55, 0.05, 0.03, 0.0)
 	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(flash)
-	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 func _build_layout() -> void:
 	var margin = MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 22)
 	margin.add_theme_constant_override("margin_right", 22)
 	margin.add_theme_constant_override("margin_top", 18)

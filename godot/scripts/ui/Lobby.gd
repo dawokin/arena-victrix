@@ -12,7 +12,7 @@ var toggle_buttons: Dictionary = {}
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = Ui.theme()
 	if Save.get_setting("lang", "ru") != Loc.lang:
 		Save.set_setting("lang", Loc.lang, false)
@@ -25,7 +25,7 @@ func _build() -> void:
 		c.queue_free()
 	_build_background()
 	var margin = MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 34)
 	margin.add_theme_constant_override("margin_right", 34)
 	margin.add_theme_constant_override("margin_top", 18)
@@ -66,12 +66,12 @@ func _build_background() -> void:
 	bg.texture = tex
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_SCALE
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
 	var tiles = ColorRect.new()
 	tiles.color = Color(0.09, 0.07, 0.05, 0.35)
-	tiles.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tiles.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	tiles.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(tiles)
 

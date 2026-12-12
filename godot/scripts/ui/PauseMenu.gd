@@ -16,16 +16,16 @@ func _ready() -> void:
 	layer = 20
 	root = Control.new()
 	add_child(root)
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.theme = Ui.theme()
 
 	var dim = ColorRect.new()
 	dim.color = Color(0.02, 0.015, 0.01, 0.74)
 	root.add_child(dim)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	var center = CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(center)
 	var panel = Ui.panel(22)
 	panel.custom_minimum_size = Vector2(660, 0)

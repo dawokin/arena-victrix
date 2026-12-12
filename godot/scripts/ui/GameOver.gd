@@ -8,7 +8,7 @@ var result: Dictionary = {}
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = Ui.theme()
 	result = App.result
 	_build()
@@ -17,13 +17,13 @@ func _ready() -> void:
 func _build() -> void:
 	var bg = ColorRect.new()
 	bg.color = Color("080706")
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
 
 	if result.is_empty():
 		var center = CenterContainer.new()
-		center.set_anchors_preset(Control.PRESET_FULL_RECT)
+		center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		add_child(center)
 		var btn = Ui.primary_button(Loc.t("over.menu"), 18)
 		btn.pressed.connect(_to_menu)
@@ -34,7 +34,7 @@ func _build() -> void:
 	var training = bool(result.get("training", false))
 
 	var center = CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 	var panel = Ui.panel(26)
 	panel.custom_minimum_size = Vector2(720, 0)
