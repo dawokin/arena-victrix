@@ -59,16 +59,24 @@ jobs:
           cat /tmp/smoke.log
           exit 1
 
-      - name: Publish logs into .ci/ when something fails
-        if: failure()
+      - name: Keep a readable summary of the smoke run in .ci/
+        if: always()
         run: |
           mkdir -p .ci
-          cp /tmp/smoke.log .ci/smoke-log.txt 2>/dev/null || echo "missing smoke log" > .ci/smoke-log.txt
-          cp /tmp/import.log .ci/import-log.txt 2>/dev/null || true
+          if [ -f /tmp/smoke.log ]; then
+            { grep -E "=== checks|SMOKE TEST|^  FAIL|^FAILED" /tmp/smoke.log || echo "no summary lines"; } > .ci/smoke-summary.txt
+            if ! grep -q "SMOKE TEST PASSED" /tmp/smoke.log; then
+              cp /tmp/smoke.log .ci/smoke-log.txt
+            fi
+          fi
           git config user.name "ci-bot"
           git config user.email "ci-bot@users.noreply.github.com"
           git add -f .ci
-          git commit -m "ci: engine log [skip ci]" || true
+          if git diff --cached --quiet; then
+            echo "summary unchanged, nothing to publish"
+            exit 0
+          fi
+          git commit -m "ci: smoke summary [skip ci]"
           git push origin "HEAD:${GITHUB_REF_NAME}" || echo "push failed"
 
       - name: Publish full smoke log as a check run
