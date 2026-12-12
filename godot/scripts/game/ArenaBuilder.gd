@@ -112,20 +112,30 @@ static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary
 	rail.ring_segments = 4
 	mesh_node(rail, mat(wall_col.lightened(0.1), 0.8), Vector3(0, 3.4, 0), root)
 
-	# ---- stands: concentric filled discs, the visible part forms a stepped ring
+	# ---- stands: stepped rings of masonry segments (never solid discs: a filled
+	# cylinder would cap the whole arena and hide the sand from the camera)
 	var tier_tops: Array = []
+	var tier_depth := 3.2
+	var tier_rise := 1.30
+	var tier_segs := 44
 	var k = 1
 	while k <= 4:
-		var tier_r = radius_v + 3.6 * float(k)
-		var tier_h = 1.35 * float(k)
-		var cyl = CylinderMesh.new()
-		cyl.top_radius = tier_r
-		cyl.bottom_radius = tier_r
-		cyl.height = tier_h
-		cyl.radial_segments = 64
-		var shade = tier_col.lerp(Color.BLACK, 0.06 * float(k))
-		mesh_node(cyl, mat(shade, 0.95), Vector3(0, tier_h * 0.5, 0), root)
-		tier_tops.append({"radius": tier_r, "y": tier_h})
+		var inner_r = wall_r + tier_depth * float(k - 1)
+		var outer_r = wall_r + tier_depth * float(k)
+		var mid_r = (inner_r + outer_r) * 0.5
+		var top_y = tier_rise * float(k)
+		var shade = tier_col.lerp(Color.BLACK, 0.05 * float(k))
+		var seg_mat = mat(shade, 0.95)
+		var arc_len = 2.0 * PI * mid_r / float(tier_segs) + 0.08
+		var t = 0
+		while t < tier_segs:
+			var tang = TAU * float(t) / float(tier_segs)
+			var step_mesh = BoxMesh.new()
+			step_mesh.size = Vector3(arc_len, top_y, outer_r - inner_r + 0.02)
+			var step = mesh_node(step_mesh, seg_mat, Vector3(cos(tang) * mid_r, top_y * 0.5, sin(tang) * mid_r), root)
+			step.rotation.y = -tang + PI * 0.5
+			t += 1
+		tier_tops.append({"radius": outer_r, "inner": inner_r, "y": top_y})
 		k += 1
 
 	# ---- crowd
@@ -139,7 +149,7 @@ static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary
 		var band = randi() % 4
 		var band_info: Dictionary = tier_tops[band]
 		var band_r: float = float(band_info["radius"])
-		var inner = radius_v + 3.6 * float(band) + 0.5
+		var inner: float = float(band_info["inner"]) + 0.4
 		var ang = randf() * TAU
 		var rad = randf_range(inner, band_r - 0.4)
 		var pos = Vector3(cos(ang) * rad, float(band_info["y"]), sin(ang) * rad)

@@ -40,6 +40,13 @@ func _frames(count: int) -> void:
 		i += 1
 
 
+func _meshes_in(node: Node, out: Array) -> void:
+	for c in node.get_children():
+		if c is MeshInstance3D:
+			out.append(c)
+		_meshes_in(c, out)
+
+
 func _check(condition: bool, message: String) -> void:
 	checks += 1
 	if condition:
@@ -207,10 +214,30 @@ func _run() -> void:
 		if not fire_found:
 			_check(true, "no fire hazard in " + str(loc_id) + " (slow/solid only)")
 
-		# waves
+		# waves: the director must deploy enemies and keep the wave running
 		arena.director._start_wave(6)
 		await _frames(10)
 		_check(int(arena.run.wave) == 6, "wave director starts a wave (" + str(loc_id) + ")")
+		var deploy_frames := 0
+		while deploy_frames < 150 and arena.hostile_count() < 1:
+			await _frames(1)
+			deploy_frames += 1
+		_check(arena.hostile_count() >= 1, "wave deploys enemies (" + str(loc_id) + ")")
+		_check(str(arena.director.state) == "fight", "wave is still running after deploy (" + str(loc_id) + ")")
+
+		# geometry: nothing may cap the sand (that hides the whole fight)
+		var meshes: Array = []
+		_meshes_in(arena, meshes)
+		var capping := 0
+		for m in meshes:
+			var mi: MeshInstance3D = m
+			var gs: Vector3 = mi.global_transform.basis.get_scale()
+			var gpos: Vector3 = mi.global_position
+			var sz: Vector3 = mi.get_aabb().size * gs
+			if sz.x > 6.0 and sz.z > 6.0 and gpos.y > 1.0:
+				if absf(gpos.x) - sz.x * 0.5 < 1.0 and absf(gpos.z) - sz.z * 0.5 < 1.0:
+					capping += 1
+		_check(capping == 0, "no solid mesh covers the arena (" + str(loc_id) + ", found " + str(capping) + ")")
 
 		# pause menu
 		arena.open_pause()

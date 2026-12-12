@@ -36,7 +36,8 @@ func _process(delta: float) -> void:
 	elif state == "prep":
 		timer -= delta
 		if timer <= 0.0:
-			_start_wave(wave + 1)
+			# _clear_wave() already advanced `wave` to the wave that comes next
+			_start_wave(wave)
 	elif state == "training":
 		_tick_training(delta)
 
@@ -71,12 +72,13 @@ func _start_wave(n: int) -> void:
 
 func _tick_fight(delta: float) -> void:
 	if spawn_queue.size() > 0:
+		# still deploying: never call the wave cleared while enemies are queued
 		spawn_timer -= delta
 		if spawn_timer <= 0.0:
 			spawn_timer = maxf(0.14, 0.5 - float(wave) * 0.012)
 			var item: Dictionary = spawn_queue.pop_front()
 			arena.spawn_enemy(str(item["type"]), bool(item["elite"]), str(item["trait_key"]), "enemy")
-			return
+		return
 	if arena.hostile_count() == 0:
 		_clear_wave()
 
