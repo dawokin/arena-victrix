@@ -85,3 +85,80 @@ jobs:
             -f "output[title]=Headless smoke log" \
             -f "output[summary]=Full smoke test output" \
             -F "output[text]=@/tmp/smoke.log" > /dev/null && echo "log published" || echo "log publish failed"
+
+  export:
+    name: Export Linux build
+    runs-on: ubuntu-22.04
+    needs: smoke
+    timeout-minutes: 30
+    env:
+      GODOT_VERSION: 4.4-stable
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install runtime libraries
+        run: |
+          sudo apt-get update -qq || true
+          sudo apt-get install -y --no-install-recommends \
+            libasound2 libpulse0 libxcursor1 libxinerama1 libxrandr2 \
+            libxi6 libgl1 libfontconfig1 libxkbcommon0 unzip curl || true
+
+      - name: Fetch the Godot 4 editor and export templates
+        run: |
+          set -euo pipefail
+          curl -sSL -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d /tmp/godot-unpack
+          mv "/tmp/godot-unpack/Godot_v${GODOT_VERSION}_linux.x86_64" /tmp/godot-bin
+          chmod +x /tmp/godot-bin
+          curl -sSL -o /tmp/templates.tpz \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          mkdir -p /tmp/tpl
+          unzip -q /tmp/templates.tpz -d /tmp/tpl
+          mkdir -p ~/.local/share/godot/export_templates/4.4.stable
+          cp /tmp/tpl/templates/linux_release.x86_64 ~/.local/share/godot/export_templates/4.4.stable/
+          cp /tmp/tpl/templates/version.txt ~/.local/share/godot/export_templates/4.4.stable/ || true
+          /tmp/godot-bin --version
+
+      - name: Export the Linux binary
+        run: |
+          set -o pipefail
+          mkdir -p godot/build
+          /tmp/godot-bin --headless --path godot --import 2>&1 | tail -5
+          /tmp/godot-bin --headless --path godot --export-release "Linux" "build/ArenaVictrix.x86_64" 2>&1 | tee /tmp/export.log
+          ls -la godot/build
+          test -s godot/build/ArenaVictrix.x86_64
+
+      - name: Package the build
+        run: |
+          cd godot/build
+          cp ArenaVictrix.x86_64 ArenaVictrix
+          chmod +x ArenaVictrix ArenaVictrix.x86_64
+          printf '%s\n' \
+            "Arena Victrix — Linux build" \
+            "" \
+            "1) chmod +x ArenaVictrix" \
+            "2) ./ArenaVictrix" \
+            "" \
+            "If Vulkan is missing: ./ArenaVictrix --rendering-driver opengl3" \
+            > README.txt
+          zip -q ArenaVictrix-linux-x86_64.zip ArenaVictrix ArenaVictrix.x86_64 README.txt
+          ls -la
+
+      - name: Upload the build
+        uses: actions/upload-artifact@v4
+        with:
+          name: ArenaVictrix-linux-x86_64
+          path: godot/build/ArenaVictrix-linux-x86_64.zip
+          if-no-files-found: error
+
+      - name: Publish the export log when something fails
+        if: failure()
+        run: |
+          mkdir -p .ci
+          cp /tmp/export.log .ci/export-log.txt 2>/dev/null || echo "no export log" > .ci/export-log.txt
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git add -f .ci
+          git commit -m "ci: export log [skip ci]" || true
+          git push origin "HEAD:${GITHUB_REF_NAME}" || echo "push failed"
