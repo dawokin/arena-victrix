@@ -17,30 +17,30 @@ func _ready() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.theme = Ui.theme()
 
-	var dim := ColorRect.new()
+	var dim = ColorRect.new()
 	dim.color = Color(0.02, 0.015, 0.01, 0.78)
 	root.add_child(dim)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 
-	var center := CenterContainer.new()
+	var center = CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(center)
-	var panel := Ui.panel(24)
+	var panel = Ui.panel(24)
 	panel.custom_minimum_size = Vector2(820, 0)
 	center.add_child(panel)
-	var v := Ui.vbox(12)
+	var v = Ui.vbox(12)
 	panel.add_child(v)
 
-	var kick := Ui.kicker(Loc.t("level.kicker"))
+	var kick = Ui.kicker(Loc.t("level.kicker"))
 	kick.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(kick)
-	var level_num := 1
+	var level_num = 1
 	if arena != null and arena.run != null:
 		level_num = int(arena.run.level)
-	var title := Ui.big_title(Loc.tf("level.title", [level_num]), 40)
+	var title = Ui.big_title(Loc.tf("level.title", [level_num]), 40)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(title)
-	var desc := Ui.wrapped(Loc.t("level.desc"), 12, Ui.MUTED)
+	var desc = Ui.wrapped(Loc.t("level.desc"), 12, Ui.MUTED)
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(desc)
 
@@ -49,13 +49,13 @@ func _ready() -> void:
 	else:
 		choices = []
 
-	var row := Ui.hbox(12)
+	var row = Ui.hbox(12)
 	v.add_child(row)
 	if choices.is_empty():
-		var empty := Ui.wrapped(Loc.t("level.max"), 14, Ui.GOLD)
+		var empty = Ui.wrapped(Loc.t("level.max"), 14, Ui.GOLD)
 		empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(empty)
-		var close := Ui.primary_button(Loc.t("pause.continue"), 16)
+		var close = Ui.primary_button(Loc.t("pause.continue"), 16)
 		close.pressed.connect(_close_only)
 		v.add_child(close)
 		return
@@ -64,26 +64,26 @@ func _ready() -> void:
 
 
 func _build_card(boon: Dictionary) -> PanelContainer:
-	var accent := Color(str(boon.get("accent", "f0b64b")))
-	var card := Ui.card(14, accent.darkened(0.35))
+	var accent = Color(str(boon.get("accent", "f0b64b")))
+	var card = Ui.card(14, accent.darkened(0.35))
 	card.custom_minimum_size = Vector2(250, 190)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
-	var v := Ui.vbox(6)
+	var v = Ui.vbox(6)
 	card.add_child(v)
-	var strip := Ui.accent_strip(accent)
+	var strip = Ui.accent_strip(accent)
 	strip.custom_minimum_size = Vector2(0, 3)
 	v.add_child(strip)
 	v.add_child(Ui.label(Loc.l(boon["title"]), 17, accent))
-	var text := Ui.wrapped(Loc.l(boon["desc"]), 12, Ui.TEXT)
+	var text = Ui.wrapped(Loc.l(boon["desc"]), 12, Ui.TEXT)
 	text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(text)
-	var kind := str(boon.get("kind", "stat"))
-	var badge_text := "УСИЛЕНИЕ" if kind == "stat" else ("ОРУЖИЕ" if kind == "weapon" else "СПОСОБНОСТЬ")
+	var kind = str(boon.get("kind", "stat"))
+	var badge_text = "УСИЛЕНИЕ" if kind == "stat" else ("ОРУЖИЕ" if kind == "weapon" else "СПОСОБНОСТЬ")
 	if Loc.lang == "en":
 		badge_text = "BOON" if kind == "stat" else ("WEAPON" if kind == "weapon" else "ABILITY")
 	v.add_child(Ui.label(badge_text, 10, Ui.MUTED))
-	var take := Ui.button(Loc.t("level.choose"), 13, true)
+	var take = Ui.button(Loc.t("level.choose"), 13, true)
 	take.pressed.connect(_pick.bind(str(boon["id"])))
 	v.add_child(take)
 	card.gui_input.connect(_on_card_input.bind(str(boon["id"])))

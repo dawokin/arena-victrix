@@ -38,7 +38,7 @@ const LIST := [
 
 
 static func roll() -> Dictionary:
-	var pick := LIST[randi() % LIST.size()]
+	var pick = LIST[randi() % LIST.size()]
 	return (pick as Dictionary).duplicate(true)
 
 
@@ -52,7 +52,7 @@ static func by_id(id: String) -> Dictionary:
 static func progress(contract: Dictionary, stats: Dictionary) -> int:
 	if contract.is_empty():
 		return 0
-	var kind := str(contract.get("kind", ""))
+	var kind = str(contract.get("kind", ""))
 	if kind == "backstab":
 		return int(stats.get("backstabs", 0))
 	if kind == "parry":

@@ -71,7 +71,7 @@ func _ready() -> void:
 
 func _build_world() -> void:
 	var env_def: Dictionary = run.loc["env"]
-	var env := Environment.new()
+	var env = Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(str(env_def["sky"]))
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -152,19 +152,19 @@ func _process(delta: float) -> void:
 
 
 func _update_hazards(delta: float) -> void:
-	var i := 0
+	var i = 0
 	while i < hazards.size():
 		var hz: Dictionary = hazards[i]
-		var kind := str(hz["kind"])
+		var kind = str(hz["kind"])
 		var center: Vector3 = hz["pos"]
-		var rad := float(hz["radius"])
+		var rad = float(hz["radius"])
 		if kind == "solid":
 			for f in fighters:
 				if f == null or not is_instance_valid(f) or not f.is_alive():
 					continue
 				var d: Vector3 = f.position - center
 				d.y = 0.0
-				var need := rad + float(f.radius)
+				var need = rad + float(f.radius)
 				if d.length() < need and d.length() > 0.001:
 					f.position = center + d.normalized() * need
 					f.knock_vel += d.normalized() * 1.5
@@ -177,8 +177,8 @@ func _update_hazards(delta: float) -> void:
 				if d2.length() < rad + float(f.radius):
 					f.slow(0.25, 1.0 - float(hz.get("slow", 0.45)))
 		elif kind == "fire":
-			var tick := float(hz.get("tick", 0.0)) - delta
-			var fire_now := false
+			var tick = float(hz.get("tick", 0.0)) - delta
+			var fire_now = false
 			if tick <= 0.0:
 				tick = 0.5
 				fire_now = true
@@ -199,28 +199,28 @@ func _update_hazards(delta: float) -> void:
 func _update_camera(delta: float) -> void:
 	if camera == null:
 		return
-	var focus := Vector3.ZERO
+	var focus = Vector3.ZERO
 	if player != null and is_instance_valid(player):
 		focus = player.position * 0.45
 	focus.y = 0.0
-	var desired := focus + Vector3(0, 32.0, 20.0)
+	var desired = focus + Vector3(0, 32.0, 20.0)
 	camera.position = camera.position.lerp(desired, clampf(delta * 5.0, 0.0, 1.0))
-	var shake := Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0)) * shake_amount * 0.6
+	var shake = Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0)) * shake_amount * 0.6
 	shake_amount = maxf(0.0, shake_amount - delta * 2.4)
 	camera.look_at(focus + Vector3(0, 0.5, 0) + shake, Vector3.UP)
 
 
 func _animate_fires(delta: float) -> void:
-	var t := float(Time.get_ticks_msec()) * 0.001
+	var t = float(Time.get_ticks_msec()) * 0.001
 	for f in flames:
 		var d: Dictionary = f
 		var node: Node3D = d["node"]
 		if node == null or not is_instance_valid(node):
 			continue
-		var seed_v := float(d["seed"])
-		var base_y := float(d["base"])
+		var seed_v = float(d["seed"])
+		var base_y = float(d["base"])
 		node.position.y = base_y + sin(t * 3.0 + seed_v) * 0.07
-		var s := 1.0 + sin(t * 7.0 + seed_v * 2.0) * 0.12
+		var s = 1.0 + sin(t * 7.0 + seed_v * 2.0) * 0.12
 		node.scale = Vector3(s, 1.0 + sin(t * 5.0 + seed_v) * 0.18, s)
 	for l in lights:
 		var ld: Dictionary = l
@@ -231,23 +231,23 @@ func _animate_fires(delta: float) -> void:
 
 
 func _separate() -> void:
-	var i := 0
-	var n := fighters.size()
+	var i = 0
+	var n = fighters.size()
 	while i < n:
 		var a = fighters[i]
 		if a == null or not is_instance_valid(a) or not a.is_alive():
 			i += 1
 			continue
-		var j := i + 1
+		var j = i + 1
 		while j < n:
 			var b = fighters[j]
 			if b != null and is_instance_valid(b) and b.is_alive():
 				var d: Vector3 = b.position - a.position
 				d.y = 0.0
-				var need := float(a.radius) + float(b.radius)
-				var dist := d.length()
+				var need = float(a.radius) + float(b.radius)
+				var dist = d.length()
 				if dist < need and dist > 0.001:
-					var push := d.normalized() * (need - dist) * 0.5
+					var push = d.normalized() * (need - dist) * 0.5
 					a.position -= push
 					b.position += push
 			j += 1
@@ -278,8 +278,8 @@ func fx_shake(amount: float) -> void:
 
 
 func clamp_position(pos: Vector3, _rad: float = 0.55) -> Vector3:
-	var flat := Vector2(pos.x, pos.z)
-	var limit := radius_limit - 1.1
+	var flat = Vector2(pos.x, pos.z)
+	var limit = radius_limit - 1.1
 	if flat.length() > limit:
 		flat = flat.normalized() * limit
 	return Vector3(flat.x, 0.0, flat.y)
@@ -288,12 +288,12 @@ func clamp_position(pos: Vector3, _rad: float = 0.55) -> Vector3:
 func mouse_ground_point() -> Vector3:
 	if camera == null:
 		return Vector3.ZERO
-	var mp := get_viewport().get_mouse_position()
-	var origin := camera.project_ray_origin(mp)
-	var dir := camera.project_ray_normal(mp)
+	var mp = get_viewport().get_mouse_position()
+	var origin = camera.project_ray_origin(mp)
+	var dir = camera.project_ray_normal(mp)
 	if absf(dir.y) < 0.0001:
 		return mouse_point
-	var tt := -origin.y / dir.y
+	var tt = -origin.y / dir.y
 	if tt < 0.0:
 		return mouse_point
 	mouse_point = origin + dir * tt
@@ -301,7 +301,7 @@ func mouse_ground_point() -> Vector3:
 
 
 func hostile_count() -> int:
-	var n := 0
+	var n = 0
 	for f in fighters:
 		if f != null and is_instance_valid(f) and f.is_alive() and str(f.faction) == "enemy":
 			n += 1
@@ -309,7 +309,7 @@ func hostile_count() -> int:
 
 
 func ally_count() -> int:
-	var n := 0
+	var n = 0
 	for f in fighters:
 		if f != null and is_instance_valid(f) and f.is_alive() and str(f.faction) == "ally":
 			n += 1
@@ -320,22 +320,22 @@ func hostiles_of(source) -> Array:
 	var out: Array = []
 	if source == null:
 		return out
-	var source_enemy := str(source.faction) == "enemy"
+	var source_enemy = str(source.faction) == "enemy"
 	for f in fighters:
 		if f == null or not is_instance_valid(f) or not f.is_alive():
 			continue
 		if f == source:
 			continue
-		var is_enemy := str(f.faction) == "enemy"
+		var is_enemy = str(f.faction) == "enemy"
 		if is_enemy != source_enemy:
 			out.append(f)
 	return out
 
 
-func pick_target(from) -> Node3D:
-	if from == null or not is_instance_valid(from):
+func pick_target(who) -> Node3D:
+	if who == null or not is_instance_valid(who):
 		return null
-	if str(from.faction) == "enemy":
+	if str(who.faction) == "enemy":
 		var allies: Array = []
 		for f in fighters:
 			if f != null and is_instance_valid(f) and f.is_alive() and str(f.faction) == "ally":
@@ -348,11 +348,11 @@ func pick_target(from) -> Node3D:
 			return allies[randi() % allies.size()]
 		return null
 	var best = null
-	var best_d := 99999.0
+	var best_d = 99999.0
 	for f in fighters:
 		if f == null or not is_instance_valid(f) or not f.is_alive() or str(f.faction) != "enemy":
 			continue
-		var d: float = f.position.distance_squared_to(from.position)
+		var d: float = f.position.distance_squared_to(who.position)
 		if d < best_d:
 			best_d = d
 			best = f
@@ -360,7 +360,7 @@ func pick_target(from) -> Node3D:
 
 
 func can_attack(fighter) -> bool:
-	var attacking := 0
+	var attacking = 0
 	for f in fighters:
 		if f == null or not is_instance_valid(f) or not f.is_alive():
 			continue
@@ -373,20 +373,20 @@ func can_attack(fighter) -> bool:
 	return attacking < 2
 
 
-func spawn_enemy(type_id: String, elite: bool, trait: String, side: String) -> void:
+func spawn_enemy(type_id: String, elite: bool, trait_key: String, side: String) -> void:
 	var arch: Dictionary = Enemies.get_arch(type_id)
 	var e = EnemyScript.new()
 	e.arena = self
 	e.arch_id = type_id
 	add_child(e)
-	var gate := randi() % 4
-	var ang := PI * 0.25 + PI * 0.5 * float(gate) + randf_range(-0.2, 0.2)
-	var pos := Vector3(cos(ang), 0.0, sin(ang)) * (radius_limit - 1.8)
+	var gate = randi() % 4
+	var ang = PI * 0.25 + PI * 0.5 * float(gate) + randf_range(-0.2, 0.2)
+	var pos = Vector3(cos(ang), 0.0, sin(ang)) * (radius_limit - 1.8)
 	e.position = pos
-	var diff := float(run.loc["difficulty"])
-	var hp_scale := Waves.hp_scale(int(run.wave)) * diff
-	var dmg_scale := Waves.damage_scale(int(run.wave)) * diff
-	e.configure(arch, int(run.wave), run.loc, side, elite, trait, hp_scale, dmg_scale)
+	var diff = float(run.loc["difficulty"])
+	var hp_scale = Waves.hp_scale(int(run.wave)) * diff
+	var dmg_scale = Waves.damage_scale(int(run.wave)) * diff
+	e.configure(arch, int(run.wave), run.loc, side, elite, trait_key, hp_scale, dmg_scale)
 	e.face_towards(Vector3.ZERO)
 	fighters.append(e)
 	if fx != null:
@@ -394,8 +394,8 @@ func spawn_enemy(type_id: String, elite: bool, trait: String, side: String) -> v
 
 
 func summon_allies(count: int, duration: float, power: float) -> void:
-	var spawn := mini(count, 3 - ally_count())
-	var i := 0
+	var spawn = mini(count, 3 - ally_count())
+	var i = 0
 	var arch: Dictionary = Enemies.get_arch("pit_fighter")
 	while i < spawn:
 		var e = EnemyScript.new()
@@ -403,7 +403,7 @@ func summon_allies(count: int, duration: float, power: float) -> void:
 		e.arch_id = "pit_fighter"
 		e.ally_ttl = duration
 		add_child(e)
-		var ang := randf() * TAU
+		var ang = randf() * TAU
 		e.position = player.position + Vector3(cos(ang), 0.0, sin(ang)) * 1.6
 		e.configure(arch, int(run.wave), run.loc, "ally", false, "", 1.0, 1.0)
 		e.damage *= power
@@ -412,10 +412,10 @@ func summon_allies(count: int, duration: float, power: float) -> void:
 		i += 1
 
 
-func spawn_projectile(from: Vector3, dir: Vector3, dmg: float, source, color: Color) -> void:
+func spawn_projectile(origin: Vector3, dir: Vector3, dmg: float, source, color: Color) -> void:
 	var p = ProjectileScript.new()
 	add_child(p)
-	p.setup(self, source, from, dir, dmg, color, 26.0)
+	p.setup(self, source, origin, dir, dmg, color, 26.0)
 
 
 func damage_area(center: Vector3, radius_v: float, dmg: float, source, knock: float, stun_time: float) -> void:
@@ -484,7 +484,7 @@ func finish_run(conquered: bool) -> void:
 		hud.show_end(conquered)
 	if conquered:
 		Sfx.play("levelup", -2.0, 0.9)
-	var timer := get_tree().create_timer(2.2)
+	var timer = get_tree().create_timer(2.2)
 	timer.timeout.connect(_finish_now.bind(conquered))
 
 
@@ -519,12 +519,12 @@ func on_fighter_died(f) -> void:
 func on_fighter_damaged(f, dmg: float, from_pos: Vector3, res: Dictionary) -> void:
 	if fx == null:
 		return
-	var color := Color("f2e6cc")
+	var color = Color("f2e6cc")
 	if bool(res.get("blocked", false)):
 		color = Color("9aa3ad")
 	elif bool(f.is_player):
 		color = Color("ff6a5a")
-	var big := float(dmg) >= 30.0
+	var big = float(dmg) >= 30.0
 	fx.number(f.position + Vector3(0, 2.0, 0), dmg, color, big)
 	if show_blood and randf() < 0.5:
 		var dir: Vector3 = f.position - from_pos

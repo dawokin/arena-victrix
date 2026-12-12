@@ -9,7 +9,7 @@ const SmokeTest = preload("res://tools/SmokeTest.gd")
 func _ready() -> void:
 	Save.load_game()
 	App.boot(self)
-	var args := OS.get_cmdline_user_args()
+	var args = OS.get_cmdline_user_args()
 	if args.has("--smoke") or OS.get_cmdline_args().has("--smoke"):
 		var runner: Node = SmokeTest.new()
 		# Parent it to the autoload, not to this scene: App._swap() clears the

@@ -78,7 +78,7 @@ func _init(location_id: String, is_training: bool = false) -> void:
 
 
 func _apply_barracks() -> void:
-	var might := Save.level_of("might")
+	var might = Save.level_of("might")
 	dmg_mult += 0.06 * float(might)
 	backstab_mult += 0.10 * float(Save.level_of("sicarius"))
 	crit_bonus += 0.02 * float(Save.level_of("fortuna"))
@@ -101,7 +101,7 @@ func _apply_barracks() -> void:
 
 
 func max_hp() -> float:
-	var hp := BASE_HP + hp_bonus
+	var hp = BASE_HP + hp_bonus
 	return hp
 
 
@@ -137,10 +137,10 @@ func xp_needed(for_level: int) -> int:
 
 
 func add_xp(amount: int) -> bool:
-	var gain := int(round(float(amount) * xp_mult))
+	var gain = int(round(float(amount) * xp_mult))
 	xp += gain
 	glory += gain
-	var leveled := false
+	var leveled = false
 	while xp >= xp_to_next:
 		xp -= xp_to_next
 		level += 1
@@ -150,7 +150,7 @@ func add_xp(amount: int) -> bool:
 
 
 func add_denarii(amount: int) -> void:
-	var mult := denarii_mult * float(loc.get("denarii_mult", 1.0))
+	var mult = denarii_mult * float(loc.get("denarii_mult", 1.0))
 	denarii += int(round(float(amount) * mult))
 
 
@@ -171,10 +171,10 @@ func on_player_hit() -> void:
 
 
 func apply_boon(id: String) -> void:
-	var def := Boons.get_boon(id)
+	var def = Boons.get_boon(id)
 	if def.is_empty():
 		return
-	var stacks := int(boons.get(id, 0))
+	var stacks = int(boons.get(id, 0))
 	if stacks >= int(def["max"]):
 		return
 	boons[id] = stacks + 1
@@ -213,7 +213,7 @@ func apply_boon(id: String) -> void:
 			weapon_id = str(def.get("weapon", weapon_id))
 		_:
 			if str(def.get("kind", "")) == "ability":
-				var aid := str(def.get("ability", ""))
+				var aid = str(def.get("ability", ""))
 				if aid != "" and not abilities.has(aid):
 					if abilities.size() >= 2:
 						abilities.remove_at(0)
@@ -233,7 +233,7 @@ func add_laurels_bonus(amount: int) -> void:
 
 
 func laurels_preview() -> int:
-	var base := float(kills) * 1.0 + float(maxi(0, wave - 1)) * 9.0 + float(laurels_bonus)
+	var base = float(kills) * 1.0 + float(maxi(0, wave - 1)) * 9.0 + float(laurels_bonus)
 	base *= float(loc.get("laurel_mult", 1.0))
 	base *= 1.0 + crowd * 0.5
 	if training:
@@ -242,9 +242,9 @@ func laurels_preview() -> int:
 
 
 func build_result(conquered: bool) -> Dictionary:
-	var laurels := laurels_preview()
-	var contract_ok := contract_done()
-	var was_record := kills > Save.best_kills
+	var laurels = laurels_preview()
+	var contract_ok = contract_done()
+	var was_record = kills > Save.best_kills
 	if contract_ok and not training:
 		laurels += int(contract.get("laurels", 0))
 	Save.add_laurels(laurels)

@@ -60,7 +60,7 @@ func _build_vignette() -> void:
 
 
 func _build_layout() -> void:
-	var margin := MarginContainer.new()
+	var margin = MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 22)
 	margin.add_theme_constant_override("margin_right", 22)
@@ -68,12 +68,12 @@ func _build_layout() -> void:
 	margin.add_theme_constant_override("margin_bottom", 16)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(margin)
-	var col := VBoxContainer.new()
+	var col = VBoxContainer.new()
 	col.add_theme_constant_override("separation", 10)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.add_child(col)
 
-	var top := HBoxContainer.new()
+	var top = HBoxContainer.new()
 	top.add_theme_constant_override("separation", 16)
 	col.add_child(top)
 	top.add_child(_build_left_panel())
@@ -85,9 +85,9 @@ func _build_layout() -> void:
 
 
 func _build_left_panel() -> PanelContainer:
-	var p := Ui.panel(14)
+	var p = Ui.panel(14)
 	p.custom_minimum_size = Vector2(370, 0)
-	var v := Ui.vbox(6)
+	var v = Ui.vbox(6)
 	p.add_child(v)
 
 	wave_label = Ui.label("ВОЛНА I", 20, Ui.GOLD)
@@ -97,7 +97,7 @@ func _build_left_panel() -> PanelContainer:
 	v.add_child(status_label)
 	v.add_child(Ui.hline())
 
-	var hrow := Ui.hbox(6)
+	var hrow = Ui.hbox(6)
 	hrow.add_child(Ui.kicker(Loc.t("hud.health")))
 	hrow.add_child(Ui.stretch(true, false))
 	hp_label = Ui.label("150 / 150", 12, Ui.TEXT)
@@ -107,7 +107,7 @@ func _build_left_panel() -> PanelContainer:
 	hp_bar.max_value = 100.0
 	v.add_child(hp_bar)
 
-	var xrow := Ui.hbox(6)
+	var xrow = Ui.hbox(6)
 	xrow.add_child(Ui.kicker(Loc.t("hud.glory")))
 	xrow.add_child(Ui.stretch(true, false))
 	xp_label = Ui.label("0 / 60", 12, Ui.GOLD_DIM)
@@ -116,7 +116,7 @@ func _build_left_panel() -> PanelContainer:
 	xp_bar = Ui.bar(Ui.GOLD, 6)
 	v.add_child(xp_bar)
 
-	var money_row := Ui.hbox(10)
+	var money_row = Ui.hbox(10)
 	money_label = Ui.label("0", 15, Color("fbbf24"))
 	money_row.add_child(money_label)
 	allies_label = Ui.label("", 12, Ui.MUTED)
@@ -132,7 +132,7 @@ func _build_left_panel() -> PanelContainer:
 	fury_bar = Ui.bar(Color("e0553f"), 7)
 	v.add_child(fury_bar)
 
-	var crowd_row := Ui.hbox(6)
+	var crowd_row = Ui.hbox(6)
 	crowd_label = Ui.label("Толпа 20%", 11, Ui.MUTED)
 	crowd_row.add_child(crowd_label)
 	crowd_row.add_child(Ui.stretch(true, false))
@@ -155,25 +155,25 @@ func _build_left_panel() -> PanelContainer:
 
 
 func _build_right_panel() -> PanelContainer:
-	var p := Ui.panel(14)
+	var p = Ui.panel(14)
 	p.custom_minimum_size = Vector2(320, 0)
-	var v := Ui.vbox(7)
+	var v = Ui.vbox(7)
 	p.add_child(v)
 
-	var head := Ui.hbox(8)
+	var head = Ui.hbox(8)
 	head.add_child(Ui.kicker(Loc.t("hud.controls")))
 	head.add_child(Ui.stretch(true, false))
-	var pause_btn := Ui.button("II", 12)
+	var pause_btn = Ui.button("II", 12)
 	pause_btn.custom_minimum_size = Vector2(34, 28)
 	pause_btn.pressed.connect(_on_pause)
 	head.add_child(pause_btn)
-	var menu_btn := Ui.button(Loc.t("hud.menu"), 11)
+	var menu_btn = Ui.button(Loc.t("hud.menu"), 11)
 	menu_btn.custom_minimum_size = Vector2(64, 28)
 	menu_btn.pressed.connect(_on_menu)
 	head.add_child(menu_btn)
 	v.add_child(head)
 
-	var lines := [
+	var lines = [
 		"ЛКМ — атака · ПКМ — блок",
 		"Shift — рывок · G — толчок",
 		"Q — спецудар · F — берсерк",
@@ -203,16 +203,16 @@ func _build_right_panel() -> PanelContainer:
 
 
 func _build_bottom_bar() -> Control:
-	var center := HBoxContainer.new()
+	var center = HBoxContainer.new()
 	center.add_theme_constant_override("separation", 14)
 	center.alignment = BoxContainer.ALIGNMENT_CENTER
-	var panel := Ui.panel(10)
+	var panel = Ui.panel(10)
 	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	center.add_child(panel)
-	var row := Ui.hbox(8)
+	var row = Ui.hbox(8)
 	panel.add_child(row)
 	slot_labels.clear()
-	var specs := [
+	var specs = [
 		["LMB", Loc.t("hud.attack"), Ui.GOLD],
 		["RMB", Loc.t("hud.parry"), Ui.BLUE],
 		["SHIFT", "РЫВОК" if Loc.lang == "ru" else "DASH", Ui.MUTED],
@@ -224,16 +224,16 @@ func _build_bottom_bar() -> Control:
 	]
 	for spec in specs:
 		var arr: Array = spec
-		var slot := Ui.card(8, Ui.LINE)
+		var slot = Ui.card(8, Ui.LINE)
 		slot.custom_minimum_size = Vector2(96, 54)
-		var sv := Ui.vbox(1)
+		var sv = Ui.vbox(1)
 		slot.add_child(sv)
-		var key_l := Ui.label(str(arr[0]), 10, Color(str(arr[2])))
+		var key_l = Ui.label(str(arr[0]), 10, accent_c)
 		sv.add_child(key_l)
-		var name_l := Ui.label(str(arr[1]), 10, Ui.TEXT)
+		var name_l = Ui.label(str(arr[1]), 10, Ui.TEXT)
 		name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		sv.add_child(name_l)
-		var cd_l := Ui.label("", 10, Ui.GOLD)
+		var cd_l = Ui.label("", 10, Ui.GOLD)
 		sv.add_child(cd_l)
 		row.add_child(slot)
 		slot_labels.append({"key": str(arr[0]), "name": name_l, "cd": cd_l, "panel": slot})
@@ -330,12 +330,12 @@ func _process(delta: float) -> void:
 		var frac: float = player.hp_fraction()
 		hp_bar.value = frac * 100.0
 		hp_label.text = "%int / %int" % [int(ceil(float(player.hp))), int(player.max_hp)]
-		var fill_color := Ui.RED
+		var fill_color = Ui.RED
 		if frac > 0.6:
 			fill_color = Color("7fd07f")
 		elif frac > 0.3:
 			fill_color = Color("e0a33f")
-		var sb := Ui.sb(fill_color, fill_color, 0, 3)
+		var sb = Ui.sb(fill_color, fill_color, 0, 3)
 		sb.content_margin_top = 0
 		sb.content_margin_bottom = 0
 		hp_bar.add_theme_stylebox_override("fill", sb)
@@ -367,7 +367,7 @@ func _process(delta: float) -> void:
 
 	if banner_t > 0.0:
 		banner_t = maxf(0.0, banner_t - delta)
-		var alpha := clampf(banner_t, 0.0, 1.0) * clampf((2.4 - banner_t) * 3.0, 0.0, 1.0)
+		var alpha = clampf(banner_t, 0.0, 1.0) * clampf((2.4 - banner_t) * 3.0, 0.0, 1.0)
 		banner_label.modulate = Color(1, 1, 1, alpha)
 	elif banner_label != null:
 		banner_label.modulate = Color(1, 1, 1, 0)
@@ -379,7 +379,7 @@ func _process(delta: float) -> void:
 
 func _update_stats(run) -> void:
 	Ui.clear(stats_box)
-	var rows := [
+	var rows = [
 		[Loc.t("hud.kills"), str(int(run.kills))],
 		[Loc.t("hud.glory_stat"), str(int(run.glory))],
 		[Loc.t("hud.backstabs"), str(int(run.backstabs))],
@@ -387,14 +387,14 @@ func _update_stats(run) -> void:
 		[Loc.t("hud.throws"), str(int(run.throws))],
 		[Loc.t("hud.series"), "%d / %d" % [int(run.series), int(run.best_series)]],
 	]
-	var grid := GridContainer.new()
+	var grid = GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 18)
 	stats_box.add_child(grid)
 	for row in rows:
 		var arr: Array = row
 		grid.add_child(Ui.label(str(arr[0]), 11, Ui.MUTED))
-		var val := Ui.label(str(arr[1]), 11, Ui.TEXT)
+		var val = Ui.label(str(arr[1]), 11, Ui.TEXT)
 		val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		val.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(val)
@@ -422,34 +422,34 @@ func _update_contract(run) -> void:
 		contract_box.add_child(Ui.label("—", 11, Ui.MUTED))
 		return
 	var progress: int = run.contract_progress()
-	var goal := int(c.get("goal", 1))
+	var goal = int(c.get("goal", 1))
 	var done: bool = run.contract_done()
-	var head := Ui.hbox(6)
+	var head = Ui.hbox(6)
 	head.add_child(Ui.kicker(Loc.t("hud.contract")))
 	head.add_child(Ui.stretch(true, false))
-	var state_text := "%d/%d" % [mini(progress, goal), goal]
+	var state_text = "%d/%d" % [mini(progress, goal), goal]
 	head.add_child(Ui.label(state_text, 11, Ui.GREEN if done else Ui.GOLD))
 	contract_box.add_child(head)
 	contract_box.add_child(Ui.label(Loc.l(c["name"]), 12, Ui.TEXT))
-	var desc := Ui.label(Loc.l(c["desc"]), 10, Ui.MUTED)
+	var desc = Ui.label(Loc.l(c["desc"]), 10, Ui.MUTED)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	contract_box.add_child(desc)
-	var reward := "+%d %s · +%d %s" % [int(c.get("denarii", 0)), Loc.t("hud.denarii"), int(c.get("laurels", 0)), Loc.t("menu.laurels_short")]
+	var reward = "+%d %s · +%d %s" % [int(c.get("denarii", 0)), Loc.t("hud.denarii"), int(c.get("laurels", 0)), Loc.t("menu.laurels_short")]
 	contract_box.add_child(Ui.label(reward, 10, Color("fbbf24")))
 
 
 func _update_slots(run, player, _director) -> void:
-	var i := 0
+	var i = 0
 	while i < slot_labels.size():
 		var s: Dictionary = slot_labels[i]
 		var cd_l: Label = s["cd"]
-		var key := str(s["key"])
-		var text := ""
+		var key = str(s["key"])
+		var text = ""
 		if player != null and is_instance_valid(player):
 			if key == "Q":
 				text = "%.1f" % float(player.special_cd) if float(player.special_cd) > 0.0 else Loc.t("hud.ready")
 			elif key == "E":
-				var name_e := "-"
+				var name_e = "-"
 				if run.abilities.size() > 0:
 					name_e = Arsenal.ability_name(str(run.abilities[0]))
 					cd_l.text = "%.1f" % float(player.ability_cd[0]) if float(player.ability_cd[0]) > 0.0 else Loc.t("hud.ready")
@@ -457,7 +457,7 @@ func _update_slots(run, player, _director) -> void:
 					cd_l.text = Loc.t("hud.locked")
 				s["name"].text = name_e
 			elif key == "R":
-				var name_r := "-"
+				var name_r = "-"
 				if run.abilities.size() > 1:
 					name_r = Arsenal.ability_name(str(run.abilities[1]))
 					cd_l.text = "%.1f" % float(player.ability_cd[1]) if float(player.ability_cd[1]) > 0.0 else Loc.t("hud.ready")
@@ -483,8 +483,8 @@ func _update_hints(run) -> void:
 	if not bool(run.training):
 		hint_label.modulate = Color(1, 1, 1, 0)
 		return
-	var kills := int(run.kills)
-	var text := ""
+	var kills = int(run.kills)
+	var text = ""
 	if kills < 3:
 		text = Loc.t("hint.training.attack")
 	elif kills < 6:

@@ -9,7 +9,7 @@ var enabled: bool = true
 
 
 func _process(delta: float) -> void:
-	var i := items.size() - 1
+	var i = items.size() - 1
 	while i >= 0:
 		var it: Dictionary = items[i]
 		var node = it.get("node", null)
@@ -17,16 +17,16 @@ func _process(delta: float) -> void:
 			items.remove_at(i)
 			i -= 1
 			continue
-		var life := float(it["life"]) - delta
+		var life = float(it["life"]) - delta
 		it["life"] = life
-		var max_life := maxf(float(it["max"]), 0.001)
-		var kind := str(it["kind"])
+		var max_life = maxf(float(it["max"]), 0.001)
+		var kind = str(it["kind"])
 		if kind == "label":
 			node.position.y += float(it["rise"]) * delta
 			node.modulate.a = clampf(life / max_life, 0.0, 1.0)
 		elif kind == "ring":
-			var t := 1.0 - clampf(life / max_life, 0.0, 1.0)
-			var sc := lerpf(0.2, 1.0, ease(t, 0.35))
+			var t = 1.0 - clampf(life / max_life, 0.0, 1.0)
+			var sc = lerpf(0.2, 1.0, ease(t, 0.35))
 			var flat: float = float(it.get("flat", 0.35))
 			node.scale = Vector3(sc, flat * sc, sc)
 			var mat: StandardMaterial3D = it.get("mat", null)
@@ -57,7 +57,7 @@ func _push(item: Dictionary) -> void:
 func number(pos: Vector3, value: float, color: Color, big: bool = false) -> void:
 	if not enabled or value <= 0.5:
 		return
-	var l := Label3D.new()
+	var l = Label3D.new()
 	l.text = str(int(round(value)))
 	l.font_size = 72 if big else 56
 	l.pixel_size = 0.0075 if big else 0.006
@@ -77,7 +77,7 @@ func number(pos: Vector3, value: float, color: Color, big: bool = false) -> void
 func tag(pos: Vector3, text: String, color: Color) -> void:
 	if not enabled:
 		return
-	var l := Label3D.new()
+	var l = Label3D.new()
 	l.text = text
 	l.font_size = 32
 	l.pixel_size = 0.0058
@@ -94,18 +94,18 @@ func tag(pos: Vector3, text: String, color: Color) -> void:
 func ring(pos: Vector3, radius: float, color: Color) -> void:
 	if not enabled:
 		return
-	var torus := TorusMesh.new()
+	var torus = TorusMesh.new()
 	torus.inner_radius = 0.86
 	torus.outer_radius = 1.0
 	torus.rings = 24
 	torus.ring_segments = 4
-	var mi := MeshInstance3D.new()
+	var mi = MeshInstance3D.new()
 	mi.mesh = torus
-	var mat := StandardMaterial3D.new()
+	var mat = StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var c := color
+	var c = color
 	c.a = 0.75
 	mat.albedo_color = c
 	mat.emission_enabled = true
@@ -121,13 +121,13 @@ func ring(pos: Vector3, radius: float, color: Color) -> void:
 func blood(pos: Vector3, dir: Vector3, amount: int = 7) -> void:
 	if not enabled:
 		return
-	var i := 0
+	var i = 0
 	while i < amount:
-		var quad := QuadMesh.new()
+		var quad = QuadMesh.new()
 		quad.size = Vector2(randf_range(0.05, 0.11), randf_range(0.05, 0.11))
-		var mi := MeshInstance3D.new()
+		var mi = MeshInstance3D.new()
 		mi.mesh = quad
-		var mat := StandardMaterial3D.new()
+		var mat = StandardMaterial3D.new()
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
@@ -135,7 +135,7 @@ func blood(pos: Vector3, dir: Vector3, amount: int = 7) -> void:
 		mi.material_override = mat
 		mi.position = pos + Vector3(randf_range(-0.15, 0.15), randf_range(-0.1, 0.25), randf_range(-0.15, 0.15))
 		add_child(mi)
-		var v := dir * randf_range(1.5, 4.5) + Vector3(randf_range(-1.6, 1.6), randf_range(1.5, 4.0), randf_range(-1.6, 1.6))
+		var v = dir * randf_range(1.5, 4.5) + Vector3(randf_range(-1.6, 1.6), randf_range(1.5, 4.0), randf_range(-1.6, 1.6))
 		_push({"node": mi, "kind": "quad", "life": randf_range(0.35, 0.6), "max": 0.6, "vel": v, "mat": mat, "color": Color("a01c1c")})
 		i += 1
 
@@ -143,13 +143,13 @@ func blood(pos: Vector3, dir: Vector3, amount: int = 7) -> void:
 func dust(pos: Vector3) -> void:
 	if not enabled:
 		return
-	var i := 0
+	var i = 0
 	while i < 5:
-		var quad := QuadMesh.new()
+		var quad = QuadMesh.new()
 		quad.size = Vector2(0.3, 0.3)
-		var mi := MeshInstance3D.new()
+		var mi = MeshInstance3D.new()
 		mi.mesh = quad
-		var mat := StandardMaterial3D.new()
+		var mat = StandardMaterial3D.new()
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
@@ -157,7 +157,7 @@ func dust(pos: Vector3) -> void:
 		mi.material_override = mat
 		mi.position = pos + Vector3(randf_range(-0.3, 0.3), 0.15, randf_range(-0.3, 0.3))
 		add_child(mi)
-		var v := Vector3(randf_range(-1.0, 1.0), randf_range(0.4, 1.4), randf_range(-1.0, 1.0))
+		var v = Vector3(randf_range(-1.0, 1.0), randf_range(0.4, 1.4), randf_range(-1.0, 1.0))
 		_push({"node": mi, "kind": "quad", "life": 0.45, "max": 0.45, "vel": v, "mat": mat, "color": Color(0.82, 0.74, 0.58, 0.5)})
 		i += 1
 

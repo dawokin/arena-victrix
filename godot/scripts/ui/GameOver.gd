@@ -15,55 +15,55 @@ func _ready() -> void:
 
 
 func _build() -> void:
-	var bg := ColorRect.new()
+	var bg = ColorRect.new()
 	bg.color = Color("080706")
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
 
 	if result.is_empty():
-		var center := CenterContainer.new()
+		var center = CenterContainer.new()
 		center.set_anchors_preset(Control.PRESET_FULL_RECT)
 		add_child(center)
-		var btn := Ui.primary_button(Loc.t("over.menu"), 18)
+		var btn = Ui.primary_button(Loc.t("over.menu"), 18)
 		btn.pressed.connect(_to_menu)
 		center.add_child(btn)
 		return
 
-	var won := bool(result.get("conquered", false))
-	var training := bool(result.get("training", false))
+	var won = bool(result.get("conquered", false))
+	var training = bool(result.get("training", false))
 
-	var center := CenterContainer.new()
+	var center = CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
-	var panel := Ui.panel(26)
+	var panel = Ui.panel(26)
 	panel.custom_minimum_size = Vector2(720, 0)
 	center.add_child(panel)
-	var v := VBoxContainer.new()
+	var v = VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	panel.add_child(v)
 
-	var kick := Ui.kicker(Loc.t("over.kicker"))
+	var kick = Ui.kicker(Loc.t("over.kicker"))
 	kick.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(kick)
-	var title := Ui.big_title(Loc.t("over.victory") if won else Loc.t("over.title"), 48)
+	var title = Ui.big_title(Loc.t("over.victory") if won else Loc.t("over.title"), 48)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(title)
-	var sub := Ui.label("%s · %s %s" % [str(result.get("loc_name", "")), Loc.t("over.wave"), Waves.roman(int(result.get("wave", 1)))], 13, Ui.MUTED)
+	var sub = Ui.label("%s · %s %s" % [str(result.get("loc_name", "")), Loc.t("over.wave"), Waves.roman(int(result.get("wave", 1)))], 13, Ui.MUTED)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)
 	if training:
-		var tr := Ui.label(Loc.t("training.done"), 12, Ui.GREEN)
+		var tr = Ui.label(Loc.t("training.done"), 12, Ui.GREEN)
 		tr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(tr)
 	v.add_child(Ui.hline())
 
-	var grid := GridContainer.new()
+	var grid = GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 18)
 	grid.add_theme_constant_override("v_separation", 10)
 	v.add_child(grid)
-	var stats := [
+	var stats = [
 		[Loc.t("over.kills"), str(int(result.get("kills", 0))) ],
 		[Loc.t("over.time"), Ui.clock(float(result.get("elapsed", 0.0)))],
 		[Loc.t("over.series"), str(int(result.get("best_series", 0)))],
@@ -73,7 +73,7 @@ func _build() -> void:
 	]
 	for st in stats:
 		var arr: Array = st
-		var cell := VBoxContainer.new()
+		var cell = VBoxContainer.new()
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cell.add_child(Ui.label(str(arr[0]), 10, Ui.MUTED))
 		cell.add_child(Ui.label(str(arr[1]), 22, Ui.GOLD if str(arr[1]).begins_with("+") else Ui.TEXT))
@@ -81,32 +81,32 @@ func _build() -> void:
 
 	v.add_child(Ui.hline())
 	if not training and not result.get("contract_name", "").is_empty():
-		var ok := bool(result.get("contract_done", false))
-		var row := HBoxContainer.new()
+		var ok = bool(result.get("contract_done", false))
+		var row = HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
 		row.add_child(Ui.label(Loc.t("over.contract_done") if ok else Loc.t("over.contract_failed"), 12, Ui.GREEN if ok else Ui.RED))
 		row.add_child(Ui.stretch(true, false))
 		row.add_child(Ui.label(str(result.get("contract_name", "")), 12, Ui.MUTED))
 		v.add_child(row)
 
-	var buttons := HBoxContainer.new()
+	var buttons = HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 8)
-	var again := Ui.primary_button(Loc.t("over.retry"), 18)
+	var again = Ui.primary_button(Loc.t("over.retry"), 18)
 	again.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	again.custom_minimum_size = Vector2(0, 52)
 	again.pressed.connect(_retry)
 	buttons.add_child(again)
-	var bar := Ui.button(Loc.t("over.barracks"), 13)
+	var bar = Ui.button(Loc.t("over.barracks"), 13)
 	bar.custom_minimum_size = Vector2(150, 52)
 	bar.pressed.connect(_to_barracks)
 	buttons.add_child(bar)
-	var menu := Ui.button(Loc.t("over.menu"), 13)
+	var menu = Ui.button(Loc.t("over.menu"), 13)
 	menu.custom_minimum_size = Vector2(130, 52)
 	menu.pressed.connect(_to_menu)
 	buttons.add_child(menu)
 	v.add_child(buttons)
 
-	var record := Ui.label(Loc.tf("pause.record", [Save.best_kills, _best_time(), Waves.roman(maxi(1, Save.best_wave))]), 10, Ui.GOLD_DIM)
+	var record = Ui.label(Loc.tf("pause.record", [Save.best_kills, _best_time(), Waves.roman(maxi(1, Save.best_wave))]), 10, Ui.GOLD_DIM)
 	record.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(record)
 

@@ -33,7 +33,7 @@ static func roman(value: int) -> String:
 
 
 static func title(wave: int) -> String:
-	var idx := (wave - 1) % TITLES.size()
+	var idx = (wave - 1) % TITLES.size()
 	return Loc.l(TITLES[idx])
 
 
@@ -50,7 +50,7 @@ static func damage_scale(wave: int) -> float:
 
 
 static func elite_chance(wave: int, loc: Dictionary) -> float:
-	var bonus := float(loc.get("elite_bonus", 0.0))
+	var bonus = float(loc.get("elite_bonus", 0.0))
 	return clampf(0.10 + 0.045 * float(wave - 6) + bonus, 0.0, 0.6)
 
 
@@ -61,16 +61,16 @@ static func affixes(wave: int) -> Array:
 	var all: Array = []
 	for t in Enemies.TRAITS:
 		all.append(str(t["id"]))
-	var count := 1
+	var count = 1
 	if wave >= 11:
 		count = 2
 	if wave >= 16:
 		count = 3
-	var pool_copy := all.duplicate()
+	var pool_copy = all.duplicate()
 	var out: Array = []
-	var i := 0
+	var i = 0
 	while i < count and pool_copy.size() > 0:
-		var pick := randi() % pool_copy.size()
+		var pick = randi() % pool_copy.size()
 		out.append(pool_copy[pick])
 		pool_copy.remove_at(pick)
 		i += 1
@@ -85,7 +85,7 @@ static func total_enemies(wave: int) -> int:
 
 
 static func composition(wave: int, loc: Dictionary) -> Array:
-	var total := total_enemies(wave)
+	var total = total_enemies(wave)
 	var pool: Array = ["pit_fighter"]
 	if wave >= 2:
 		pool.append("skirmisher")
@@ -98,13 +98,13 @@ static func composition(wave: int, loc: Dictionary) -> Array:
 	var bias: Array = []
 	if loc.has("bias"):
 		bias = loc["bias"]
-	var counts := {}
+	var counts = {}
 	if is_boss(wave):
 		counts["champion"] = 1
 		total = maxi(2, total - 5)
-	var i := 0
+	var i = 0
 	while i < total:
-		var t := str(pool[i % pool.size()])
+		var t = str(pool[i % pool.size()])
 		if i % 4 == 3 and bias.size() > 0:
 			t = str(bias[i % bias.size()])
 		counts[t] = int(counts.get(t, 0)) + 1

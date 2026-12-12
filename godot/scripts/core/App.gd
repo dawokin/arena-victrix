@@ -36,7 +36,7 @@ func _process(delta: float) -> void:
 	if _switching:
 		_alpha = move_toward(_alpha, _target, delta / 0.10)
 		if _alpha >= 1.0 and _pending != "":
-			var path := _pending
+			var path = _pending
 			_pending = ""
 			_swap(path)
 			_target = 0.0

@@ -52,11 +52,11 @@ func load_game() -> void:
 	if not FileAccess.file_exists(SAVE_PATH):
 		save_game()
 		return
-	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	var f = FileAccess.open(SAVE_PATH, FileAccess.READ)
 	if f == null:
 		push_warning("Arena Victrix: could not read save file, using defaults.")
 		return
-	var txt := f.get_as_text()
+	var txt = f.get_as_text()
 	f.close()
 	var parsed: Variant = JSON.parse_string(txt)
 	if typeof(parsed) != TYPE_DICTIONARY:
@@ -93,7 +93,7 @@ func load_game() -> void:
 
 
 func save_game() -> void:
-	var d := {
+	var d = {
 		"version": SAVE_VERSION,
 		"laurels": laurels,
 		"total_laurels": total_laurels,
@@ -106,7 +106,7 @@ func save_game() -> void:
 		"locations": locations,
 		"settings": settings,
 	}
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	var f = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f == null:
 		push_warning("Arena Victrix: could not write save file.")
 		return
@@ -121,14 +121,14 @@ func level_of(id: String) -> int:
 
 
 func cost_of(id: String) -> int:
-	var def := Upgrades.get_def(id)
+	var def = Upgrades.get_def(id)
 	if def.is_empty():
 		return 0
 	return Upgrades.cost(def, level_of(id))
 
 
 func maxed(id: String) -> bool:
-	var def := Upgrades.get_def(id)
+	var def = Upgrades.get_def(id)
 	if def.is_empty():
 		return true
 	return level_of(id) >= int(def["max_level"])
@@ -152,17 +152,17 @@ func buy(id: String) -> bool:
 
 
 func add_laurels(amount: int) -> void:
-	var gain := maxi(0, amount)
+	var gain = maxi(0, amount)
 	laurels += gain
 	total_laurels += gain
 
 
 func total_invested() -> int:
-	var sum := 0
+	var sum = 0
 	for def in Upgrades.LIST:
 		var lid: String = def["id"]
-		var lv := level_of(lid)
-		var i := 0
+		var lv = level_of(lid)
+		var i = 0
 		while i < lv:
 			sum += Upgrades.cost(def, i)
 			i += 1
@@ -171,12 +171,12 @@ func total_invested() -> int:
 
 func next_upgrade_goal() -> int:
 	## Cheapest still-purchasable upgrade cost, used for the "price of maximum" stat.
-	var best := -1
+	var best = -1
 	for def in Upgrades.LIST:
 		var lid: String = def["id"]
 		if maxed(lid):
 			continue
-		var c := cost_of(lid)
+		var c = cost_of(lid)
 		if best < 0 or c < best:
 			best = c
 	if best < 0:
@@ -185,7 +185,7 @@ func next_upgrade_goal() -> int:
 
 
 func power_level() -> int:
-	var sum := 0
+	var sum = 0
 	for def in Upgrades.LIST:
 		sum += level_of(def["id"])
 	return sum
@@ -208,7 +208,7 @@ func is_conquered(loc_id: String) -> bool:
 
 
 func conquered_count() -> int:
-	var n := 0
+	var n = 0
 	for k in locations.keys():
 		if is_conquered(str(k)):
 			n += 1
@@ -221,8 +221,8 @@ func record_run(loc_id: String, wave: int, kills: int, boss_kills: int, series: 
 	best_kills = maxi(best_kills, kills)
 	best_series = maxi(best_series, series)
 	bosses += boss_kills
-	var prev := best_for(loc_id)
-	var was_conquered := is_conquered(loc_id)
+	var prev = best_for(loc_id)
+	var was_conquered = is_conquered(loc_id)
 	locations[loc_id] = {
 		"best": maxi(prev, wave),
 		"conquered": was_conquered or conquered,

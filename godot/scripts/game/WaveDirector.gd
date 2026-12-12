@@ -47,19 +47,19 @@ func _start_wave(n: int) -> void:
 	spawn_queue = []
 	var comp: Array = Waves.composition(n, arena.run.loc)
 	var affixes: Array = Waves.affixes(n)
-	var elite_chance := Waves.elite_chance(n, arena.run.loc)
+	var elite_chance = Waves.elite_chance(n, arena.run.loc)
 	for entry in comp:
 		var def: Dictionary = entry
-		var count := int(def["count"])
-		var type_id := str(def["type"])
-		var i := 0
+		var count = int(def["count"])
+		var type_id = str(def["type"])
+		var i = 0
 		while i < count:
-			var elite := false
-			var trait := ""
+			var elite = false
+			var trait_key = ""
 			if type_id != "champion" and affixes.size() > 0 and randf() < elite_chance:
 				elite = true
-				trait = str(affixes[randi() % affixes.size()])
-			spawn_queue.append({"type": type_id, "elite": elite, "trait": trait})
+				trait_key = str(affixes[randi() % affixes.size()])
+			spawn_queue.append({"type": type_id, "elite": elite, "trait_key": trait_key})
 			i += 1
 	spawn_queue.shuffle()
 	state = "fight"
@@ -75,14 +75,14 @@ func _tick_fight(delta: float) -> void:
 		if spawn_timer <= 0.0:
 			spawn_timer = maxf(0.14, 0.5 - float(wave) * 0.012)
 			var item: Dictionary = spawn_queue.pop_front()
-			arena.spawn_enemy(str(item["type"]), bool(item["elite"]), str(item["trait"]), "enemy")
+			arena.spawn_enemy(str(item["type"]), bool(item["elite"]), str(item["trait_key"]), "enemy")
 			return
 	if arena.hostile_count() == 0:
 		_clear_wave()
 
 
 func _clear_wave() -> void:
-	var cleared := wave
+	var cleared = wave
 	arena.run.add_denarii(18 + cleared * 6)
 	arena.run.add_xp(10 + cleared * 3)
 	arena.on_wave_cleared(cleared)
@@ -105,7 +105,7 @@ func _tick_training(delta: float) -> void:
 			var item: Dictionary = spawn_queue.pop_front()
 			arena.spawn_enemy(str(item["type"]), false, "", "enemy")
 	if arena.hostile_count() < 3 and arena.run.kills < TRAINING_GOAL:
-		spawn_queue.append({"type": "pit_fighter", "elite": false, "trait": ""})
+		spawn_queue.append({"type": "pit_fighter", "elite": false, "trait_key": ""})
 	if arena.run.kills >= TRAINING_GOAL:
 		state = "done"
 		arena.on_training_complete()

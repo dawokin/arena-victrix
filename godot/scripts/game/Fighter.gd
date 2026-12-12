@@ -90,7 +90,7 @@ func setup(cfg: Dictionary) -> void:
 	armor_ward = float(cfg.get("ward", 0.0))
 	shield_capable = bool(cfg.get("shield", false))
 	body_scale = float(cfg.get("scale", 1.0))
-	trait_id = str(cfg.get("trait", ""))
+	trait_id = str(cfg.get("trait_key", ""))
 	elite = bool(cfg.get("elite", false))
 	is_boss = bool(cfg.get("boss", false))
 	yaw = float(cfg.get("yaw", 0.0))
@@ -150,7 +150,7 @@ func _tick_timers(delta: float) -> void:
 
 
 func _apply_bleed(delta: float) -> void:
-	var dmg := bleed_dps * delta
+	var dmg = bleed_dps * delta
 	hp -= dmg
 	if hp <= 0.0:
 		hp = 0.0
@@ -162,11 +162,11 @@ func _apply_bleed(delta: float) -> void:
 func _move(delta: float) -> void:
 	if stun_t > 0.0:
 		desired_vel = Vector3.ZERO
-	var speed_mul := slow_factor
+	var speed_mul = slow_factor
 	if berserk_t > 0.0:
 		speed_mul *= 1.22
-	var walk := desired_vel * speed_mul
-	var total := walk + knock_vel
+	var walk = desired_vel * speed_mul
+	var total = walk + knock_vel
 	position += total * delta
 	position.y = 0.0
 	knock_vel = knock_vel.move_toward(Vector3.ZERO, 24.0 * delta)
@@ -177,29 +177,29 @@ func _move(delta: float) -> void:
 func _animate(delta: float) -> void:
 	if model == null:
 		return
-	var speed_now := Vector2(desired_vel.x, desired_vel.z).length()
-	var moving := clampf(speed_now / maxf(move_speed, 0.1), 0.0, 1.0)
+	var speed_now = Vector2(desired_vel.x, desired_vel.z).length()
+	var moving = clampf(speed_now / maxf(move_speed, 0.1), 0.0, 1.0)
 	_run_phase += delta * (7.0 + moving * 5.0)
-	var stride := sin(_run_phase) * moving * 0.62
+	var stride = sin(_run_phase) * moving * 0.62
 	leg_l.rotation.x = stride
 	leg_r.rotation.x = -stride
 	model.position.y = absf(sin(_run_phase)) * 0.04 * moving
 	model.rotation.y = yaw
-	var arm_swing := -0.25 + sin(_run_phase) * 0.22 * moving
-	var twist := 0.0
-	var lean := 0.0
+	var arm_swing = -0.25 + sin(_run_phase) * 0.22 * moving
+	var twist = 0.0
+	var lean = 0.0
 	if state == "windup":
-		var k := clampf(state_t / maxf(attack_windup, 0.01), 0.0, 1.0)
+		var k = clampf(state_t / maxf(attack_windup, 0.01), 0.0, 1.0)
 		arm_swing = lerpf(-0.25, -2.5, ease(k, 0.35))
 		twist = lerpf(0.0, 0.55, k)
 		lean = -0.05
 	elif state == "strike":
-		var k := clampf(state_t / 0.16, 0.0, 1.0)
+		var k = clampf(state_t / 0.16, 0.0, 1.0)
 		arm_swing = lerpf(-2.5, 1.25, ease(k, 0.15))
 		twist = lerpf(0.55, -0.45, k)
 		lean = 0.12
 	elif state == "recover":
-		var k := clampf(state_t / maxf(attack_recover, 0.01), 0.0, 1.0)
+		var k = clampf(state_t / maxf(attack_recover, 0.01), 0.0, 1.0)
 		arm_swing = lerpf(1.25, -0.25, k)
 		twist = lerpf(-0.45, 0.0, k)
 	elif state == "stagger":
@@ -224,7 +224,7 @@ func _animate(delta: float) -> void:
 	if berserk_t > 0.0:
 		model.rotation.z += sin(Time.get_ticks_msec() * 0.02) * 0.05
 	if state == "windup":
-		var parryable := _is_parryable()
+		var parryable = _is_parryable()
 		_set_weapon_glow(Color("6bff9c") if parryable else Color("ff5a4a"), 0.9)
 	else:
 		_set_weapon_glow(Color("000000"), 0.0)
@@ -232,7 +232,7 @@ func _animate(delta: float) -> void:
 
 func _death_tick(delta: float) -> void:
 	death_t += delta
-	var k := clampf(death_t / 0.45, 0.0, 1.0)
+	var k = clampf(death_t / 0.45, 0.0, 1.0)
 	model.rotation.x = -PI * 0.47 * ease(k, 0.6)
 	model.position.y = -0.25 * k
 	_fade_t += delta
@@ -259,7 +259,7 @@ func forward() -> Vector3:
 
 
 func face_towards(point: Vector3) -> void:
-	var d := point - position
+	var d = point - position
 	d.y = 0.0
 	if d.length_squared() < 0.0001:
 		return
@@ -267,40 +267,40 @@ func face_towards(point: Vector3) -> void:
 
 
 func turn_towards(point: Vector3, delta: float, speed: float = 9.0) -> void:
-	var d := point - position
+	var d = point - position
 	d.y = 0.0
 	if d.length_squared() < 0.0001:
 		return
-	var target := atan2(d.x, d.z)
+	var target = atan2(d.x, d.z)
 	yaw = lerp_angle(yaw, target, clampf(speed * delta, 0.0, 1.0))
 
 
 func in_arc(target: Node3D, arc_deg: float, reach: float) -> bool:
 	if target == null:
 		return false
-	var d := target.position - position
+	var d = target.position - position
 	d.y = 0.0
-	var dist := d.length()
-	var extra := 0.0
+	var dist = d.length()
+	var extra = 0.0
 	if "radius" in target:
 		extra = float(target.get("radius"))
 	if dist > reach + extra:
 		return false
 	if arc_deg >= 359.0:
 		return true
-	var dir := d.normalized()
-	var ang := rad_to_deg(forward().angle_to(dir))
+	var dir = d.normalized()
+	var ang = rad_to_deg(forward().angle_to(dir))
 	return ang <= arc_deg * 0.5
 
 
 func take_damage(amount: float, from_pos: Vector3, attacker = null, opts: Dictionary = {}) -> Dictionary:
-	var res := {"damage": 0.0, "blocked": false, "parried": false}
+	var res = {"damage": 0.0, "blocked": false, "parried": false}
 	if not alive or invuln_t > 0.0:
 		return res
-	var dmg := amount
-	var dir := from_pos - position
+	var dmg = amount
+	var dir = from_pos - position
 	dir.y = 0.0
-	var frontal := false
+	var frontal = false
 	if dir.length_squared() > 0.0001:
 		frontal = forward().dot(dir.normalized()) > 0.1
 	if blocking and frontal and not bool(opts.get("ignore_block", false)):
@@ -317,10 +317,10 @@ func take_damage(amount: float, from_pos: Vector3, attacker = null, opts: Dictio
 	res["damage"] = dmg
 	flash_t = 0.09
 	_apply_flash()
-	var knock := float(opts.get("knock", 0.0))
+	var knock = float(opts.get("knock", 0.0))
 	if knock > 0.0 and dir.length_squared() > 0.0001:
 		knock_vel += dir.normalized() * -knock
-	var stun := float(opts.get("stun", 0.0))
+	var stun = float(opts.get("stun", 0.0))
 	if stun > 0.0:
 		stun(stun)
 	if arena != null and arena.has_method("on_fighter_damaged"):
@@ -424,9 +424,9 @@ func hp_fraction() -> float:
 # ---------------------------------------------------------------- visuals
 
 func _mesh_of(mesh: Mesh, color: Color, pos: Vector3, parent: Node3D) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
+	var mi = MeshInstance3D.new()
 	mi.mesh = mesh
-	var mat := StandardMaterial3D.new()
+	var mat = StandardMaterial3D.new()
 	mat.albedo_color = color
 	mat.roughness = 0.85
 	mat.metallic = 0.05
@@ -439,7 +439,7 @@ func _mesh_of(mesh: Mesh, color: Color, pos: Vector3, parent: Node3D) -> MeshIns
 
 
 func _capsule(radius_v: float, height_v: float, color: Color, pos: Vector3, parent: Node3D) -> MeshInstance3D:
-	var m := CapsuleMesh.new()
+	var m = CapsuleMesh.new()
 	m.radius = radius_v
 	m.height = height_v
 	m.radial_segments = 10
@@ -448,13 +448,13 @@ func _capsule(radius_v: float, height_v: float, color: Color, pos: Vector3, pare
 
 
 func _box(size: Vector3, color: Color, pos: Vector3, parent: Node3D) -> MeshInstance3D:
-	var m := BoxMesh.new()
+	var m = BoxMesh.new()
 	m.size = size
 	return _mesh_of(m, color, pos, parent)
 
 
 func _sphere(radius_v: float, color: Color, pos: Vector3, parent: Node3D) -> MeshInstance3D:
-	var m := SphereMesh.new()
+	var m = SphereMesh.new()
 	m.radius = radius_v
 	m.height = radius_v * 2.0
 	m.radial_segments = 12
@@ -463,11 +463,11 @@ func _sphere(radius_v: float, color: Color, pos: Vector3, parent: Node3D) -> Mes
 
 
 func _build_body(cfg: Dictionary) -> void:
-	var body_color := Color(str(cfg.get("color", "8a6b4a")))
-	var trim := Color(str(cfg.get("trim", "d9c8a8")))
-	var skin := Color(str(cfg.get("skin", "c08d5f")))
-	var weapon_kind := str(cfg.get("weapon", "sword"))
-	var weapon_len := float(cfg.get("weapon_len", 0.95))
+	var body_color = Color(str(cfg.get("color", "8a6b4a")))
+	var trim = Color(str(cfg.get("trim", "d9c8a8")))
+	var skin = Color(str(cfg.get("skin", "c08d5f")))
+	var weapon_kind = str(cfg.get("weapon", "sword"))
+	var weapon_len = float(cfg.get("weapon_len", 0.95))
 
 	model = Node3D.new()
 	model.scale = Vector3.ONE * body_scale
@@ -484,7 +484,7 @@ func _build_body(cfg: Dictionary) -> void:
 	_capsule(0.105, 0.8, body_color.darkened(0.25), Vector3(0, -0.42, 0), leg_r)
 
 	# hips + tunic
-	var hips := _box(Vector3(0.42, 0.26, 0.3), body_color.darkened(0.15), Vector3(0, 0.95, 0), model)
+	var hips = _box(Vector3(0.42, 0.26, 0.3), body_color.darkened(0.15), Vector3(0, 0.95, 0), model)
 	hips.rotation.x = 0.0
 	# torso
 	torso = _capsule(0.24, 0.72, body_color, Vector3(0, 1.3, 0), model)
@@ -495,7 +495,7 @@ func _build_body(cfg: Dictionary) -> void:
 	_box(Vector3(0.18, 0.1, 0.24), trim, Vector3(-0.28, 1.55, 0), model)
 	# head
 	head = _sphere(0.16, skin, Vector3(0, 1.75, 0), model)
-	var helmet := _sphere(0.17, trim.darkened(0.1), Vector3(0, 1.79, 0), model)
+	var helmet = _sphere(0.17, trim.darkened(0.1), Vector3(0, 1.79, 0), model)
 	helmet.scale = Vector3(1.0, 0.85, 1.0)
 	if is_player:
 		_box(Vector3(0.06, 0.2, 0.3), Color("c0392b"), Vector3(0, 1.95, -0.02), model)
@@ -516,7 +516,7 @@ func _build_body(cfg: Dictionary) -> void:
 	shield_node.position = Vector3(0.02, -0.52, 0.12)
 	arm_l.add_child(shield_node)
 	if shield_capable or is_player:
-		var shield_mesh := _box(Vector3(0.07, 0.46, 0.34), trim.darkened(0.15), Vector3(0, 0, 0.05), shield_node)
+		var shield_mesh = _box(Vector3(0.07, 0.46, 0.34), trim.darkened(0.15), Vector3(0, 0, 0.05), shield_node)
 		shield_mesh.rotation.x = 0.1
 		_sphere(0.06, Color("e0c070"), Vector3(0.06, 0, 0.06), shield_node)
 	else:
@@ -530,14 +530,14 @@ func _build_body(cfg: Dictionary) -> void:
 
 	# hit ring used for elites / bosses
 	ring_node = Node3D.new()
-	var ring := TorusMesh.new()
+	var ring = TorusMesh.new()
 	ring.inner_radius = 0.62
 	ring.outer_radius = 0.72
 	ring.rings = 16
 	ring.ring_segments = 6
-	var rm := MeshInstance3D.new()
+	var rm = MeshInstance3D.new()
 	rm.mesh = ring
-	var rmat := StandardMaterial3D.new()
+	var rmat = StandardMaterial3D.new()
 	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	rmat.albedo_color = Color("ff5a4a")
 	rmat.emission_enabled = true
@@ -569,17 +569,17 @@ func _build_weapon(kind: String, length_v: float, trim: Color) -> void:
 
 	var blade: MeshInstance3D
 	if kind == "trident":
-		var shaft := CylinderMesh.new()
+		var shaft = CylinderMesh.new()
 		shaft.top_radius = 0.03
 		shaft.bottom_radius = 0.03
 		shaft.height = length_v
 		blade = _mesh_of(shaft, Color("b08a58"), Vector3(0, 0, length_v * 0.5), weapon_node)
 		blade.rotation.x = PI * 0.5
 		for i in 3:
-			var prong := _box(Vector3(0.02, 0.02, 0.34), Color("d8dee9"), Vector3((float(i) - 1.0) * 0.09, 0, length_v + 0.12), weapon_node)
+			var prong = _box(Vector3(0.02, 0.02, 0.34), Color("d8dee9"), Vector3((float(i) - 1.0) * 0.09, 0, length_v + 0.12), weapon_node)
 			prong.material_override = weapon_mat
 	elif kind == "bow":
-		var arc_mesh := TorusMesh.new()
+		var arc_mesh = TorusMesh.new()
 		arc_mesh.inner_radius = 0.24
 		arc_mesh.outer_radius = 0.28
 		arc_mesh.rings = 12
@@ -588,19 +588,19 @@ func _build_weapon(kind: String, length_v: float, trim: Color) -> void:
 		blade.rotation.y = PI * 0.5
 		blade.scale = Vector3(1, 1.4, 1)
 	elif kind == "dagger":
-		var dm := BoxMesh.new()
+		var dm = BoxMesh.new()
 		dm.size = Vector3(0.05, 0.05, length_v)
 		blade = _mesh_of(dm, Color("cfd8e6"), Vector3(0, 0, length_v * 0.5), weapon_node)
 		blade.material_override = weapon_mat
 		_box(Vector3(0.03, 0.03, 0.16), trim.darkened(0.2), Vector3(0, 0, 0.02), weapon_node)
 	elif kind == "greatsword":
-		var gm := BoxMesh.new()
+		var gm = BoxMesh.new()
 		gm.size = Vector3(0.1, 0.03, length_v)
 		blade = _mesh_of(gm, Color("d8dee9"), Vector3(0, 0, length_v * 0.5), weapon_node)
 		blade.material_override = weapon_mat
 		_box(Vector3(0.26, 0.05, 0.06), trim.darkened(0.2), Vector3(0, 0, 0.02), weapon_node)
 	else:
-		var sm := BoxMesh.new()
+		var sm = BoxMesh.new()
 		sm.size = Vector3(0.07, 0.04, length_v)
 		blade = _mesh_of(sm, Color("cfd8e6"), Vector3(0, 0, length_v * 0.5), weapon_node)
 		blade.material_override = weapon_mat
@@ -621,11 +621,11 @@ func _build_health_bar() -> void:
 	bar_root.position = Vector3(0, 2.25 + (0.35 if is_boss else 0.0), 0)
 	add_child(bar_root)
 	bar_width = 1.45 if is_boss else 1.15
-	var bg := QuadMesh.new()
+	var bg = QuadMesh.new()
 	bg.size = Vector2(bar_width + 0.06, 0.16)
-	var bgm := MeshInstance3D.new()
+	var bgm = MeshInstance3D.new()
 	bgm.mesh = bg
-	var bgmat := StandardMaterial3D.new()
+	var bgmat = StandardMaterial3D.new()
 	bgmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	bgmat.albedo_color = Color(0.05, 0.04, 0.03, 0.85)
 	bgmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -633,11 +633,11 @@ func _build_health_bar() -> void:
 	bgm.material_override = bgmat
 	bar_root.add_child(bgm)
 
-	var fq := QuadMesh.new()
+	var fq = QuadMesh.new()
 	fq.size = Vector2(bar_width, 0.1)
 	bar_fill = MeshInstance3D.new()
 	bar_fill.mesh = fq
-	var fmat := StandardMaterial3D.new()
+	var fmat = StandardMaterial3D.new()
 	fmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	fmat.albedo_color = Color("7fd07f") if (is_ally or is_player) else Color("e0553f")
 	fmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -653,7 +653,7 @@ func _build_health_bar() -> void:
 func _update_bar() -> void:
 	if bar_fill == null:
 		return
-	var frac := hp_fraction()
+	var frac = hp_fraction()
 	bar_fill.scale.x = maxf(frac, 0.001)
 	bar_fill.position.x = -bar_width * 0.5 * (1.0 - frac)
 	if bar_fill.material_override is StandardMaterial3D:

@@ -128,11 +128,11 @@ static func get_loc(id: String) -> Dictionary:
 static func is_unlocked(id: String) -> bool:
 	if DEMO_ALL_OPEN:
 		return true
-	var loc := get_loc(id)
-	var idx := int(loc["order"])
+	var loc = get_loc(id)
+	var idx = int(loc["order"])
 	if idx == 0:
 		return true
-	var prev := LIST[idx - 1]
+	var prev = LIST[idx - 1]
 	return Save.is_conquered(str(prev["id"]))
 
 

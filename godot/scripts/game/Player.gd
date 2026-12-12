@@ -23,7 +23,7 @@ var _attack_pending: bool = false
 func configure(run_ref) -> void:
 	run = run_ref
 	var w: Dictionary = run.weapon()
-	var cfg := {
+	var cfg = {
 		"faction": "player", "is_player": true,
 		"name": "player",
 		"hp": run.max_hp(), "damage": float(w["damage"]), "speed": run.move_speed(),
@@ -80,7 +80,7 @@ func _think(delta: float) -> void:
 	aim_point = arena.mouse_ground_point()
 	turn_towards(aim_point, delta, 16.0)
 
-	var move := Vector3.ZERO
+	var move = Vector3.ZERO
 	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
 		move.z -= 1.0
 	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
@@ -93,7 +93,7 @@ func _think(delta: float) -> void:
 		move = move.normalized()
 	desired_vel = move * move_speed
 
-	var blocking_now := Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	var blocking_now = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 	if blocking_now != blocking:
 		blocking = blocking_now
 		if blocking_now:
@@ -145,20 +145,20 @@ func _on_strike() -> void:
 	if run == null or arena == null:
 		return
 	var w: Dictionary = run.weapon()
-	var reach := float(w["range"])
-	var arc := float(w["arc"])
+	var reach = float(w["range"])
+	var arc = float(w["arc"])
 	if combo == 3:
 		arc = minf(360.0, arc * 1.25)
 		reach += 0.2
-	var dmg := float(w["damage"]) * run.dmg_mult
+	var dmg = float(w["damage"]) * run.dmg_mult
 	if combo == 3:
 		dmg *= 1.5
 	if berserk_t > 0.0:
 		dmg *= 1.3
-	var knock := float(w.get("shove", 4.0))
+	var knock = float(w.get("shove", 4.0))
 	if combo == 3:
 		knock *= 1.6
-	var hit_any := false
+	var hit_any = false
 	for e in arena.hostiles_of(self):
 		if e == null or not is_instance_valid(e):
 			continue
@@ -173,13 +173,13 @@ func _on_strike() -> void:
 
 
 func _hit_enemy(e, base_dmg: float, knock: float, stun_time: float) -> void:
-	var to_me := position - e.position
+	var to_me = position - e.position
 	to_me.y = 0.0
-	var back := false
+	var back = false
 	if to_me.length_squared() > 0.0001:
 		back = e.forward().dot(to_me.normalized()) < -0.35
-	var dmg := base_dmg
-	var crit := false
+	var dmg = base_dmg
+	var crit = false
 	if randf() < crit_chance:
 		dmg *= 1.75
 		crit = true
@@ -190,7 +190,7 @@ func _hit_enemy(e, base_dmg: float, knock: float, stun_time: float) -> void:
 	elif crit:
 		arena.fx_tag(e.position + Vector3(0, 2.5, 0), Loc.t("combat.crit"), Color("fbbf24"))
 	var res: Dictionary = e.take_damage(dmg, position, self, {"knock": knock, "stun": stun_time})
-	var dealt := float(res.get("damage", 0.0))
+	var dealt = float(res.get("damage", 0.0))
 	if bool(res.get("blocked", false)):
 		Sfx.play("metal", -4.0, randf_range(0.9, 1.1))
 		arena.fx_parry(e.position + Vector3(0, 1.2, 0))
@@ -199,7 +199,7 @@ func _hit_enemy(e, base_dmg: float, knock: float, stun_time: float) -> void:
 	if dealt > 0.0:
 		add_fury(dealt * 0.55 * run.rage_mult)
 		if run.lifesteal > 0.0 or leech_t > 0.0:
-			var pct := run.lifesteal
+			var pct = run.lifesteal
 			if leech_t > 0.0:
 				pct += 0.30
 			heal(dealt * pct)
@@ -210,9 +210,9 @@ func _try_dash(move: Vector3) -> void:
 		return
 	if state == "stagger":
 		return
-	var dir := move
+	var dir = move
 	if dir.length_squared() < 0.01:
-		var to_aim := aim_point - position
+		var to_aim = aim_point - position
 		to_aim.y = 0.0
 		dir = to_aim.normalized()
 	if dir.length_squared() < 0.01:
@@ -233,13 +233,13 @@ func _try_special() -> void:
 		return
 	var sp: Dictionary = run.special()
 	special_cd = float(sp["cooldown"]) * run.cd_mult
-	var dmg := float(sp["damage"]) * run.dmg_mult
+	var dmg = float(sp["damage"]) * run.dmg_mult
 	if berserk_t > 0.0:
 		dmg *= 1.3
-	var arc := float(sp["arc"])
-	var reach := float(sp["range"])
-	var stun_t := float(sp["stun"])
-	var knock := float(sp["knock"])
+	var arc = float(sp["arc"])
+	var reach = float(sp["range"])
+	var stun_t = float(sp["stun"])
+	var knock = float(sp["knock"])
 	for e in arena.hostiles_of(self):
 		if e != null and is_instance_valid(e) and in_arc(e, arc, reach):
 			_hit_enemy(e, dmg, knock, stun_t)
@@ -257,14 +257,14 @@ func _try_ability(slot: int) -> void:
 		return
 	if float(ability_cd[slot]) > 0.0:
 		return
-	var id := str(run.abilities[slot])
+	var id = str(run.abilities[slot])
 	var ab: Dictionary = Arsenal.get_ability(id)
 	if ab.is_empty():
 		return
-	var cd := float(ab["cooldown"]) * run.cd_mult
+	var cd = float(ab["cooldown"]) * run.cd_mult
 	ability_cd[slot] = cd
-	var kind := str(ab["kind"])
-	var dmg := float(ab.get("damage", 0.0)) * run.dmg_mult
+	var kind = str(ab["kind"])
+	var dmg = float(ab.get("damage", 0.0)) * run.dmg_mult
 	match kind:
 		"burst":
 			arena.damage_area(position, float(ab["radius"]), dmg, self, float(ab["knock"]), 0.0)
@@ -280,7 +280,7 @@ func _try_ability(slot: int) -> void:
 			Sfx.play("horn", -4.0, 1.0)
 		"leap":
 			var target_pos: Vector3 = arena.clamp_position(aim_point, radius + 0.2)
-			var dist := position.distance_to(target_pos)
+			var dist = position.distance_to(target_pos)
 			if dist > float(ab["leap"]):
 				target_pos = position + (target_pos - position).normalized() * float(ab["leap"])
 			invuln_t = 0.4
@@ -290,14 +290,14 @@ func _try_ability(slot: int) -> void:
 			arena.fx_shake(0.6)
 			Sfx.play("boom", -2.0, 0.85)
 		"proj":
-			var count := int(ab["count"])
-			var to := aim_point - position
+			var count = int(ab["count"])
+			var to = aim_point - position
 			to.y = 0.0
-			var base_dir := to.normalized()
-			var i := 0
+			var base_dir = to.normalized()
+			var i = 0
 			while i < count:
-				var spread := (float(i) - float(count - 1) * 0.5) * 0.16
-				var dir := base_dir.rotated(Vector3.UP, spread)
+				var spread = (float(i) - float(count - 1) * 0.5) * 0.16
+				var dir = base_dir.rotated(Vector3.UP, spread)
 				arena.spawn_projectile(position + Vector3(0, 1.2, 0), dir, dmg, self, Color("d8c9a8"))
 				i += 1
 			Sfx.play("bow", -4.0, 0.9)
@@ -343,9 +343,9 @@ func _try_shove() -> void:
 	if shove_cd > 0.0:
 		return
 	shove_cd = 3.0 * run.shove_cd_mult
-	var reach := 2.4
-	var dir := forward()
-	var pushed := false
+	var reach = 2.4
+	var dir = forward()
+	var pushed = false
 	for e in arena.hostiles_of(self):
 		if e == null or not is_instance_valid(e):
 			continue
@@ -377,7 +377,7 @@ func _check_parry(attacker) -> bool:
 		return false
 	run.parries += 1
 	if attacker != null and attacker.has_method("take_damage"):
-		var counter := float(run.weapon()["damage"]) * run.dmg_mult * 0.8
+		var counter = float(run.weapon()["damage"]) * run.dmg_mult * 0.8
 		attacker.take_damage(counter, position, self, {"ignore_block": true, "stun": 1.2})
 	arena.fx_ring(position + forward() * 0.8, 1.5, Color("6bff9c"))
 	arena.fx_tag(position + Vector3(0, 2.6, 0), Loc.t("combat.parry"), Color("6bff9c"))
@@ -388,7 +388,7 @@ func _check_parry(attacker) -> bool:
 
 
 func block_reduction() -> float:
-	var base := 0.62 if shield_capable else 0.38
+	var base = 0.62 if shield_capable else 0.38
 	if run != null:
 		base += run.block_bonus
 	return clampf(base, 0.0, 0.9)

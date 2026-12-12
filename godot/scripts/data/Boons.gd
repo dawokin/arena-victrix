@@ -155,8 +155,8 @@ static func get_boon(id: String) -> Dictionary:
 static func eligible(counts: Dictionary, weapon_id: String, abilities: Array) -> Array:
 	var out: Array = []
 	for b in LIST:
-		var id := str(b["id"])
-		var stacks := int(counts.get(id, 0))
+		var id = str(b["id"])
+		var stacks = int(counts.get(id, 0))
 		if stacks >= int(b["max"]):
 			continue
 		if str(b["kind"]) == "weapon" and str(b["weapon"]) == weapon_id:
@@ -168,11 +168,11 @@ static func eligible(counts: Dictionary, weapon_id: String, abilities: Array) ->
 
 
 static func roll(counts: Dictionary, weapon_id: String, abilities: Array, amount: int = 3) -> Array:
-	var pool := eligible(counts, weapon_id, abilities)
+	var pool = eligible(counts, weapon_id, abilities)
 	var picked: Array = []
-	var i := 0
+	var i = 0
 	while i < amount and pool.size() > 0:
-		var idx := randi() % pool.size()
+		var idx = randi() % pool.size()
 		picked.append(pool[idx])
 		pool.remove_at(idx)
 		i += 1

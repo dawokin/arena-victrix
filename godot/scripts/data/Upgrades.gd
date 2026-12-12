@@ -114,8 +114,8 @@ static func get_def(id: String) -> Dictionary:
 static func cost(def: Dictionary, level: int) -> int:
 	if def.is_empty():
 		return 0
-	var base := float(def["base_cost"])
-	var growth := float(def["cost_growth"])
+	var base = float(def["base_cost"])
+	var growth = float(def["cost_growth"])
 	return int(round(base * pow(growth, float(level))))
 
 

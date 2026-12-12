@@ -24,24 +24,24 @@ func _build() -> void:
 		remove_child(c)
 		c.queue_free()
 	_build_background()
-	var margin := MarginContainer.new()
+	var margin = MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 34)
 	margin.add_theme_constant_override("margin_right", 34)
 	margin.add_theme_constant_override("margin_top", 18)
 	margin.add_theme_constant_override("margin_bottom", 16)
 	add_child(margin)
-	var col := VBoxContainer.new()
+	var col = VBoxContainer.new()
 	col.add_theme_constant_override("separation", 10)
 	margin.add_child(col)
 	col.add_child(_build_header())
 	col.add_child(_build_modes())
-	var middle := HBoxContainer.new()
+	var middle = HBoxContainer.new()
 	middle.add_theme_constant_override("separation", 14)
 	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(middle)
 	middle.add_child(_build_campaign())
-	var right := VBoxContainer.new()
+	var right = VBoxContainer.new()
 	right.add_theme_constant_override("separation", 10)
 	right.custom_minimum_size = Vector2(360, 0)
 	middle.add_child(right)
@@ -52,24 +52,24 @@ func _build() -> void:
 
 
 func _build_background() -> void:
-	var grad := Gradient.new()
+	var grad = Gradient.new()
 	grad.set_color(0, Color("241b13"))
 	grad.set_color(1, Color("070605"))
-	var tex := GradientTexture2D.new()
+	var tex = GradientTexture2D.new()
 	tex.gradient = grad
 	tex.width = 512
 	tex.height = 512
 	tex.fill = GradientTexture2D.FILL_RADIAL
 	tex.fill_from = Vector2(0.5, 0.28)
 	tex.fill_to = Vector2(1.05, 1.0)
-	var bg := TextureRect.new()
+	var bg = TextureRect.new()
 	bg.texture = tex
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_SCALE
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
-	var tiles := ColorRect.new()
+	var tiles = ColorRect.new()
 	tiles.color = Color(0.09, 0.07, 0.05, 0.35)
 	tiles.set_anchors_preset(Control.PRESET_FULL_RECT)
 	tiles.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -77,33 +77,33 @@ func _build_background() -> void:
 
 
 func _build_header() -> Control:
-	var row := HBoxContainer.new()
+	var row = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 18)
-	var left := VBoxContainer.new()
+	var left = VBoxContainer.new()
 	left.add_theme_constant_override("separation", 0)
 	left.add_child(Ui.kicker(Loc.t("app.subtitle")))
 	left.add_child(Ui.big_title(Loc.t("app.title"), 46))
 	row.add_child(left)
 	row.add_child(Ui.stretch(true, false))
 
-	var tools := HBoxContainer.new()
+	var tools = HBoxContainer.new()
 	tools.add_theme_constant_override("separation", 8)
 	tools.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
-	var en := Ui.button("EN", 11)
+	var en = Ui.button("EN", 11)
 	en.custom_minimum_size = Vector2(46, 34)
 	en.pressed.connect(_set_lang.bind("en"))
 	if Loc.lang == "en":
 		Ui.style_toggle(en, true)
 	tools.add_child(en)
-	var ru := Ui.button("РУ", 11)
+	var ru = Ui.button("РУ", 11)
 	ru.custom_minimum_size = Vector2(46, 34)
 	ru.pressed.connect(_set_lang.bind("ru"))
 	if Loc.lang == "ru":
 		Ui.style_toggle(ru, true)
 	tools.add_child(ru)
 
-	var barracks := Ui.button("%s   %d" % [Loc.t("menu.barracks"), Save.laurels], 13, true)
+	var barracks = Ui.button("%s   %d" % [Loc.t("menu.barracks"), Save.laurels], 13, true)
 	barracks.custom_minimum_size = Vector2(190, 44)
 	barracks.pressed.connect(_open_barracks)
 	tools.add_child(barracks)
@@ -112,7 +112,7 @@ func _build_header() -> Control:
 
 
 func _build_modes() -> Control:
-	var row := HBoxContainer.new()
+	var row = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	row.add_child(_mode_card("solo", Loc.t("mode.solo.title"), Loc.t("mode.solo.desc"), true, ""))
 	row.add_child(_mode_card("coop", Loc.t("mode.coop.title"), Loc.t("mode.coop.desc"), false, Loc.t("mode.soon")))
@@ -122,9 +122,9 @@ func _build_modes() -> Control:
 
 
 func _mode_card(key: String, title: String, desc: String, enabled: bool, badge: String) -> PanelContainer:
-	var is_selected := (mode == key)
-	var border := Ui.GOLD if is_selected else Ui.LINE
-	var card := Ui.card(12, border)
+	var is_selected = (mode == key)
+	var border = Ui.GOLD if is_selected else Ui.LINE
+	var card = Ui.card(12, border)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.custom_minimum_size = Vector2(0, 112)
 	if enabled:
@@ -132,22 +132,22 @@ func _mode_card(key: String, title: String, desc: String, enabled: bool, badge: 
 		card.gui_input.connect(_on_mode_input.bind(key))
 	else:
 		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var v := VBoxContainer.new()
+	var v = VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
 	card.add_child(v)
-	var strip := Ui.accent_strip(Ui.GOLD if is_selected else (Ui.LINE if enabled else Color("2a231a")))
+	var strip = Ui.accent_strip(Ui.GOLD if is_selected else (Ui.LINE if enabled else Color("2a231a")))
 	strip.custom_minimum_size = Vector2(0, 3)
 	v.add_child(strip)
-	var head := HBoxContainer.new()
+	var head = HBoxContainer.new()
 	head.add_theme_constant_override("separation", 6)
-	var t := Ui.label(title, 14, Ui.GOLD if enabled else Ui.MUTED)
+	var t = Ui.label(title, 14, Ui.GOLD if enabled else Ui.MUTED)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	head.add_child(t)
 	if badge != "":
 		head.add_child(Ui.stretch(true, false))
 		head.add_child(Ui.badge(badge, Color("2f6f4f") if badge == Loc.t("mode.new") else Color("2a231a"), Color("c9f0d6") if badge == Loc.t("mode.new") else Ui.MUTED))
 	v.add_child(head)
-	var d := Ui.wrapped(desc, 11, Ui.MUTED)
+	var d = Ui.wrapped(desc, 11, Ui.MUTED)
 	d.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(d)
 	return card
@@ -161,14 +161,14 @@ func _on_mode_input(event: InputEvent, key: String) -> void:
 
 
 func _build_campaign() -> Control:
-	var panel := Ui.panel(14)
+	var panel = Ui.panel(14)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var v := VBoxContainer.new()
+	var v = VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
 	panel.add_child(v)
 
-	var head := HBoxContainer.new()
+	var head = HBoxContainer.new()
 	head.add_theme_constant_override("separation", 8)
 	head.add_child(Ui.kicker(Loc.t("menu.arena.pick")))
 	head.add_child(Ui.badge(Loc.t("menu.demo"), Color("2a1e0e"), Ui.GOLD))
@@ -177,7 +177,7 @@ func _build_campaign() -> Control:
 	v.add_child(head)
 	v.add_child(Ui.wrapped(Loc.t("menu.arena.pick.sub"), 11, Ui.MUTED))
 
-	var cards := HBoxContainer.new()
+	var cards = HBoxContainer.new()
 	cards.add_theme_constant_override("separation", 8)
 	v.add_child(cards)
 	for loc in Locations.LIST:
@@ -189,24 +189,24 @@ func _build_campaign() -> Control:
 
 
 func _arena_card(loc: Dictionary) -> PanelContainer:
-	var id := str(loc["id"])
-	var unlocked := Locations.is_unlocked(id)
-	var selected := id == selected_loc
-	var accent := Locations.accent_of(loc)
-	var card := Ui.card(10, Ui.GOLD if selected else (Ui.LINE if unlocked else Color("241d15")))
+	var id = str(loc["id"])
+	var unlocked = Locations.is_unlocked(id)
+	var selected = id == selected_loc
+	var accent = Locations.accent_of(loc)
+	var card = Ui.card(10, Ui.GOLD if selected else (Ui.LINE if unlocked else Color("241d15")))
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.custom_minimum_size = Vector2(0, 190)
 	card.mouse_filter = Control.MOUSE_FILTER_STOP if unlocked else Control.MOUSE_FILTER_IGNORE
 	card.gui_input.connect(_on_arena_input.bind(id))
-	var v := _arena_card_body(loc, unlocked, selected, accent)
+	var v = _arena_card_body(loc, unlocked, selected, accent)
 	card.add_child(v)
 	return card
 
 
 func _arena_card_body(loc: Dictionary, unlocked: bool, selected: bool, accent: Color) -> VBoxContainer:
-	var v := VBoxContainer.new()
+	var v = VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
-	var head := HBoxContainer.new()
+	var head = HBoxContainer.new()
 	head.add_theme_constant_override("separation", 6)
 	head.add_child(Ui.label(Waves.roman(int(loc["order"]) + 1), 11, accent))
 	head.add_child(Ui.stretch(true, false))
@@ -215,19 +215,19 @@ func _arena_card_body(loc: Dictionary, unlocked: bool, selected: bool, accent: C
 	elif Save.is_conquered(str(loc["id"])):
 		head.add_child(Ui.badge(Loc.t("menu.conquered"), Color("1f3a2a"), Ui.GREEN))
 	v.add_child(head)
-	var band := ColorRect.new()
+	var band = ColorRect.new()
 	band.color = accent.darkened(0.55)
 	band.custom_minimum_size = Vector2(0, 46)
 	v.add_child(band)
-	var name_l := Ui.label(Loc.l(loc["name"]), 15, Ui.TEXT if unlocked else Ui.MUTED)
+	var name_l = Ui.label(Loc.l(loc["name"]), 15, Ui.TEXT if unlocked else Ui.MUTED)
 	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(name_l)
 	v.add_child(Ui.label(Loc.l(loc["region"]).to_upper(), 10, Ui.MUTED))
 	v.add_child(Ui.stretch(false, true))
-	var goal := int(loc["goal_wave"])
-	var best := Save.best_for(str(loc["id"]))
+	var goal = int(loc["goal_wave"])
+	var best = Save.best_for(str(loc["id"]))
 	v.add_child(Ui.label(Loc.tf("menu.record", [mini(best, goal), goal]), 10, Ui.MUTED))
-	var bar := Ui.bar(accent, 4)
+	var bar = Ui.bar(accent, 4)
 	bar.max_value = 100.0
 	bar.value = clampf(float(best) / float(goal), 0.0, 1.0) * 100.0
 	v.add_child(bar)
@@ -235,34 +235,34 @@ func _arena_card_body(loc: Dictionary, unlocked: bool, selected: bool, accent: C
 
 
 func _build_detail() -> Control:
-	var loc := Locations.get_loc(selected_loc)
-	var accent := Locations.accent_of(loc)
-	var card := Ui.card(12)
-	var v := VBoxContainer.new()
+	var loc = Locations.get_loc(selected_loc)
+	var accent = Locations.accent_of(loc)
+	var card = Ui.card(12)
+	var v = VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
 	card.add_child(v)
-	var head := HBoxContainer.new()
+	var head = HBoxContainer.new()
 	head.add_theme_constant_override("separation", 10)
-	var name_l := Ui.label(Loc.l(loc["name"]), 18, accent)
+	var name_l = Ui.label(Loc.l(loc["name"]), 18, accent)
 	head.add_child(name_l)
-	var region := Ui.label(Loc.l(loc["region"]).to_upper(), 10, Ui.MUTED)
+	var region = Ui.label(Loc.l(loc["region"]).to_upper(), 10, Ui.MUTED)
 	region.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(region)
 	head.add_child(Ui.stretch(true, false))
-	var diff := int(round((float(loc["difficulty"]) - 1.0) * 100.0))
+	var diff = int(round((float(loc["difficulty"]) - 1.0) * 100.0))
 	head.add_child(Ui.badge(Loc.tf("menu.enemies", [maxi(diff, 0)]), Color("2a1e0e"), Color("fbbf24")))
 	head.add_child(Ui.badge(Loc.tf("menu.laurels", [int(loc["goal_wave"]) * 4]), Color("2a1e0e"), Ui.GOLD_DIM))
 	v.add_child(head)
 	v.add_child(Ui.wrapped(Loc.l(loc["description"]), 11, Ui.MUTED))
-	var g := Ui.wrapped(Loc.l(loc["gimmick"]), 11, Color("c9b48a"))
+	var g = Ui.wrapped(Loc.l(loc["gimmick"]), 11, Color("c9b48a"))
 	v.add_child(g)
 	return card
 
 
 func _build_mechanics() -> Control:
-	var row := HBoxContainer.new()
+	var row = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
-	var items := [
+	var items = [
 		[Loc.t("mech.block.title"), Loc.t("mech.block.desc"), Ui.GREEN],
 		[Loc.t("mech.backstab.title"), Loc.tf("mech.backstab.desc", ["18"]), Color("f472b6")],
 		[Loc.t("mech.berserk.title"), Loc.t("mech.berserk.desc"), Ui.RED],
@@ -270,31 +270,31 @@ func _build_mechanics() -> Control:
 	]
 	for item in items:
 		var arr: Array = item
-		var card := Ui.card(9)
+		var card = Ui.card(9)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var v := VBoxContainer.new()
+		var v = VBoxContainer.new()
 		v.add_theme_constant_override("separation", 2)
 		card.add_child(v)
-		var strip := Ui.accent_strip(Color(str(arr[2])))
+		var strip = Ui.accent_strip(accent_c)
 		strip.custom_minimum_size = Vector2(0, 2)
 		v.add_child(strip)
-		v.add_child(Ui.label(str(arr[0]), 12, Color(str(arr[2]))))
-		var d := Ui.wrapped(str(arr[1]), 10, Ui.MUTED)
+		v.add_child(Ui.label(str(arr[0]), 12, accent_c))
+		var d = Ui.wrapped(str(arr[1]), 10, Ui.MUTED)
 		v.add_child(d)
 		row.add_child(card)
 	return row
 
 
 func _build_chronicle() -> Control:
-	var panel := Ui.panel(12)
-	var v := VBoxContainer.new()
+	var panel = Ui.panel(12)
+	var v = VBoxContainer.new()
 	v.add_theme_constant_override("separation", 5)
 	panel.add_child(v)
 	v.add_child(Ui.kicker(Loc.t("menu.chronicle")))
 	if Save.runs == 0:
 		v.add_child(Ui.wrapped(Loc.t("menu.chronicle.empty"), 11, Ui.MUTED))
 	else:
-		var lines := [
+		var lines = [
 			"%s: %d" % [Loc.t("barracks.runs"), Save.runs],
 			"%s: %s" % [Loc.t("barracks.best_wave"), Waves.roman(maxi(1, Save.best_wave))],
 			"%s: %d" % [Loc.t("barracks.best_kills"), Save.best_kills],
@@ -306,27 +306,27 @@ func _build_chronicle() -> Control:
 
 
 func _build_bonuses() -> Control:
-	var panel := Ui.panel(12)
-	var v := VBoxContainer.new()
+	var panel = Ui.panel(12)
+	var v = VBoxContainer.new()
 	v.add_theme_constant_override("separation", 5)
 	panel.add_child(v)
 	v.add_child(Ui.kicker(Loc.t("menu.bonuses")))
 	var owned: Array = []
 	for def in Upgrades.LIST:
-		var lv := Save.level_of(str(def["id"]))
+		var lv = Save.level_of(str(def["id"]))
 		if lv > 0:
 			owned.append([def, lv])
 	if owned.is_empty():
 		v.add_child(Ui.wrapped(Loc.t("menu.bonuses.empty"), 11, Ui.MUTED))
 	else:
-		var shown := 0
+		var shown = 0
 		for entry in owned:
 			if shown >= 5:
 				break
 			var pair: Array = entry
 			var def: Dictionary = pair[0]
 			var lv: int = pair[1]
-			var row := HBoxContainer.new()
+			var row = HBoxContainer.new()
 			row.add_child(Ui.label(Loc.l(def["name"]), 11, Ui.TEXT))
 			row.add_child(Ui.stretch(true, false))
 			row.add_child(Ui.label("+%d" % (lv * 1), 11, Upgrades.accent_of(def)))
@@ -338,19 +338,19 @@ func _build_bonuses() -> Control:
 
 
 func _build_settings() -> Control:
-	var panel := Ui.panel(12)
-	var v := VBoxContainer.new()
+	var panel = Ui.panel(12)
+	var v = VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
 	panel.add_child(v)
-	var head := HBoxContainer.new()
+	var head = HBoxContainer.new()
 	head.add_child(Ui.kicker(Loc.t("menu.settings")))
 	head.add_child(Ui.stretch(true, false))
 	v.add_child(head)
 
-	var vol_row := HBoxContainer.new()
+	var vol_row = HBoxContainer.new()
 	vol_row.add_theme_constant_override("separation", 8)
 	vol_row.add_child(Ui.label(Loc.t("menu.volume"), 11, Ui.MUTED))
-	var slider := HSlider.new()
+	var slider = HSlider.new()
 	slider.min_value = 0.0
 	slider.max_value = 100.0
 	slider.step = 1.0
@@ -359,22 +359,22 @@ func _build_settings() -> Control:
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider.value_changed.connect(_on_volume)
 	vol_row.add_child(slider)
-	var vol_label := Ui.label("%d%%" % int(slider.value), 11, Ui.GOLD)
+	var vol_label = Ui.label("%d%%" % int(slider.value), 11, Ui.GOLD)
 	vol_row.add_child(vol_label)
 	slider.value_changed.connect(func(val): vol_label.text = "%d%%" % int(val))
 	v.add_child(vol_row)
 
-	var row := HBoxContainer.new()
+	var row = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
-	var toggles := [
+	var toggles = [
 		["post_fx", Loc.t("menu.postfx")],
 		["shadows", Loc.t("menu.shadows")],
 		["blood", Loc.t("menu.blood")],
 	]
 	for spec in toggles:
 		var arr: Array = spec
-		var key := str(arr[0])
-		var b := Ui.button("", 10)
+		var key = str(arr[0])
+		var b = Ui.button("", 10)
 		b.custom_minimum_size = Vector2(0, 28)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(_on_toggle.bind(key))
@@ -388,20 +388,20 @@ func _build_settings() -> Control:
 func _refresh_toggles() -> void:
 	for key in toggle_buttons.keys():
 		var b: Button = toggle_buttons[key]
-		var on := bool(Save.get_setting(str(key), true))
-		var label := Loc.t("menu.postfx") if str(key) == "post_fx" else (Loc.t("menu.shadows") if str(key) == "shadows" else Loc.t("menu.blood"))
+		var on = bool(Save.get_setting(str(key), true))
+		var label = Loc.t("menu.postfx") if str(key) == "post_fx" else (Loc.t("menu.shadows") if str(key) == "shadows" else Loc.t("menu.blood"))
 		b.text = "%s %s" % [label, Loc.t("menu.on") if on else Loc.t("menu.off")]
 		Ui.style_toggle(b, on)
 
 
 func _build_footer() -> Control:
-	var v := VBoxContainer.new()
+	var v = VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
-	var play := Ui.primary_button(Loc.t("menu.play"), 22)
+	var play = Ui.primary_button(Loc.t("menu.play"), 22)
 	play.custom_minimum_size = Vector2(0, 56)
 	play.pressed.connect(_start)
 	v.add_child(play)
-	var hints := Ui.wrapped(Loc.t("menu.hints"), 11, Ui.MUTED)
+	var hints = Ui.wrapped(Loc.t("menu.hints"), 11, Ui.MUTED)
 	hints.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(hints)
 	return v
@@ -420,7 +420,7 @@ func _on_volume(value: float) -> void:
 
 
 func _on_toggle(key: String) -> void:
-	var current := bool(Save.get_setting(key, true))
+	var current = bool(Save.get_setting(key, true))
 	Save.set_setting(key, not current)
 	Sfx.play("click", -8.0)
 	_refresh_toggles()

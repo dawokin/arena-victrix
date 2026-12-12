@@ -23,24 +23,24 @@ func _build() -> void:
 		remove_child(c)
 		c.queue_free()
 	_build_background()
-	var margin := MarginContainer.new()
+	var margin = MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 30)
 	margin.add_theme_constant_override("margin_right", 30)
 	margin.add_theme_constant_override("margin_top", 16)
 	margin.add_theme_constant_override("margin_bottom", 16)
 	add_child(margin)
-	var col := VBoxContainer.new()
+	var col = VBoxContainer.new()
 	col.add_theme_constant_override("separation", 10)
 	margin.add_child(col)
 	col.add_child(_build_header())
 
-	var body := HBoxContainer.new()
+	var body = HBoxContainer.new()
 	body.add_theme_constant_override("separation", 12)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(body)
 
-	var left := VBoxContainer.new()
+	var left = VBoxContainer.new()
 	left.add_theme_constant_override("separation", 10)
 	left.custom_minimum_size = Vector2(300, 0)
 	body.add_child(left)
@@ -48,12 +48,12 @@ func _build() -> void:
 	left.add_child(_build_threat())
 	left.add_child(Ui.stretch(false, true))
 
-	var right := VBoxContainer.new()
+	var right = VBoxContainer.new()
 	right.add_theme_constant_override("separation", 8)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(right)
 	right.add_child(_build_filters())
-	var scroll := ScrollContainer.new()
+	var scroll = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	right.add_child(scroll)
@@ -70,22 +70,22 @@ func _build() -> void:
 
 
 func _build_background() -> void:
-	var bg := ColorRect.new()
+	var bg = ColorRect.new()
 	bg.color = Color("0a0806")
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
-	var grad := Gradient.new()
+	var grad = Gradient.new()
 	grad.set_color(0, Color("2a1f15"))
 	grad.set_color(1, Color("080706"))
-	var tex := GradientTexture2D.new()
+	var tex = GradientTexture2D.new()
 	tex.gradient = grad
 	tex.width = 512
 	tex.height = 512
 	tex.fill = GradientTexture2D.FILL_RADIAL
 	tex.fill_from = Vector2(0.42, 0.1)
 	tex.fill_to = Vector2(1.0, 1.0)
-	var tex_rect := TextureRect.new()
+	var tex_rect = TextureRect.new()
 	tex_rect.texture = tex
 	tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tex_rect.stretch_mode = TextureRect.STRETCH_SCALE
@@ -95,23 +95,23 @@ func _build_background() -> void:
 
 
 func _build_header() -> Control:
-	var row := HBoxContainer.new()
+	var row = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
-	var left := VBoxContainer.new()
+	var left = VBoxContainer.new()
 	left.add_theme_constant_override("separation", 0)
 	left.add_child(Ui.kicker(Loc.t("barracks.kicker")))
 	left.add_child(Ui.big_title(Loc.t("barracks.title"), 42))
-	var desc := Ui.wrapped(Loc.t("barracks.desc"), 11, Ui.MUTED)
+	var desc = Ui.wrapped(Loc.t("barracks.desc"), 11, Ui.MUTED)
 	desc.custom_minimum_size = Vector2(620, 0)
 	left.add_child(desc)
 	row.add_child(left)
 	row.add_child(Ui.stretch(true, false))
 
-	var right := HBoxContainer.new()
+	var right = HBoxContainer.new()
 	right.add_theme_constant_override("separation", 8)
 	right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var laurel_box := Ui.card(10, Ui.GOLD_DIM)
-	var lv := VBoxContainer.new()
+	var laurel_box = Ui.card(10, Ui.GOLD_DIM)
+	var lv = VBoxContainer.new()
 	lv.add_theme_constant_override("separation", 0)
 	laurel_box.add_child(lv)
 	lv.add_child(Ui.kicker(Loc.t("barracks.laurels")))
@@ -120,7 +120,7 @@ func _build_header() -> Control:
 	lv.add_child(Ui.label(Loc.t("barracks.laurels.hint"), 9, Ui.MUTED))
 	right.add_child(laurel_box)
 
-	var back := Ui.button("←  " + Loc.t("barracks.back"), 13)
+	var back = Ui.button("←  " + Loc.t("barracks.back"), 13)
 	back.custom_minimum_size = Vector2(130, 44)
 	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	back.pressed.connect(_on_back)
@@ -130,12 +130,12 @@ func _build_header() -> Control:
 
 
 func _build_career() -> Control:
-	var panel := Ui.panel(12)
-	var v := VBoxContainer.new()
+	var panel = Ui.panel(12)
+	var v = VBoxContainer.new()
 	v.add_theme_constant_override("separation", 5)
 	panel.add_child(v)
 	v.add_child(Ui.kicker(Loc.t("barracks.career")))
-	var rows := [
+	var rows = [
 		[Loc.t("barracks.runs"), str(Save.runs)],
 		[Loc.t("barracks.best_wave"), Waves.roman(maxi(1, Save.best_wave))],
 		[Loc.t("barracks.best_kills"), str(Save.best_kills)],
@@ -143,14 +143,14 @@ func _build_career() -> Control:
 		[Loc.t("barracks.invested"), str(Save.total_invested())],
 		[Loc.t("barracks.goal"), str(Save.next_upgrade_goal())],
 	]
-	var grid_c := GridContainer.new()
+	var grid_c = GridContainer.new()
 	grid_c.columns = 2
 	grid_c.add_theme_constant_override("h_separation", 10)
 	v.add_child(grid_c)
 	for row in rows:
 		var arr: Array = row
 		grid_c.add_child(Ui.label(str(arr[0]).to_upper(), 9, Ui.MUTED))
-		var val := Ui.label(str(arr[1]), 13, Ui.TEXT)
+		var val = Ui.label(str(arr[1]), 13, Ui.TEXT)
 		val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		val.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid_c.add_child(val)
@@ -158,18 +158,18 @@ func _build_career() -> Control:
 
 
 func _build_threat() -> Control:
-	var panel := Ui.panel(12)
-	var v := VBoxContainer.new()
+	var panel = Ui.panel(12)
+	var v = VBoxContainer.new()
 	v.add_theme_constant_override("separation", 5)
 	panel.add_child(v)
 	v.add_child(Ui.kicker(Loc.t("barracks.threat")))
-	var next_wave := maxi(1, Save.best_wave + 1)
-	var loc := Locations.get_loc("colosseum")
+	var next_wave = maxi(1, Save.best_wave + 1)
+	var loc = Locations.get_loc("colosseum")
 	var summ: Dictionary = Waves.summary(next_wave, loc)
 	v.add_child(Ui.label(Loc.tf("barracks.threat.forecast", [Waves.roman(next_wave), Waves.title(next_wave)]), 13, Color("e08a6a")))
 	v.add_child(Ui.label(Loc.tf("barracks.threat.enemies", [int(summ["enemies"]), 1]), 10, Ui.MUTED))
 	v.add_child(Ui.label(Loc.tf("barracks.threat.scale", [int(round((float(summ["hp_scale"]) - 1.0) * 100.0)), int(round(float(summ["elite"]) * 100.0))]), 10, Ui.MUTED))
-	var chips := HBoxContainer.new()
+	var chips = HBoxContainer.new()
 	chips.add_theme_constant_override("separation", 4)
 	var traits: Array = summ["affixes"]
 	if traits.is_empty():
@@ -178,16 +178,16 @@ func _build_threat() -> Control:
 		var td: Dictionary = Enemies.get_trait(str(tid))
 		if td.is_empty():
 			continue
-		var col := Color(str(td["color"]))
+		var col = Color(str(td["color"]))
 		chips.add_child(Ui.badge(Loc.l(td["name"]), Color(col.r * 0.25, col.g * 0.25, col.b * 0.25, 1.0), col, 9))
 	v.add_child(chips)
 	return panel
 
 
 func _build_filters() -> Control:
-	var row := HBoxContainer.new()
+	var row = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
-	var specs := [
+	var specs = [
 		["all", Loc.t("barracks.filter.all")],
 		["offense", Loc.t("barracks.filter.offense")],
 		["defense", Loc.t("barracks.filter.defense")],
@@ -197,54 +197,54 @@ func _build_filters() -> Control:
 	]
 	for spec in specs:
 		var arr: Array = spec
-		var key := str(arr[0])
-		var b := Ui.button(str(arr[1]), 11)
+		var key = str(arr[0])
+		var b = Ui.button(str(arr[1]), 11)
 		b.custom_minimum_size = Vector2(0, 30)
 		if filter == key:
 			Ui.style_toggle(b, true)
 		b.pressed.connect(_on_filter.bind(key))
 		row.add_child(b)
 	row.add_child(Ui.stretch(true, false))
-	var total := Ui.label("%s %d" % [Loc.t("barracks.laurels"), Save.laurels], 12, Ui.GOLD)
+	var total = Ui.label("%s %d" % [Loc.t("barracks.laurels"), Save.laurels], 12, Ui.GOLD)
 	row.add_child(total)
 	return row
 
 
 func _build_upgrade(def: Dictionary) -> PanelContainer:
-	var id := str(def["id"])
-	var level := Save.level_of(id)
-	var max_level := int(def["max_level"])
-	var accent := Upgrades.accent_of(def)
-	var maxed := level >= max_level
-	var card := Ui.card(10, accent.darkened(0.65))
+	var id = str(def["id"])
+	var level = Save.level_of(id)
+	var max_level = int(def["max_level"])
+	var accent = Upgrades.accent_of(def)
+	var maxed = level >= max_level
+	var card = Ui.card(10, accent.darkened(0.65))
 	card.custom_minimum_size = Vector2(0, 116)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
 	card.gui_input.connect(_on_card_input.bind(id))
-	var v := VBoxContainer.new()
+	var v = VBoxContainer.new()
 	v.add_theme_constant_override("separation", 3)
 	card.add_child(v)
 
-	var head := HBoxContainer.new()
+	var head = HBoxContainer.new()
 	head.add_theme_constant_override("separation", 6)
 	head.add_child(Ui.label(Loc.l(def["name"]), 15, accent))
 	head.add_child(Ui.stretch(true, false))
 	head.add_child(Ui.badge(_category_label(str(def["category"])), Color(accent.r * 0.22, accent.g * 0.22, accent.b * 0.22, 1.0), accent, 9))
 	v.add_child(head)
 	v.add_child(Ui.label(str(def["latin"]).to_upper(), 9, Ui.MUTED))
-	var effect := Ui.wrapped(Loc.l(def["effect"]), 10, Ui.TEXT)
+	var effect = Ui.wrapped(Loc.l(def["effect"]), 10, Ui.TEXT)
 	effect.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(effect)
 
-	var foot := HBoxContainer.new()
+	var foot = HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 4)
 	foot.add_child(_pips(level, max_level, accent))
 	foot.add_child(Ui.stretch(true, false))
 	if maxed:
 		foot.add_child(Ui.label(Loc.t("barracks.max"), 10, Ui.GOLD))
 	else:
-		var cost := Save.cost_of(id)
-		var affordable := Save.laurels >= cost
+		var cost = Save.cost_of(id)
+		var affordable = Save.laurels >= cost
 		foot.add_child(Ui.label("%d" % cost, 12, Ui.GOLD if affordable else Color("7a6f60")))
 		foot.add_child(Ui.label(Loc.t("menu.laurels_short"), 9, Ui.MUTED))
 	v.add_child(foot)
@@ -252,11 +252,11 @@ func _build_upgrade(def: Dictionary) -> PanelContainer:
 
 
 func _pips(level: int, max_level: int, accent: Color) -> Control:
-	var row := HBoxContainer.new()
+	var row = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 2)
-	var i := 0
+	var i = 0
 	while i < mini(max_level, 8):
-		var pip := ColorRect.new()
+		var pip = ColorRect.new()
 		pip.custom_minimum_size = Vector2(10, 4)
 		pip.color = accent if i < level else Color("2c251c")
 		row.add_child(pip)

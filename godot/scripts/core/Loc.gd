@@ -233,7 +233,7 @@ func t(key: String) -> String:
 
 
 func tf(key: String, args: Array) -> String:
-	var s := t(key)
+	var s = t(key)
 	if args.is_empty():
 		return s
 	return s % args

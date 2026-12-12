@@ -176,7 +176,7 @@ static func weapon_name(id: String) -> String:
 
 
 static func ability_name(id: String) -> String:
-	var a := get_ability(id)
+	var a = get_ability(id)
 	if a.is_empty():
 		return id
 	return Loc.l(a["name"])

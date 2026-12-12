@@ -21,14 +21,14 @@ var block_skill: float = 0.0
 var _spawn_t: float = 0.0
 
 
-func configure(arch: Dictionary, wave: int, loc: Dictionary, side: String, elite_v: bool, trait: String, hp_scale: float, dmg_scale: float) -> void:
-	var trait_speed_v := 1.0
-	var trait_dmg_v := 1.0
-	var trait_hp_v := 1.0
-	var scale_v := 1.0
+func configure(arch: Dictionary, wave: int, loc: Dictionary, side: String, elite_v: bool, trait_key: String, hp_scale: float, dmg_scale: float) -> void:
+	var trait_speed_v = 1.0
+	var trait_dmg_v = 1.0
+	var trait_hp_v = 1.0
+	var scale_v = 1.0
 	var trait_def: Dictionary = {}
-	if trait != "":
-		trait_def = Enemies.get_trait(trait)
+	if trait_key != "":
+		trait_def = Enemies.get_trait(trait_key)
 		if not trait_def.is_empty():
 			trait_speed_v = float(trait_def.get("speed", 1.0))
 			trait_dmg_v = float(trait_def.get("damage", 1.0))
@@ -37,16 +37,16 @@ func configure(arch: Dictionary, wave: int, loc: Dictionary, side: String, elite
 	trait_speed = trait_speed_v
 	trait_damage = trait_dmg_v
 	trait_hp = trait_hp_v
-	var hp := float(arch["hp"]) * hp_scale * trait_hp * (1.25 if elite_v else 1.0)
-	var dmg := float(arch["damage"]) * dmg_scale * trait_dmg * (1.15 if elite_v else 1.0)
+	var hp = float(arch["hp"]) * hp_scale * trait_hp * (1.25 if elite_v else 1.0)
+	var dmg = float(arch["damage"]) * dmg_scale * trait_dmg * (1.15 if elite_v else 1.0)
 	ranged = bool(arch["ranged"])
 	preferred_range = float(arch["range"])
 	block_skill = 0.55 if bool(arch["shield"]) else 0.12
 	if side == "ally":
 		hp *= 0.7
 		dmg *= 0.75
-	var colors := _side_colors(arch, side)
-	var cfg := {
+	var colors = _side_colors(arch, side)
+	var cfg = {
 		"faction": side,
 		"is_ally": side == "ally",
 		"name": Loc.l(arch["name"]),
@@ -70,7 +70,7 @@ func configure(arch: Dictionary, wave: int, loc: Dictionary, side: String, elite
 		"weapon_len": float(arch["weapon_len"]),
 		"scale": scale_v,
 		"elite": elite_v,
-		"trait": trait,
+		"trait_key": trait_key,
 		"boss": str(arch["id"]) == "champion",
 		"yaw": randf() * TAU,
 	}
@@ -84,9 +84,9 @@ func configure(arch: Dictionary, wave: int, loc: Dictionary, side: String, elite
 
 
 func _side_colors(arch: Dictionary, side: String) -> Array:
-	var body := str(arch["color"])
-	var trim := str(arch["trim"])
-	var skin := "c9986a"
+	var body = str(arch["color"])
+	var trim = str(arch["trim"])
+	var skin = "c9986a"
 	if side == "ally":
 		body = "2f4f8a"
 		trim = "9fc0ff"
@@ -101,7 +101,7 @@ func _is_parryable() -> bool:
 func _think(delta: float) -> void:
 	if _spawn_t > 0.0:
 		_spawn_t = maxf(0.0, _spawn_t - delta)
-		var k := clampf(1.0 - _spawn_t / 0.35, 0.0, 1.0)
+		var k = clampf(1.0 - _spawn_t / 0.35, 0.0, 1.0)
 		model.scale = Vector3.ONE * body_scale * ease(k, 0.4)
 		if _spawn_t > 0.0:
 			return
@@ -130,14 +130,14 @@ func _think(delta: float) -> void:
 
 	var to_target: Vector3 = target.position - position
 	to_target.y = 0.0
-	var dist := to_target.length()
-	var dir := to_target.normalized() if dist > 0.001 else Vector3.FORWARD
+	var dist = to_target.length()
+	var dir = to_target.normalized() if dist > 0.001 else Vector3.FORWARD
 	turn_towards(target.position, delta, 8.0)
 
-	var reach := attack_range
-	var move := Vector3.ZERO
+	var reach = attack_range
+	var move = Vector3.ZERO
 	if ranged:
-		var ideal := minf(9.5, attack_range - 1.5)
+		var ideal = minf(9.5, attack_range - 1.5)
 		if dist < ideal - 1.2:
 			move = -dir
 		elif dist > ideal + 1.2:
@@ -180,7 +180,7 @@ func _on_strike() -> void:
 		return
 	if target == null or not is_instance_valid(target):
 		return
-	var dmg := damage * buff_damage()
+	var dmg = damage * buff_damage()
 	if ranged:
 		var to: Vector3 = target.position - position
 		to.y = 0.0
@@ -188,7 +188,7 @@ func _on_strike() -> void:
 		Sfx.play("bow", -8.0, randf_range(0.9, 1.1))
 		return
 	if in_arc(target, attack_arc, attack_range):
-		var knock := 3.0 if not is_boss else 7.0
+		var knock = 3.0 if not is_boss else 7.0
 		target.take_damage(dmg, position, self, {"knock": knock, "stun": 0.15 if not is_boss else 0.5})
 		if is_boss:
 			arena.fx_shake(0.25)
