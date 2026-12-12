@@ -23,11 +23,8 @@ phase: arenas
   ok   rally summons allies (colosseum)
   ok   boons change stats (colosseum)
   ok   xp levels the gladiator (colosseum)
-  .. fire at (-9.011955, 0.0, -5.823878) r=1.15 paused=false alive=true invuln=0.303401 fighters=4 hp=100000.0
-  .. after 1.2s hp=100000.0 pos=(-5.960145, 0.0, -5.823878) paused=false alive=true
-  FAIL fire hazard burns the player (colosseum)
-ERROR: SMOKE FAIL: fire hazard burns the player (colosseum)
-   at: push_error (core/variant/variant_utility.cpp:1098)
+  .. fire colosseum hp after standing in it: 99995.6 / 100000.0
+  ok   fire hazard burns the player (colosseum)
   ok   wave director starts a wave (colosseum)
   ok   pause pauses the tree (colosseum)
   ok   resume unpauses the tree (colosseum)
@@ -63,8 +60,7 @@ ERROR: SMOKE FAIL: fire hazard burns the player (colosseum)
   ok   rally summons allies (germania)
   ok   boons change stats (germania)
   ok   xp levels the gladiator (germania)
-  .. fire at (9.59558, 0.0, 7.550426) r=1.35 paused=false alive=true invuln=0.303416 fighters=4 hp=100000.0
-  .. after 1.2s hp=99994.8 pos=(9.811419, 0.0, 7.610498) paused=false alive=true
+  .. fire germania hp after standing in it: 99994.8 / 100000.0
   ok   fire hazard burns the player (germania)
   ok   wave director starts a wave (germania)
   ok   pause pauses the tree (germania)
@@ -75,8 +71,7 @@ phase: training
   ok   training director active
 phase: save
   ok   save file round trip keeps laurels
-=== checks: 66 failures: 1 ===
-FAILED: fire hazard burns the player (colosseum)
-SMOKE TEST FAILED
+=== checks: 66 failures: 0 ===
+SMOKE TEST PASSED
 WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
      at: cleanup (core/object/object.cpp:2378)
