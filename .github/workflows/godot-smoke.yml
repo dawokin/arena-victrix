@@ -45,14 +45,17 @@ jobs:
       - name: Headless smoke test
         run: |
           set -o pipefail
-          /tmp/godot-bin --headless --path godot -- --smoke 2>&1 | tee /tmp/smoke.log
+          timeout 150 /tmp/godot-bin --headless --path godot -- --smoke 2>&1 | tee /tmp/smoke.log
           code=${PIPESTATUS[0]}
-          if grep -qE "SCRIPT ERROR|Parse Error" /tmp/smoke.log; then
-            echo "::error::runtime script errors detected"
+          if ! grep -q "SMOKE TEST PASSED" /tmp/smoke.log; then
+            tail -c 1500 /tmp/smoke.log | tr '\n' '|' > /tmp/tail.txt
+            echo "::error title=smoke failure::$(cat /tmp/tail.txt)"
+            echo "--- full log ---"
+            cat /tmp/smoke.log
             exit 1
           fi
-          if ! grep -q "SMOKE TEST PASSED" /tmp/smoke.log; then
-            echo "::error::smoke test did not report success"
+          if grep -qE "SCRIPT ERROR|Parse Error" /tmp/smoke.log; then
+            echo "::error title=script errors in run::runtime script errors detected"
             exit 1
           fi
           exit $code
