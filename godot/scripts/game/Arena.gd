@@ -2,13 +2,13 @@ extends Node3D
 ## Gameplay orchestrator: builds the amphitheatre, owns the player, enemies,
 ## hazards, camera, HUD, pause menu and the run result.
 
-const PlayerScript = preload("res://scripts/game/Player.gd")
+const PlayerScript = preload("res://scripts/game/GladiatorController.gd")
 const EnemyScript = preload("res://scripts/game/Enemy.gd")
 const ProjectileScript = preload("res://scripts/game/Projectile.gd")
 const WaveDirectorScript = preload("res://scripts/game/WaveDirector.gd")
 const ArenaBuilder = preload("res://scripts/game/ArenaBuilder.gd")
 const FxScript = preload("res://scripts/game/Fx.gd")
-const HudScript = preload("res://scripts/ui/Hud.gd")
+const HudScript = preload("res://scripts/ui/ArenaHUD.gd")
 const PauseScript = preload("res://scripts/ui/PauseMenu.gd")
 const LevelUpScript = preload("res://scripts/ui/LevelUp.gd")
 const Enemies = preload("res://scripts/data/Enemies.gd")
@@ -28,8 +28,14 @@ var crowd = null
 var flames: Array = []
 var lights: Array = []
 var radius_limit: float = 18.5
-const CAMERA_OFFSET := Vector3(0.0, 35.0, 20.2)  # 60° above the sand, stands in frame
+## Camera: steep, top-down view of the original (≈75° above the sand) with a
+## warm ochre grade and a soft depth-of-field falloff towards the stands.
+const CAMERA_ANGLE_DEG := 75.0
+const CAMERA_HEIGHT := 33.0
 const CAMERA_FOV := 42.0
+## Horizontal pull-back derived from the angle so the tilt never drifts:
+## distance = height / tan(angle)  →  33 / tan(75°) ≈ 8.84 m.
+const CAMERA_OFFSET := Vector3(0.0, CAMERA_HEIGHT, CAMERA_HEIGHT / 3.7320508075688772)
 var shake_amount: float = 0.0
 var input_locked: bool = false
 var ended: bool = false
@@ -113,6 +119,13 @@ func _build_world() -> void:
 	env.glow_hdr_threshold = 1.6
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 0.78
+	# warm ochre sand grade: a touch of warmth, saturation and contrast so the
+	# arena reads like the reference frame instead of neutral grey sand
+	env.adjustment_enabled = true
+	env.adjustment_brightness = 1.02
+	env.adjustment_contrast = 1.04
+	env.adjustment_saturation = 1.08
+	env.tonemap_white = Color(1.0, 0.965, 0.9)
 	env.ssao_enabled = true
 	# tight, gentle SSAO: a big radius on the flat sand crawls while the camera pans
 	env.ssao_radius = 1.0
@@ -148,6 +161,21 @@ func _build_world() -> void:
 	camera.position = CAMERA_OFFSET
 	camera.look_at(Vector3(0, 0.6, 0), Vector3.UP)
 	camera.current = true
+	_apply_dof(camera)
+
+
+## Depth of field: the fighting floor stays crisp, the far stands and the near
+## foreground soften — the "lens" look of the original top-down frame.
+func _apply_dof(cam: Camera3D) -> void:
+	var attrs := CameraAttributesPractical.new()
+	attrs.dof_blur_far_enabled = true
+	attrs.dof_blur_far_distance = 46.0
+	attrs.dof_blur_far_transition = 24.0
+	attrs.dof_blur_near_enabled = true
+	attrs.dof_blur_near_distance = 26.0
+	attrs.dof_blur_near_transition = 12.0
+	attrs.dof_blur_amount = 0.055
+	cam.attributes = attrs
 
 
 func _build_arena() -> void:

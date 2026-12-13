@@ -2,14 +2,20 @@ extends RefCounted
 ## Shared look & feel: gold-on-charcoal Roman UI built entirely in code.
 ## Every screen calls Ui.* and assigns Ui.theme() to its root Control.
 
-const BG := Color("0b0908")
-const PANEL := Color("140f0b")
-const PANEL_HI := Color("1e1712")
+## Single source of truth for the antique dark-gold palette. `ArenaTheme.tres`
+## carries the same values as a real Theme resource; the smoke test compares
+## them entry by entry, so the resource and the code can never drift apart.
+const THEME_PATH := "res://ArenaTheme.tres"
+
+const BG := Color("120f0c")                                   # #120f0c deep charcoal-brown
+const PANEL := Color(0.109804, 0.090196, 0.070588, 0.92)      # #1c1712 @ 92%
+const PANEL_HI := Color("241d15")
 const PANEL_SOFT := Color("171310")
-const LINE := Color("3a2f22")
-const GOLD := Color("f0b64b")
-const GOLD_DIM := Color("a8843c")
-const TEXT := Color("e8ddc8")
+const LINE := Color("8c672e")                                 # #8c672e thin gold frame
+const GOLD := Color("eab308")                                 # #eab308 accent
+const START := Color("e5a93c")                                # #e5a93c call to action
+const GOLD_DIM := Color("a8803a")
+const TEXT := Color("f5ebd6")                                 # #f5ebd6 warm cream
 const MUTED := Color("9b8f7c")
 const RED := Color("e0553f")
 const GREEN := Color("7fd07f")
@@ -70,6 +76,21 @@ static func sb(bg_color: Color, border: Color = LINE, border_w: int = 1, radius:
 static func theme() -> Theme:
 	if _theme != null:
 		return _theme
+	var loaded: Theme = null
+	if ResourceLoader.exists(THEME_PATH):
+		var res: Resource = load(THEME_PATH)
+		if res is Theme:
+			loaded = res as Theme
+	if loaded != null:
+		# the .tres owns styles and colours; fonts are chained at runtime so
+		# Cyrillic and Latin share one face
+		if loaded.default_font_size <= 0:
+			loaded.default_font_size = 15
+		var reg_l = font_regular()
+		if reg_l != null:
+			loaded.default_font = reg_l
+		_theme = loaded
+		return loaded
 	var t = Theme.new()
 	t.default_font_size = 15
 	var reg = font_regular()
@@ -233,9 +254,9 @@ static func primary_button(text: String, size: int = 20) -> Button:
 	b.add_theme_color_override("font_color", Color("1a1206"))
 	b.add_theme_color_override("font_hover_color", Color("241806"))
 	b.add_theme_color_override("font_pressed_color", Color("120c04"))
-	var n = sb(GOLD, Color("ffd98a"), 0, 5)
-	var h = sb(Color("ffcc6a"), Color("fff0c0"), 0, 5)
-	var p = sb(Color("d9a02f"), Color("f0b64b"), 0, 5)
+	var n = sb(START, Color("ffd98a"), 0, 5)
+	var h = sb(Color("f2ba58"), Color("fff0c0"), 0, 5)
+	var p = sb(Color("cf942f"), START, 0, 5)
 	b.add_theme_stylebox_override("normal", n)
 	b.add_theme_stylebox_override("hover", h)
 	b.add_theme_stylebox_override("pressed", p)

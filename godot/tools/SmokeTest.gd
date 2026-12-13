@@ -147,6 +147,35 @@ func _run() -> void:
 	Save.levels["might"] = saved_level
 	Save.save_game()
 
+	# --- parity with the reference: theme resource, palette, file names
+	print("phase: parity")
+	_check(ResourceLoader.exists(Ui.THEME_PATH), "ArenaTheme.tres exists")
+	var th: Theme = Ui.theme()
+	_check(th != null, "theme loads from the resource")
+	var panel_sb: StyleBox = th.get_stylebox("panel", "PanelContainer")
+	_check(panel_sb is StyleBoxFlat, "panel stylebox comes from the theme")
+	if panel_sb is StyleBoxFlat:
+		var psb := panel_sb as StyleBoxFlat
+		_check(psb.bg_color.is_equal_approx(Ui.PANEL), "panel is #1c1712 @ 0.92")
+		_check(psb.border_color.is_equal_approx(Ui.LINE), "frame is #8c672e")
+		_check(psb.border_width_left == 1 and psb.border_width_top == 1, "frame is 1px")
+	_check(Ui.LINE.is_equal_approx(Color("8c672e")), "palette frame colour")
+	_check(Ui.GOLD.is_equal_approx(Color("eab308")), "palette accent colour")
+	_check(Ui.TEXT.is_equal_approx(Color("f5ebd6")), "palette text colour")
+	_check(Ui.BG.is_equal_approx(Color("120f0c")), "palette background colour")
+	_check(th.get_color("font_color", "Button").is_equal_approx(Ui.TEXT), "button text is warm cream")
+	_check(th.get_color("font_color", "Label").is_equal_approx(Ui.TEXT), "label text is warm cream")
+	var cta := Ui.primary_button("X")
+	var cta_sb: StyleBox = cta.get_theme_stylebox("normal")
+	_check(cta_sb is StyleBoxFlat and (cta_sb as StyleBoxFlat).bg_color.is_equal_approx(Ui.START),
+		"start button is #e5a93c")
+	_check(cta.get_theme_color("font_color").is_equal_approx(Color("1a1206")), "start button has dark text")
+	for required in ["res://scripts/ui/LudusMenu.gd", "res://scripts/ui/BarracksUI.gd",
+			"res://scripts/ui/ArenaHUD.gd", "res://scripts/game/GladiatorController.gd",
+			"res://scripts/core/SaveManager.gd"]:
+		_check(ResourceLoader.exists(required), "reference file name: " + required.get_file())
+	_check(Save.SAVE_PATH.ends_with("save_data.cfg"), "save lives in user://save_data.cfg")
+
 	# --- music system: buses, mapping, crossfade, saved volumes
 	print("phase: music")
 	_check(AudioServer.get_bus_index("Music") >= 0, "Music bus exists")
@@ -251,6 +280,10 @@ func _run() -> void:
 			continue
 		_check(arena.player != null, "player spawned (" + str(loc_id) + ")")
 		_check(arena.camera != null, "camera exists (" + str(loc_id) + ")")
+		if arena.camera != null:
+			var pitch := rad_to_deg(atan2(arena.camera.position.y, arena.camera.position.z))
+			_check(absf(pitch - 75.0) < 1.5, "camera looks down ~75° (%.1f°)" % pitch)
+			_check(arena.camera.attributes is CameraAttributesPractical, "camera has depth of field")
 		_check(arena.hud != null, "hud exists (" + str(loc_id) + ")")
 		_check(arena.director != null, "wave director exists (" + str(loc_id) + ")")
 		_check(arena.hazards.size() > 0, "hazards built (" + str(loc_id) + ")")
@@ -448,6 +481,15 @@ func _run() -> void:
 	Save.save_game()
 	Save.load_game()
 	_check(Save.laurels == 777, "save file round trip keeps laurels")
+	_check(FileAccess.file_exists(Save.SAVE_PATH), "save file exists on disk")
+	var cfg := ConfigFile.new()
+	var cfg_err := cfg.load(Save.SAVE_PATH)
+	_check(cfg_err == OK, "save parses as a ConfigFile")
+	_check(cfg.has_section("progress") and cfg.has_section("levels") and cfg.has_section("settings"),
+		"save has progress/levels/settings sections")
+	_check(int(cfg.get_value("progress", "laurels", -1)) == 777, "laurels are readable from the cfg")
+	_check(cfg.get_value("levels", "might", -1) != -1, "upgrade levels are readable from the cfg")
+	_check(str(cfg.get_value("settings", "lang", "")) != "", "settings are readable from the cfg")
 	Save.laurels = saved_laurels
 	Save.save_game()
 

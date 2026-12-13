@@ -1,9 +1,17 @@
 extends Node
 ## Persistent meta progression: laurels, barracks power-ups, records and settings.
-## Stored as JSON in user:// so it survives restarts (and works on Linux/Windows/Steam).
+## Stored as a human-readable ConfigFile in `user://save_data.cfg`, so it survives
+## restarts on Linux/Windows/Steam and can be inspected or hand-edited by players.
+## Old JSON saves (`user://arena_victrix_save.json`) are migrated once, then kept
+## as a backup.
 
-const SAVE_PATH := "user://arena_victrix_save.json"
-const SAVE_VERSION := 1
+const SAVE_PATH := "user://save_data.cfg"
+const LEGACY_PATH := "user://arena_victrix_save.json"
+const SAVE_VERSION := 2
+
+## Keys copied verbatim into the [progress] section.
+const PROGRESS_KEYS := ["laurels", "total_laurels", "runs", "best_wave",
+	"best_kills", "bosses", "best_series"]
 const Upgrades = preload("res://scripts/data/Upgrades.gd")
 
 var laurels: int = 0
@@ -51,17 +59,51 @@ func load_game() -> void:
 	reset_defaults()
 	loaded = true
 	if not FileAccess.file_exists(SAVE_PATH):
+		_migrate_legacy_json()
 		save_game()
 		return
-	var f = FileAccess.open(SAVE_PATH, FileAccess.READ)
-	if f == null:
+	var cfg := ConfigFile.new()
+	var err := cfg.load(SAVE_PATH)
+	if err != OK:
 		push_warning("Arena Victrix: could not read save file, using defaults.")
 		return
-	var txt = f.get_as_text()
+	laurels = int(cfg.get_value("progress", "laurels", 0))
+	total_laurels = int(cfg.get_value("progress", "total_laurels", laurels))
+	runs = int(cfg.get_value("progress", "runs", 0))
+	best_wave = int(cfg.get_value("progress", "best_wave", 0))
+	best_kills = int(cfg.get_value("progress", "best_kills", 0))
+	bosses = int(cfg.get_value("progress", "bosses", 0))
+	best_series = int(cfg.get_value("progress", "best_series", 0))
+	if total_laurels < laurels:
+		total_laurels = laurels
+	if cfg.has_section("levels"):
+		for key in cfg.get_section_keys("levels"):
+			if levels.has(str(key)):
+				levels[str(key)] = int(cfg.get_value("levels", key, 0))
+	if cfg.has_section("locations"):
+		for key in cfg.get_section_keys("locations"):
+			var entry: Variant = cfg.get_value("locations", key, {})
+			if typeof(entry) == TYPE_DICTIONARY:
+				locations[str(key)] = {
+					"best": int((entry as Dictionary).get("best", 0)),
+					"conquered": bool((entry as Dictionary).get("conquered", false)),
+				}
+	if cfg.has_section("settings"):
+		for key in cfg.get_section_keys("settings"):
+			settings[str(key)] = cfg.get_value("settings", key, settings.get(str(key), null))
+
+
+## One-time import of the round-1..5 JSON save. Leaves the old file untouched.
+func _migrate_legacy_json() -> void:
+	if not FileAccess.file_exists(LEGACY_PATH):
+		return
+	var f := FileAccess.open(LEGACY_PATH, FileAccess.READ)
+	if f == null:
+		return
+	var txt := f.get_as_text()
 	f.close()
 	var parsed: Variant = JSON.parse_string(txt)
 	if typeof(parsed) != TYPE_DICTIONARY:
-		push_warning("Arena Victrix: save file is corrupt, using defaults.")
 		return
 	var d: Dictionary = parsed
 	laurels = int(d.get("laurels", 0))
@@ -75,7 +117,8 @@ func load_game() -> void:
 	if typeof(saved_levels) == TYPE_DICTIONARY:
 		var sd: Dictionary = saved_levels
 		for k in sd.keys():
-			levels[str(k)] = int(sd[k])
+			if levels.has(str(k)):
+				levels[str(k)] = int(sd[k])
 	var saved_locs: Variant = d.get("locations", {})
 	if typeof(saved_locs) == TYPE_DICTIONARY:
 		var sl: Dictionary = saved_locs
@@ -91,28 +134,36 @@ func load_game() -> void:
 		var ss: Dictionary = saved_settings
 		for k in ss.keys():
 			settings[str(k)] = ss[k]
+	print("Arena Victrix: migrated legacy JSON save to ", SAVE_PATH)
 
 
 func save_game() -> void:
-	var d = {
-		"version": SAVE_VERSION,
-		"laurels": laurels,
-		"total_laurels": total_laurels,
-		"levels": levels,
-		"runs": runs,
-		"best_wave": best_wave,
-		"best_kills": best_kills,
-		"bosses": bosses,
-		"best_series": best_series,
-		"locations": locations,
-		"settings": settings,
-	}
-	var f = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if f == null:
-		push_warning("Arena Victrix: could not write save file.")
-		return
-	f.store_string(JSON.stringify(d, "\t"))
-	f.close()
+	var cfg := ConfigFile.new()
+	cfg.set_value("meta", "version", SAVE_VERSION)
+	cfg.set_value("meta", "saved_at", int(Time.get_unix_time_from_system()))
+	for key in PROGRESS_KEYS:
+		cfg.set_value("progress", key, _progress_value(str(key)))
+	for lid in levels.keys():
+		cfg.set_value("levels", str(lid), int(levels[lid]))
+	for loc_id in locations.keys():
+		cfg.set_value("locations", str(loc_id), locations[loc_id])
+	for key in settings.keys():
+		cfg.set_value("settings", str(key), settings[key])
+	var err := cfg.save(SAVE_PATH)
+	if err != OK:
+		push_warning("Arena Victrix: could not write save file (%d)." % err)
+
+
+func _progress_value(key: String) -> int:
+	match key:
+		"laurels": return laurels
+		"total_laurels": return total_laurels
+		"runs": return runs
+		"best_wave": return best_wave
+		"best_kills": return best_kills
+		"bosses": return bosses
+		"best_series": return best_series
+	return 0
 
 
 # ---------------------------------------------------------------- progression

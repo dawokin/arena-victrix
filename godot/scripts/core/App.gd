@@ -77,12 +77,12 @@ func _swap(path: String) -> void:
 
 func show_lobby() -> void:
 	run = null
-	go("res://scripts/ui/Lobby.gd")
+	go("res://scripts/ui/LudusMenu.gd")
 
 
 func show_barracks() -> void:
 	run = null
-	go("res://scripts/ui/Barracks.gd")
+	go("res://scripts/ui/BarracksUI.gd")
 
 
 func start_run(loc_id: String, training: bool = false) -> void:
