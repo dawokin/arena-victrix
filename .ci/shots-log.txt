@@ -21,9 +21,9 @@ WARNING: All audio drivers failed, falling back to the dummy driver.
 WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
      at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
   shot user://shots/03-arena.png 1600x900 err=0
-REPORT meshes=761
-REPORT camera pos=(0.222167, 35.0, 18.96371) rot_deg=(-59.65006, 0.001386, 0.0) fov=42.0
-REPORT player pos=(0.492618, 0.0, -2.74848) scale=(1.0, 1.0, 1.0) visible=true
+REPORT meshes=752
+REPORT camera pos=(-0.044924, 35.0, 18.76734) rot_deg=(-59.64535, -0.018773, 0.0) fov=42.0
+REPORT player pos=(-0.085119, 0.0, -3.193338) scale=(1.0, 1.0, 1.0) visible=true
 REPORT player mesh count=93
    player mesh Joint local_size=(0.193036, 0.198, 0.193036) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.0)
    player mesh @MeshInstance3D@968 local_size=(0.192113, 0.4, 0.202) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.21, 0.0)
@@ -122,12 +122,12 @@ REPORT director state=fight queue=0
 REPORT run wave=1 training=false loc={ "id": "colosseum", "order": 0, "name": { "ru": "Колизей", "en": "The Colosseum" }, "region": { "ru": "Рим", "en": "Rome" }, "description": { "ru": "Амфитеатр Флавиев на закате. Пятьдесят тысяч голосов и один песок.", "en": "The Flavian Amphitheatre at golden hour. Fifty thousand voices, one sand." }, "gimmick": { "ru": "Шипастые жаровни обжигают всех, кого в них толкнули. Полные трибуны для найма.", "en": "Spiked braziers burn anyone shoved into them. Full stands to recruit from." }, "goal_wave": 8, "difficulty": 1.0, "elite_bonus": 0.0, "laurel_mult": 1.0, "denarii_mult": 1.0, "conquest_laurels": 150, "accent": "f0b64b", "env": { "sky": "221a12", "fog": "33251a", "fog_density": 0.0055, "sun_color": "ffe2b0", "sun_energy": 2.1, "ground": "c9ab77", "ground_dark": "b0905c", "wall": "9c8663", "tier": "6d5c44", "crowd": 1.0 }, "hazards": [{ "kind": "fire", "count": 4, "radius": 1.15, "dps": 22.0, "ring": 0.58 }] }
    biggest Sand vol=960 gpos=(0.0, -0.3, 0.0) local_aabb=(40.0, 0.6, 40.0) gscale=(1.0, 1.0, 1.0)
    biggest @MeshInstance3D@625 vol=905 gpos=(0.0, 3.2, 0.0) local_aabb=(41.72, 0.52, 41.72) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@839 vol=65 gpos=(-31.91559, 2.5, 3.875254) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@836 vol=65 gpos=(-30.06077, 2.5, 11.40055) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@835 vol=65 gpos=(-28.46741, 2.5, 14.94085) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@834 vol=65 gpos=(-26.45893, 2.5, 18.26328) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@832 vol=65 gpos=(-21.31939, 2.5, 24.06462) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@830 vol=65 gpos=(-18.26328, 2.5, 26.45893) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@855 vol=65 gpos=(-0.0, 2.5, -32.15) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@809 vol=65 gpos=(32.15, 2.5, 0.0) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@811 vol=65 gpos=(31.91559, 2.5, 3.875254) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@813 vol=65 gpos=(30.06077, 2.5, 11.40055) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@814 vol=65 gpos=(28.46741, 2.5, 14.94085) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@815 vol=65 gpos=(26.45893, 2.5, 18.26328) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
   shot user://shots/04-pause.png 1600x900 err=0
   shot user://shots/06-rig.png 1600x900 err=0
   shot user://shots/05-overhead.png 1600x900 err=0
