@@ -21,9 +21,9 @@ WARNING: All audio drivers failed, falling back to the dummy driver.
 WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
      at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
   shot user://shots/03-arena.png 1600x900 err=0
-REPORT meshes=641
-REPORT camera pos=(-0.027553, 35.0, 19.29578) rot_deg=(-59.65072, 0.000177, 0.0) fov=42.0
-REPORT player pos=(-0.061367, 0.0, -2.009374) scale=(1.0, 1.0, 1.0) visible=true
+REPORT meshes=652
+REPORT camera pos=(-0.163053, 35.0, 18.92154) rot_deg=(-59.64662, -0.020141, 0.0) fov=42.0
+REPORT player pos=(-0.346557, 0.0, -2.848378) scale=(1.0, 1.0, 1.0) visible=true
 REPORT player mesh count=61
    player mesh @MeshInstance3D@970 local_size=(0.218743, 0.62, 0.23) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.2, 0.0)
    player mesh @MeshInstance3D@971 local_size=(0.180701, 0.5, 0.19) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.52, 0.0)
@@ -92,11 +92,13 @@ REPORT run wave=1 training=false loc={ "id": "colosseum", "order": 0, "name": { 
    biggest @MeshInstance3D@541 vol=938 gpos=(0.0, 0.012, 0.0) local_aabb=(39.90159, 0.589656, 39.90159) gscale=(1.0, 1.0, 1.0)
    biggest @MeshInstance3D@628 vol=905 gpos=(0.0, 3.2, 0.0) local_aabb=(41.72, 0.52, 41.72) gscale=(1.0, 1.0, 1.0)
    biggest Groove168 vol=107 gpos=(0.0, 0.016, 0.0) local_aabb=(33.6809, 0.095106, 33.6809) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@844 vol=65 gpos=(-31.91559, 2.5, -3.875254) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@843 vol=65 gpos=(-32.15, 2.5, -0.0) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
    biggest @MeshInstance3D@842 vol=65 gpos=(-31.91559, 2.5, 3.875254) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
    biggest @MeshInstance3D@839 vol=65 gpos=(-30.06077, 2.5, 11.40055) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@838 vol=65 gpos=(-28.46741, 2.5, 14.94085) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@837 vol=65 gpos=(-26.45893, 2.5, 18.26328) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
   shot user://shots/04-pause.png 1600x900 err=0
   shot user://shots/06-rig.png 1600x900 err=0
   shot user://shots/05-overhead.png 1600x900 err=0
 === shots: 6 ===
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
