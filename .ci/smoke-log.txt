@@ -12,7 +12,9 @@ Godot Engine v4.4.stable.official.4c311cbee - https://godotengine.org
   ok   every arena artwork uses EXPAND_IGNORE_SIZE + KEEP_ASPECT_COVERED (4/4)
   ok   the four mode cards share one row and expand equally (4/4)
   ok   barracks screen was created
-  ok   barracks draws a plate on every card (17 on BarracksUI.gd)
+  FAIL barracks draws a plate on every card (4 on LudusMenu.gd)
+ERROR: SMOKE FAIL: barracks draws a plate on every card (4 on LudusMenu.gd)
+   at: push_error (core/variant/variant_utility.cpp:1098)
   ok   barracks purchase succeeds with laurels
   ok   upgrade level increased
   ok   laurels were spent
@@ -95,8 +97,6 @@ phase: music
   ok   beds are forced to loop
   ok   jingles do not loop
 phase: arenas
-SCRIPT ERROR: Invalid assignment of property or key 'material' with value of type 'StandardMaterial3D' on a base object of type 'ArrayMesh'.
-          at: setup (res://scripts/game/Crowd.gd:49)
   ok   run screen created for colosseum
   ok   player spawned (colosseum)
   ok   camera exists (colosseum)
@@ -107,7 +107,7 @@ SCRIPT ERROR: Invalid assignment of property or key 'material' with value of typ
   ok   hazards built (colosseum)
   ok   weapon is mounted on RightForearm
   ok   shield is mounted on LeftForearm
-  ok   blade points along the fighter's facing and slightly up: (-0.418876, 0.247621, -0.873628) vs (-0.744153, 0.0, -0.668009)
+  ok   blade points along the fighter's facing and slightly up: (-0.418183, 0.246938, -0.874154) vs (-0.744161, 0.0, -0.668)
   ok   fighter has a contact shadow on the sand
   ok   player has floor health/stamina arcs
   ok   the body is lofted: cuirass, pelvis, cingulum, limbs and joint guards are all present
@@ -134,14 +134,12 @@ SCRIPT ERROR: Invalid assignment of property or key 'material' with value of typ
   ok   every brazier casts a warm OmniLight3D: 4
   ok   every brazier smoulders with ember particles: 4
   ok   the wall carries pilasters (14) and a cornice
-  FAIL every spectator is a body with a head, not a bare capsule
-ERROR: SMOKE FAIL: every spectator is a body with a head, not a bare capsule
-   at: push_error (core/variant/variant_utility.cpp:1098)
-  ok   shield board is anchored in front of the chest: (-0.22798, 1.119925, -0.135251)
+  ok   every spectator is a body with a head, not a bare capsule
+  ok   shield board is anchored in front of the chest: (-0.22791, 1.11993, -0.135326)
   ok   rig has knee pivots (left/right shin)
   ok   cape is built from 4 overlapping segments: 4
   ok   crest is built from overlapping arc segments: 7
-  ok   combat idle lowers the hips: 0.85611599683762
+  ok   combat idle lowers the hips: 0.85625785589218
   ok   block blend pulls the shield arm across the chest
   ok   windup winds the weapon arm back: (21.21219, -54.19219, 23.76125)
   ok   enemies spawned (colosseum)
@@ -166,8 +164,6 @@ ERROR: SMOKE FAIL: every spectator is a body with a head, not a bare capsule
   ok   no solid mesh covers the arena (colosseum, found 0)
   ok   pause pauses the tree (colosseum)
   ok   resume unpauses the tree (colosseum)
-SCRIPT ERROR: Invalid assignment of property or key 'material' with value of type 'StandardMaterial3D' on a base object of type 'ArrayMesh'.
-          at: setup (res://scripts/game/Crowd.gd:49)
   ok   run screen created for carthage
   ok   player spawned (carthage)
   ok   camera exists (carthage)
@@ -197,8 +193,6 @@ SCRIPT ERROR: Invalid assignment of property or key 'material' with value of typ
   ok   no solid mesh covers the arena (carthage, found 0)
   ok   pause pauses the tree (carthage)
   ok   resume unpauses the tree (carthage)
-SCRIPT ERROR: Invalid assignment of property or key 'material' with value of type 'StandardMaterial3D' on a base object of type 'ArrayMesh'.
-          at: setup (res://scripts/game/Crowd.gd:49)
   ok   run screen created for germania
   ok   player spawned (germania)
   ok   camera exists (germania)
@@ -230,8 +224,6 @@ SCRIPT ERROR: Invalid assignment of property or key 'material' with value of typ
   ok   pause pauses the tree (germania)
   ok   resume unpauses the tree (germania)
 phase: telegraph
-SCRIPT ERROR: Invalid assignment of property or key 'material' with value of type 'StandardMaterial3D' on a base object of type 'ArrayMesh'.
-          at: setup (res://scripts/game/Crowd.gd:49)
   ok   arena for the telegraph phase
   ok   light attack is parryable turquoise #00FFCC
   ok   heavy attack is unparryable crimson #FF2A00
@@ -282,8 +274,6 @@ SCRIPT ERROR: Invalid assignment of property or key 'material' with value of typ
   ok   enemy health bar matches hp: 0.50 vs 0.50
   ok   damaged enemy shows its bar
 phase: training
-SCRIPT ERROR: Invalid assignment of property or key 'material' with value of type 'StandardMaterial3D' on a base object of type 'ArrayMesh'.
-          at: setup (res://scripts/game/Crowd.gd:49)
   ok   training screen created
   ok   training flag set
   ok   training director active
@@ -309,7 +299,7 @@ phase: save
   ok   upgrade levels are readable from the cfg
   ok   settings are readable from the cfg
 === checks: 266 failures: 1 ===
-FAILED: every spectator is a body with a head, not a bare capsule
+FAILED: barracks draws a plate on every card (4 on LudusMenu.gd)
 SMOKE TEST FAILED
 WARNING: 11 RIDs of type "CanvasItem" were leaked.
      at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2679)
@@ -318,3 +308,5 @@ ERROR: 2 RID allocations of type 'PN18TextServerAdvanced22ShapedTextDataAdvanced
 ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
 WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
      at: cleanup (core/object/object.cpp:2378)
+ERROR: 6 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
