@@ -36,16 +36,16 @@ const JOINT_LIMITS := {
 ## Radius of the leather/skin ball that plugs every joint: without it a corpse
 ## reads as a pile of separate capsules instead of a body.
 const JOINT_BALL := {
-	"PelvisChest": 0.130,
-	"ChestHead": 0.098,
-	"ChestArmL": 0.098,
-	"ChestArmR": 0.098,
-	"ArmLForeL": 0.078,
-	"ArmRForeR": 0.078,
-	"PelvisLegL": 0.108,
-	"PelvisLegR": 0.108,
-	"LegLShinL": 0.086,
-	"LegRShinR": 0.086,
+	"PelvisChest": 0.104,
+	"ChestHead": 0.082,
+	"ChestArmL": 0.082,
+	"ChestArmR": 0.082,
+	"ArmLForeL": 0.064,
+	"ArmRForeR": 0.064,
+	"PelvisLegL": 0.090,
+	"PelvisLegR": 0.090,
+	"LegLShinL": 0.074,
+	"LegRShinR": 0.074,
 }
 
 
@@ -299,7 +299,7 @@ static func _join(root: Node3D, bodies: Dictionary, a_name: String, b_name: Stri
 	bm.radial_segments = 12
 	bm.rings = 6
 	ball.mesh = bm
-	ball.material_override = _mat(Color("b0855a"), 0.82)
+	ball.material_override = _mat(Color("8a5c34"), 0.82)
 	ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	joint.add_child(ball)
 

@@ -126,7 +126,8 @@ func _run() -> void:
 			tdata.shape_radius = 3.4
 			tdata.shape_angle_deg = 122.0
 			var begun: bool = tfoe.telegraph.begin(tdata)
-			tfoe.telegraph._process(2.2)
+			# hold the tell mid-wind-up: full brightness, still growing
+			tfoe.telegraph._process(tdata.windup_duration * 0.8)
 			await _wait(0.15)
 			var tell: AttackTelegraph = tfoe.telegraph.telegraph
 			print("telegraph shot: begin=", begun, " state=", tfoe.telegraph.state_name(),
