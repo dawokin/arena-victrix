@@ -113,9 +113,10 @@ func _build_world() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 0.78
 	env.ssao_enabled = true
-	env.ssao_radius = 1.8
-	env.ssao_intensity = 1.7
-	env.ssao_power = 1.4
+	# tight, gentle SSAO: a big radius on the flat sand crawls while the camera pans
+	env.ssao_radius = 1.0
+	env.ssao_intensity = 1.15
+	env.ssao_power = 1.6
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.06
 	env.adjustment_saturation = 1.08
