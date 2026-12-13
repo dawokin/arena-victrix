@@ -21,9 +21,9 @@ WARNING: All audio drivers failed, falling back to the dummy driver.
 WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
      at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
   shot user://shots/03-arena.png 1600x900 err=0
-REPORT meshes=640
-REPORT camera pos=(0.040554, 29.0, 15.43109) rot_deg=(-59.60122, -0.009944, 0.0) fov=42.0
-REPORT player pos=(0.100951, 0.0, -2.864016) scale=(1.0, 1.0, 1.0) visible=true
+REPORT meshes=645
+REPORT camera pos=(-0.016132, 31.5, 16.89517) rot_deg=(-59.56814, -0.034682, 0.0) fov=42.0
+REPORT player pos=(-0.039025, 0.0, -2.942015) scale=(1.0, 1.0, 1.0) visible=true
 REPORT player mesh count=61
    player mesh @MeshInstance3D@970 local_size=(0.218743, 0.62, 0.23) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.2, 0.0)
    player mesh @MeshInstance3D@971 local_size=(0.180701, 0.5, 0.19) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.52, 0.0)
@@ -46,7 +46,7 @@ REPORT player mesh count=61
    player mesh Cuirass local_size=(0.513571, 0.76, 0.54) scale=(1.12, 1.0, 0.92) pos=(0.0, 0.5, 0.0)
    player mesh ChestPlate local_size=(0.456507, 0.62, 0.48) scale=(1.12, 1.0, 0.75) pos=(0.0, 0.56, 0.03)
    player mesh @MeshInstance3D@990 local_size=(0.1, 0.5, 0.04) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.5, 0.22)
-   player mesh @MeshInstance3D@991 local_size=(0.302228, 0.31, 0.302228) scale=(1.25, 0.85, 1.15) pos=(-0.02, 0.02, 0.0)
+   player mesh @MeshInstance3D@991 local_size=(0.331475, 0.34, 0.331475) scale=(1.35, 0.55, 1.25) pos=(-0.03, 0.03, 0.0)
    player mesh @MeshInstance3D@993 local_size=(0.180701, 0.54, 0.19) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.28, 0.0)
    player mesh @MeshInstance3D@995 local_size=(0.167386, 0.46, 0.176) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.2, 0.0)
    player mesh @MeshInstance3D@996 local_size=(0.196, 0.16, 0.196) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.3, 0.0)
@@ -57,7 +57,7 @@ REPORT player mesh count=61
    player mesh @MeshInstance3D@1013 local_size=(0.28, 0.06, 0.08) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.09, 0.0)
    player mesh @MeshInstance3D@1014 local_size=(0.135, 0.874, 0.055) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.526, 0.0)
    player mesh Tip local_size=(0.16168, 0.2, 0.17) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.963, 0.0)
-   player mesh @MeshInstance3D@992 local_size=(0.302228, 0.31, 0.302228) scale=(1.25, 0.85, 1.15) pos=(0.02, 0.02, 0.0)
+   player mesh @MeshInstance3D@992 local_size=(0.331475, 0.34, 0.331475) scale=(1.35, 0.55, 1.25) pos=(0.03, 0.03, 0.0)
    player mesh @MeshInstance3D@994 local_size=(0.180701, 0.54, 0.19) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.28, 0.0)
    player mesh @MeshInstance3D@997 local_size=(0.167386, 0.46, 0.176) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.2, 0.0)
    player mesh @MeshInstance3D@998 local_size=(0.196, 0.16, 0.196) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.3, 0.0)
@@ -73,7 +73,7 @@ REPORT player mesh count=61
    player mesh @MeshInstance3D@1024 local_size=(0.3, 0.1, 0.03) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.02, -0.04)
    player mesh Neck local_size=(0.15, 0.12, 0.15) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.9, 0.0)
    player mesh Head local_size=(0.331475, 0.34, 0.331475) scale=(1.0, 1.0, 1.0) pos=(0.0, 1.03, 0.01)
-   player mesh Helmet local_size=(0.360723, 0.37, 0.360723) scale=(1.0, 0.92, 1.0) pos=(0.0, 1.06, 0.0)
+   player mesh Helmet local_size=(0.389971, 0.4, 0.389971) scale=(1.0, 0.95, 1.05) pos=(0.0, 1.07, 0.0)
    player mesh @MeshInstance3D@1004 local_size=(0.3, 0.1, 0.2) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.96, 0.02)
    player mesh @MeshInstance3D@1005 local_size=(0.26, 0.14, 0.06) scale=(1.0, 1.0, 1.0) pos=(0.0, 1.0, -0.16)
    player mesh Crest local_size=(0.07, 0.16, 0.44) scale=(1.0, 1.0, 1.0) pos=(0.0, 1.19, -0.02)
@@ -97,5 +97,8 @@ REPORT run wave=1 training=false loc={ "id": "colosseum", "order": 0, "name": { 
    biggest @MeshInstance3D@842 vol=65 gpos=(-31.91559, 2.5, 3.875254) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
    biggest @MeshInstance3D@839 vol=65 gpos=(-30.06077, 2.5, 11.40055) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
   shot user://shots/04-pause.png 1600x900 err=0
+  shot user://shots/06-rig.png 1600x900 err=0
   shot user://shots/05-overhead.png 1600x900 err=0
-=== shots: 5 ===
+=== shots: 6 ===
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
