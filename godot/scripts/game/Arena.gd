@@ -302,7 +302,8 @@ func _animate_fires(delta: float) -> void:
 		var light: OmniLight3D = ld["node"]
 		if light == null or not is_instance_valid(light):
 			continue
-		light.light_energy = 2.8 + sin(t * 9.0 + float(ld["seed"])) * 0.5
+		var light_base: float = float(ld.get("base", 2.8))
+		light.light_energy = light_base + sin(t * 9.0 + float(ld["seed"])) * light_base * 0.18
 
 
 func _separate() -> void:

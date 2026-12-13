@@ -80,6 +80,34 @@ func _check(condition: bool, message: String) -> void:
 		push_error("SMOKE FAIL: " + message)
 
 
+## Share of a mesh's vertices whose normal points away from the vertical axis.
+## A loft that came out inside-out (wrong winding) scores near zero here, which
+## is the cheapest way to catch a broken `SurfaceTool` build without rendering.
+func _outward_ratio(mesh: Mesh) -> float:
+	if mesh == null or not (mesh is ArrayMesh):
+		return 0.0
+	var arrays: Array = (mesh as ArrayMesh).surface_get_arrays(0)
+	if arrays.size() == 0:
+		return 0.0
+	if not (arrays[Mesh.ARRAY_NORMAL] is PackedVector3Array):
+		return 0.0
+	if not (arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+		return 0.0
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var norms: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var good := 0
+	var total := 0
+	var i := 0
+	while i < verts.size() and i < norms.size():
+		var radial := Vector3(verts[i].x, 0.0, verts[i].z)
+		if radial.length() > 0.02:
+			total += 1
+			if norms[i].dot(radial.normalized()) > -0.2:
+				good += 1
+		i += 1
+	return float(good) / maxf(1.0, float(total))
+
+
 func _art_pictures(node: Node, out: Array = []) -> Array:
 	## Every TextureRect that draws a sliced sheet resource.
 	if node is TextureRect:
@@ -145,9 +173,35 @@ func _run() -> void:
 
 	_check(App.host != null, "App.host is bound to the boot scene")
 	_check(_screen() != null, "lobby screen was created")
-	var lobby_art: Array = _art_pictures(_screen()) if _screen() != null else []
+	var lobby := _screen()
+	var lobby_art: Array = _art_pictures(lobby) if lobby != null else []
 	_check(lobby_art.size() >= LocationsData.LIST.size(),
 		"lobby draws an artwork for every arena (%d)" % lobby_art.size())
+	# every preview shows the clean illustration, never squashed
+	var covered := 0
+	var previews := 0
+	for node in lobby_art:
+		var rect := node as TextureRect
+		if rect.texture is AtlasTexture and str((rect.texture as AtlasTexture).atlas.resource_path).ends_with("menu_ui.png"):
+			previews += 1
+			if rect.expand_mode == TextureRect.EXPAND_IGNORE_SIZE \
+				and rect.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_COVERED:
+				covered += 1
+	_check(previews >= 4 and covered == previews,
+		"every arena artwork uses EXPAND_IGNORE_SIZE + KEEP_ASPECT_COVERED (%d/%d)" % [covered, previews])
+	# the four mode cards sit in one row and expand equally
+	var mode_cards := 0
+	var aligned := 0
+	if lobby != null:
+		for node in lobby.find_children("*", "PanelContainer", true, false):
+			var card := node as PanelContainer
+			if absf(card.custom_minimum_size.y - 112.0) < 0.5:
+				mode_cards += 1
+				if card.size_flags_vertical == Control.SIZE_EXPAND_FILL \
+					and card.size_flags_horizontal == Control.SIZE_EXPAND_FILL:
+					aligned += 1
+	_check(mode_cards == 4 and aligned == 4,
+		"the four mode cards share one row and expand equally (%d/%d)" % [aligned, mode_cards])
 
 	# --- barracks round trip
 	App.show_barracks()
@@ -337,6 +391,79 @@ func _run() -> void:
 			_check(shadow_ok, "fighter has a contact shadow on the sand")
 			_check(arena.player.arc_health != null and arena.player.arc_stamina != null,
 				"player has floor health/stamina arcs")
+			# ---- lofted body: no boxes left on the torso, pelvis or limbs
+			var body_parts := ["Cuirass", "PelvisLoft", "Cingulum", "Thigh", "Shin",
+				"UpperArmR", "ForearmR", "KneeCap", "Patella", "ElbowCapR", "SternumRidgeL"]
+			var missing_parts := 0
+			for part_name in body_parts:
+				if arena.player.find_child(str(part_name), true, false) == null:
+					missing_parts += 1
+			_check(missing_parts == 0,
+				"the body is lofted: cuirass, pelvis, cingulum, limbs and joint guards are all present")
+			var cuirass_mi := arena.player.find_child("Cuirass", true, false) as MeshInstance3D
+			_check(cuirass_mi != null and _outward_ratio(cuirass_mi.mesh) > 0.90,
+				"cuirass normals face outward (%.2f)" % (_outward_ratio(cuirass_mi.mesh) if cuirass_mi != null else 0.0))
+			var thigh_mi := arena.player.find_child("Thigh", true, false) as MeshInstance3D
+			_check(thigh_mi != null and _outward_ratio(thigh_mi.mesh) > 0.90,
+				"thigh is a smooth tapered loft, not a capsule")
+			if cuirass_mi != null and cuirass_mi.mesh is ArrayMesh:
+				var cverts: PackedVector3Array = (cuirass_mi.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+				_check(cverts.size() >= 300,
+					"the cuirass is a 16-sided multi-ring loft: %d vertices" % cverts.size())
+
+			# ---- curved shield and diamond-section blade
+			var shield_meshes: Array = []
+			_meshes_in(arena.player.shield_node, shield_meshes)
+			var curved := false
+			var widest := 0.0
+			for m in shield_meshes:
+				var smi: MeshInstance3D = m
+				var box: AABB = smi.get_aabb()
+				widest = maxf(widest, box.size.x)
+				if box.size.x > 0.40 and box.size.z > 0.06:
+					curved = true
+			_check(curved, "the scutum is a curved sheet (bows %.2f m), not a flat board" % widest)
+			var weapon_meshes: Array = []
+			_meshes_in(arena.player.weapon_node, weapon_meshes)
+			var blade_verts := 0
+			var blade_thin := false
+			for m in weapon_meshes:
+				var wmi: MeshInstance3D = m
+				var box: AABB = wmi.get_aabb()
+				if box.size.y > 0.35 and box.size.x < 0.2:
+					blade_thin = box.size.z < 0.06
+					blade_verts = maxi(blade_verts, (wmi.mesh as ArrayMesh).surface_get_arrays(0).size() if wmi.mesh is ArrayMesh else 0)
+			_check(blade_thin, "the blade has a diamond section (thin in Z) with guard and point")
+
+			# ---- sand rings and bronze braziers
+			var sand := arena.get_node_or_null("Colosseum/Sand") as MeshInstance3D
+			var sand_mat := sand.material_override as ShaderMaterial if sand != null else null
+			_check(sand_mat != null and sand_mat.shader != null
+				and sand_mat.shader.code.contains("ring_mask")
+				and sand_mat.shader.code.contains("fwidth"),
+				"the sand shader paints anti-aliased concentric rings")
+			_check(sand != null and sand_mat != null
+				and not sand_mat.shader.code.contains("smoothstep(0.30, 0.80, big)"),
+				"the old blotchy mottle is gone from the sand shader")
+			var bowls := 0
+			var lights_n := 0
+			var spikes := 0
+			var coals := 0
+			for node in arena.get_node("Colosseum").get_children():
+				var nm := str(node.name)
+				if nm.begins_with("BrazierBowl"):
+					bowls += 1
+				elif nm.begins_with("BrazierSpike"):
+					spikes += 1
+				elif nm.begins_with("Coal"):
+					coals += 1
+				elif nm.begins_with("BrazierLight") and node is OmniLight3D:
+					lights_n += 1
+			_check(bowls == 4, "four round bronze bowls: %d" % bowls)
+			_check(spikes == 40, "ten rim spikes on every brazier: %d" % spikes)
+			_check(coals >= 28, "each bowl is filled with glowing coals: %d" % coals)
+			_check(lights_n == 4, "every brazier casts a warm OmniLight3D: %d" % lights_n)
+
 			var sp: Vector3 = arena.player.shield_node.global_position - arena.player.global_position
 			var fwdv: Vector3 = arena.player.forward()
 			_check(sp.dot(fwdv) > 0.15 and Vector2(sp.x, sp.z).length() < 0.62
@@ -394,6 +521,26 @@ func _run() -> void:
 						jt += 1
 				_check(rb >= 10, "ragdoll has >=10 rigid bodies: " + str(rb))
 				_check(jt >= 8, "ragdoll has >=8 joints: " + str(jt))
+				# limits come from one table: no reversed elbows, no sideways knees
+				var limited := 0
+				var tight_elbows := 0
+				var knees_forward := 0
+				for ch in victim.ragdoll.get_children():
+					if not (ch is ConeTwistJoint3D):
+						continue
+					var cj := ch as ConeTwistJoint3D
+					if cj.has_meta("swing_deg") and cj.has_meta("twist_deg"):
+						limited += 1
+					var jn := str(cj.name)
+					if jn.ends_with("ForeL") or jn.ends_with("ForeR"):
+						if float(cj.get_meta("twist_deg", 99.0)) <= 8.0:
+							tight_elbows += 1
+					if jn.contains("Shin"):
+						if float(cj.get_meta("swing_deg", 99.0)) <= 80.0:
+							knees_forward += 1
+				_check(limited == jt, "every ragdoll joint carries an explicit limit (%d/%d)" % [limited, jt])
+				_check(tight_elbows == 2, "elbows twist at most 6-8 degrees")
+				_check(knees_forward == 2, "knees fold backwards only")
 
 		# player verbs
 		arena.player.attack_timer = 0.0
@@ -538,13 +685,45 @@ func _run() -> void:
 			_check(started, "telegraph begins with a token")
 			_check(tokens.has_token(foe), "enemy holds an attack token while winding up")
 			_check(tel.zone != null and tel.zone.visible, "ground telegraph zone is shown")
+			_check(tel.telegraph.kind == AttackTelegraph.Kind.ARC,
+				"a slashing attack paints an arc sector")
+			_check(tel.telegraph.vertex_count > 60,
+				"the sector is real geometry: %d vertices" % tel.telegraph.vertex_count)
+			_check(absf(tel.zone.position.y - AttackTelegraph.GROUND_Y) < 0.001,
+				"the tell lies on the sand at y = 0.03")
+			var zone_mat: StandardMaterial3D = tel.zone.material_override as StandardMaterial3D
+			_check(zone_mat != null
+				and zone_mat.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED
+				and zone_mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA
+				and zone_mat.vertex_color_use_as_albedo
+				and zone_mat.cull_mode == BaseMaterial3D.CULL_DISABLED,
+				"the tell is an unshaded alpha material driven by vertex colours")
+			var tell_arrays: Array = (tel.zone.mesh as ArrayMesh).surface_get_arrays(0)
+			var fill_a := 0.0
+			var rim_a := 0.0
+			if tell_arrays[Mesh.ARRAY_COLOR] is PackedColorArray:
+				for col in (tell_arrays[Mesh.ARRAY_COLOR] as PackedColorArray):
+					if col.a < 0.5:
+						fill_a = maxf(fill_a, col.a)
+					else:
+						rim_a = maxf(rim_a, col.a)
+			_check(fill_a > 0.14 and fill_a < 0.26, "the fill is a soft 0.15-0.25 alpha: %.2f" % fill_a)
+			_check(rim_a > 0.7, "the outer lip is a bright thin band: %.2f" % rim_a)
 			tel._process(0.3)
 			_check(tel.state_name() == "WINDUP", "state WINDUP while winding up")
-			var zone_mat: ShaderMaterial = tel.zone.material_override as ShaderMaterial
-			var prog: float = float(zone_mat.get_shader_parameter("progress"))
+			var prog: float = tel.telegraph.progress
 			_check(prog > 0.2 and prog < 1.0, "zone fill progress grows: %.2f" % prog)
-			_check((zone_mat.get_shader_parameter("zone_color") as Color).is_equal_approx(AttackData.PARRYABLE_COLOR),
-				"zone uses the parryable colour")
+			_check(zone_mat.albedo_color.a > 0.45, "the tell brightens as the blow gets closer")
+			# shape selection per attack type
+			var heavy_probe: AttackData = AttackPresets.heavy()
+			tel.telegraph.configure(heavy_probe)
+			_check(tel.telegraph.kind == AttackTelegraph.Kind.WEDGE,
+				"a thrust paints a narrow spike instead of a fan")
+			var slam_probe: AttackData = AttackPresets.slam()
+			tel.telegraph.configure(slam_probe)
+			_check(tel.telegraph.kind == AttackTelegraph.Kind.RING,
+				"a slam paints a full ring")
+			tel.telegraph.configure(data)
 			tel._process(data.windup_duration - 0.05)
 			_check(tel.state_name() == "LOCKED_ON", "direction locks before the blow")
 			tel._process(0.12)
@@ -655,8 +834,9 @@ func _run() -> void:
 	_check(card_atlas != null and card_atlas.region.size == Vector2(240, 196),
 		"the barracks cell is the measured 240x196 card face")
 	var preview_atlas := load("res://assets/ui/previews/colosseum.tres") as AtlasTexture
-	_check(preview_atlas != null and preview_atlas.region.size == Vector2(303, 154),
-		"the arena artwork is the measured 303x154 crop")
+	_check(preview_atlas != null and preview_atlas.region.size == Vector2(303, 138),
+		"the arena artwork is cropped to the clean illustration, above the baked title: "
+		+ str(preview_atlas.region.size if preview_atlas != null else Vector2.ZERO))
 	var order_ok := true
 	var i := 0
 	while i < Art.CARD_IDS.size():

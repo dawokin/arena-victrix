@@ -125,13 +125,13 @@ func _run() -> void:
 			var begun: bool = tfoe.telegraph.begin(tdata)
 			tfoe.telegraph._process(2.2)
 			await _wait(0.15)
-			var zmat: ShaderMaterial = tfoe.telegraph.zone.material_override as ShaderMaterial
+			var tell: AttackTelegraph = tfoe.telegraph.telegraph
 			print("telegraph shot: begin=", begun, " state=", tfoe.telegraph.state_name(),
-				" zone_visible=", tfoe.telegraph.zone.visible,
-				" zone_pos=", tfoe.telegraph.zone.global_position,
-				" progress=", zmat.get_shader_parameter("progress"),
-				" color=", zmat.get_shader_parameter("zone_color"),
-				" shape=", zmat.get_shader_parameter("shape_type"))
+				" visible=", tfoe.telegraph.zone.visible,
+				" pos=", tfoe.telegraph.zone.global_position,
+				" progress=", tell.progress,
+				" kind=", tell.kind,
+				" verts=", tell.vertex_count)
 			await _shot("08-telegraph")
 			tfoe.telegraph.cancel()
 			tfoe.queue_free()

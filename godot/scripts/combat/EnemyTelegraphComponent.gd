@@ -19,19 +19,23 @@ signal parried(attack: AttackData)
 
 enum State { IDLE, WINDUP, LOCKED_ON, ACTIVE, RECOVERY, STAGGERED }
 
-const SHADER_PATH := "res://shaders/arena_telegraph.gdshader"
-const ZONE_Y := 0.035
-
 var state: State = State.IDLE
 var attack: AttackData = null
 var elapsed: float = 0.0
 var caster: Node3D = null
-var zone: MeshInstance3D = null
+## Ground tell: a procedural arc sector / thrust spike / slam ring (AttackTelegraph).
+var telegraph: AttackTelegraph = null
 var glint: MeshInstance3D = null
 var tokens: AttackTokenManager = null
 
-var _zone_mat: ShaderMaterial = null
 var _glint_mat: StandardMaterial3D = null
+
+
+## The painted sector, kept under the old name so callers can still ask
+## `zone.visible` without knowing how the tell is drawn.
+var zone: MeshInstance3D:
+	get:
+		return telegraph.zone if telegraph != null else null
 var _token_held: bool = false
 var _locked_emitted: bool = false
 var _executed_emitted: bool = false
@@ -47,20 +51,9 @@ func _ready() -> void:
 
 
 func _build_zone() -> void:
-	zone = MeshInstance3D.new()
-	zone.name = "TelegraphZone"
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(6.0, 6.0)
-	zone.mesh = plane
-	var shader: Shader = load(SHADER_PATH) as Shader
-	_zone_mat = ShaderMaterial.new()
-	if shader != null:
-		_zone_mat.shader = shader
-	zone.material_override = _zone_mat
-	zone.position = Vector3(0.0, ZONE_Y, 0.0)
-	zone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	zone.visible = false
-	add_child(zone)
+	telegraph = AttackTelegraph.new()
+	telegraph.name = "AttackTelegraph"
+	add_child(telegraph)
 
 
 func _build_glint() -> void:
@@ -110,6 +103,7 @@ func begin(data: AttackData) -> bool:
 	_executed_emitted = false
 	state = State.WINDUP
 	set_process(true)
+	telegraph.configure(data)
 	_show_zone(true)
 	_glint_visible(true)
 	_caster_state("windup")
@@ -139,7 +133,8 @@ func interrupt() -> void:
 func _enter_staggered() -> void:
 	state = State.STAGGERED
 	elapsed = 0.0
-	_show_zone(false)
+	if telegraph != null:
+		telegraph.hide_zone()
 	_glint_visible(false)
 	_release_token()
 	_caster_lock(false)
@@ -153,7 +148,8 @@ func cancel() -> void:
 	state = State.IDLE
 	elapsed = 0.0
 	attack = null
-	_show_zone(false)
+	if telegraph != null:
+		telegraph.hide_zone()
 	_glint_visible(false)
 	_release_token()
 	_caster_lock(false)
@@ -205,6 +201,7 @@ func _go_active() -> void:
 	if caster != null and caster.has_method("execute_telegraph_attack"):
 		caster.execute_telegraph_attack()
 	_caster_state("strike")
+	telegraph.strike()
 	_glint_visible(false)
 
 
@@ -220,36 +217,19 @@ func _go_recovery() -> void:
 # ------------------------------------------------------------------ visuals
 
 func _show_zone(value: bool) -> void:
-	if zone != null:
-		zone.visible = value
-		if value:
-			_push_zone(0.0)
-
-
-func _push_zone(progress: float) -> void:
-	if _zone_mat == null or zone == null or attack == null:
+	if telegraph == null:
 		return
-	_zone_mat.set_shader_parameter("progress", progress)
-	_zone_mat.set_shader_parameter("zone_color", attack.color())
-	_zone_mat.set_shader_parameter("shape_type", int(attack.shape_type))
-	_zone_mat.set_shader_parameter("radius", attack.shape_radius)
-	_zone_mat.set_shader_parameter("arc_deg", attack.shape_angle_deg)
-	_zone_mat.set_shader_parameter("strip_length", attack.shape_length)
-	_zone_mat.set_shader_parameter("strip_width", attack.shape_width)
-	_zone_mat.set_shader_parameter("pulse", sin(_pulse) * 0.5 + 0.5)
-	var origin: Vector3 = global_position
-	origin.y = 0.0
-	_zone_mat.set_shader_parameter("origin", origin)
-	var fwd: Vector3 = Vector3(0.0, 0.0, -1.0)
-	if caster != null and caster.has_method("forward"):
-		fwd = caster.forward()
-	_zone_mat.set_shader_parameter("forward", fwd.normalized())
-	# keep the quad big enough for the widest shape of this attack
-	var need: float = attack.footprint() * 2.2
-	if zone.mesh is PlaneMesh:
-		var plane: PlaneMesh = zone.mesh
-		if plane.size.x < need:
-			plane.size = Vector2(need, need)
+	if value:
+		telegraph.windup()
+	else:
+		telegraph.fade_out()
+
+
+## Wind-up progress 0..1: the tell ramps from a faint hint to a bright edge.
+func _push_zone(progress: float) -> void:
+	if telegraph == null or attack == null:
+		return
+	telegraph.set_progress(progress)
 
 
 func _glint_visible(value: bool) -> void:

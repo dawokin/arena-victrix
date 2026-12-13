@@ -149,6 +149,30 @@ static func _joint(r: float, color: Color, pos: Vector3, parent: Node3D) -> Mesh
 	return mi
 
 
+## An elliptical loft (see MeshKit.loft) as a vertex-coloured mesh node: the
+## torso, the pelvis and the armour bands are all built this way, 12-16 sides.
+static func _lofted(profile: Array, segments: int, col_low: Color, col_high: Color,
+		bulge_front: float = 0.0, bulge_back: float = 0.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = MeshKit.loft(profile, segments, col_low, col_high, bulge_front, bulge_back)
+	mi.material_override = _vc_material()
+	return mi
+
+
+## A tapered limb segment from (radius, y) rows, smooth-shaded so a 12-sided
+## thigh reads round instead of faceted.
+static func _limb(parent: Node3D, rows: Array, segs: int, color: Color) -> MeshInstance3D:
+	var profile: Array = []
+	for row in rows:
+		var pair: Array = row
+		profile.append(Vector2(float(pair[0]), float(pair[1])))
+	var mi := MeshInstance3D.new()
+	mi.mesh = MeshKit.lathe(profile, segs, color.darkened(0.26), color.lightened(0.07))
+	mi.material_override = _vc_material(0.8)
+	parent.add_child(mi)
+	return mi
+
+
 # =========================================================== mesh utils ===
 
 static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3,
@@ -324,22 +348,52 @@ static func build(cfg: Dictionary) -> Dictionary:
 	var pelvis := Node3D.new()
 	pelvis.name = "Pelvis"
 	hips.add_child(pelvis)
-	var skirt := _shape_vc(_frustum(0.42, 0.30, 0.37, 0.27, 0.16,
-		tunic.darkened(0.42), tunic.darkened(0.12)), Vector3(0, -0.10, 0), pelvis)
-	skirt.name = "Skirt"
-	_box(Vector3(0.45, 0.10, 0.33), LEATHER, Vector3(0, 0.07, 0), pelvis)
-	var buckle := _sphere(0.05, BRONZE, Vector3(0, 0.07, 0.17), pelvis, 0.7)
+	# Pelvis: a 14-sided loft instead of a box, closed at the top so the hips
+	# never show a seam when the ragdoll takes over.
+	var pelvis_mesh := _lofted([
+		Vector3(0.190, -0.20, 0.130),
+		Vector3(0.225, -0.13, 0.155),
+		Vector3(0.246, -0.05, 0.172),
+		Vector3(0.238, 0.02, 0.162),
+	], 14, tunic.darkened(0.46), tunic.darkened(0.10), 0.10, 0.06)
+	pelvis_mesh.name = "PelvisLoft"
+	pelvis.add_child(pelvis_mesh)
+
+	# cingulum: the wide leather belt that ties the pelvis to the torso, with a
+	# bronze buckle and the two hanging studs of a soldier's apron
+	var belt := _lofted([
+		Vector3(0.250, -0.015, 0.176),
+		Vector3(0.264, 0.030, 0.188),
+		Vector3(0.252, 0.075, 0.178),
+	], 14, LEATHER.darkened(0.20), LEATHER.lightened(0.12), 0.08, 0.05)
+	belt.name = "Cingulum"
+	pelvis.add_child(belt)
+	var buckle := _sphere(0.058, BRONZE, Vector3(0, 0.030, 0.196), pelvis, 0.65)
 	buckle.name = "Buckle"
+	buckle.scale = Vector3(1.30, 1.00, 0.40)
+	var stud := 0
+	while stud < 2:
+		var sx: float = 0.055 * float(stud * 2 - 1)
+		var stud_mi := _sphere(0.022, BRONZE, Vector3(sx, -0.015, 0.196), pelvis, 0.6)
+		stud_mi.name = "Stud" + str(stud)
+		stud += 1
+
+	# pteruges: eleven leather straps that overlap the hip joints, so a falling
+	# body never shows a gap between the belt and the thigh
 	var pteruges := Node3D.new()
 	pteruges.name = "Pteruges"
 	pelvis.add_child(pteruges)
 	var strip := 0
-	while strip < 9:
-		var ang := -PI * 0.92 + PI * 1.84 * float(strip) / 8.0
-		var strap := _box(Vector3(0.07, 0.27, 0.045), PTERUGES,
-			Vector3(sin(ang) * 0.205, -0.20, cos(ang) * 0.155), pteruges)
+	while strip < 11:
+		var ang := -PI * 1.02 + PI * 2.04 * float(strip) / 10.0
+		var strap := _box(Vector3(0.066, 0.30, 0.042), PTERUGES,
+			Vector3(sin(ang) * 0.232, -0.135, cos(ang) * 0.176), pteruges)
 		strap.rotation.y = ang
-		strap.rotation.x = 0.07
+		strap.rotation.x = 0.10
+		strap.name = "Pteruges" + str(strip)
+		var tip := _sphere(0.022, BRONZE_DARK,
+			Vector3(sin(ang) * 0.238, -0.285, cos(ang) * 0.182), pteruges, 0.4)
+		tip.name = "PterugesStud" + str(strip)
 		strip += 1
 
 	# =============================================================== torso
@@ -350,9 +404,25 @@ static func build(cfg: Dictionary) -> Dictionary:
 
 	# V-shaped cuirass: narrow at the waist, broad across the chest, with the
 	# fake AO gradient baked into the vertex colours.
-	var cuirass := _shape_vc(_frustum(WAIST_SPAN, 0.30, 0.60, 0.36, SHOULDER_Y + 0.04,
-		tunic.darkened(0.38), tunic.lightened(0.04)), Vector3.ZERO, torso)
+	# Cuirass: a 16-sided elliptical loft, narrow at the waist and broad across
+	# the chest, with the front half pushed out to carve the V of a muscled
+	# breastplate (lorica musculata) and the back left flatter.
+	var cuirass := _lofted([
+		Vector3(WAIST_SPAN * 0.5, 0.0, 0.150),
+		Vector3(0.252, 0.085, 0.162),
+		Vector3(0.298, 0.200, 0.182),
+		Vector3(0.315, 0.290, 0.174),
+		Vector3(0.292, SHOULDER_Y + 0.040, 0.150),
+	], 16, tunic.darkened(0.40), tunic.lightened(0.05), 0.22, 0.10)
 	cuirass.name = "Cuirass"
+	torso.add_child(cuirass)
+
+	# the sternum groove of the lorica: two angled ridges that meet in a V
+	for sgn in [-1.0, 1.0]:
+		var ridge := _box(Vector3(0.030, 0.185, 0.026), tunic.darkened(0.55),
+			Vector3(0.052 * float(sgn), 0.215, 0.176), torso)
+		ridge.rotation.z = -0.34 * float(sgn)
+		ridge.name = "SternumRidge" + ("L" if float(sgn) > 0.0 else "R")
 
 	# bronze breastplate: pectoral relief + abdominal rows, lit darker downwards
 	var plate_col_top: Color = BRONZE.lightened(0.16) if is_player else trim.lightened(0.12)
@@ -404,24 +474,32 @@ static func build(cfg: Dictionary) -> Dictionary:
 	var cap_l := _sphere(0.115, pauldron_col.darkened(0.12), Vector3(0.06, 0.085, 0), left_arm, 0.55)
 	cap_l.scale = Vector3(1.2, 0.34, 1.15)
 
-	_capsule(0.079, 0.30, skin, Vector3(0, -0.15, 0), right_arm)
-	_capsule(0.079, 0.30, skin, Vector3(0, -0.15, 0), left_arm)
+	var arm_meta := [
+		[0.086, 0.000], [0.090, -0.090], [0.080, -0.220], [0.072, -0.300],
+	]
+	_limb(right_arm, arm_meta, 12, skin).name = "UpperArmR"
+	_limb(left_arm, arm_meta, 12, skin).name = "UpperArmL"
 
 	var right_fore := Node3D.new()
 	right_fore.name = "RightForearm"
 	right_fore.position = Vector3(0, -UPPER_ARM, 0)
 	right_arm.add_child(right_fore)
-	_joint(0.071, skin.darkened(0.04), Vector3.ZERO, right_fore)
-	_capsule(0.069, 0.26, skin, Vector3(0, -0.14, 0), right_fore)
-	_cylinder(0.079, 0.15, LEATHER, Vector3(0, -0.20, 0), right_fore)
+	var elbow_r := _joint(0.072, skin.darkened(0.04), Vector3.ZERO, right_fore)
+	elbow_r.name = "ElbowCapR"
+	var fore_meta := [
+		[0.074, 0.000], [0.078, -0.075], [0.066, -0.190], [0.058, -0.280],
+	]
+	_limb(right_fore, fore_meta, 12, skin).name = "ForearmR"
+	_cylinder(0.080, 0.15, LEATHER, Vector3(0, -0.200, 0), right_fore)
 
 	var left_fore := Node3D.new()
 	left_fore.name = "LeftForearm"
 	left_fore.position = Vector3(0, -UPPER_ARM, 0)
 	left_arm.add_child(left_fore)
-	_joint(0.071, skin.darkened(0.04), Vector3.ZERO, left_fore)
-	_capsule(0.069, 0.26, skin, Vector3(0, -0.14, 0), left_fore)
-	_cylinder(0.079, 0.15, LEATHER, Vector3(0, -0.20, 0), left_fore)
+	var elbow_l := _joint(0.072, skin.darkened(0.04), Vector3.ZERO, left_fore)
+	elbow_l.name = "ElbowCapL"
+	_limb(left_fore, fore_meta, 12, skin).name = "ForearmL"
+	_cylinder(0.080, 0.15, LEATHER, Vector3(0, -0.200, 0), left_fore)
 
 	var hand_r := _box(Vector3(0.10, 0.115, 0.125), skin.darkened(0.05), Vector3(0, -0.325, 0.01), right_fore)
 	hand_r.name = "RightHand"
@@ -538,17 +616,24 @@ static func _build_leg(node_name: String, side: float, hips: Node3D, skin: Color
 	leg.name = node_name
 	leg.position = Vector3(0.145 * side, -0.02, 0)
 	hips.add_child(leg)
-	# hip ball, then thigh, then the knee ball inside the shin pivot
-	_joint(0.099, skin.darkened(0.05), Vector3(0, 0.0, 0), leg)
-	_capsule(0.101, 0.40, skin, Vector3(0, -0.21, 0), leg)
+	# hip ball, tapered thigh, knee ball inside the shin pivot
+	_joint(0.100, skin.darkened(0.05), Vector3(0, 0.0, 0), leg)
+	_limb(leg, [[0.104, 0.000], [0.112, -0.080], [0.098, -0.280], [0.086, -0.410]],
+		12, skin).name = "Thigh"
 	var shin := Node3D.new()
 	shin.name = "LeftShin" if side > 0.0 else "RightShin"
 	shin.position = Vector3(0, -THIGH, 0)
 	leg.add_child(shin)
-	_joint(0.079, skin.darkened(0.02), Vector3.ZERO, shin)
-	_capsule(0.079, 0.34, skin.darkened(0.03), Vector3(0, -0.19, 0), shin)
+	var knee := _joint(0.082, skin.darkened(0.02), Vector3.ZERO, shin)
+	knee.name = "KneeCap"
+	# bronze knee guard (patella) over the joint
+	var patella := _sphere(0.070, BRONZE_DARK, Vector3(0, 0.005, 0.052), shin, 0.55)
+	patella.scale = Vector3(1.05, 0.95, 0.55)
+	patella.name = "Patella"
+	_limb(shin, [[0.084, 0.000], [0.088, -0.070], [0.070, -0.250], [0.058, -0.380]],
+		12, skin.darkened(0.03)).name = "Shin"
 	# greave: bronze on the shin, reads as a hard highlight from above
-	var greave := _cylinder(0.087, 0.20, Color("b9a06a").lerp(tunic, 0.35),
+	var greave := _cylinder(0.088, 0.20, Color("b9a06a").lerp(tunic, 0.35),
 		Vector3(0, -0.16, 0.004), shin, 0.6)
 	greave.name = "Greave"
 	var foot := _box(Vector3(0.145, 0.08, 0.27), LEATHER, Vector3(0, -0.44, 0.055), shin)

@@ -84,7 +84,9 @@ CARD_IDS = [
     "grip", "lanista", "greed", "growth", "purse",
 ]
 
-PREVIEW_X0, PREVIEW_PITCH, PREVIEW_Y, PREVIEW_W, PREVIEW_H = 35, 323, 84, 303, 154
+# y=86 .. 224 keeps the illustration and stops well above the baked
+# "I. КОЛИЗЕЙ" title band of the mock-up, so no text is duplicated.
+PREVIEW_X0, PREVIEW_PITCH, PREVIEW_Y, PREVIEW_W, PREVIEW_H = 35, 323, 86, 303, 138
 PREVIEW_IDS = ["colosseum", "carthage", "germania", "training"]
 
 # (name, x, y, w, h) - design tokens cut out of the HUD composition.

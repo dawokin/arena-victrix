@@ -66,6 +66,49 @@ static func mat(color: Color, rough: float = 0.5, metal: float = 0.0) -> Standar
 	return m
 
 
+## A blade that curves to one side (falcata, sica): the diamond section of
+## MeshKit.prism swept along a parabola, so it is a real curved sword and not
+## three overlapping slabs.
+static func _curved_blade(length_v: float, half_width: float, thickness: float,
+		curve: float, mat_override: Material, parent: Node3D, base_y: float) -> void:
+	var rings: Array = []
+	var steps := 7
+	var i := 0
+	while i <= steps:
+		var t: float = float(i) / float(steps)
+		var y: float = base_y + length_v * t
+		var off: float = curve * t * t
+		var w: float = half_width * (1.0 - 0.55 * t)
+		var th: float = thickness * (1.0 - 0.45 * t)
+		rings.append([
+			Vector3(off, y, th),
+			Vector3(off + w, y, 0.0),
+			Vector3(off, y, -th),
+			Vector3(off - w, y, 0.0),
+		])
+		i += 1
+	rings.append([
+		Vector3(curve, base_y + length_v * 1.05, thickness * 0.05),
+		Vector3(curve + half_width * 0.06, base_y + length_v * 1.05, 0.0),
+		Vector3(curve, base_y + length_v * 1.05, -thickness * 0.05),
+		Vector3(curve - half_width * 0.06, base_y + length_v * 1.05, 0.0),
+	])
+	_part(MeshKit.prism(rings, Color.WHITE, Color.WHITE), mat_override,
+		Vector3.ZERO, parent)
+
+
+## A cross guard: a bar with a bronze boss in the middle.
+static func _guard(parent: Node3D, width: float, y: float, gold: Material) -> void:
+	var bar := CylinderMesh.new()
+	bar.top_radius = 0.030
+	bar.bottom_radius = 0.030
+	bar.height = width
+	bar.radial_segments = 8
+	var bar_mi := _part(bar, gold, Vector3(0, y, 0), parent)
+	bar_mi.rotation.z = PI * 0.5
+	_sphere(0.034, gold, Vector3(0, y, 0), parent)
+
+
 ## Grip + pommel shared by the hand weapons. Returns the y where the blade starts.
 static func _grip(parent: Node3D, trim: Color) -> float:
 	_cyl(0.042, 0.2, mat(LEATHER, 0.9), Vector3(0, -0.06, 0), parent, 8)
@@ -90,14 +133,15 @@ static func build_weapon(kind: String, length_v: float, parent: Node3D, steel: S
 			_box(Vector3(0.36, 0.05, 0.05), steel_solid, Vector3(0, top, 0), node)
 			for i in 3:
 				var px := (float(i) - 1.0) * 0.16
-				_box(Vector3(0.045, 0.34, 0.045), steel_solid, Vector3(px, top + 0.17, 0), node)
-				_cone(0.035, 0.12, steel_solid, Vector3(px, top + 0.4, 0), node)
+				_part(MeshKit.diamond_blade(0.34, 0.030, 0.014, Color.WHITE, Color.WHITE),
+					steel_solid, Vector3(px, top + 0.02, 0), node)
 			_box(Vector3(0.05, 0.05, 0.12), gold, Vector3(0, 0.02, 0), node)
 		"hasta":
 			_cyl(0.042, len_v * 1.6, wood, Vector3(0, len_v * 0.6, 0), node, 8)
-			# chunky leaf-shaped head
-			_cone(0.085, 0.2, steel_solid, Vector3(0, len_v * 1.4 + 0.1, 0), node)
-			_box(Vector3(0.09, 0.24, 0.035), steel_solid, Vector3(0, len_v * 1.42, 0), node)
+			# leaf-shaped head on a socket
+			_part(MeshKit.diamond_blade(0.34, 0.075, 0.022, Color.WHITE, Color.WHITE),
+				steel_solid, Vector3(0, len_v * 1.36, 0), node)
+			_cyl(0.048, 0.10, gold, Vector3(0, len_v * 1.34, 0), node, 10)
 			_box(Vector3(0.05, 0.06, 0.1), gold, Vector3(0, 0.02, 0), node)
 		"labrys":
 			_cyl(0.045, len_v * 1.15, wood, Vector3(0, len_v * 0.4, 0), node, 8)
@@ -130,30 +174,27 @@ static func build_weapon(kind: String, length_v: float, parent: Node3D, steel: S
 			_cyl(0.008, 0.72, mat(Color("d8c9a8"), 0.9), Vector3(0, 0.18, 0.06), node, 4)
 		"dagger":
 			var base_y := _grip(node, trim)
-			_box(Vector3(0.1, 0.34, 0.045), steel_solid, Vector3(0, base_y + 0.17, 0), node)
-			_cone(0.062, 0.12, steel_solid, Vector3(0, base_y + 0.4, 0), node)
+			_guard(node, 0.16, base_y + 0.01, gold)
+			_part(MeshKit.diamond_blade(0.34, 0.048, 0.016, Color.WHITE, Color.WHITE),
+				steel_solid, Vector3(0, base_y + 0.03, 0), node)
 		"greatsword":
 			var base_y2 := _grip(node, trim)
-			_box(Vector3(0.26, 0.06, 0.09), gold, Vector3(0, base_y2 + 0.02, 0), node)
-			_box(Vector3(0.15, len_v * 0.95, 0.065), steel_solid, Vector3(0, base_y2 + len_v * 0.5, 0), node)
-			_cone(0.1, 0.22, steel_solid, Vector3(0, base_y2 + len_v * 0.98, 0), node)
+			_guard(node, 0.28, base_y2 + 0.01, gold)
+			_part(MeshKit.diamond_blade(len_v * 0.95, 0.078, 0.024, Color.WHITE, Color.WHITE),
+				steel_solid, Vector3(0, base_y2 + 0.03, 0), node)
 		"falcata":
-			# forward-curved single-edge blade: three overlapping slabs
+			# forward-curved single-edge blade, swept as one solid piece
 			var base_y3 := _grip(node, trim)
-			_box(Vector3(0.2, 0.07, 0.085), gold, Vector3(0, base_y3 + 0.02, 0), node)
-			var seg1 := _box(Vector3(0.13, len_v * 0.6, 0.06), steel_solid, Vector3(0.01, base_y3 + len_v * 0.3, 0), node)
-			seg1.rotation.z = -0.06
-			var seg2 := _box(Vector3(0.17, len_v * 0.45, 0.055), steel_solid, Vector3(0.05, base_y3 + len_v * 0.7, 0), node)
-			seg2.rotation.z = -0.22
-			var seg3 := _cone(0.09, 0.26, steel_solid, Vector3(0.1, base_y3 + len_v * 0.95, 0), node)
-			seg3.rotation.z = -0.4
+			_box(Vector3(0.20, 0.07, 0.085), gold, Vector3(0, base_y3 + 0.02, 0), node)
+			_curved_blade(len_v, 0.075, 0.020, 0.085, steel_solid, node, base_y3 + 0.04)
 		_:
-			# gladius
+			# gladius: diamond section, cross guard, ball pommel, needle point
 			var base_y4 := _grip(node, trim)
-			_box(Vector3(0.28, 0.06, 0.08), gold, Vector3(0, base_y4 + 0.02, 0), node)
-			_box(Vector3(0.135, len_v * 0.92, 0.055), steel_solid, Vector3(0, base_y4 + len_v * 0.48, 0), node)
-			var tip := _cone(0.085, 0.2, steel_solid, Vector3(0, base_y4 + len_v * 0.94, 0), node)
-			tip.name = "Tip"
+			_guard(node, 0.24, base_y4 + 0.01, gold)
+			var blade := _part(
+				MeshKit.diamond_blade(len_v * 0.92, 0.068, 0.022, Color.WHITE, Color.WHITE),
+				steel_solid, Vector3(0, base_y4 + 0.03, 0), node)
+			blade.name = "Blade"
 
 	# keep the shared steel material so weapon glow / hit flash still works
 	for child in node.get_children():
@@ -165,45 +206,66 @@ static func build_weapon(kind: String, length_v: float, parent: Node3D, steel: S
 	return node
 
 
+## Shields are curved sheets, not boards: `scutum` is a cylinder segment that
+## wraps around the bearer (96°), `parma` is a shallow dome. Both get a metal
+## rim, a bronze umbo and a back grip, so the ragdoll and the rig read them as
+## real shields from the top-down camera.
 static func build_shield(style: String, parent: Node3D, cloth_col: Color) -> Node3D:
 	var node := Node3D.new()
 	node.name = "Shield"
 	parent.add_child(node)
-	var face := mat(SCUTUM_RED if cloth_col == Color(0, 0, 0, 0) else cloth_col, 0.7)
+	var face := mat(SCUTUM_RED if cloth_col == Color(0, 0, 0, 0) else cloth_col, 0.72)
+	face.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var gold := mat(GOLD, 0.3, 0.65)
 	var brass := mat(Color("8a6a2a"), 0.4, 0.7)
 	var back := mat(Color("4a3826"), 0.9)
 
 	if style == "parma":
-		# round shield
-		var disc := _cyl(0.34, 0.06, face, Vector3.ZERO, node, 24)
-		disc.rotation.x = PI * 0.5
+		# round shield: a shallow dome, rim ring and central umbo
+		var dome_profile := [
+			Vector2(0.34, 0.0), Vector2(0.315, 0.020), Vector2(0.24, 0.045),
+			Vector2(0.12, 0.062), Vector2(0.0, 0.070),
+		]
+		var dome := MeshKit.lathe(dome_profile, 28, cloth_col.darkened(0.25), cloth_col, false, true)
+		var dome_mi := _part(dome, face, Vector3.ZERO, node)
+		dome_mi.rotation.x = -PI * 0.5
 		var rim := TorusMesh.new()
-		rim.inner_radius = 0.33
-		rim.outer_radius = 0.37
-		rim.rings = 28
+		rim.inner_radius = 0.325
+		rim.outer_radius = 0.365
+		rim.rings = 32
 		rim.ring_segments = 6
 		var rim_mi := _part(rim, gold, Vector3(0, 0, 0.01), node)
 		rim_mi.rotation.x = PI * 0.5
-		_sphere(0.075, brass, Vector3(0, 0, 0.06), node)
+		_sphere(0.085, brass, Vector3(0, 0, 0.075), node)
+		_sphere(0.040, gold, Vector3(0, 0, 0.115), node)
 	else:
-		# scutum: tall rectangle sized like the real thing (0.54 x 0.86 m) so it
-		# actually covers the body instead of floating at the flank
-		var w := 0.54
-		var h := 0.86
-		_box(Vector3(w, h, 0.055), face, Vector3.ZERO, node)
-		for border in [
-			[Vector3(w + 0.04, 0.06, 0.075), Vector3(0, h * 0.5, 0)],
-			[Vector3(w + 0.04, 0.06, 0.075), Vector3(0, -h * 0.5, 0)],
-			[Vector3(0.06, h + 0.04, 0.075), Vector3(w * 0.5, 0, 0)],
-			[Vector3(0.06, h + 0.04, 0.075), Vector3(-w * 0.5, 0, 0)],
-		]:
-			var arr: Array = border
-			_box(arr[0], gold, arr[1], node)
-		_box(Vector3(0.10, h * 0.52, 0.07), gold, Vector3(0, 0, 0.03), node)
-		_sphere(0.105, brass, Vector3(0, 0, 0.06), node)
+		# scutum: a 0.54 x 0.86 m curved sheet on a 0.36 m radius
+		var radius_v := 0.36
+		var sheet := MeshKit.lathe_arc(radius_v, 0.43, 96.0, 20,
+			cloth_col.darkened(0.30), cloth_col, 5)
+		var sheet_mi := _part(sheet, face, Vector3.ZERO, node)
+		# the sheet is authored bowing away from the bearer: turn it to face +Z
+		sheet_mi.rotation.y = PI
+		# top and bottom rims follow the same curve
+		for band_y in [0.43, -0.43]:
+			var band := MeshKit.lathe_arc(radius_v + 0.008, 0.028, 96.0, 20,
+				GOLD.darkened(0.20), GOLD, 1)
+			var band_mi := _part(band, gold, Vector3(0, float(band_y), 0), node)
+			band_mi.rotation.y = PI
+		# vertical spine of the legionary shield
+		var spine := MeshKit.lathe_arc(radius_v + 0.012, 0.40, 16.0, 8,
+			GOLD.darkened(0.30), GOLD, 2)
+		var spine_mi := _part(spine, gold, Vector3.ZERO, node)
+		spine_mi.rotation.y = PI
+		# bronze wings + umbo in the middle
+		_sphere(0.105, brass, Vector3(0, 0, 0.055), node)
+		_sphere(0.048, gold, Vector3(0, 0, 0.135), node)
+		for wing in [-1.0, 1.0]:
+			var wing_mi := _box(Vector3(0.16, 0.05, 0.03), gold,
+				Vector3(0.13 * float(wing), 0, 0.10), node)
+			wing_mi.rotation.y = -0.22 * float(wing)
 		# grip on the back, where the fist closes around it
-		var grip := _cyl(0.035, 0.26, back, Vector3(0, 0.02, -0.07), node, 8)
+		var grip := _cyl(0.032, 0.26, back, Vector3(0, 0.02, -0.09), node, 8)
 		grip.rotation.z = PI * 0.5
-		_box(Vector3(0.34, 0.11, 0.03), back, Vector3(0, 0.02, -0.045), node)
+		_box(Vector3(0.34, 0.11, 0.03), back, Vector3(0, 0.02, -0.055), node)
 	return node

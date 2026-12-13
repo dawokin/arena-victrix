@@ -121,8 +121,12 @@ func _build_header() -> Control:
 
 
 func _build_modes() -> Control:
+	# One row for all four modes: every card expands vertically, so the row is
+	# exactly as tall as its tallest card and the four tops/bottoms line up
+	# whatever the thumbnail or the wrapped description does.
 	var row = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	row.add_child(_mode_card("solo", Loc.t("mode.solo.title"), Loc.t("mode.solo.desc"), true, ""))
 	row.add_child(_mode_card("coop", Loc.t("mode.coop.title"), Loc.t("mode.coop.desc"), false, Loc.t("mode.soon")))
 	row.add_child(_mode_card("duel", Loc.t("mode.duel.title"), Loc.t("mode.duel.desc"), false, Loc.t("mode.soon")))
@@ -135,6 +139,7 @@ func _mode_card(key: String, title: String, desc: String, enabled: bool, badge: 
 	var border = Ui.GOLD if is_selected else Ui.LINE
 	var card = Ui.card(12, border)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	card.custom_minimum_size = Vector2(0, 112)
 	if enabled:
 		card.mouse_filter = Control.MOUSE_FILTER_STOP

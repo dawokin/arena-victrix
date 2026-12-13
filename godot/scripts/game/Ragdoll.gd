@@ -16,6 +16,23 @@ const LAYER := 16          # 1 << 4: ragdolls only talk to each other and the fl
 const LIFE := 4.6          # seconds before the corpse is removed
 const MAX_LIVE := 8        # oldest corpse is dropped beyond this
 
+## Cone-twist limits per joint, in degrees: `[swing, twist]`. A shoulder may
+## swing wide but must not twist the forearm through the elbow; a knee only
+## folds backwards. Keeping them in one table is what stops a corpse from
+## ending up with a limb bent the wrong way.
+const JOINT_LIMITS := {
+	"PelvisChest": [34.0, 24.0],
+	"ChestHead": [52.0, 42.0],
+	"ChestArmL": [86.0, 52.0],
+	"ChestArmR": [86.0, 52.0],
+	"ArmLForeL": [72.0, 6.0],
+	"ArmRForeR": [72.0, 6.0],
+	"PelvisLegL": [66.0, 26.0],
+	"PelvisLegR": [66.0, 26.0],
+	"LegLShinL": [78.0, 4.0],
+	"LegRShinR": [78.0, 4.0],
+}
+
 
 ## `palette` keys: cloth, cloth_dark, skin, helm, crest, metal.
 static func spawn(parent: Node3D, rig: Dictionary, impulse: Vector3, palette: Dictionary) -> Node3D:
@@ -84,16 +101,18 @@ static func spawn(parent: Node3D, rig: Dictionary, impulse: Vector3, palette: Di
 		_capsule_shape(0.080, 0.38), 3.0, arm_skin.darkened(0.03))
 
 	# ---- joints, placed on the rig's own pivots ---------------------------
-	_join(root, bodies, "Pelvis", "Chest", rig.get("torso", null), 35.0, 26.0)
-	_join(root, bodies, "Chest", "Head", rig.get("head", null), 55.0, 45.0)
-	_join(root, bodies, "Chest", "ArmL", rig.get("arm_l", null), 85.0, 55.0)
-	_join(root, bodies, "Chest", "ArmR", rig.get("arm_r", null), 85.0, 55.0)
-	_join(root, bodies, "ArmL", "ForeL", rig.get("fore_l", null), 70.0, 8.0)
-	_join(root, bodies, "ArmR", "ForeR", rig.get("fore_r", null), 70.0, 8.0)
-	_join(root, bodies, "Pelvis", "LegL", rig.get("leg_l", null), 70.0, 30.0)
-	_join(root, bodies, "Pelvis", "LegR", rig.get("leg_r", null), 70.0, 30.0)
-	_join(root, bodies, "LegL", "ShinL", rig.get("shin_l", null), 80.0, 6.0)
-	_join(root, bodies, "LegR", "ShinR", rig.get("shin_r", null), 80.0, 6.0)
+	# The pivot for each joint is the rig node itself, so the limits below are
+	# the only thing standing between the corpse and a backwards elbow.
+	_join_limited(root, bodies, "Pelvis", "Chest", rig.get("torso", null))
+	_join_limited(root, bodies, "Chest", "Head", rig.get("head", null))
+	_join_limited(root, bodies, "Chest", "ArmL", rig.get("arm_l", null))
+	_join_limited(root, bodies, "Chest", "ArmR", rig.get("arm_r", null))
+	_join_limited(root, bodies, "ArmL", "ForeL", rig.get("fore_l", null))
+	_join_limited(root, bodies, "ArmR", "ForeR", rig.get("fore_r", null))
+	_join_limited(root, bodies, "Pelvis", "LegL", rig.get("leg_l", null))
+	_join_limited(root, bodies, "Pelvis", "LegR", rig.get("leg_r", null))
+	_join_limited(root, bodies, "LegL", "ShinL", rig.get("shin_l", null))
+	_join_limited(root, bodies, "LegR", "ShinR", rig.get("shin_r", null))
 
 	# ---- momentum: every body gets a share of the killing blow ------------
 	var push: Vector3 = impulse if impulse.length() > 0.01 else Vector3(0, 0.6, 0.2)
@@ -154,7 +173,7 @@ static func _add_body(root: Node3D, reg: Dictionary, body_name: String, pivot,
 	rb.name = body_name
 	rb.mass = mass
 	rb.linear_damp = 0.75
-	rb.angular_damp = 1.1
+	rb.angular_damp = 1.35
 	rb.can_sleep = true
 	rb.continuous_cd = true
 	rb.collision_layer = LAYER
@@ -195,6 +214,14 @@ static func _add_body(root: Node3D, reg: Dictionary, body_name: String, pivot,
 	reg[body_name] = rb
 
 
+## Joint limits come from `JOINT_LIMITS`, keyed by body pair.
+static func _join_limited(root: Node3D, bodies: Dictionary, a_name: String, b_name: String,
+		pivot) -> void:
+	var key: String = a_name + b_name
+	var limits: Array = JOINT_LIMITS.get(key, [70.0, 10.0])
+	_join(root, bodies, a_name, b_name, pivot, float(limits[0]), float(limits[1]))
+
+
 static func _join(root: Node3D, bodies: Dictionary, a_name: String, b_name: String, pivot,
 		swing_deg: float, twist_deg: float) -> void:
 	var a: RigidBody3D = bodies.get(a_name, null)
@@ -206,9 +233,12 @@ static func _join(root: Node3D, bodies: Dictionary, a_name: String, b_name: Stri
 	joint.name = "J" + a_name + b_name
 	joint.swing_span = deg_to_rad(swing_deg)
 	joint.twist_span = deg_to_rad(twist_deg)
-	joint.bias = 0.25
-	joint.softness = 0.85
-	joint.relaxation = 1.0
+	# a soft, slightly relaxed joint: bodies give way instead of snapping
+	joint.bias = 0.30
+	joint.softness = 0.90
+	joint.relaxation = 1.05
+	joint.set_meta("swing_deg", swing_deg)
+	joint.set_meta("twist_deg", twist_deg)
 	root.add_child(joint)
 	joint.global_position = node.global_position
 	joint.set_node_a(NodePath("../" + str(a.name)))

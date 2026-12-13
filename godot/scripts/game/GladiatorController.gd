@@ -19,12 +19,18 @@ var leech_t: float = 0.0
 var hurt_flash_t: float = 0.0
 var _regen_acc: float = 0.0
 var _attack_pending: bool = false
+## The player's own ground tell: the same arc-sector mesh the enemies get, in
+## warm gold, so a swing always shows where it will land.
+var swing_tell: AttackTelegraph = null
 
 
 func _ready() -> void:
 	shield = PlayerShieldComponent.new()
 	shield.name = "Shield"
 	add_child(shield)
+	swing_tell = AttackTelegraph.new()
+	swing_tell.name = "SwingTelegraph"
+	add_child(swing_tell)
 	_build_player_marker()
 
 
@@ -180,6 +186,11 @@ func _try_attack() -> void:
 	combo_timer = 1.1
 	attack_windup = clampf(float(w["cooldown"]) * 0.22, 0.05, 0.16)
 	attack_recover = maxf(0.08, float(w["cooldown"]) * 0.55 / run.attack_speed_mult)
+	if swing_tell != null:
+		var arc_now: float = float(w["arc"]) * (1.25 if combo == 3 else 1.0)
+		var reach_now: float = float(w["range"]) + (0.2 if combo == 3 else 0.0)
+		swing_tell.show_arc(reach_now, arc_now, Color("f0b64b"))
+		swing_tell.set_progress(0.85)
 	_set_state("windup")
 	state_t = 0.0
 	Sfx.play("swing", -6.0, randf_range(0.9, 1.15))
@@ -210,6 +221,8 @@ func _on_strike() -> void:
 			continue
 		_hit_enemy(e, dmg, knock, 0.0)
 		hit_any = true
+	if swing_tell != null:
+		swing_tell.strike()
 	if not hit_any:
 		Sfx.play("swing", -12.0, 1.2)
 	if combo == 3:
@@ -294,6 +307,9 @@ func _try_special() -> void:
 	for e in arena.hostiles_of(self):
 		if e != null and is_instance_valid(e) and in_arc(e, arc, reach):
 			_hit_enemy(e, dmg, knock, stun_t)
+	if swing_tell != null:
+		swing_tell.show_arc(reach, arc, Color("ffd98a"))
+		swing_tell.set_progress(0.95)
 	_set_state("windup")
 	attack_windup = 0.14
 	attack_recover = 0.3

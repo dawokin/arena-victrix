@@ -68,10 +68,10 @@ Every `.tres` is an `AtlasTexture` that points at the sheet in
 | `assets/ui/cards/art/growth.tres` | `barracks_cards.png` | 819, 546, 61, 61 |
 | `assets/ui/cards/purse.tres` | `barracks_cards.png` | 1061, 526, 240, 196 |
 | `assets/ui/cards/art/purse.tres` | `barracks_cards.png` | 1074, 546, 61, 61 |
-| `assets/ui/previews/colosseum.tres` | `menu_ui.png` | 35, 84, 303, 154 |
-| `assets/ui/previews/carthage.tres` | `menu_ui.png` | 358, 84, 303, 154 |
-| `assets/ui/previews/germania.tres` | `menu_ui.png` | 681, 84, 303, 154 |
-| `assets/ui/previews/training.tres` | `menu_ui.png` | 1004, 84, 303, 154 |
+| `assets/ui/previews/colosseum.tres` | `menu_ui.png` | 35, 86, 303, 138 |
+| `assets/ui/previews/carthage.tres` | `menu_ui.png` | 358, 86, 303, 138 |
+| `assets/ui/previews/germania.tres` | `menu_ui.png` | 681, 86, 303, 138 |
+| `assets/ui/previews/training.tres` | `menu_ui.png` | 1004, 86, 303, 138 |
 | `assets/ui/hud/wave_panel.tres` | `hud.png` | 32, 118, 431, 392 |
 | `assets/ui/hud/boss_bar.tres` | `hud.png` | 466, 175, 766, 80 |
 | `assets/ui/hud/contract_card.tres` | `hud.png` | 478, 318, 238, 144 |

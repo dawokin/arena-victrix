@@ -686,9 +686,9 @@
    "sheet": "menu_ui.png",
    "region": [
     35,
-    84,
+    86,
     303,
-    154
+    138
    ],
    "png": "assets/ui/previews/colosseum.png",
    "tres": "assets/ui/previews/colosseum.tres"
@@ -697,9 +697,9 @@
    "sheet": "menu_ui.png",
    "region": [
     358,
-    84,
+    86,
     303,
-    154
+    138
    ],
    "png": "assets/ui/previews/carthage.png",
    "tres": "assets/ui/previews/carthage.tres"
@@ -708,9 +708,9 @@
    "sheet": "menu_ui.png",
    "region": [
     681,
-    84,
+    86,
     303,
-    154
+    138
    ],
    "png": "assets/ui/previews/germania.png",
    "tres": "assets/ui/previews/germania.tres"
@@ -719,9 +719,9 @@
    "sheet": "menu_ui.png",
    "region": [
     1004,
-    84,
+    86,
     303,
-    154
+    138
    ],
    "png": "assets/ui/previews/training.png",
    "tres": "assets/ui/previews/training.tres"
