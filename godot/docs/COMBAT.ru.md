@@ -15,8 +15,8 @@ Enemy : Fighter                      # тело, аниматор, ragdoll, по
 │   └── RightForearm/Weapon, LeftForearm/Shield
 ├── HealthPlate                     # квад + shaders/health_bar.gdshader
 ├── Telegraph : EnemyTelegraphComponent
-│   ├── TelegraphZone : MeshInstance3D (PlaneMesh + shaders/arena_telegraph.gdshader)
-│   └── WeaponGlint  : MeshInstance3D (аддитивный блик на оружии)
+│   ├── AttackTelegraph : Node3D (меш-сектор на песке, см. §3)
+│   └── WeaponGlint  : MeshInstance3D (мягкий аддитивный блик на оружии)
 └── ArmorHeat : ArmorHeatComponent
     └── OverheatRing : MeshInstance3D (кольцо-предупреждение)
 ```
@@ -62,22 +62,25 @@ GladiatorController : Fighter
 6. Парирование в окне → `STAGGERED` + `on_parried()`: атака отменена, токен
    возвращён, враг в стане на 1.1 с.
 
-## 3. Шейдер зоны
+## 3. Геометрия зоны (`AttackTelegraph.gd`)
 
-`shaders/arena_telegraph.gdshader` — `spatial`, `unshaded`, `cull_disabled`,
-`depth_draw_never`. Фигура считается в мировых координатах по униформам
-`origin` (ноги атакующего) и `forward` (зафиксированное направление), поэтому
-зона не зависит от UV и поворота квада:
+Зона — не квад и не шейдер, а настоящий меш, собранный `MeshKit` через
+`SurfaceTool` и лежащий на песке в `y = 0.03` (выше з-файтинга, ниже глаз):
 
-```glsl
-uniform float progress : hint_range(0.0, 1.0) = 0.0;
-uniform vec4 zone_color : source_color = vec4(0.0, 1.0, 0.8, 1.0);
-uniform int shape_type = 0;   // 0 конус, 1 полоса, 2 круг
-```
+| тип атаки | фигура | вызов |
+|---|---|---|
+| `CONE` (меч, топор, фальката) | веер-сектор 90°–140° с внутренним вырезом | `MeshKit.arc_sector(inner, radius, arc_deg, 34, fill, rim, 0.20)` |
+| `STRIP` (копьё, трезубец) | узкий клин с закруглённым остриём и гребнем | `MeshKit.spear_wedge(length, half_width, 0.28, fill, rim)` |
+| `CIRCLE` (слэм босса) | полное кольцо с яркой внешней кромкой | `MeshKit.arc_sector(radius * 0.12, radius, 360, 56, …)` |
 
-Заполнение: `filled = step(reach, progress)`, где `reach` — нормированное
-расстояние от атакующего; у границы заполнения рисуется яркая кромка
-(`smoothstep`), остальное — тусклая заливка 14–40 % альфы.
+Вершины несут цвет: заливка `alpha 0.20`, кромка `alpha 0.85` и на четверть
+ярче. Материал — `StandardMaterial3D`: `TRANSPARENCY_ALPHA`,
+`SHADING_MODE_UNSHADED`, `vertex_color_use_as_albedo`, `CULL_DISABLED`,
+тени выключены. Прогресс и вспышка удара — это `albedo_color.a`
+(`set_progress(0…1)`, `strike()`, `fade_out(0.15)`), поэтому никаких униформ и
+`ShaderMaterial` в кадре нет.
+
+Поворот: `MESH_YAW = PI` — модель смотрит в `+Z`, меш рисуется в `−Z`.
 
 `shaders/health_bar.gdshader` — полоска здоровья: `fill` это ровно `hp/max_hp`.
 
@@ -94,7 +97,7 @@ uniform int shape_type = 0;   // 0 конус, 1 полоса, 2 круг
   заливка «уезжала» от реального значения. Теперь заливка — униформа шейдера,
   квад просто наклонён к камере; тест сравнивает `fill` c `hp_fraction()`.
 
-## 5. Проверки (CI, прогон 49107430090: **208 проверок, 0 падений**)
+## 5. Проверки (CI: **255 проверок, 0 падений**)
 
 ```
 phase: telegraph

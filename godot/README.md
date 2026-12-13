@@ -35,7 +35,9 @@ godot --headless --path godot -- --smoke   # SMOKE TEST PASSED, exit 0
 позы блока и замаха, положение щита перед грудью, ragdoll на смерть, контактная тень,
 дуги HP/стамины, музыкальная система: шины, кроссфейд, сопоставление 19 треков,
 ротация боя, громкости в сохранении, нарезка UI-арта: 16 иконок, 15 плашек
-казарм, 4 артворка арен, 9 плат HUD) — 222 проверки, `failures: 0`.
+казарм, 4 артворка арен, 9 плат HUD, геометрия телеграфа на песке, лофт-тела
+гладиаторов, изогнутые щиты, песок с кольцами и треногие жаровни) — 255 проверок,
+`failures: 0`.
 
 ## Скриншоты
 
@@ -71,8 +73,10 @@ godot/
 │   ├── data/                # Upgrades, Locations, Enemies, Arsenal, Waves, Boons, Contracts
 │   ├── combat/              # AttackData, EnemyTelegraphComponent, ArmorHeatComponent,
 │   │                        # PlayerShieldComponent, AttackTokenManager (autoload Tokens),
-│   │                        # ShieldProjectile, AttackPresets
+│   │                        # ShieldProjectile, AttackPresets,
+│   │                        # AttackTelegraph (меш-телеграф на песке)
 │   ├── game/                # Run, Arena, Fighter, GladiatorController, Enemy, WaveDirector…
+│   │                        # MeshKit (SurfaceTool: лофт, латте, призма, сектор, клин),
 │   │                        # CharacterRigBuilder (анатомия гладиатора),
 │   │                        # ProceduralAnimator (стойка, бег, трёхфазные удары),
 │   │                        # Ragdoll (11 тел + 10 шарниров на смерть),
@@ -82,7 +86,7 @@ godot/
 │   │                        # ArenaHUD, LudusMenu, BarracksUI, PauseMenu, LevelUp, GameOver
 │   └── tools/               # SmokeTest.gd (--smoke), ShotTool.gd (--shots)
 ├── ArenaTheme.tres          # единая тёмно-золотая тема (#120f0c / #8c672e / #eab308)
-├── shaders/                 # arena_telegraph (зона атаки), health_bar
+├── shaders/                 # health_bar (полоска HP)
 ├── assets/ui/               # нарезанный арт: source/ (листы), icons/, cards/,
 │                            # previews/, hud/ — 75 AtlasTexture + MANIFEST.md
 ├── assets/fonts/            # Inter 400/600, Latin+Cyrillic, OFL
@@ -94,6 +98,7 @@ godot/
     ├── MUSIC.ru.md          # таблица «трек → состояние», триггеры, громкости
     ├── PARITY.ru.md         # план приведения к оригиналу: тема, имена, сохранение, камера
     ├── COMBAT.ru.md         # телеграфы атак, нагрев брони, щит, токены (схема нод + код)
+    ├── VISUAL.ru.md         # песок, жаровни, меш-телеграф, тела и щиты: что и как сделано
     └── UI_ART.ru.md         # нарезка пяти листов, карта имён, что подставлено в экраны
 ```
 
