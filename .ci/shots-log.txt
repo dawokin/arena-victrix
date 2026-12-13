@@ -21,9 +21,9 @@ WARNING: All audio drivers failed, falling back to the dummy driver.
 WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
      at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
   shot user://shots/03-arena.png 1600x900 err=0
-REPORT meshes=641
-REPORT camera pos=(0.149527, 26.8, 14.87373) rot_deg=(-59.4869, -0.000034, 0.0) fov=42.0
-REPORT player pos=(0.332303, 0.0, -1.391656) scale=(1.0, 1.0, 1.0) visible=true
+REPORT meshes=640
+REPORT camera pos=(0.040554, 29.0, 15.43109) rot_deg=(-59.60122, -0.009944, 0.0) fov=42.0
+REPORT player pos=(0.100951, 0.0, -2.864016) scale=(1.0, 1.0, 1.0) visible=true
 REPORT player mesh count=61
    player mesh @MeshInstance3D@970 local_size=(0.218743, 0.62, 0.23) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.2, 0.0)
    player mesh @MeshInstance3D@971 local_size=(0.180701, 0.5, 0.19) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.52, 0.0)
