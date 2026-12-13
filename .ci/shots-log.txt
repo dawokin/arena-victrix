@@ -22,93 +22,11 @@ WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using th
      at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
 WARNING: DoF blur is only available when using the Forward+ or Mobile renderers.
      at: camera_attributes_set_dof_blur (servers/rendering/storage/camera_attributes_storage.cpp:70)
---Main Shader--
-    1 | shader_type spatial;
-    2 | 
-    3 | 
-    4 | 
-    5 | 
-    6 | 
-    7 | 
-    8 | 
-    9 | render_mode unshaded, cull_disabled, depth_draw_never, blend_mix, shadows_disabled;
-   10 | 
-   11 | uniform float progress : hint_range(0.0, 1.0) = 0.0;
-   12 | uniform vec4 zone_color : source_color = vec4(0.0, 1.0, 0.8, 1.0);
-   13 | uniform vec3 origin = vec3(0.0);
-   14 | uniform vec3 forward = vec3(0.0, 0.0, -1.0);
-   15 | uniform int shape_type = 0; 
-   16 | uniform float radius = 2.6; 
-   17 | uniform float arc_deg = 90.0; 
-   18 | uniform float strip_length = 3.0; 
-   19 | uniform float strip_width = 1.5; 
-   20 | uniform float opacity = 1.0;
-   21 | uniform float pulse = 1.0;
-   22 | 
-   23 | varying vec3 world_pos;
-   24 | 
-   25 | void vertex() {
-   26 |  world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-   27 | }
-   28 | 
-   29 | void fragment() {
-   30 |  vec2 rel = world_pos.xz - origin.xz;
-   31 |  vec2 fwd = normalize(vec2(forward.x, forward.z));
-   32 |  vec2 side = vec2(-fwd.y, fwd.x);
-   33 |  float along = dot(rel, fwd);
-   34 |  float across = dot(rel, side);
-   35 |  float dist = length(rel);
-   36 | 
-   37 |  
-   38 |  float inside = 0.0;
-   39 |  float extent = radius;
-   40 |  if (shape_type == 2) {
-   41 |  inside = step(dist, radius);
-   42 |  extent = radius;
-   43 |  } else if (shape_type == 1) {
-   44 |  inside = step(abs(across), strip_width * 0.5) * step(0.0, along) * step(along, strip_length);
-   45 |  extent = strip_length;
-   46 |  } else {
-   47 |  float cos_lim = cos(radians(arc_deg * 0.5));
-   48 |  float dir_ok = step(cos_lim, along / max(dist, 0.0001));
-   49 |  inside = step(dist, radius) * dir_ok;
-   50 |  extent = radius;
-   51 |  }
-   52 | 
-   53 |  if (inside < 0.5) {
-   54 |  discard;
-   55 |  }
-   56 | 
-   57 |  
-   58 |  
-E  59->  float reach = mix(along, dist, step(shape_type, 1.0) * 0.0);
-   60 |  if (shape_type == 1) {
-   61 |  reach = along / max(extent, 0.0001);
-   62 |  } else {
-   63 |  reach = dist / max(extent, 0.0001);
-   64 |  }
-   65 |  float filled = step(reach, progress);
-   66 | 
-   67 |  
-   68 |  float edge = smoothstep(progress - 0.08, progress, reach) * (1.0 - step(1.0, reach));
-   69 |  vec3 col = zone_color.rgb;
-   70 |  float base_a = mix(0.16, 0.42, filled);
-   71 |  float glow = mix(0.35, 1.0, filled) + edge * 0.8;
-   72 |  float flicker = 0.92 + 0.08 * pulse;
-   73 | 
-   74 |  ALBEDO = col * glow * flicker;
-   75 |  ALPHA = clamp(base_a + edge * 0.45, 0.0, 0.85) * opacity;
-   76 | }
-   77 | 
-SHADER ERROR: Invalid arguments for the built-in function: "step(int,float)".
-          at: (null) (:59)
-ERROR: Shader compilation failed.
-   at: set_code (drivers/gles3/storage/material_storage.cpp:3000)
   shot user://shots/03-arena.png 1600x900 err=0
   shot user://shots/08-telegraph.png 1600x900 err=0
 REPORT meshes=857
-REPORT camera pos=(-0.024403, 33.0, 8.135286) rot_deg=(-75.0, 0.0, 0.0) fov=42.0
-REPORT player pos=(-0.07432, 0.0, -2.007085) scale=(1.0, 1.0, 1.0) visible=true
+REPORT camera pos=(0.036775, 33.0, 8.116136) rot_deg=(-75.0, 0.0, 0.0) fov=42.0
+REPORT player pos=(0.120485, 0.0, -2.111018) scale=(1.0, 1.0, 1.0) visible=true
 REPORT player mesh count=94
    player mesh PlayerRing local_size=(1.6, 0.14, 1.6) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.045, 0.0)
    player mesh PlayerChevron local_size=(0.34, 0.22, 0.12) scale=(1.0, 1.0, 1.0) pos=(0.0, 2.72, 0.0)
@@ -216,7 +134,7 @@ REPORT run wave=1 training=false loc={ "id": "colosseum", "order": 0, "name": { 
    biggest @MeshInstance3D@819 vol=65 gpos=(26.45893, 2.5, 18.26328) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
   shot user://shots/04-pause.png 1600x900 err=0
   shot user://shots/06-rig.png 1600x900 err=0
-  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(-3.530929, 0.145374, -1.450132) victim_pos=(-1.500187, 0.0, -0.796371)
+  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(1.561221, 0.129854, -3.3308) victim_pos=(1.109631, 0.0, -1.221759)
   shot user://shots/07-ragdoll.png 1600x900 err=0
   shot user://shots/05-overhead.png 1600x900 err=0
 === shots: 8 ===
