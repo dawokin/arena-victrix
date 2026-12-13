@@ -283,7 +283,7 @@ func _run() -> void:
 		if arena.camera != null:
 			# the tilt is the camera's own look direction, not its offset from the
 			# origin (the rig follows the player, so those differ)
-			var look_dir := -arena.camera.global_transform.basis.z
+			var look_dir: Vector3 = -arena.camera.global_transform.basis.z
 			var pitch := rad_to_deg(asin(clampf(-look_dir.y, -1.0, 1.0)))
 			_check(absf(pitch - 75.0) < 2.0, "camera looks down ~75° (%.1f°)" % pitch)
 			_check(arena.camera.attributes is CameraAttributesPractical, "camera has depth of field")
