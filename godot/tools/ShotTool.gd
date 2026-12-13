@@ -106,6 +106,25 @@ func _run() -> void:
 	await _wait(6.5)
 	await _shot("03-arena")
 
+	# telegraph: an unparryable heavy wind-up painted on the sand
+	var tt_arena = App.host.get_child(0) if App.host != null and App.host.get_child_count() > 0 else null
+	if tt_arena != null and tt_arena.player != null:
+		tt_arena.spawn_enemy("murmillo", false, "", "enemy")
+		await _frames(4)
+		if tt_arena.fighters.size() > 1:
+			var tfoe = tt_arena.fighters[tt_arena.fighters.size() - 1]
+			if tfoe != null and tfoe.telegraph != null:
+				tfoe.position = Vector3(0.0, 0.0, 1.7)
+				tfoe.face_towards(tt_arena.player.position)
+				tfoe.invuln_t = 0.0
+				var tdata: AttackData = AttackPresets.heavy(2.6, 20.0)
+				tfoe.telegraph.begin(tdata)
+				tfoe.telegraph._process(1.7)
+				await _wait(0.2)
+				await _shot("08-telegraph")
+				tfoe.telegraph.cancel()
+				tfoe.queue_free()
+
 	var stage = App.host.get_child(0) if App.host != null and App.host.get_child_count() > 0 else null
 	if stage != null:
 		_report(stage)

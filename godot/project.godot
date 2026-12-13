@@ -20,6 +20,7 @@ Save="*res://scripts/core/SaveManager.gd"
 Loc="*res://scripts/core/Loc.gd"
 Sfx="*res://scripts/core/Sfx.gd"
 Music="*res://scripts/core/MusicManager.gd"
+Tokens="*res://scripts/combat/AttackTokenManager.gd"
 App="*res://scripts/core/App.gd"
 
 [display]

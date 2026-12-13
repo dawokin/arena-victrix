@@ -25,6 +25,7 @@ var attack_arc: float = 100.0
 var attack_windup: float = 0.6
 var attack_recover: float = 0.7
 var attack_cd: float = 1.5
+var telegraph_driven: bool = false
 var crit_chance: float = 0.05
 var backstab_mult: float = 1.8
 var armor_ward: float = 0.0
@@ -75,6 +76,7 @@ var _arc_fury_last: float = -1.0
 var weapon_mat: StandardMaterial3D
 var bar_root: Node3D
 var bar_fill: MeshInstance3D
+var bar_mat: ShaderMaterial
 var bar_width: float = 1.25
 var ring_node: Node3D
 var flash_mats: Array = []
@@ -154,9 +156,9 @@ func _tick_timers(delta: float) -> void:
 			_clear_flash()
 	if blocking:
 		block_time += delta
-	# state machine fallbacks
+	# state machine fallbacks (a telegraph component owns the wind-up instead)
 	if state == "windup":
-		if state_t >= attack_windup:
+		if state_t >= attack_windup and not telegraph_driven:
 			_set_state("strike")
 			_on_strike()
 	elif state == "strike":
@@ -611,51 +613,49 @@ func _set_weapon_glow(color: Color, energy: float) -> void:
 func _build_health_bar() -> void:
 	bar_root = Node3D.new()
 	bar_root.position = Vector3(0, 2.25 + (0.35 if is_boss else 0.0), 0)
+	# the camera is a fixed 75° rig, so the plate simply leans back to face it;
+	# no billboarding means no basis rewrite and no drift of the fill
+	bar_root.rotation_degrees = Vector3(-75.0, 0.0, 0.0)
 	add_child(bar_root)
 	bar_width = 1.45 if is_boss else 1.15
-	var bg = QuadMesh.new()
-	bg.size = Vector2(bar_width + 0.06, 0.16)
-	var bgm = MeshInstance3D.new()
-	bgm.mesh = bg
-	var bgmat = StandardMaterial3D.new()
-	bgmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	bgmat.albedo_color = Color(0.05, 0.04, 0.03, 0.85)
-	bgmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	bgmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	bgm.material_override = bgmat
-	bar_root.add_child(bgm)
 
-	var fq = QuadMesh.new()
-	fq.size = Vector2(bar_width, 0.1)
-	bar_fill = MeshInstance3D.new()
-	bar_fill.mesh = fq
-	var fmat = StandardMaterial3D.new()
-	fmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	fmat.albedo_color = Color("7fd07f") if (is_ally or is_player) else Color("e0553f")
-	fmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	fmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	var quad := QuadMesh.new()
+	quad.size = Vector2(bar_width, 0.17)
+	var plate := MeshInstance3D.new()
+	plate.name = "HealthPlate"
+	plate.mesh = quad
+	bar_mat = ShaderMaterial.new()
+	var shader: Shader = load("res://shaders/health_bar.gdshader") as Shader
+	if shader != null:
+		bar_mat.shader = shader
+	bar_mat.set_shader_parameter("fill", 1.0)
+	bar_mat.set_shader_parameter("tint", _bar_tint())
+	plate.material_override = bar_mat
+	plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bar_root.add_child(plate)
+	bar_fill = plate
+	bar_root.visible = false
+
+
+func _bar_tint() -> Color:
 	if is_boss:
-		fmat.albedo_color = Color("ffcc4d")
-	bar_fill.material_override = fmat
-	bar_fill.position = Vector3(0, 0, 0.01)
-	bar_root.add_child(bar_fill)
-	bar_root.visible = not is_player
+		return Color("ffcc4d")
+	if is_ally or is_player:
+		return Color("7fd07f")
+	return Color("e0553f")
 
 
+## Fill is a shader uniform, so it always matches hp / max_hp exactly: the old
+## bar scaled a billboarded quad, whose basis is rewritten every frame, and the
+## fill drifted away from the real value.
 func _update_bar() -> void:
-	if bar_fill == null:
+	if bar_mat == null:
 		return
-	var frac = hp_fraction()
-	bar_fill.scale.x = maxf(frac, 0.001)
-	bar_fill.position.x = -bar_width * 0.5 * (1.0 - frac)
-	if bar_fill.material_override is StandardMaterial3D:
-		var mat: StandardMaterial3D = bar_fill.material_override
-		if is_boss:
-			mat.albedo_color = Color("ffcc4d")
-		elif frac < 0.34:
-			mat.albedo_color = Color("ff7a5a")
-		else:
-			mat.albedo_color = Color("7fd07f") if (is_ally or is_player) else Color("e0553f")
+	var frac: float = hp_fraction()
+	bar_mat.set_shader_parameter("fill", frac)
+	bar_mat.set_shader_parameter("tint", Color("ff7a5a") if frac < 0.34 and not is_boss else _bar_tint())
+	if bar_root != null:
+		bar_root.visible = alive and (not is_player) and (frac < 0.999 or is_boss or is_ally)
 
 
 func _apply_flash() -> void:

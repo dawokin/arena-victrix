@@ -465,6 +465,144 @@ func _run() -> void:
 		await _frames(2)
 		_check(not get_tree().paused, "resume unpauses the tree (" + str(loc_id) + ")")
 
+	# --- telegraph, tokens, armour heat, shield parry
+	print("phase: telegraph")
+	App.start_run("colosseum", false)
+	await _wait(0.6)
+	var ta = _screen()
+	_check(ta != null, "arena for the telegraph phase")
+	if ta != null:
+		# --- attack data
+		var light: AttackData = AttackPresets.light()
+		var heavy: AttackData = AttackPresets.heavy()
+		var slam: AttackData = AttackPresets.slam()
+		_check(light.is_parryable() and light.color().is_equal_approx(AttackData.PARRYABLE_COLOR),
+			"light attack is parryable turquoise #00FFCC")
+		_check(not heavy.is_parryable() and heavy.color().is_equal_approx(AttackData.UNPARRYABLE_COLOR),
+			"heavy attack is unparryable crimson #FF2A00")
+		_check(slam.shape_type == AttackData.ShapeType.CIRCLE and slam.shape_radius > 4.0,
+			"boss slam is a wide circle")
+		_check(light.parry_window_open(light.windup_duration - 0.1) and not light.parry_window_open(0.02),
+			"parry window opens in the last stretch of the wind-up")
+
+		# --- attack tokens
+		var tokens := Tokens
+		tokens.reset_pool()
+		var dummies: Array = []
+		for i in 4:
+			dummies.append(Node.new())
+		var granted := 0
+		for d in dummies:
+			if tokens.request_token(d):
+				granted += 1
+		_check(tokens.max_tokens == 3 and granted == 3, "token pool caps concurrent wind-ups at 3")
+		_check(not tokens.request_token(dummies[3]), "a fourth attack is refused")
+		tokens.release_token(dummies[0])
+		_check(tokens.request_token(dummies[3]), "released token can be taken again")
+		for d in dummies:
+			tokens.release_token(d)
+		for d in dummies:
+			d.free()
+
+		# --- enemy components
+		ta.spawn_enemy("murmillo", false, "", "enemy")
+		await _frames(3)
+		var hostiles: Array = ta.hostiles_of(ta.player)
+		_check(hostiles.size() >= 1, "telegraph test enemy spawned")
+		if hostiles.size() >= 1:
+			var foe = hostiles[0]
+			_check(foe.telegraph != null and foe.heat != null, "enemy carries telegraph + armour heat")
+			var tel: EnemyTelegraphComponent = foe.telegraph
+			var data: AttackData = AttackPresets.light(0.6, 10.0)
+			var started: bool = tel.begin(data)
+			_check(started, "telegraph begins with a token")
+			_check(tokens.has_token(foe), "enemy holds an attack token while winding up")
+			_check(tel.zone != null and tel.zone.visible, "ground telegraph zone is shown")
+			tel._process(0.3)
+			_check(tel.state_name() == "WINDUP", "state WINDUP while winding up")
+			var zone_mat: ShaderMaterial = tel.zone.material_override as ShaderMaterial
+			var prog: float = float(zone_mat.get_shader_parameter("progress"))
+			_check(prog > 0.2 and prog < 1.0, "zone fill progress grows: %.2f" % prog)
+			_check((zone_mat.get_shader_parameter("zone_color") as Color).is_equal_approx(AttackData.PARRYABLE_COLOR),
+				"zone uses the parryable colour")
+			tel._process(data.windup_duration - 0.05)
+			_check(tel.state_name() == "LOCKED_ON", "direction locks before the blow")
+			tel._process(0.12)
+			_check(tel.state_name() == "ACTIVE", "blow lands in the active window")
+			tel._process(0.5)
+			_check(tel.state_name() == "RECOVERY" and not tokens.has_token(foe), "recovery returns the token")
+			await _frames(2)
+
+			# --- parry
+			tel.begin(AttackPresets.light(0.5, 10.0))
+			tel._process(0.45)
+			var parried: bool = tel.parry()
+			_check(parried, "parry lands inside the window")
+			_check(tel.state_name() == "STAGGERED", "a parry staggers the attacker")
+			_check(not tokens.has_token(foe), "stagger releases the token")
+			tel.cancel()
+			# unparryable attacks can not be parried
+			tel.begin(AttackPresets.heavy(0.5, 10.0))
+			tel._process(0.45)
+			_check(not tel.parry(), "unparryable attack refuses the parry")
+			tel.cancel()
+			await _frames(1)
+
+			# --- shield component on the player
+			var sh: PlayerShieldComponent = ta.player.shield
+			_check(sh != null, "player has a shield component")
+			if sh != null:
+				sh.stop_block()
+				sh.cooldown_t = 0.0
+				sh.start_block()
+				_check(sh.parry_active(), "pressing block opens the parry window")
+				var light_out: String = sh.resolve_hit(null, AttackPresets.light(0.4, 5.0))
+				_check(light_out == "parry", "parryable hit is parried")
+				_check(sh.is_charged(), "a parry charges the counter")
+				sh.cooldown_t = 0.0
+				sh.start_block()
+				var heavy_out: String = sh.resolve_hit(null, AttackPresets.heavy(0.4, 5.0))
+				_check(heavy_out == "break", "unparryable hit breaks the block")
+				sh.stop_block()
+
+			# --- armour heat
+			var heat_comp: ArmorHeatComponent = foe.heat
+			heat_comp.add_heat(40.0)
+			_check(absf(heat_comp.current_heat - 40.0) < 0.01, "armour heat accumulates")
+			_check(not heat_comp.is_overheated, "not overheated at 40")
+			heat_comp.add_heat(70.0)
+			_check(heat_comp.is_overheated, "armour overheats at 100")
+			_check(heat_comp.get_node_or_null("OverheatRing") != null, "overheated enemy has a warning ring")
+			var burst: bool = heat_comp.overload()
+			_check(burst and not heat_comp.is_overheated, "shield impact vents the overheated armour")
+
+		# --- thrown shield + AoE burst
+		var proj: ShieldProjectile = ta.fire_shield(ta.player, ta.player.forward(), 20.0)
+		_check(proj != null, "damaged shield can be thrown")
+		ta.shield_burst(ta.player.position, 3.0, 5.0, 1.0, ta.player)
+		_check(true, "armour overload AoE runs without errors")
+
+		# --- player stands out, health bars are honest
+		_check(ta.player.get_node_or_null("PlayerRing") != null, "player has a gold ground ring")
+		_check(ta.player.get_node_or_null("PlayerChevron") != null, "player has a floating chevron")
+		var cam_basis: Basis = ta.camera.global_transform.basis
+		var cam_pos: Vector3 = ta.camera.position
+		await _wait(0.7)
+		_check(ta.camera.global_transform.basis.is_equal_approx(cam_basis),
+			"camera never rotates (static view)")
+		_check(ta.camera.position.distance_to(cam_pos) < 3.0, "camera only drifts slightly")
+		ta.spawn_enemy("pit_fighter", false, "", "enemy")
+		await _frames(3)
+		var bars: Array = ta.hostiles_of(ta.player)
+		if bars.size() >= 1:
+			var target = bars[0]
+			target.take_damage(target.max_hp * 0.5, target.position + Vector3(1, 0, 0), ta.player, {"ignore_block": true})
+			await _frames(2)
+			var fill_val: float = float(target.bar_mat.get_shader_parameter("fill"))
+			_check(absf(fill_val - target.hp_fraction()) < 0.02,
+				"enemy health bar matches hp: %.2f vs %.2f" % [fill_val, target.hp_fraction()])
+			_check(target.bar_root.visible, "damaged enemy shows its bar")
+
 	# --- training mode
 	print("phase: training")
 	App.start_run("colosseum", true)

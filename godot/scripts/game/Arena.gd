@@ -36,6 +36,14 @@ const CAMERA_FOV := 42.0
 ## Horizontal pull-back derived from the angle so the tilt never drifts:
 ## distance = height / tan(angle)  →  33 / tan(75°) ≈ 8.84 m.
 const CAMERA_OFFSET := Vector3(0.0, CAMERA_HEIGHT, CAMERA_HEIGHT / 3.7320508075688772)
+## The rig never rotates: the tilt is baked into the transform once. It follows
+## the player along the ground only, slowly and inside a small dead zone, so the
+## frame reads as a static top-down shot instead of a swinging camera.
+const CAMERA_FOLLOW := 0.35
+const CAMERA_FOLLOW_CLAMP := 5.5
+const CAMERA_LERP := 1.8
+
+var _cam_base: Vector3 = CAMERA_OFFSET
 var shake_amount: float = 0.0
 var input_locked: bool = false
 var ended: bool = false
@@ -154,8 +162,11 @@ func _build_world() -> void:
 	camera.near = 0.6
 	camera.far = 260.0
 	camera.position = CAMERA_OFFSET
-	camera.look_at(Vector3(0, 0.6, 0), Vector3.UP)
+	# fixed orientation: -75° pitch, no yaw. Never touched again, so the view
+	# can not swing or roll while the fight moves around
+	camera.rotation_degrees = Vector3(-CAMERA_ANGLE_DEG, 0.0, 0.0)
 	camera.current = true
+	_cam_base = CAMERA_OFFSET
 	_apply_dof(camera)
 
 
@@ -260,15 +271,18 @@ func _update_hazards(delta: float) -> void:
 func _update_camera(delta: float) -> void:
 	if camera == null:
 		return
-	var focus = Vector3.ZERO
+	var focus := Vector3.ZERO
 	if player != null and is_instance_valid(player):
-		focus = player.position * 0.45
+		focus = player.position * CAMERA_FOLLOW
 	focus.y = 0.0
-	var desired = focus + CAMERA_OFFSET
-	camera.position = camera.position.lerp(desired, clampf(delta * 5.0, 0.0, 1.0))
-	var shake = Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0)) * shake_amount * 0.6
+	focus.x = clampf(focus.x, -CAMERA_FOLLOW_CLAMP, CAMERA_FOLLOW_CLAMP)
+	focus.z = clampf(focus.z, -CAMERA_FOLLOW_CLAMP, CAMERA_FOLLOW_CLAMP)
+	var desired: Vector3 = CAMERA_OFFSET + focus
+	_cam_base = _cam_base.lerp(desired, clampf(delta * CAMERA_LERP, 0.0, 1.0))
+	var shake := Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0)) * shake_amount * 0.35
 	shake_amount = maxf(0.0, shake_amount - delta * 2.4)
-	camera.look_at(focus + Vector3(0, 0.5, 0) + shake, Vector3.UP)
+	camera.position = _cam_base + shake
+	# rotation is intentionally left alone: the camera does not turn
 
 
 func _animate_fires(delta: float) -> void:
@@ -687,6 +701,43 @@ func fx_ring(pos: Vector3, radius_v: float, color: Color) -> void:
 func fx_tag(pos: Vector3, text: String, color: Color) -> void:
 	if fx != null:
 		fx.tag(pos, text, color)
+
+
+## Throws the scutum: a spinning disc that flies straight and can detonate an
+## overheated enemy's armour.
+func fire_shield(from_fighter: Node3D, dir: Vector3, dmg: float) -> ShieldProjectile:
+	var proj := ShieldProjectile.new()
+	proj.arena = self
+	proj.owner_fighter = from_fighter
+	proj.damage = dmg
+	add_child(proj)
+	proj.global_position = from_fighter.global_position + Vector3(0, 1.1, 0) + dir.normalized() * 0.9
+	proj.velocity = dir.normalized() * ShieldProjectile.SPEED
+	proj.hit_fighter.connect(_on_shield_hit)
+	return proj
+
+
+func _on_shield_hit(_f) -> void:
+	fx_shake(0.25)
+
+
+## Armour overload: everything hostile inside the radius is staggered and burnt.
+func shield_burst(centre: Vector3, radius: float, dmg: float, stun: float, source: Node3D) -> void:
+	fx_ring(centre, radius, Color("ff6a1a"))
+	fx_ring(centre, radius * 0.6, Color("ffb347"))
+	fx_shake(0.6)
+	Sfx.play("hit", -2.0, 0.6)
+	for f in fighters:
+		if f == null or not is_instance_valid(f) or f == source:
+			continue
+		if not bool(f.alive):
+			continue
+		var d: Vector3 = f.global_position - centre
+		d.y = 0.0
+		if d.length() > radius:
+			continue
+		if f.has_method("take_damage"):
+			f.take_damage(dmg, centre, source, {"knock": 7.0, "stun": stun, "ignore_block": true})
 
 
 func fx_parry(pos: Vector3) -> void:

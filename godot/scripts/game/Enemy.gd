@@ -8,6 +8,9 @@ var target = null
 var arch_id: String = "pit_fighter"
 var ally_ttl: float = 0.0
 var ranged: bool = false
+var telegraph: EnemyTelegraphComponent = null
+var heat: ArmorHeatComponent = null
+var telegraph_locked: bool = false
 var strafe_dir: float = 1.0
 var ai_t: float = 0.0
 var block_timer: float = 0.0
@@ -77,6 +80,7 @@ func configure(arch: Dictionary, wave: int, loc: Dictionary, side: String, elite
 	setup(cfg)
 	arch_id = str(arch["id"])
 	home = position
+	_setup_combat_components()
 	strafe_dir = 1.0 if randf() < 0.5 else -1.0
 	_spawn_t = 0.35
 	model.scale = Vector3.ZERO
@@ -95,6 +99,8 @@ func _side_colors(arch: Dictionary, side: String) -> Array:
 
 
 func _is_parryable() -> bool:
+	if telegraph != null and telegraph.attack != null:
+		return telegraph.attack.is_parryable()
 	return parryable
 
 
@@ -125,7 +131,8 @@ func _think(delta: float) -> void:
 		return
 	if state == "windup" or state == "strike" or state == "recover":
 		desired_vel = Vector3.ZERO
-		turn_towards(target.position, delta, 5.0)
+		if not telegraph_locked:
+			turn_towards(target.position, delta, 5.0)
 		return
 
 	var to_target: Vector3 = target.position - position
@@ -169,10 +176,67 @@ func _think(delta: float) -> void:
 func begin_attack() -> void:
 	parryable = randf() < 0.52
 	blocking = false
+	if telegraph != null:
+		var data: AttackData = AttackPresets.for_enemy(parryable, attack_windup, damage, is_boss)
+		if data.shape_type == AttackData.ShapeType.CONE and ranged:
+			data.shape_type = AttackData.ShapeType.STRIP
+		if not telegraph.begin(data):
+			# no attack token free: back off for a moment instead of stacking tell
+			attack_timer = 0.4
+		return
 	_set_state("windup")
 	state_t = 0.0
 	if not ranged:
 		Sfx.play("swing", -18.0, randf_range(0.8, 1.1))
+
+
+func _setup_combat_components() -> void:
+	telegraph = EnemyTelegraphComponent.new()
+	telegraph.name = "Telegraph"
+	add_child(telegraph)
+	heat = ArmorHeatComponent.new()
+	heat.name = "ArmorHeat"
+	add_child(heat)
+	heat.bind_materials(flash_mats)
+	telegraph_driven = true
+
+
+# ---- hooks the telegraph component calls back into
+
+func execute_telegraph_attack() -> void:
+	if not ranged:
+		Sfx.play("swing", -18.0, randf_range(0.8, 1.1))
+	_on_strike()
+
+
+func telegraph_state(next: String) -> void:
+	if state == next:
+		return
+	_set_state(next)
+	if next == "idle":
+		attack_timer = attack_cd
+
+
+func telegraph_lock_on(value: bool) -> void:
+	telegraph_locked = value
+
+
+## A parry landed: the attack is cancelled and the fighter reels.
+func on_parried(_data = null) -> void:
+	if telegraph != null:
+		telegraph.interrupt()
+	telegraph_locked = false
+	blocking = false
+	stun_t = maxf(stun_t, 1.1)
+	_set_state("stagger")
+	if telegraph != null and telegraph.attack != null:
+		attack_timer = maxf(attack_timer, telegraph.attack.recovery_duration)
+
+
+func current_attack() -> AttackData:
+	if telegraph != null and telegraph.attack != null:
+		return telegraph.attack
+	return null
 
 
 func _on_strike() -> void:
@@ -202,13 +266,20 @@ func buff_damage() -> float:
 
 func take_damage(amount: float, from_pos: Vector3, attacker = null, opts: Dictionary = {}) -> Dictionary:
 	var res: Dictionary = super.take_damage(amount, from_pos, attacker, opts)
-	if float(res.get("damage", 0.0)) > 0.0 and not bool(res.get("blocked", false)):
+	var landed: float = float(res.get("damage", 0.0))
+	var blocked: bool = bool(res.get("blocked", false))
+	if landed > 0.0 and not blocked:
+		if heat != null:
+			heat.apply_damage_heat(landed)
+		if telegraph != null and telegraph.is_busy():
+			if float(opts.get("stun", 0.0)) >= 0.5 or float(opts.get("stagger", 0.0)) > 0.0:
+				telegraph.interrupt()
 		if randf() < block_skill * 0.5 and state != "windup":
 			blocking = true
 			block_timer = 0.7
 		if trait_id == "vampiric" and attacker != null and is_instance_valid(attacker):
 			if attacker.has_method("take_damage"):
-				attacker.take_damage(float(res["damage"]) * 0.25, position, self, {"ignore_block": true})
+				attacker.take_damage(landed * 0.25, position, self, {"ignore_block": true})
 	return res
 
 

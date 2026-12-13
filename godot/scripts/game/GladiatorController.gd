@@ -10,6 +10,7 @@ var combo: int = 0
 var combo_timer: float = 0.0
 var dash_cd: float = 0.0
 var special_cd: float = 0.0
+var shield: PlayerShieldComponent = null
 var ability_cd: Array = [0.0, 0.0]
 var shove_cd: float = 0.0
 var fury: float = 0.0
@@ -18,6 +19,47 @@ var leech_t: float = 0.0
 var hurt_flash_t: float = 0.0
 var _regen_acc: float = 0.0
 var _attack_pending: bool = false
+
+
+func _ready() -> void:
+	shield = PlayerShieldComponent.new()
+	shield.name = "Shield"
+	add_child(shield)
+	_build_player_marker()
+
+
+## The player has to read instantly against a crowd of identical gladiators:
+## a gold ring on the sand plus a chevron floating over the helmet.
+func _build_player_marker() -> void:
+	var ring := MeshInstance3D.new()
+	ring.name = "PlayerRing"
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.66
+	torus.outer_radius = 0.80
+	ring.mesh = torus
+	var rmat := StandardMaterial3D.new()
+	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	rmat.albedo_color = Color(0.898, 0.663, 0.235, 0.85)
+	ring.material_override = rmat
+	ring.position = Vector3(0, 0.045, 0)
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(ring)
+
+	var chevron := MeshInstance3D.new()
+	chevron.name = "PlayerChevron"
+	var prism := PrismMesh.new()
+	prism.size = Vector3(0.34, 0.22, 0.12)
+	chevron.mesh = prism
+	var cmat := StandardMaterial3D.new()
+	cmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	cmat.albedo_color = Color(0.917, 0.702, 0.031)
+	chevron.material_override = cmat
+	chevron.position = Vector3(0, 2.72, 0)
+	chevron.rotation_degrees = Vector3(180.0, 0.0, 0.0)
+	chevron.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(chevron)
 
 
 func configure(run_ref) -> void:
@@ -96,10 +138,12 @@ func _think(delta: float) -> void:
 	var blocking_now = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 	if blocking_now != blocking:
 		blocking = blocking_now
-		if blocking_now:
-			block_time = 0.0
-		else:
-			block_time = 0.0
+		block_time = 0.0
+		if shield != null:
+			if blocking_now:
+				shield.start_block()
+			else:
+				shield.stop_block()
 
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not blocking:
 		_try_attack()
@@ -227,7 +271,14 @@ func _try_dash(move: Vector3) -> void:
 
 
 func _try_special() -> void:
-	if special_cd > 0.0 or run == null:
+	if run == null:
+		return
+	if shield != null and shield.is_charged() and arena != null:
+		shield.consume_charge()
+		arena.fire_shield(self, forward(), 26.0 * run.dmg_mult)
+		Sfx.play("swing", -4.0, 0.7)
+		return
+	if special_cd > 0.0:
 		return
 	if state == "windup" or state == "strike" or state == "recover" or state == "stagger":
 		return
@@ -371,16 +422,26 @@ func add_fury(amount: float) -> void:
 func _check_parry(attacker) -> bool:
 	if not blocking:
 		return false
-	if block_time > 0.24:
-		return false
-	if attacker != null and attacker.has_method("_is_parryable") and not attacker._is_parryable():
+	var incoming: AttackData = null
+	if attacker != null and attacker.has_method("current_attack"):
+		incoming = attacker.current_attack()
+	var outcome := "hit"
+	if shield != null:
+		if incoming == null:
+			incoming = AttackPresets.light(0.4, 0.0)
+		outcome = shield.resolve_hit(attacker, incoming)
+	else:
+		# legacy path: the 0.24 s hold rule
+		if block_time <= 0.24:
+			outcome = "parry"
+	if outcome != "parry":
 		return false
 	run.parries += 1
 	if attacker != null and attacker.has_method("take_damage"):
 		var counter = float(run.weapon()["damage"]) * run.dmg_mult * 0.8
 		attacker.take_damage(counter, position, self, {"ignore_block": true, "stun": 1.2})
-	arena.fx_ring(position + forward() * 0.8, 1.5, Color("6bff9c"))
-	arena.fx_tag(position + Vector3(0, 2.6, 0), Loc.t("combat.parry"), Color("6bff9c"))
+	arena.fx_ring(position + forward() * 0.8, 1.5, Color("00ffcc"))
+	arena.fx_tag(position + Vector3(0, 2.6, 0), Loc.t("combat.parry"), Color("00ffcc"))
 	arena.fx_shake(0.3)
 	Sfx.play("parry", -2.0, 1.0)
 	add_fury(12.0)
