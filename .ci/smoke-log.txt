@@ -1,25 +1,7 @@
 Godot Engine v4.4.stable.official.4c311cbee - https://godotengine.org
 
 === Arena Victrix smoke test ===
-SCRIPT ERROR: Parse Error: Cannot assign a value of type "Color" as "float".
-          at: GDScript::reload (res://scripts/game/Arena.gd:128)
-SCRIPT ERROR: Parse Error: Value of type "Color" cannot be assigned to a variable of type "float".
-          at: GDScript::reload (res://scripts/game/Arena.gd:128)
-ERROR: Failed to load script "res://scripts/game/Arena.gd" with error "Parse error".
-   at: load (modules/gdscript/gdscript.cpp:3022)
-  FAIL compiles: res://scripts/game/Arena.gd
-  FAIL compiles: res://scripts/game/ArenaBuilder.gd
-  FAIL compiles: res://scripts/game/Enemy.gd
-  FAIL compiles: res://scripts/game/Fx.gd
-  FAIL compiles: res://scripts/game/GladiatorController.gd
-  FAIL compiles: res://scripts/game/Projectile.gd
-  FAIL compiles: res://scripts/game/WaveDirector.gd
-  FAIL compiles: res://scripts/ui/ArenaHUD.gd
-  FAIL compiles: res://scripts/ui/LevelUp.gd
-  FAIL compiles: res://scripts/ui/PauseMenu.gd
-  FAIL all 38 scripts compile
-ERROR: SMOKE FAIL: all 38 scripts compile
-   at: push_error (core/variant/variant_utility.cpp:1098)
+  ok   all 38 scripts compile
   ok   bundled UI font loads
   ok   font covers Latin
   ok   font covers Cyrillic
@@ -110,14 +92,123 @@ phase: music
   ok   jingles do not loop
 phase: arenas
   ok   run screen created for colosseum
-SCRIPT ERROR: Invalid access to property or key 'player' on a base object of type 'Node3D'.
-          at: _run (res://tools/SmokeTest.gd:281)
-SMOKE WATCHDOG: the test did not finish in time
-ERROR: SMOKE WATCHDOG: the test did not finish in time
+  ok   player spawned (colosseum)
+  ok   camera exists (colosseum)
+  FAIL camera looks down ~75° (76.7°)
+ERROR: SMOKE FAIL: camera looks down ~75° (76.7°)
    at: push_error (core/variant/variant_utility.cpp:1098)
+  ok   camera has depth of field
+  ok   hud exists (colosseum)
+  ok   wave director exists (colosseum)
+  ok   hazards built (colosseum)
+  ok   weapon is mounted on RightForearm
+  ok   shield is mounted on LeftForearm
+  ok   blade points along the fighter's facing and slightly up: (-0.389023, 0.243173, -0.888554) vs (-0.723878, 0.0, -0.689928)
+  ok   fighter has a contact shadow on the sand
+  ok   player has floor health/stamina arcs
+  ok   shield board is anchored in front of the chest: (-0.223445, 1.119952, -0.142411)
+  ok   rig has knee pivots (left/right shin)
+  ok   cape is built from 4 overlapping segments: 4
+  ok   crest is built from overlapping arc segments: 7
+  ok   combat idle lowers the hips: 0.85709804296494
+  ok   block blend pulls the shield arm across the chest
+  ok   windup winds the weapon arm back: (21.21219, -54.19219, 23.76125)
+  ok   enemies spawned (colosseum)
+  ok   hostiles_of returns targets (colosseum)
+  ok   killing an enemy counts (colosseum)
+  ok   death spawns a physics ragdoll (colosseum)
+  ok   ragdoll has >=10 rigid bodies: 11
+  ok   ragdoll has >=8 joints: 10
+  ok   berserk activates (colosseum)
+  ok   every ability executed without error (colosseum)
+  ok   rally summons allies (colosseum)
+  ok   boons change stats (colosseum)
+  ok   xp levels the gladiator (colosseum)
+  .. fire colosseum hp after standing in it: 99995.6 / 100000.0
+  ok   fire hazard burns the player (colosseum)
+  ok   wave director starts a wave (colosseum)
+  ok   wave deploys enemies (colosseum)
+  ok   wave is still running after deploy (colosseum)
+  ok   no solid mesh covers the arena (colosseum, found 0)
+  ok   pause pauses the tree (colosseum)
+  ok   resume unpauses the tree (colosseum)
+  ok   run screen created for carthage
+  ok   player spawned (carthage)
+  ok   camera exists (carthage)
+  FAIL camera looks down ~75° (76.7°)
+ERROR: SMOKE FAIL: camera looks down ~75° (76.7°)
+   at: push_error (core/variant/variant_utility.cpp:1098)
+  ok   camera has depth of field
+  ok   hud exists (carthage)
+  ok   wave director exists (carthage)
+  ok   hazards built (carthage)
+  ok   enemies spawned (carthage)
+  ok   hostiles_of returns targets (carthage)
+  ok   killing an enemy counts (carthage)
+  ok   death spawns a physics ragdoll (carthage)
+  ok   ragdoll has >=10 rigid bodies: 11
+  ok   ragdoll has >=8 joints: 10
+  ok   berserk activates (carthage)
+  ok   every ability executed without error (carthage)
+  ok   rally summons allies (carthage)
+  ok   boons change stats (carthage)
+  ok   xp levels the gladiator (carthage)
+  ok   no fire hazard in carthage (slow/solid only)
+  ok   wave director starts a wave (carthage)
+  ok   wave deploys enemies (carthage)
+  ok   wave is still running after deploy (carthage)
+  ok   no solid mesh covers the arena (carthage, found 0)
+  ok   pause pauses the tree (carthage)
+  ok   resume unpauses the tree (carthage)
+  ok   run screen created for germania
+  ok   player spawned (germania)
+  ok   camera exists (germania)
+  FAIL camera looks down ~75° (76.7°)
+ERROR: SMOKE FAIL: camera looks down ~75° (76.7°)
+   at: push_error (core/variant/variant_utility.cpp:1098)
+  ok   camera has depth of field
+  ok   hud exists (germania)
+  ok   wave director exists (germania)
+  ok   hazards built (germania)
+  ok   enemies spawned (germania)
+  ok   hostiles_of returns targets (germania)
+  ok   killing an enemy counts (germania)
+  ok   death spawns a physics ragdoll (germania)
+  ok   ragdoll has >=10 rigid bodies: 11
+  ok   ragdoll has >=8 joints: 10
+  ok   berserk activates (germania)
+  ok   every ability executed without error (germania)
+  ok   rally summons allies (germania)
+  ok   boons change stats (germania)
+  ok   xp levels the gladiator (germania)
+  .. fire germania hp after standing in it: 99994.8 / 100000.0
+  ok   fire hazard burns the player (germania)
+  ok   wave director starts a wave (germania)
+  ok   wave deploys enemies (germania)
+  ok   wave is still running after deploy (germania)
+  ok   no solid mesh covers the arena (germania, found 0)
+  ok   pause pauses the tree (germania)
+  ok   resume unpauses the tree (germania)
+phase: training
+  ok   training screen created
+  ok   training flag set
+  ok   training director active
+phase: save
+  ok   save file round trip keeps laurels
+  ok   save file exists on disk
+  ok   save parses as a ConfigFile
+  ok   save has progress/levels/settings sections
+  ok   laurels are readable from the cfg
+  ok   upgrade levels are readable from the cfg
+  ok   settings are readable from the cfg
+=== checks: 167 failures: 3 ===
+FAILED: camera looks down ~75° (76.7°)
+FAILED: camera looks down ~75° (76.7°)
+FAILED: camera looks down ~75° (76.7°)
+SMOKE TEST FAILED
 WARNING: 1 RID of type "CanvasItem" was leaked.
      at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2677)
-ERROR: 1 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 7 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
 ERROR: 2 RID allocations of type 'PN18TextServerAdvanced22ShapedTextDataAdvancedE' were leaked at exit.
 ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
 WARNING: ObjectDB instances leaked at exit (run with --verbose for details).

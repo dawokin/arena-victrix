@@ -1,11 +1,8 @@
-  FAIL compiles: res://scripts/game/Arena.gd
-  FAIL compiles: res://scripts/game/ArenaBuilder.gd
-  FAIL compiles: res://scripts/game/Enemy.gd
-  FAIL compiles: res://scripts/game/Fx.gd
-  FAIL compiles: res://scripts/game/GladiatorController.gd
-  FAIL compiles: res://scripts/game/Projectile.gd
-  FAIL compiles: res://scripts/game/WaveDirector.gd
-  FAIL compiles: res://scripts/ui/ArenaHUD.gd
-  FAIL compiles: res://scripts/ui/LevelUp.gd
-  FAIL compiles: res://scripts/ui/PauseMenu.gd
-  FAIL all 38 scripts compile
+  FAIL camera looks down ~75° (76.7°)
+  FAIL camera looks down ~75° (76.7°)
+  FAIL camera looks down ~75° (76.7°)
+=== checks: 167 failures: 3 ===
+FAILED: camera looks down ~75° (76.7°)
+FAILED: camera looks down ~75° (76.7°)
+FAILED: camera looks down ~75° (76.7°)
+SMOKE TEST FAILED
