@@ -1,7 +1,25 @@
 Godot Engine v4.4.stable.official.4c311cbee - https://godotengine.org
 
 === Arena Victrix smoke test ===
-  ok   all 38 scripts compile
+SCRIPT ERROR: Parse Error: Cannot assign a value of type "Color" as "float".
+          at: GDScript::reload (res://scripts/game/Arena.gd:128)
+SCRIPT ERROR: Parse Error: Value of type "Color" cannot be assigned to a variable of type "float".
+          at: GDScript::reload (res://scripts/game/Arena.gd:128)
+ERROR: Failed to load script "res://scripts/game/Arena.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript.cpp:3022)
+  FAIL compiles: res://scripts/game/Arena.gd
+  FAIL compiles: res://scripts/game/ArenaBuilder.gd
+  FAIL compiles: res://scripts/game/Enemy.gd
+  FAIL compiles: res://scripts/game/Fx.gd
+  FAIL compiles: res://scripts/game/GladiatorController.gd
+  FAIL compiles: res://scripts/game/Projectile.gd
+  FAIL compiles: res://scripts/game/WaveDirector.gd
+  FAIL compiles: res://scripts/ui/ArenaHUD.gd
+  FAIL compiles: res://scripts/ui/LevelUp.gd
+  FAIL compiles: res://scripts/ui/PauseMenu.gd
+  FAIL all 38 scripts compile
+ERROR: SMOKE FAIL: all 38 scripts compile
+   at: push_error (core/variant/variant_utility.cpp:1098)
   ok   bundled UI font loads
   ok   font covers Latin
   ok   font covers Cyrillic
@@ -12,14 +30,34 @@ Godot Engine v4.4.stable.official.4c311cbee - https://godotengine.org
   ok   barracks purchase succeeds with laurels
   ok   upgrade level increased
   ok   laurels were spent
+phase: parity
+  ok   ArenaTheme.tres exists
+  ok   theme loads from the resource
+  ok   panel stylebox comes from the theme
+  ok   panel is #1c1712 @ 0.92
+  ok   frame is #8c672e
+  ok   frame is 1px
+  ok   palette frame colour
+  ok   palette accent colour
+  ok   palette text colour
+  ok   palette background colour
+  ok   button text is warm cream
+  ok   label text is warm cream
+  ok   start button is #e5a93c
+  ok   start button has dark text
+  ok   reference file name: LudusMenu.gd
+  ok   reference file name: BarracksUI.gd
+  ok   reference file name: ArenaHUD.gd
+  ok   reference file name: GladiatorController.gd
+  ok   reference file name: SaveManager.gd
+  ok   save lives in user://save_data.cfg
 phase: music
   ok   Music bus exists
   ok   SFX bus exists
   ok   two crossfading players
   ok   both players route to the Music bus
-  FAIL name mapping: menu
-ERROR: SMOKE FAIL: name mapping: menu
-   at: push_error (core/variant/variant_utility.cpp:1098)
+  ok   name mapping: menu
+  ok   name mapping: ludus
   ok   name mapping: combat
   ok   name mapping: boss
   ok   name mapping: intermission
@@ -38,25 +76,27 @@ ERROR: SMOKE FAIL: name mapping: menu
   ok   the soundtrack covers VICTORY
   ok   the soundtrack covers DEFEAT
   --- soundtrack mapping ---
-  Arena Defeat Stinger.ogg                             -> DEFEAT        
-  Arena Victory Fanfare.ogg                            -> VICTORY       
-  Arena Victrix Boss.ogg                               -> BOSS          
-  Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg  -> COMBAT        
-  Arena Victrix Combat.ogg                             -> COMBAT        
-  Arena Victrix Prelude.ogg                            -> MENU          
-  Barbarian Warlord Boss.ogg                           -> BOSS          germania
-  Boss Intro Stinger.ogg                               -> STINGER       
-  Desert Warlord Boss.ogg                              -> BOSS          carthage
-  Exotic Beast Hunt.ogg                                -> COMBAT        carthage
-  Final Colossus Boss.ogg                              -> BOSS          colosseum
-  Imperial Palace Duel.ogg                             -> COMBAT        colosseum
-  Noble Roman Hero.ogg                                 -> MENU          colosseum
-  Nocturnal Ancient Ruins.ogg                          -> INTERMISSION  
-  Nordic Frost Boss.ogg                                -> BOSS          frost
-  Roman Catacombs.ogg                                  -> INTERMISSION  colosseum
-  Roman Naval Battle.ogg                               -> COMBAT        colosseum
-  Tavern Mud-Pit Brawl.ogg                             -> COMBAT        
-  Training Courtyard.ogg                               -> LUDUS         
+  Arena Defeat Stinger.ogg                             -> DEFEAT                     62.8 s  one-shot
+  Arena Victory Fanfare.ogg                            -> VICTORY                    61.9 s  one-shot
+  Arena Victrix Boss.ogg                               -> BOSS                      164.6 s  loop
+  Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg  -> COMBAT                    179.4 s  loop
+  Arena Victrix Combat.ogg                             -> COMBAT                    182.1 s  loop
+  Arena Victrix Prelude.ogg                            -> MENU                      180.9 s  loop
+  Barbarian Warlord Boss.ogg                           -> BOSS          germania    177.0 s  loop
+  Boss Intro Stinger.ogg                               -> STINGER                    56.2 s  one-shot
+  Desert Warlord Boss.ogg                              -> BOSS          carthage    109.8 s  loop
+  Exotic Beast Hunt.ogg                                -> COMBAT        carthage    181.9 s  loop
+  Final Colossus Boss.ogg                              -> BOSS          colosseum   171.0 s  loop
+  Imperial Palace Duel.ogg                             -> COMBAT        colosseum   181.0 s  loop
+  Noble Roman Hero.ogg                                 -> MENU          colosseum   177.3 s  loop
+  Nocturnal Ancient Ruins.ogg                          -> INTERMISSION              122.0 s  loop
+  Nordic Frost Boss.ogg                                -> BOSS          frost       171.9 s  loop
+  Roman Catacombs.ogg                                  -> INTERMISSION  colosseum   169.2 s  loop
+  Roman Naval Battle.ogg                               -> COMBAT        colosseum   172.6 s  loop
+  Tavern Mud-Pit Brawl.ogg                             -> COMBAT                    181.4 s  loop
+  Training Courtyard.ogg                               -> LUDUS                     161.7 s  loop
+  ok   every soundtrack file decodes: 19
+  ok   beds vs one-shots: 16/3
   ok   the boss intro stinger is picked up
   ok   combat rotation avoids repeats over 8 pulls
   ok   music volume is stored in the save
@@ -70,99 +110,15 @@ ERROR: SMOKE FAIL: name mapping: menu
   ok   jingles do not loop
 phase: arenas
   ok   run screen created for colosseum
-  ok   player spawned (colosseum)
-  ok   camera exists (colosseum)
-  ok   hud exists (colosseum)
-  ok   wave director exists (colosseum)
-  ok   hazards built (colosseum)
-  ok   weapon is mounted on RightForearm
-  ok   shield is mounted on LeftForearm
-  ok   blade points along the fighter's facing and slightly up: (-0.323189, 0.245322, -0.913984) vs (-0.670406, 0.0, -0.741995)
-  ok   fighter has a contact shadow on the sand
-  ok   player has floor health/stamina arcs
-  ok   shield board is anchored in front of the chest: (-0.212391, 1.11994, -0.158508)
-  ok   rig has knee pivots (left/right shin)
-  ok   cape is built from 4 overlapping segments: 4
-  ok   crest is built from overlapping arc segments: 7
-  ok   combat idle lowers the hips: 0.85660761594772
-  ok   block blend pulls the shield arm across the chest
-  ok   windup winds the weapon arm back: (21.21219, -54.19219, 23.76125)
-  ok   enemies spawned (colosseum)
-  ok   hostiles_of returns targets (colosseum)
-  ok   killing an enemy counts (colosseum)
-  ok   death spawns a physics ragdoll (colosseum)
-  ok   ragdoll has >=10 rigid bodies: 11
-  ok   ragdoll has >=8 joints: 10
-  ok   berserk activates (colosseum)
-  ok   every ability executed without error (colosseum)
-  ok   rally summons allies (colosseum)
-  ok   boons change stats (colosseum)
-  ok   xp levels the gladiator (colosseum)
-  .. fire colosseum hp after standing in it: 99995.6 / 100000.0
-  ok   fire hazard burns the player (colosseum)
-  ok   wave director starts a wave (colosseum)
-  ok   wave deploys enemies (colosseum)
-  ok   wave is still running after deploy (colosseum)
-  ok   no solid mesh covers the arena (colosseum, found 0)
-  ok   pause pauses the tree (colosseum)
-  ok   resume unpauses the tree (colosseum)
-  ok   run screen created for carthage
-  ok   player spawned (carthage)
-  ok   camera exists (carthage)
-  ok   hud exists (carthage)
-  ok   wave director exists (carthage)
-  ok   hazards built (carthage)
-  ok   enemies spawned (carthage)
-  ok   hostiles_of returns targets (carthage)
-  ok   killing an enemy counts (carthage)
-  ok   death spawns a physics ragdoll (carthage)
-  ok   ragdoll has >=10 rigid bodies: 11
-  ok   ragdoll has >=8 joints: 10
-  ok   berserk activates (carthage)
-  ok   every ability executed without error (carthage)
-  ok   rally summons allies (carthage)
-  ok   boons change stats (carthage)
-  ok   xp levels the gladiator (carthage)
-  ok   no fire hazard in carthage (slow/solid only)
-  ok   wave director starts a wave (carthage)
-  ok   wave deploys enemies (carthage)
-  ok   wave is still running after deploy (carthage)
-  ok   no solid mesh covers the arena (carthage, found 0)
-  ok   pause pauses the tree (carthage)
-  ok   resume unpauses the tree (carthage)
-  ok   run screen created for germania
-  ok   player spawned (germania)
-  ok   camera exists (germania)
-  ok   hud exists (germania)
-  ok   wave director exists (germania)
-  ok   hazards built (germania)
-  ok   enemies spawned (germania)
-  ok   hostiles_of returns targets (germania)
-  ok   killing an enemy counts (germania)
-  ok   death spawns a physics ragdoll (germania)
-  ok   ragdoll has >=10 rigid bodies: 11
-  ok   ragdoll has >=8 joints: 10
-  ok   berserk activates (germania)
-  ok   every ability executed without error (germania)
-  ok   rally summons allies (germania)
-  ok   boons change stats (germania)
-  ok   xp levels the gladiator (germania)
-  .. fire germania hp after standing in it: 99994.8 / 100000.0
-  ok   fire hazard burns the player (germania)
-  ok   wave director starts a wave (germania)
-  ok   wave deploys enemies (germania)
-  ok   wave is still running after deploy (germania)
-  ok   no solid mesh covers the arena (germania, found 0)
-  ok   pause pauses the tree (germania)
-  ok   resume unpauses the tree (germania)
-phase: training
-  ok   training screen created
-  ok   training flag set
-  ok   training director active
-phase: save
-  ok   save file round trip keeps laurels
-=== checks: 132 failures: 1 ===
-FAILED: name mapping: menu
-SMOKE TEST FAILED
+SCRIPT ERROR: Invalid access to property or key 'player' on a base object of type 'Node3D'.
+          at: _run (res://tools/SmokeTest.gd:281)
+SMOKE WATCHDOG: the test did not finish in time
+ERROR: SMOKE WATCHDOG: the test did not finish in time
+   at: push_error (core/variant/variant_utility.cpp:1098)
+WARNING: 1 RID of type "CanvasItem" was leaked.
+     at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2677)
+ERROR: 1 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 2 RID allocations of type 'PN18TextServerAdvanced22ShapedTextDataAdvancedE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
 WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
      at: cleanup (core/object/object.cpp:2378)
