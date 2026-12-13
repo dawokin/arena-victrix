@@ -15,7 +15,7 @@ const Music = preload("res://scripts/core/MusicManager.gd")
 const MUSIC_DIR := "res://assets/audio/music"
 
 
-func _init() -> void:
+func _initialize() -> void:
 	var fixed := 0
 	var kept := 0
 	var missing := 0
@@ -46,6 +46,7 @@ func _init() -> void:
 					continue
 			out += line + "\n"
 		if changed:
+			out = out.replace("valid=true", "valid=false")
 			var fh := FileAccess.open(import_path, FileAccess.WRITE)
 			if fh != null:
 				fh.store_string(out)

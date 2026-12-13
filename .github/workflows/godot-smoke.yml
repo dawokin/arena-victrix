@@ -48,12 +48,10 @@ jobs:
 
       - name: Force seamless loops on the soundtrack
         run: |
-          /tmp/godot-bin --headless --path godot --script tools/FixMusicImports.gd 2>&1 | tee /tmp/music-imports.log
+          timeout 60 python3 godot/tools/fix_music_imports.py godot | tee /tmp/music-imports.log
           echo "--- .import loop flags ---"
-          grep -h "^loop=" godot/assets/audio/music/*.ogg.import | sort | uniq -c
+          grep -H "^loop=" godot/assets/audio/music/*.ogg.import | sed 's#godot/assets/audio/music/##' | sort
           /tmp/godot-bin --headless --path godot --import 2>&1 | tail -3
-          echo "--- after re-import ---"
-          grep -h "^loop=" godot/assets/audio/music/*.ogg.import | sort | uniq -c
 
       - name: Headless smoke test
         run: |
@@ -148,6 +146,8 @@ jobs:
           set -o pipefail
           mkdir -p godot/build
           /tmp/godot-bin --headless --path godot --import 2>&1 | tail -5
+          timeout 60 python3 godot/tools/fix_music_imports.py godot | tail -4
+          /tmp/godot-bin --headless --path godot --import 2>&1 | tail -3
           /tmp/godot-bin --headless --path godot --export-release "Linux" "build/ArenaVictrix.x86_64" 2>&1 | tee /tmp/export.log
           ls -la godot/build
           test -s godot/build/ArenaVictrix.x86_64
