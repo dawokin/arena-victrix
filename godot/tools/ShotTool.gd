@@ -110,7 +110,7 @@ func _run() -> void:
 	var tt_arena = App.host.get_child(0) if App.host != null and App.host.get_child_count() > 0 else null
 	if tt_arena != null and tt_arena.player != null:
 		tt_arena.spawn_enemy("murmillo", false, "", "enemy")
-		await _frames(4)
+		await _wait(0.25)
 		if tt_arena.fighters.size() > 1:
 			var tfoe = tt_arena.fighters[tt_arena.fighters.size() - 1]
 			if tfoe != null and tfoe.telegraph != null:
