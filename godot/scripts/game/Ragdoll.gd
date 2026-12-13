@@ -21,16 +21,31 @@ const MAX_LIVE := 8        # oldest corpse is dropped beyond this
 ## folds backwards. Keeping them in one table is what stops a corpse from
 ## ending up with a limb bent the wrong way.
 const JOINT_LIMITS := {
-	"PelvisChest": [34.0, 24.0],
-	"ChestHead": [52.0, 42.0],
-	"ChestArmL": [86.0, 52.0],
-	"ChestArmR": [86.0, 52.0],
-	"ArmLForeL": [72.0, 6.0],
-	"ArmRForeR": [72.0, 6.0],
-	"PelvisLegL": [66.0, 26.0],
-	"PelvisLegR": [66.0, 26.0],
-	"LegLShinL": [78.0, 4.0],
-	"LegRShinR": [78.0, 4.0],
+	"PelvisChest": [30.0, 20.0],
+	"ChestHead": [40.0, 30.0],
+	"ChestArmL": [74.0, 40.0],
+	"ChestArmR": [74.0, 40.0],
+	"ArmLForeL": [68.0, 6.0],
+	"ArmRForeR": [68.0, 6.0],
+	"PelvisLegL": [48.0, 18.0],
+	"PelvisLegR": [48.0, 18.0],
+	"LegLShinL": [58.0, 4.0],
+	"LegRShinR": [58.0, 4.0],
+}
+
+## Radius of the leather/skin ball that plugs every joint: without it a corpse
+## reads as a pile of separate capsules instead of a body.
+const JOINT_BALL := {
+	"PelvisChest": 0.130,
+	"ChestHead": 0.098,
+	"ChestArmL": 0.098,
+	"ChestArmR": 0.098,
+	"ArmLForeL": 0.078,
+	"ArmRForeR": 0.078,
+	"PelvisLegL": 0.108,
+	"PelvisLegR": 0.108,
+	"LegLShinL": 0.086,
+	"LegRShinR": 0.086,
 }
 
 
@@ -46,24 +61,31 @@ static func spawn(parent: Node3D, rig: Dictionary, impulse: Vector3, palette: Di
 	_prune(parent)
 
 	var bodies := {}
+	var cloth: Color = palette.get("cloth", Color("8a6b4a"))
+	var cloth_dark: Color = palette.get("cloth_dark", Color("3b2a1c"))
+	var bronze: Color = palette.get("metal", Color("c08a3e"))
+	var skin: Color = palette.get("skin", Color("c9986a"))
 
 	# ---- torso chain ------------------------------------------------------
+	# The visible body is a lofted torso and pelvis with a belt and a skirt of
+	# leather strips: the same silhouette as the live rig, so a corpse still
+	# looks like a gladiator instead of a pile of boxes.
 	_add_body(root, bodies, "Pelvis", rig.get("hips", null), Vector3(0, -0.02, 0),
-		_box_shape(Vector3(0.42, 0.26, 0.30)), 7.0, palette.get("cloth_dark", Color("3b2a1c")))
+		_box_shape(Vector3(0.42, 0.26, 0.30)), 7.0, cloth_dark, "",
+		_pelvis_mesh(cloth_dark))
 	_add_body(root, bodies, "Chest", rig.get("torso", null), Vector3(0, 0.19, 0),
-		_box_shape(Vector3(0.50, 0.40, 0.34)), 9.0, palette.get("cloth", Color("8a6b4a")))
+		_box_shape(Vector3(0.50, 0.40, 0.34)), 9.0, cloth, "",
+		_chest_mesh(cloth))
+	var leather: Color = palette.get("cloth_dark", Color("463220"))
+	for trim_key in ["Pelvis", "Chest"]:
+		var trim_body: RigidBody3D = bodies.get(trim_key, null)
+		if trim_body == null:
+			continue
+		for part in _torso_trim("pelvis" if trim_key == "Pelvis" else "chest", bronze, leather):
+			trim_body.add_child(part)
 	_add_body(root, bodies, "Head", rig.get("head", null), Vector3(0, 0.0, 0),
 		_sphere_shape(0.155), 2.2, palette.get("helm", Color("98a3b3")))
 	# a small crest on the head body so the corpse stays readable from above
-	var chest_body: RigidBody3D = bodies.get("Chest", null)
-	if chest_body != null:
-		var plate := MeshInstance3D.new()
-		var pmesh := BoxMesh.new()
-		pmesh.size = Vector3(0.42, 0.30, 0.05)
-		plate.mesh = pmesh
-		plate.material_override = _mat(palette.get("metal", Color("c08a3e")), 0.45, 0.4)
-		plate.position = Vector3(0, 0.02, 0.17)
-		chest_body.add_child(plate)
 	var head_body: RigidBody3D = bodies.get("Head", null)
 	if head_body != null:
 		var rim := MeshInstance3D.new()
@@ -82,23 +104,31 @@ static func spawn(parent: Node3D, rig: Dictionary, impulse: Vector3, palette: Di
 		head_body.add_child(crest)
 
 	# ---- limbs ------------------------------------------------------------
-	var arm_skin: Color = palette.get("skin", Color("c9986a"))
+	var arm_skin: Color = skin
 	_add_body(root, bodies, "ArmL", rig.get("arm_l", null), Vector3(0, -0.15, 0),
-		_capsule_shape(0.080, 0.30), 2.2, arm_skin)
+		_capsule_shape(0.080, 0.30), 2.2, arm_skin, "",
+		_limb_mesh(0.088, 0.074, 0.32, arm_skin))
 	_add_body(root, bodies, "ArmR", rig.get("arm_r", null), Vector3(0, -0.15, 0),
-		_capsule_shape(0.080, 0.30), 2.2, arm_skin)
+		_capsule_shape(0.080, 0.30), 2.2, arm_skin, "",
+		_limb_mesh(0.088, 0.074, 0.32, arm_skin))
 	_add_body(root, bodies, "ForeL", rig.get("fore_l", null), Vector3(0, -0.14, 0),
-		_capsule_shape(0.070, 0.28), 1.8, arm_skin.darkened(0.04), "shield")
+		_capsule_shape(0.070, 0.28), 1.8, arm_skin.darkened(0.04), "shield",
+		_limb_mesh(0.074, 0.060, 0.30, arm_skin.darkened(0.04)))
 	_add_body(root, bodies, "ForeR", rig.get("fore_r", null), Vector3(0, -0.14, 0),
-		_capsule_shape(0.070, 0.28), 1.8, arm_skin.darkened(0.04), "weapon")
+		_capsule_shape(0.070, 0.28), 1.8, arm_skin.darkened(0.04), "weapon",
+		_limb_mesh(0.074, 0.060, 0.30, arm_skin.darkened(0.04)))
 	_add_body(root, bodies, "LegL", rig.get("leg_l", null), Vector3(0, -0.21, 0),
-		_capsule_shape(0.100, 0.42), 4.0, arm_skin)
+		_capsule_shape(0.100, 0.42), 4.0, arm_skin, "",
+		_limb_mesh(0.108, 0.090, 0.44, arm_skin))
 	_add_body(root, bodies, "LegR", rig.get("leg_r", null), Vector3(0, -0.21, 0),
-		_capsule_shape(0.100, 0.42), 4.0, arm_skin)
+		_capsule_shape(0.100, 0.42), 4.0, arm_skin, "",
+		_limb_mesh(0.108, 0.090, 0.44, arm_skin))
 	_add_body(root, bodies, "ShinL", rig.get("shin_l", null), Vector3(0, -0.19, 0),
-		_capsule_shape(0.080, 0.38), 3.0, arm_skin.darkened(0.03))
+		_capsule_shape(0.080, 0.38), 3.0, arm_skin.darkened(0.03), "",
+		_limb_mesh(0.092, 0.062, 0.40, arm_skin.darkened(0.03)))
 	_add_body(root, bodies, "ShinR", rig.get("shin_r", null), Vector3(0, -0.19, 0),
-		_capsule_shape(0.080, 0.38), 3.0, arm_skin.darkened(0.03))
+		_capsule_shape(0.080, 0.38), 3.0, arm_skin.darkened(0.03), "",
+		_limb_mesh(0.092, 0.062, 0.40, arm_skin.darkened(0.03)))
 
 	# ---- joints, placed on the rig's own pivots ---------------------------
 	# The pivot for each joint is the rig node itself, so the limits below are
@@ -118,10 +148,10 @@ static func spawn(parent: Node3D, rig: Dictionary, impulse: Vector3, palette: Di
 	var push: Vector3 = impulse if impulse.length() > 0.01 else Vector3(0, 0.6, 0.2)
 	for key in bodies.keys():
 		var rb: RigidBody3D = bodies[key]
-		var share: float = rb.mass * 0.30
+		var share: float = rb.mass * 0.20
 		rb.apply_central_impulse(push * share)
 		rb.apply_torque_impulse(Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0),
-			randf_range(-1.0, 1.0)) * rb.mass * 0.30)
+			randf_range(-1.0, 1.0)) * rb.mass * 0.18)
 
 	var timer := Timer.new()
 	timer.wait_time = LIFE
@@ -163,7 +193,8 @@ static func _prune(parent: Node3D) -> void:
 
 
 static func _add_body(root: Node3D, reg: Dictionary, body_name: String, pivot,
-		offset: Vector3, shape: Shape3D, mass: float, color: Color, prop: String = "") -> void:
+		offset: Vector3, shape: Shape3D, mass: float, color: Color, prop: String = "",
+		visual: Mesh = null) -> void:
 	if pivot == null or not (pivot is Node3D):
 		return
 	var node: Node3D = pivot
@@ -186,7 +217,7 @@ static func _add_body(root: Node3D, reg: Dictionary, body_name: String, pivot,
 	var cs := CollisionShape3D.new()
 	cs.shape = shape
 	rb.add_child(cs)
-	var mesh := _mesh_for(shape)
+	var mesh: Mesh = visual if visual != null else _mesh_for(shape)
 	if mesh != null:
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
@@ -243,6 +274,92 @@ static func _join(root: Node3D, bodies: Dictionary, a_name: String, b_name: Stri
 	joint.global_position = node.global_position
 	joint.set_node_a(NodePath("../" + str(a.name)))
 	joint.set_node_b(NodePath("../" + str(b.name)))
+	# a ball of skin and leather hides the seam between the two bodies, so the
+	# corpse keeps reading as one body instead of scattered capsules
+	var ball := MeshInstance3D.new()
+	ball.name = "JointBall"
+	var bm := SphereMesh.new()
+	var br: float = float(JOINT_BALL.get(key, 0.09))
+	bm.radius = br
+	bm.height = br * 2.0
+	bm.radial_segments = 12
+	bm.rings = 6
+	ball.mesh = bm
+	ball.material_override = _mat(Color("b0855a"), 0.82)
+	ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	joint.add_child(ball)
+
+
+## Lofted cuirass: wide shoulders, narrow waist.
+static func _chest_mesh(cloth: Color) -> Mesh:
+	return MeshKit.loft(
+		[Vector3(0.255, -0.20, 0.165), Vector3(0.275, -0.04, 0.180),
+			Vector3(0.290, 0.10, 0.175), Vector3(0.230, 0.20, 0.140)],
+		14, cloth.darkened(0.14), cloth.lightened(0.06), 0.20, 0.10)
+
+
+## Lofted pelvis: a little wider at the hips than at the waist.
+static func _pelvis_mesh(cloth: Color) -> Mesh:
+	return MeshKit.loft(
+		[Vector3(0.205, -0.13, 0.145), Vector3(0.222, 0.0, 0.160),
+			Vector3(0.198, 0.13, 0.140)],
+		14, cloth.darkened(0.18), cloth, 0.12, 0.08)
+
+
+## Bronze bits bolted onto a body: pauldrons and a belt on the chest, a skirt of
+## leather strips and a belt on the pelvis.
+static func _torso_trim(which: String, bronze: Color, leather: Color) -> Array:
+	var out: Array = []
+	if which == "chest":
+		for sx in [1.0, -1.0]:
+			var cap := MeshInstance3D.new()
+			cap.name = "Pauldron"
+			var cm := SphereMesh.new()
+			cm.radius = 0.105
+			cm.height = 0.155
+			cm.radial_segments = 12
+			cm.rings = 6
+			cap.mesh = cm
+			cap.material_override = _mat(bronze, 0.40, 0.45)
+			cap.position = Vector3(0.255 * sx, 0.185, 0.0)
+			out.append(cap)
+		var belt := MeshInstance3D.new()
+		belt.name = "BeltBand"
+		belt.mesh = MeshKit.radius_band(0.238, 0.05, 26, bronze.darkened(0.2), bronze)
+		belt.material_override = _vc_mat(0.5, 0.4)
+		belt.position = Vector3(0, -0.165, 0)
+		out.append(belt)
+	else:
+		var i := 0
+		while i < 8:
+			var a: float = TAU * float(i) / 8.0
+			var strip := MeshInstance3D.new()
+			strip.name = "Pteruges"
+			var sm := BoxMesh.new()
+			sm.size = Vector3(0.085, 0.20, 0.028)
+			strip.mesh = sm
+			strip.material_override = _mat(leather, 0.85)
+			strip.position = Vector3(cos(a) * 0.205, -0.16, sin(a) * 0.145)
+			strip.rotation.y = -a
+			strip.rotation.x = 0.12
+			out.append(strip)
+			i += 1
+		var skirt := MeshInstance3D.new()
+		skirt.name = "SkirtBand"
+		skirt.mesh = MeshKit.radius_band(0.222, 0.055, 26, bronze.darkened(0.25), bronze)
+		skirt.material_override = _vc_mat(0.55, 0.35)
+		skirt.position = Vector3(0, 0.09, 0)
+		out.append(skirt)
+	return out
+
+
+## One tapered limb segment with capped ends — reads as a limb, not a capsule.
+static func _limb_mesh(r_bottom: float, r_top: float, length_v: float, color: Color) -> Mesh:
+	var half: float = length_v * 0.5
+	return MeshKit.lathe(
+		[Vector2(r_bottom, -half), Vector2((r_bottom + r_top) * 0.5, -half * 0.18),
+			Vector2(r_top * 0.94, half * 0.62), Vector2(r_top, half * 0.86)],
+		10, color.darkened(0.10), color.lightened(0.04), true, true)
 
 
 static func _mesh_for(shape: Shape3D) -> Mesh:
@@ -287,6 +404,14 @@ static func _capsule_shape(r: float, h: float) -> CapsuleShape3D:
 	s.radius = r
 	s.height = h
 	return s
+
+
+static func _vc_mat(rough: float = 0.55, metal: float = 0.4) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.roughness = rough
+	m.metallic = metal
+	return m
 
 
 static func _mat(color: Color, rough: float = 0.8, metal: float = 0.0) -> StandardMaterial3D:

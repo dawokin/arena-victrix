@@ -132,12 +132,35 @@ func blood(pos: Vector3, dir: Vector3, amount: int = 7) -> void:
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 		mat.albedo_color = Color("a01c1c")
+		mat.albedo_texture = soft_dot()
 		mi.material_override = mat
 		mi.position = pos + Vector3(randf_range(-0.15, 0.15), randf_range(-0.1, 0.25), randf_range(-0.15, 0.15))
 		add_child(mi)
 		var v = dir * randf_range(1.5, 4.5) + Vector3(randf_range(-1.6, 1.6), randf_range(1.5, 4.0), randf_range(-1.6, 1.6))
 		_push({"node": mi, "kind": "quad", "life": randf_range(0.35, 0.6), "max": 0.6, "vel": v, "mat": mat, "color": Color("a01c1c")})
 		i += 1
+
+
+## Radial alpha ramp used by every soft particle: a hard-edged quad on pale
+## sand reads as a bright rectangle, a soft dot reads as dust.
+static var _soft_tex: Texture2D = null
+
+
+static func soft_dot() -> Texture2D:
+	if _soft_tex != null:
+		return _soft_tex
+	var grad := Gradient.new()
+	grad.set_color(0, Color(1, 1, 1, 1))
+	grad.set_color(1, Color(1, 1, 1, 0))
+	var tex := GradientTexture2D.new()
+	tex.gradient = grad
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	tex.width = 64
+	tex.height = 64
+	_soft_tex = tex
+	return tex
 
 
 func dust(pos: Vector3) -> void:
@@ -153,12 +176,13 @@ func dust(pos: Vector3) -> void:
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-		mat.albedo_color = Color(0.82, 0.74, 0.58, 0.5)
+		mat.albedo_color = Color(0.86, 0.78, 0.62, 0.34)
+		mat.albedo_texture = soft_dot()
 		mi.material_override = mat
 		mi.position = pos + Vector3(randf_range(-0.3, 0.3), 0.15, randf_range(-0.3, 0.3))
 		add_child(mi)
 		var v = Vector3(randf_range(-1.0, 1.0), randf_range(0.4, 1.4), randf_range(-1.0, 1.0))
-		_push({"node": mi, "kind": "quad", "life": 0.45, "max": 0.45, "vel": v, "mat": mat, "color": Color(0.82, 0.74, 0.58, 0.5)})
+		_push({"node": mi, "kind": "quad", "life": 0.45, "max": 0.45, "vel": v, "mat": mat, "color": Color(0.86, 0.78, 0.62, 0.34)})
 		i += 1
 
 

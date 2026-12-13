@@ -121,7 +121,10 @@ func _run() -> void:
 			tfoe.position = Vector3(2.4, 0.0, 2.0)
 			tfoe.face_towards(Vector3.ZERO)
 			tfoe.invuln_t = 0.0
-			var tdata: AttackData = AttackPresets.slam(3.2, 20.0)
+			# the ordinary slash: the 120° fan every sword swing paints first
+			var tdata: AttackData = AttackPresets.light(0.85, 14.0)
+			tdata.shape_radius = 3.4
+			tdata.shape_angle_deg = 122.0
 			var begun: bool = tfoe.telegraph.begin(tdata)
 			tfoe.telegraph._process(2.2)
 			await _wait(0.15)
@@ -192,7 +195,7 @@ func _run() -> void:
 			await _wait(0.2)
 			victim.take_damage(9999.0, arena.player.position - arena.player.forward() * 1.4,
 				arena.player, {"knock": 9.0})
-			await _wait(1.4)
+			await _wait(2.6)
 			var corpses := 0
 			var centre := Vector3.ZERO
 			var counted := 0

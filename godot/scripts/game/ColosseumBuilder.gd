@@ -137,7 +137,7 @@ varying vec3 v_world;
 // Anti-aliased ring: one crisp line of `width` metres at `target` metres.
 float ring_mask(float r, float target, float width) {
 	float d = abs(r - target);
-	float aa = max(fwidth(r) * 1.6, 0.004);
+	float aa = max(fwidth(r) * 1.1, 0.0035);
 	return 1.0 - smoothstep(width, width + aa, d);
 }
 
@@ -159,17 +159,17 @@ void fragment() {
 	float grain = texture(noise_tex, p * 1.85).r;
 	float micro = texture(noise_tex, p * 5.1).r;
 	col *= 0.955 + 0.075 * grain + 0.030 * micro;
-	col *= 0.985 + 0.015 * sin(ang * 170.0 + r * 4.0);
+	col *= 0.992 + 0.008 * sin(ang * 130.0 + r * 4.0);
 
 	// Concentric rings raked into the sand around the SPQR seal: two broad
 	// grooves, two hairlines, all anti-aliased so they never shimmer.
-	float rings = ring_mask(r, 6.5, 0.040) * 0.85;
-	rings += ring_mask(r, 11.5, 0.040) * 0.85;
-	rings += ring_mask(r, 16.8, 0.040) * 0.70;
-	rings += ring_mask(r, 9.05, 0.012) * 0.55;
-	rings += ring_mask(r, 14.2, 0.012) * 0.55;
+	float rings = ring_mask(r, 6.5, 0.026) * 0.90;
+	rings += ring_mask(r, 11.5, 0.026) * 0.90;
+	rings += ring_mask(r, 16.8, 0.024) * 0.72;
+	rings += ring_mask(r, 9.05, 0.009) * 0.60;
+	rings += ring_mask(r, 14.2, 0.009) * 0.60;
 	rings = clamp(rings, 0.0, 1.0);
-	col = mix(col, mix(col * 0.62, ring_tint.rgb, 0.35), rings);
+	col = mix(col, mix(col * 0.70, ring_tint.rgb, 0.24), rings);
 
 	// dust settled in front of the wall
 	col *= mix(1.05, 0.55, smoothstep(0.60, 1.0, r / sand_radius));
@@ -383,17 +383,17 @@ static func _brazier(root: Node3D, index: int, base: Vector3,
 
 	# ---- bowl: lathe-turned profile, wide lip, rounded belly
 	var bowl_profile := [
-		Vector2(0.16, 0.66), Vector2(0.34, 0.70), Vector2(0.55, 0.80),
-		Vector2(0.70, 0.94), Vector2(0.78, 1.08), Vector2(0.80, 1.16),
-		Vector2(0.76, 1.20),
+		Vector2(0.14, 0.64), Vector2(0.32, 0.68), Vector2(0.54, 0.78),
+		Vector2(0.72, 0.94), Vector2(0.82, 1.10), Vector2(0.86, 1.20),
+		Vector2(0.82, 1.25),
 	]
 	var bowl := MeshKit.lathe(bowl_profile, 22, Color("a8742f"), Color("5d3f1c"), true, false)
 	var bowl_mi := _add(bowl, _vc_material(), Vector3.ZERO, node)
 	bowl_mi.name = "Bowl"
 
 	# rim band
-	var rim := MeshKit.lathe([Vector2(0.78, 1.18), Vector2(0.84, 1.21), Vector2(0.80, 1.24)],
-		22, Color("d0a45a"), Color("8a5f28"), false, false)
+	var rim := MeshKit.lathe([Vector2(0.83, 1.21), Vector2(0.92, 1.25), Vector2(0.86, 1.30)],
+		22, Color("d8ab5e"), Color("8a5f28"), false, false)
 	var rim_mi := _add(rim, _vc_material(0.28, 0.9), Vector3.ZERO, node)
 	rim_mi.name = "Rim"
 
@@ -402,9 +402,9 @@ static func _brazier(root: Node3D, index: int, base: Vector3,
 	while spike < 10:
 		var sa: float = TAU * float(spike) / 10.0 + 0.15
 		var dir := Vector3(cos(sa), 0.0, sin(sa))
-		var tip := dir * 0.99 + Vector3(0, 1.42, 0)
-		var root_p := dir * 0.79 + Vector3(0, 1.20, 0)
-		var spike_mi := _strut(root_p, tip, 0.035, bronze_light)
+		var tip := dir * 1.00 + Vector3(0, 1.58, 0)
+		var root_p := dir * 0.88 + Vector3(0, 1.26, 0)
+		var spike_mi := _strut(root_p, tip, 0.026, bronze_light)
 		spike_mi.name = "Spike" + str(spike)
 		node.add_child(spike_mi)
 		spike += 1
@@ -413,15 +413,15 @@ static func _brazier(root: Node3D, index: int, base: Vector3,
 	var coal := 0
 	while coal < 7:
 		var ka := randf() * TAU
-		var kr := randf_range(0.12, 0.52)
+		var kr := randf_range(0.10, 0.46)
 		var ember := SphereMesh.new()
-		ember.radius = randf_range(0.09, 0.16)
-		ember.height = ember.radius * 1.3
+		ember.radius = randf_range(0.07, 0.12)
+		ember.height = ember.radius * 1.2
 		ember.radial_segments = 8
 		ember.rings = 4
-		var heat: float = randf_range(0.9, 1.5)
-		var ci := _add(ember, emissive(Color("ff6a18").lerp(Color("ffc266"), randf()), heat),
-			Vector3(cos(ka) * kr, 1.06 + randf() * 0.06, sin(ka) * kr), node)
+		var heat: float = randf_range(0.45, 0.85)
+		var ci := _add(ember, emissive(Color("c4470c").lerp(Color("ff9a3c"), randf()), heat),
+			Vector3(cos(ka) * kr, 1.02 + randf() * 0.05, sin(ka) * kr), node)
 		ci.name = "Coal" + str(coal)
 		ci.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		flames.append({"node": ci, "base": ci.position.y, "seed": randf() * 12.0})
@@ -429,15 +429,15 @@ static func _brazier(root: Node3D, index: int, base: Vector3,
 
 	# ---- flame tongues, licked upwards by Arena._animate_fires
 	var tongue := 0
-	while tongue < 3:
+	while tongue < 2:
 		var ta: float = randf() * TAU
 		var flame := SphereMesh.new()
-		flame.radius = randf_range(0.16, 0.24)
-		flame.height = randf_range(0.55, 0.85)
+		flame.radius = randf_range(0.13, 0.18)
+		flame.height = randf_range(0.42, 0.60)
 		flame.radial_segments = 12
 		flame.rings = 6
-		var fi := _add(flame, emissive(Color("ff7a20"), 1.15),
-			Vector3(cos(ta) * 0.18, 1.30, sin(ta) * 0.18), node)
+		var fi := _add(flame, emissive(Color("ff8a30"), 0.85),
+			Vector3(cos(ta) * 0.14, 1.24, sin(ta) * 0.14), node)
 		fi.name = "Flame" + str(tongue)
 		fi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		flames.append({"node": fi, "base": fi.position.y, "seed": randf() * 10.0})
@@ -447,13 +447,13 @@ static func _brazier(root: Node3D, index: int, base: Vector3,
 	var light := OmniLight3D.new()
 	light.name = "Glow"
 	light.light_color = Color("ff9a4a")
-	light.light_energy = 2.8
-	light.omni_range = 11.0
+	light.light_energy = 2.2
+	light.omni_range = 9.5
 	light.omni_attenuation = 1.35
 	light.shadow_enabled = false
 	light.position = Vector3(0, 1.7, 0)
 	node.add_child(light)
-	lights.append({"node": light, "base": 2.8, "seed": randf() * 10.0})
+	lights.append({"node": light, "base": 2.2, "seed": randf() * 10.0})
 
 
 ## A tapered strut between two points, built as a lathe so it reads as a round
