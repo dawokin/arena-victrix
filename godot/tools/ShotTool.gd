@@ -106,24 +106,34 @@ func _run() -> void:
 	await _wait(6.5)
 	await _shot("03-arena")
 
-	# telegraph: an unparryable heavy wind-up painted on the sand
+	# telegraph: an unparryable wind-up painted on the sand
 	var tt_arena = App.host.get_child(0) if App.host != null and App.host.get_child_count() > 0 else null
 	if tt_arena != null and tt_arena.player != null:
+		Tokens.reset_pool()
+		for existing in tt_arena.fighters:
+			if existing != null and existing.telegraph != null:
+				existing.telegraph.cancel()
 		tt_arena.spawn_enemy("murmillo", false, "", "enemy")
-		await _wait(0.25)
-		if tt_arena.fighters.size() > 1:
-			var tfoe = tt_arena.fighters[tt_arena.fighters.size() - 1]
-			if tfoe != null and tfoe.telegraph != null:
-				tfoe.position = Vector3(0.0, 0.0, 1.7)
-				tfoe.face_towards(tt_arena.player.position)
-				tfoe.invuln_t = 0.0
-				var tdata: AttackData = AttackPresets.heavy(2.6, 20.0)
-				tfoe.telegraph.begin(tdata)
-				tfoe.telegraph._process(1.7)
-				await _wait(0.2)
-				await _shot("08-telegraph")
-				tfoe.telegraph.cancel()
-				tfoe.queue_free()
+		await _wait(0.3)
+		var tfoe = tt_arena.fighters[tt_arena.fighters.size() - 1]
+		if tfoe != null and tfoe.telegraph != null:
+			tfoe.position = Vector3(2.4, 0.0, 2.0)
+			tfoe.face_towards(Vector3.ZERO)
+			tfoe.invuln_t = 0.0
+			var tdata: AttackData = AttackPresets.slam(3.2, 20.0)
+			var begun: bool = tfoe.telegraph.begin(tdata)
+			tfoe.telegraph._process(2.2)
+			await _wait(0.15)
+			var zmat: ShaderMaterial = tfoe.telegraph.zone.material_override as ShaderMaterial
+			print("telegraph shot: begin=", begun, " state=", tfoe.telegraph.state_name(),
+				" zone_visible=", tfoe.telegraph.zone.visible,
+				" zone_pos=", tfoe.telegraph.zone.global_position,
+				" progress=", zmat.get_shader_parameter("progress"),
+				" color=", zmat.get_shader_parameter("zone_color"),
+				" shape=", zmat.get_shader_parameter("shape_type"))
+			await _shot("08-telegraph")
+			tfoe.telegraph.cancel()
+			tfoe.queue_free()
 
 	var stage = App.host.get_child(0) if App.host != null and App.host.get_child_count() > 0 else null
 	if stage != null:
