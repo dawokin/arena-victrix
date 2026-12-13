@@ -180,7 +180,12 @@ func _run() -> void:
 	_check(Ui.theme().default_font != null, "theme uses the bundled font")
 
 	_check(App.host != null, "App.host is bound to the boot scene")
-	_check(_screen() != null, "lobby screen was created")
+	# the boot fade is time-based: wait for the lobby instead of trusting a delay
+	var boot_steps := 0
+	while boot_steps < 40 and _screen_name() != "LudusMenu.gd":
+		await _wait(0.1)
+		boot_steps += 1
+	_check(_screen() != null, "lobby screen was created (%s)" % _screen_name())
 	var lobby := _screen()
 	var lobby_art: Array = _art_pictures(lobby) if lobby != null else []
 	_check(lobby_art.size() >= LocationsData.LIST.size(),
@@ -212,9 +217,17 @@ func _run() -> void:
 		"the four mode cards share one row and expand equally (%d/%d)" % [aligned, mode_cards])
 
 	# --- barracks round trip
+	# `App.go` drops a request that arrives mid-fade, so keep asking until the
+	# screen really is the barracks
 	App.show_barracks()
-	await _wait(0.5)
-	_check(_screen() != null, "barracks screen was created")
+	await _wait(0.4)
+	var bsteps := 0
+	while bsteps < 40 and _screen_name() != "BarracksUI.gd":
+		App.show_barracks()
+		await _wait(0.25)
+		bsteps += 1
+	await _wait(0.3)
+	_check(_screen() != null, "barracks screen was created (%s)" % _screen_name())
 	# the screen swap is faded, so wait for the grid instead of guessing a delay
 	var barracks_art: Array = []
 	var wait_steps := 0
