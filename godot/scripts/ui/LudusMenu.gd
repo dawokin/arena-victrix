@@ -218,6 +218,7 @@ func _arena_card(loc: Dictionary) -> PanelContainer:
 
 
 func _arena_card_body(loc: Dictionary, unlocked: bool, selected: bool, accent: Color) -> VBoxContainer:
+	var id := str(loc["id"])
 	var v = VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
 	var head = HBoxContainer.new()
