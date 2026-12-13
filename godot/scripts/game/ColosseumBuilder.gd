@@ -7,8 +7,8 @@ extends RefCounted
 
 const CrowdScript = preload("res://scripts/game/Crowd.gd")
 
-const SAND := Color("d4a96a")
-const SAND_OUTER := Color("c39a5e")
+const SAND := Color("c19257")
+const SAND_OUTER := Color("a87d4c")
 const TRAVERTINE := Color("dfd3be")
 const TRAVERTINE_DARK := Color("c7b79c")
 const STONE := Color("4a423b")
@@ -129,9 +129,9 @@ static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary
 	var emblem := Label3D.new()
 	emblem.name = "SPQR"
 	emblem.text = "S · P · Q · R"
-	emblem.font_size = 260
+	emblem.font_size = 300
 	emblem.pixel_size = 0.0085
-	emblem.modulate = Color(0.45, 0.32, 0.16, 0.55)
+	emblem.modulate = Color(0.34, 0.23, 0.11, 0.78)
 	emblem.outline_size = 0
 	emblem.position = Vector3(0, seal_y + 0.004, 0.15)
 	emblem.rotation_degrees = Vector3(-90, 0, 0)
@@ -275,7 +275,7 @@ static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary
 		core.height = 0.5
 		core.radial_segments = 16
 		core.rings = 6
-		var core_mi := _add(core, emissive(EMBER, 2.8), bpos + Vector3(0, 0.86, 0), root)
+		var core_mi := _add(core, emissive(EMBER, 2.0), bpos + Vector3(0, 0.8, 0), root)
 		core_mi.name = "BrazierCore"
 		core_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		# flame tongue on top (animated by Arena._animate_fires)
@@ -284,7 +284,7 @@ static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary
 		flame.height = 0.95
 		flame.radial_segments = 12
 		flame.rings = 6
-		var flame_mi := _add(flame, emissive(Color("ff8a2a"), 2.2), bpos + Vector3(0, 1.25, 0), root)
+		var flame_mi := _add(flame, emissive(Color("ff8a2a"), 1.7), bpos + Vector3(0, 1.25, 0), root)
 		flame_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		flames.append({"node": flame_mi, "base": 1.25, "seed": randf() * 10.0})
 		# embers
