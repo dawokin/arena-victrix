@@ -21,9 +21,9 @@ WARNING: All audio drivers failed, falling back to the dummy driver.
 WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
      at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
   shot user://shots/03-arena.png 1600x900 err=0
-REPORT meshes=756
-REPORT camera pos=(-0.154224, 35.0, 19.45958) rot_deg=(-59.65077, 0.00022, 0.0) fov=42.0
-REPORT player pos=(-0.342893, 0.0, -1.645298) scale=(1.0, 1.0, 1.0) visible=true
+REPORT meshes=761
+REPORT camera pos=(0.372056, 35.0, 18.75062) rot_deg=(-59.64938, -0.005215, 0.0) fov=42.0
+REPORT player pos=(0.830877, 0.0, -3.223254) scale=(1.0, 1.0, 1.0) visible=true
 REPORT player mesh count=93
    player mesh Joint local_size=(0.193036, 0.198, 0.193036) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.0)
    player mesh @MeshInstance3D@972 local_size=(0.192113, 0.4, 0.202) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.21, 0.0)
@@ -130,7 +130,7 @@ REPORT run wave=1 training=false loc={ "id": "colosseum", "order": 0, "name": { 
    biggest @MeshInstance3D@834 vol=65 gpos=(-18.26328, 2.5, 26.45893) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
   shot user://shots/04-pause.png 1600x900 err=0
   shot user://shots/06-rig.png 1600x900 err=0
-  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(1.850409, 0.128219, -3.603363) victim_pos=(0.624342, 0.0, -1.634605)
+  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(0.813054, 0.128157, -4.074751) victim_pos=(0.05065, 0.0, -1.968264)
   shot user://shots/07-ragdoll.png 1600x900 err=0
   shot user://shots/05-overhead.png 1600x900 err=0
 === shots: 7 ===
