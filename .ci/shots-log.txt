@@ -26,8 +26,8 @@ WARNING: DoF blur is only available when using the Forward+ or Mobile renderers.
 telegraph shot: arc verts=408 progress=0.95 wedge verts=147 kind=1
   shot user://shots/08-telegraph.png 1600x900 err=0
 REPORT meshes=1256
-REPORT camera pos=(-0.27689, 33.0, 7.834453) rot_deg=(-75.0, 0.0, 0.0) fov=42.0
-REPORT player pos=(-0.799304, 0.0, -3.014226) scale=(1.0, 1.0, 1.0) visible=true
+REPORT camera pos=(-0.102262, 33.0, 8.084128) rot_deg=(-75.0, 0.0, 0.0) fov=42.0
+REPORT player pos=(-0.301521, 0.0, -2.166878) scale=(1.0, 1.0, 1.0) visible=true
 REPORT player mesh count=204
    player mesh TelegraphSector local_size=(5.947414, 0.00001, 3.103297) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.03, 0.0)
    player mesh PlayerRing local_size=(1.6, 0.14, 1.6) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.045, 0.0)
@@ -206,13 +206,13 @@ REPORT player mesh count=204
    player mesh CheekGuardL local_size=(0.185359, 0.164, 0.03101) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.078, 0.0)
    player mesh CheekGuardR local_size=(0.185359, 0.164, 0.03101) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.078, 0.0)
    player mesh CrestBase local_size=(0.048, 0.042, 0.13) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.15, 0.078)
-   player mesh Plume local_size=(0.113092, 0.116, 0.113092) scale=(0.62, 1.514483, 1.62) pos=(0.0, 0.0, 0.0)
-   player mesh Plume local_size=(0.113092, 0.116, 0.113092) scale=(0.62, 2.25069, 1.62) pos=(0.0, 0.0, 0.0)
-   player mesh Plume local_size=(0.113092, 0.116, 0.113092) scale=(0.62, 2.78963, 1.62) pos=(0.0, 0.0, 0.0)
-   player mesh Plume local_size=(0.113092, 0.116, 0.113092) scale=(0.62, 2.986897, 1.62) pos=(0.0, 0.0, 0.0)
-   player mesh Plume local_size=(0.113092, 0.116, 0.113092) scale=(0.62, 2.78963, 1.62) pos=(0.0, 0.0, 0.0)
-   player mesh Plume local_size=(0.113092, 0.116, 0.113092) scale=(0.62, 2.25069, 1.62) pos=(0.0, 0.0, 0.0)
-   player mesh Plume local_size=(0.113092, 0.116, 0.113092) scale=(0.62, 1.514483, 1.62) pos=(0.0, 0.0, 0.0)
+   player mesh Plume local_size=(0.113092, 0.116, 0.113092) scale=(0.4, 1.514483, 1.72) pos=(0.0, 0.0, 0.0)
+   player mesh Plume local_size=(0.113092, 0.116, 0.113092) scale=(0.4, 2.25069, 1.72) pos=(0.0, 0.0, 0.0)
+   player mesh Plume local_size=(0.113092, 0.116, 0.113092) scale=(0.4, 2.78963, 1.72) pos=(0.0, 0.0, 0.0)
+   player mesh Plume local_size=(0.113092, 0.116, 0.113092) scale=(0.4, 2.986897, 1.72) pos=(0.0, 0.0, 0.0)
+   player mesh Plume local_size=(0.113092, 0.116, 0.113092) scale=(0.4, 2.78963, 1.72) pos=(0.0, 0.0, 0.0)
+   player mesh Plume local_size=(0.113092, 0.116, 0.113092) scale=(0.4, 2.25069, 1.72) pos=(0.0, 0.0, 0.0)
+   player mesh Plume local_size=(0.113092, 0.116, 0.113092) scale=(0.4, 1.514483, 1.72) pos=(0.0, 0.0, 0.0)
    player mesh CapeCloth0 local_size=(0.46, 0.29, 0.058641) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.0)
    player mesh CapeFold0_0 local_size=(0.03, 0.2668, 0.02) scale=(1.0, 1.0, 1.0) pos=(-0.1196, -0.1334, 0.012)
    player mesh CapeFold0_1 local_size=(0.03, 0.2668, 0.02) scale=(1.0, 1.0, 1.0) pos=(0.1196, -0.1334, 0.012)
@@ -238,14 +238,14 @@ REPORT run wave=1 training=false loc={ "id": "colosseum", "order": 0, "name": { 
    biggest Cornice vol=1155 gpos=(0.0, 3.32, 0.0) local_aabb=(41.84, 0.66, 41.84) gscale=(1.0, 1.0, 1.0)
    biggest Sand vol=960 gpos=(0.0, -0.3, 0.0) local_aabb=(40.0, 0.6, 40.0) gscale=(1.0, 1.0, 1.0)
    biggest @MeshInstance3D@629 vol=905 gpos=(0.0, 3.2, 0.0) local_aabb=(41.72, 0.52, 41.72) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@900 vol=65 gpos=(32.15, 2.5, 0.0) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@902 vol=65 gpos=(31.91559, 2.5, 3.875254) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@904 vol=65 gpos=(30.06077, 2.5, 11.40055) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@905 vol=65 gpos=(28.46741, 2.5, 14.94085) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@906 vol=65 gpos=(26.45893, 2.5, 18.26328) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@932 vol=65 gpos=(-31.91559, 2.5, -3.875254) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@931 vol=65 gpos=(-32.15, 2.5, -0.0) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@930 vol=65 gpos=(-31.91559, 2.5, 3.875254) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@927 vol=65 gpos=(-30.06077, 2.5, 11.40055) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@926 vol=65 gpos=(-28.46741, 2.5, 14.94085) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
   shot user://shots/04-pause.png 1600x900 err=0
   shot user://shots/06-rig.png 1600x900 err=0
-  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(-0.250625, 0.155659, -2.730853) victim_pos=(-0.106241, 0.0, -1.183819)
+  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(-1.328484, 0.1656, 2.436742) victim_pos=(-0.21036, 0.0, 1.799019)
   shot user://shots/07-ragdoll.png 1600x900 err=0
   shot user://shots/05-overhead.png 1600x900 err=0
 === shots: 8 ===
