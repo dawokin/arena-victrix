@@ -11,9 +11,9 @@ extends RefCounted
 ## the flash effect needs.
 
 # ---- combat stance (degrees, local to each pivot) -------------------------
-const STANCE_RIGHT_ARM := Vector3(25.0, 0.0, 18.0)
+const STANCE_RIGHT_ARM := Vector3(25.0, 0.0, 12.0)
 const STANCE_RIGHT_FORE := Vector3(-65.0, 0.0, 0.0)
-const STANCE_LEFT_ARM := Vector3(-32.0, 15.0, -16.0)
+const STANCE_LEFT_ARM := Vector3(-30.0, 12.0, -12.0)
 const STANCE_LEFT_FORE := Vector3(-55.0, 45.0, 0.0)
 const BLOCK_LEFT_ARM := Vector3(-52.0, 34.0, -6.0)
 const BLOCK_LEFT_FORE := Vector3(-72.0, 30.0, 0.0)
@@ -219,9 +219,9 @@ static func build(cfg: Dictionary) -> Dictionary:
 	hips.add_child(left_arm)
 
 	var pauldron_r := _sphere(0.17, pauldron_col, Vector3(-0.03, 0.03, 0), right_arm, 0.5)
-	pauldron_r.scale = Vector3(1.35, 0.55, 1.25)
+	pauldron_r.scale = Vector3(1.4, 0.42, 1.3)
 	var pauldron_l := _sphere(0.17, pauldron_col, Vector3(0.03, 0.03, 0), left_arm, 0.5)
-	pauldron_l.scale = Vector3(1.35, 0.55, 1.25)
+	pauldron_l.scale = Vector3(1.4, 0.42, 1.3)
 
 	_capsule(0.095, 0.54, skin, Vector3(0, -0.28, 0), right_arm)
 	_capsule(0.095, 0.54, skin, Vector3(0, -0.28, 0), left_arm)

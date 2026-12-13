@@ -130,7 +130,7 @@ static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary
 	emblem.name = "SPQR"
 	emblem.text = "S · P · Q · R"
 	emblem.font_size = 300
-	emblem.pixel_size = 0.0085
+	emblem.pixel_size = 0.0026
 	emblem.modulate = Color(0.34, 0.23, 0.11, 0.78)
 	emblem.outline_size = 0
 	emblem.position = Vector3(0, seal_y + 0.004, 0.15)
@@ -271,22 +271,22 @@ static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary
 			rib += 1
 		# molten core
 		var core := SphereMesh.new()
-		core.radius = 0.72
-		core.height = 0.5
+		core.radius = 0.6
+		core.height = 0.34
 		core.radial_segments = 16
 		core.rings = 6
-		var core_mi := _add(core, emissive(EMBER, 2.0), bpos + Vector3(0, 0.8, 0), root)
+		var core_mi := _add(core, emissive(EMBER, 1.25), bpos + Vector3(0, 0.74, 0), root)
 		core_mi.name = "BrazierCore"
 		core_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		# flame tongue on top (animated by Arena._animate_fires)
 		var flame := SphereMesh.new()
-		flame.radius = 0.34
-		flame.height = 0.95
+		flame.radius = 0.26
+		flame.height = 0.72
 		flame.radial_segments = 12
 		flame.rings = 6
-		var flame_mi := _add(flame, emissive(Color("ff8a2a"), 1.7), bpos + Vector3(0, 1.25, 0), root)
+		var flame_mi := _add(flame, emissive(Color("ff7a20"), 1.1), bpos + Vector3(0, 1.1, 0), root)
 		flame_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		flames.append({"node": flame_mi, "base": 1.25, "seed": randf() * 10.0})
+		flames.append({"node": flame_mi, "base": 1.1, "seed": randf() * 10.0})
 		# embers
 		var ember_i := 0
 		while ember_i < 5:
@@ -296,7 +296,7 @@ static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary
 			ember.radial_segments = 6
 			ember.rings = 3
 			var ea := randf() * TAU
-			var emi := _add(ember, emissive(Color("ffb066"), 1.6),
+			var emi := _add(ember, emissive(Color("ffb066"), 0.9),
 				bpos + Vector3(cos(ea) * randf_range(0.3, 0.7), 1.3 + randf() * 0.5, sin(ea) * randf_range(0.3, 0.7)), root)
 			emi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			flames.append({"node": emi, "base": emi.position.y, "seed": randf() * 12.0})

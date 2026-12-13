@@ -120,9 +120,10 @@ func _run() -> void:
 	# close-up: the rig, weapons and shields from a player-eye 3/4 angle
 	if arena != null and arena.player != null:
 		var ply = arena.player
+		ply.position = Vector3(0, 0, 0)
+		await _wait(0.8)
 		var fwd: Vector3 = ply.forward()
 		var side: Vector3 = Vector3(fwd.z, 0.0, -fwd.x)
-		ply.position = Vector3(0, 0, 0)
 		ply.model.scale = Vector3.ONE * ply.body_scale
 		if arena.fighters.size() > 1:
 			var foe = arena.fighters[1]
