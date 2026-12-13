@@ -225,21 +225,34 @@ static func _add_body(root: Node3D, reg: Dictionary, body_name: String, pivot,
 		rb.add_child(mi)
 	if prop == "weapon":
 		var blade := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.05, 0.72, 0.02)
-		blade.mesh = bm
-		blade.material_override = _mat(Color("b9c6d8"), 0.3, 0.8)
-		blade.position = Vector3(0, -0.30, 0.06)
-		blade.rotation_degrees = Vector3(0, 0, 0)
+		blade.name = "Blade"
+		blade.mesh = MeshKit.diamond_blade(0.70, 0.055, 0.016,
+			Color("b9c6d8"), Color("e6eef8"))
+		blade.material_override = _mat(Color.WHITE, 0.3, 0.8)
+		blade.position = Vector3(0, -0.28, 0.06)
+		blade.rotation_degrees = Vector3(0, 0, 90.0)
 		rb.add_child(blade)
 	elif prop == "shield":
+		# a curved scutum: an arc segment of a cylinder, not a flat red slab
 		var board := MeshInstance3D.new()
-		var sm := BoxMesh.new()
-		sm.size = Vector3(0.50, 0.80, 0.05)
-		board.mesh = sm
-		board.material_override = _mat(Color("b3121a"), 0.7)
-		board.position = Vector3(0, -0.16, 0.10)
+		board.name = "Shield"
+		board.mesh = MeshKit.lathe_arc(0.34, 0.30, 84.0, 12,
+			Color("7d1017"), Color("b3121a"), 3)
+		board.material_override = _mat(Color.WHITE, 0.7)
+		board.position = Vector3(0, -0.18, 0.04)
+		board.rotation_degrees = Vector3(0, 0, 0)
 		rb.add_child(board)
+		var umbo := MeshInstance3D.new()
+		umbo.name = "Umbo"
+		var um := SphereMesh.new()
+		um.radius = 0.075
+		um.height = 0.075
+		um.radial_segments = 12
+		um.rings = 6
+		umbo.mesh = um
+		umbo.material_override = _mat(Color("c08a3e"), 0.35, 0.6)
+		umbo.position = Vector3(0, -0.18, -0.26)
+		rb.add_child(umbo)
 	root.add_child(rb)
 	rb.global_transform = Transform3D(basis, centre)
 	reg[body_name] = rb

@@ -37,6 +37,8 @@ var zone: MeshInstance3D:
 	get:
 		return telegraph.zone if telegraph != null else null
 var _token_held: bool = false
+const FxLib := preload("res://scripts/game/Fx.gd")
+
 var _locked_emitted: bool = false
 var _executed_emitted: bool = false
 var _pulse: float = 0.0
@@ -60,7 +62,7 @@ func _build_glint() -> void:
 	glint = MeshInstance3D.new()
 	glint.name = "WeaponGlint"
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.55, 0.55)
+	quad.size = Vector2(0.95, 0.95)
 	glint.mesh = quad
 	_glint_mat = StandardMaterial3D.new()
 	_glint_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -68,6 +70,8 @@ func _build_glint() -> void:
 	_glint_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	_glint_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	_glint_mat.albedo_color = Color(1.0, 1.0, 1.0, 0.0)
+	# a radial alpha ramp: a flat white quad reads as a hard screen-space square
+	_glint_mat.albedo_texture = FxLib.soft_dot()
 	glint.material_override = _glint_mat
 	glint.position = Vector3(0.0, 1.35, -0.55)
 	glint.visible = false

@@ -220,7 +220,7 @@ func _run() -> void:
 			if dir_out.length() < 0.2:
 				dir_out = Vector3(0, 0, 1)
 			dir_out = dir_out.normalized()
-			cam3.global_position = look + dir_out * 3.2 + Vector3(2.2, 2.3, 0)
+			cam3.global_position = look + dir_out * 4.0 + Vector3(2.0, 2.9, 0)
 			cam3.look_at(look, Vector3.UP)
 			cam3.current = true
 			if arena.hud != null:
