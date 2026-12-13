@@ -1,0 +1,132 @@
+# Боёвка: телеграфы атак, нагрев брони, щит и токены
+
+Реактивная система в духе DOOM: The Dark Ages для изометрического гладиаторского
+экшена. Всё собрано из узлов-компонентов, которые вешаются на бойца, и из
+`Resource`-конфигов атак: новый удар добавляется данными, а не правкой ИИ.
+
+## 1. Дерево нод
+
+### Враг-гладиатор (`Enemy.gd`, создаётся `Arena.spawn_enemy`)
+
+```
+Enemy : Fighter                      # тело, аниматор, ragdoll, полоска HP
+├── Model                            # процедурная модель (CharacterRigBuilder)
+│   ├── Pelvis / Chest / Head …
+│   └── RightForearm/Weapon, LeftForearm/Shield
+├── HealthPlate                     # квад + shaders/health_bar.gdshader
+├── Telegraph : EnemyTelegraphComponent
+│   ├── TelegraphZone : MeshInstance3D (PlaneMesh + shaders/arena_telegraph.gdshader)
+│   └── WeaponGlint  : MeshInstance3D (аддитивный блик на оружии)
+└── ArmorHeat : ArmorHeatComponent
+    └── OverheatRing : MeshInstance3D (кольцо-предупреждение)
+```
+
+### Игрок (`GladiatorController.gd`)
+
+```
+GladiatorController : Fighter
+├── Model (щит на левом предплечье, оружие на правом)
+├── PlayerRing     : MeshInstance3D   # золотое кольцо на песке
+├── PlayerChevron  : MeshInstance3D   # шеврон над шлемом
+├── HealthPlate    (скрыт — здоровье показывает HUD)
+├── Shield : PlayerShieldComponent    # блок, окно парирования, заряд контрудара
+└── (по нажатию Q при заряде) → Arena.fire_shield() → ShieldProjectile
+```
+
+### Autoload
+
+```
+/root/Tokens : AttackTokenManager     # не больше 3 одновременных замахов
+```
+
+## 2. Модули
+
+| Модуль | Файл | Что делает |
+|---|---|---|
+| `AttackData` | `scripts/combat/AttackData.gd` | `Resource`: тип (`PARRYABLE` `#00FFCC` / `UNPARRYABLE` `#FF2A00`), `windup_duration`, `lock_on_time`, `active_duration`, `recovery_duration`, `damage`, `stagger_damage`, `shape_type` (конус/полоса/круг) и размеры фигуры |
+| `EnemyTelegraphComponent` | `scripts/combat/EnemyTelegraphComponent.gd` | FSM `IDLE → WINDUP → LOCKED_ON → ACTIVE → RECOVERY` / `STAGGERED`; красит зону на песке, пульсирует блик на оружии, держит токен, эмитит `telegraph_started`, `attack_locked`, `attack_executed`, `attack_recovered`, `parried` |
+| `ArmorHeatComponent` | `scripts/combat/ArmorHeatComponent.gd` | `current_heat` 0…100, остывание `cooling_rate`, нагрев от урона, `albedo`/`emission_energy_multiplier` брони, `is_overheated` + кольцо, `overload()` — AoE-взрыв |
+| `PlayerShieldComponent` | `scripts/combat/PlayerShieldComponent.gd` | блок, окно парирования `0.2 с`, разбор входящего удара (`parry`/`block`/`break`/`hit`), заряд контрудара на 4 с, `is_shield_charging` |
+| `AttackTokenManager` | `scripts/combat/AttackTokenManager.gd` | пул `max_tokens = 3`, `request_token` / `release_token`, автоочистка мёртвых держателей |
+| `ShieldProjectile` | `scripts/combat/ShieldProjectile.gd` | брошенный щит: летит, бьёт первого, у перегретого — детонирует броню |
+| `AttackPresets` | `scripts/combat/AttackPresets.gd` | фабрика трёх эталонных атак: `light` (парируемая), `heavy` (полоса, неперехватываемая), `slam` (круг 4.6 м) |
+
+### Как это работает в бою
+
+1. `Enemy.begin_attack()` просит токен и создаёт `AttackData` из своих статов.
+2. `WINDUP`: зона растёт (`progress` 0→1), оружие мигает цветом типа атаки.
+3. За `lock_on_time` до удара — `LOCKED_ON`: враг перестаёт доворачиваться,
+   направление зафиксировано, от удара можно уйти в сторону.
+4. `ACTIVE`: урон по дуге/полосе/кругу, окно парирования ещё открыто.
+5. `RECOVERY`: токен возвращён, враг наказуем.
+6. Парирование в окне → `STAGGERED` + `on_parried()`: атака отменена, токен
+   возвращён, враг в стане на 1.1 с.
+
+## 3. Шейдер зоны
+
+`shaders/arena_telegraph.gdshader` — `spatial`, `unshaded`, `cull_disabled`,
+`depth_draw_never`. Фигура считается в мировых координатах по униформам
+`origin` (ноги атакующего) и `forward` (зафиксированное направление), поэтому
+зона не зависит от UV и поворота квада:
+
+```glsl
+uniform float progress : hint_range(0.0, 1.0) = 0.0;
+uniform vec4 zone_color : source_color = vec4(0.0, 1.0, 0.8, 1.0);
+uniform int shape_type = 0;   // 0 конус, 1 полоса, 2 круг
+```
+
+Заполнение: `filled = step(reach, progress)`, где `reach` — нормированное
+расстояние от атакующего; у границы заполнения рисуется яркая кромка
+(`smoothstep`), остальное — тусклая заливка 14–40 % альфы.
+
+`shaders/health_bar.gdshader` — полоска здоровья: `fill` это ровно `hp/max_hp`.
+
+## 4. Что исправлено в этом раунде
+
+* **Камера статичная и не поворачивается.** Наклон −75° зашит в трансформ один
+  раз, `look_at` больше не вызывается; камера только медленно смещается по
+  земле (35 % от смещения игрока, не дальше 5.5 м от центра), тряска — чистое
+  смещение. Проверка: базис камеры через 0.7 с равен исходному.
+* **Игрок выделяется.** Золотое кольцо на песке + золотой шеврон над шлемом
+  (у NPC их нет — проверяется тестом).
+* **Полоска здоровья врага.** Раньше она масштабировала квад с
+  `BILLBOARD_ENABLED`: билборд переписывает базис модели каждый кадр, и
+  заливка «уезжала» от реального значения. Теперь заливка — униформа шейдера,
+  квад просто наклонён к камере; тест сравнивает `fill` c `hp_fraction()`.
+
+## 5. Проверки (CI, прогон 49107430090: **208 проверок, 0 падений**)
+
+```
+phase: telegraph
+  ok  light attack is parryable turquoise #00FFCC
+  ok  heavy attack is unparryable crimson #FF2A00
+  ok  boss slam is a wide circle
+  ok  parry window opens in the last stretch of the wind-up
+  ok  token pool caps concurrent wind-ups at 3
+  ok  a fourth attack is refused / released token can be taken again
+  ok  enemy carries telegraph + armour heat
+  ok  telegraph begins with a token / enemy holds an attack token while winding up
+  ok  ground telegraph zone is shown
+  ok  state WINDUP while winding up / zone fill progress grows: 0.50
+  ok  zone uses the parryable colour
+  ok  direction locks before the blow / blow lands in the active window
+  ok  recovery returns the token
+  ok  parry lands inside the window / a parry staggers the attacker
+  ok  stagger releases the token / unparryable attack refuses the parry
+  ok  player has a shield component / pressing block opens the parry window
+  ok  parryable hit is parried / a parry charges the counter
+  ok  unparryable hit breaks the block
+  ok  armour heat accumulates / armour overheats at 100
+  ok  overheated enemy has a warning ring / shield impact vents the overheated armour
+  ok  damaged shield can be thrown / armour overload AoE runs without errors
+  ok  player has a gold ground ring / player has a floating chevron
+  ok  camera never rotates (static view) / camera only drifts slightly
+  ok  enemy health bar matches hp: 0.50 vs 0.50 / damaged enemy shows its bar
+```
+
+Скриншот `docs/shots/08-telegraph.png`: неперехватываемая атака (багровый круг,
+`progress = 0.77`) на песке — рядом видна бирюзовая парируемая зона.
+
+> Замечание: DOF и SSAO включаются только на Forward+ (десктопная сборка).
+> CI снимает скриншоты на OpenGL/Compatibility, поэтому в кадрах их нет —
+> в логе рендера это предупреждение видно явно.

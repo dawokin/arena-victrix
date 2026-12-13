@@ -34,7 +34,7 @@ godot --headless --path godot -- --smoke   # SMOKE TEST PASSED, exit 0
 предплечье, направление клинка, коленные шарниры, 4 сегмента плаща, сегменты гребня,
 позы блока и замаха, положение щита перед грудью, ragdoll на смерть, контактная тень,
 дуги HP/стамины, музыкальная система: шины, кроссфейд, сопоставление 19 треков,
-ротация боя, громкости в сохранении) — 167 проверок, `failures: 0`.
+ротация боя, громкости в сохранении) — 208 проверок, `failures: 0`.
 
 ## Скриншоты
 
@@ -49,6 +49,7 @@ godot --headless --path godot -- --smoke   # SMOKE TEST PASSED, exit 0
 | `05-overhead.png` | вся чаша Колизея сверху: трибуны, толпа, четыре жаровни |
 | `06-rig.png` | крупный план бойцов: галея с гребнем, щит с умбоном, оружие в ладони, суставы и колени |
 | `07-ragdoll.png` | ragdoll после смерти: тела и шарниры, труп на песке |
+| `08-telegraph.png` | телеграф атаки на песке: багровый круг неперехватываемого удара и бирюзовая парируемая зона |
 
 ## Структура
 
@@ -63,6 +64,9 @@ godot/
 │   │                        # директор: скан папки, кроссфейд 1.25 с, шины Music/SFX),
 │   │                        # App (роутер экранов)
 │   ├── data/                # Upgrades, Locations, Enemies, Arsenal, Waves, Boons, Contracts
+│   ├── combat/              # AttackData, EnemyTelegraphComponent, ArmorHeatComponent,
+│   │                        # PlayerShieldComponent, AttackTokenManager (autoload Tokens),
+│   │                        # ShieldProjectile, AttackPresets
 │   ├── game/                # Run, Arena, Fighter, GladiatorController, Enemy, WaveDirector…
 │   │                        # CharacterRigBuilder (анатомия гладиатора),
 │   │                        # ProceduralAnimator (стойка, бег, трёхфазные удары),
@@ -73,13 +77,15 @@ godot/
 │   │                        # PauseMenu, LevelUp, GameOver
 │   └── tools/               # SmokeTest.gd (--smoke), ShotTool.gd (--shots)
 ├── ArenaTheme.tres          # единая тёмно-золотая тема (#120f0c / #8c672e / #eab308)
+├── shaders/                 # arena_telegraph (зона атаки), health_bar
 ├── assets/fonts/            # Inter 400/600, Latin+Cyrillic, OFL
 ├── assets/audio/music/      # 19 треков (.ogg) — папка сканируется при старте
 ├── tools/fix_music_imports.py   # loop=true для тем, loop=false для фанфар
 └── docs/
     ├── VERIFICATION.ru.md   # подробная инструкция по проверке на Linux
     ├── MUSIC.ru.md          # таблица «трек → состояние», триггеры, громкости
-    └── PARITY.ru.md         # план приведения к оригиналу: тема, имена, сохранение, камера
+    ├── PARITY.ru.md         # план приведения к оригиналу: тема, имена, сохранение, камера
+    └── COMBAT.ru.md         # телеграфы атак, нагрев брони, щит, токены (схема нод + код)
 ```
 
 ## Управление
