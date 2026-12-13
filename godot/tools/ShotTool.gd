@@ -111,7 +111,8 @@ func _run() -> void:
 	if tt_arena != null and tt_arena.player != null:
 		Tokens.reset_pool()
 		for existing in tt_arena.fighters:
-			if existing != null and existing.telegraph != null:
+			# only fighters that run the telegraph component have this hook
+			if existing != null and existing.has_method("telegraph_state") and existing.telegraph != null:
 				existing.telegraph.cancel()
 		tt_arena.spawn_enemy("murmillo", false, "", "enemy")
 		await _wait(0.3)
