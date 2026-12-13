@@ -1,33 +1,19 @@
 Godot Engine v4.4.stable.official.4c311cbee - https://godotengine.org
 
 === Arena Victrix smoke test ===
-SCRIPT ERROR: Parse Error: Identifier "id" not declared in the current scope.
-          at: GDScript::reload (res://scripts/ui/LudusMenu.gd:234)
-ERROR: Failed to load script "res://scripts/ui/LudusMenu.gd" with error "Parse error".
-   at: load (modules/gdscript/gdscript.cpp:3022)
-SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'.
-          at: _swap (res://scripts/core/App.gd:71)
-  FAIL compiles: res://scripts/data/Waves.gd
-  FAIL compiles: res://scripts/ui/LudusMenu.gd
-  FAIL all 46 scripts compile
-ERROR: SMOKE FAIL: all 46 scripts compile
-   at: push_error (core/variant/variant_utility.cpp:1098)
+  ok   all 48 scripts compile
   ok   bundled UI font loads
   ok   font covers Latin
   ok   font covers Cyrillic
   ok   theme uses the bundled font
   ok   App.host is bound to the boot scene
-  FAIL lobby screen was created
-ERROR: SMOKE FAIL: lobby screen was created
-   at: push_error (core/variant/variant_utility.cpp:1098)
-  FAIL lobby draws an artwork for every arena (0)
-ERROR: SMOKE FAIL: lobby draws an artwork for every arena (0)
-   at: push_error (core/variant/variant_utility.cpp:1098)
-  FAIL barracks screen was created
-ERROR: SMOKE FAIL: barracks screen was created
-   at: push_error (core/variant/variant_utility.cpp:1098)
-  FAIL barracks draws a plate on every card (0)
-ERROR: SMOKE FAIL: barracks draws a plate on every card (0)
+  ok   lobby screen was created
+  ok   lobby draws an artwork for every arena (4)
+  ok   every arena artwork uses EXPAND_IGNORE_SIZE + KEEP_ASPECT_COVERED (4/4)
+  ok   the four mode cards share one row and expand equally (4/4)
+  ok   barracks screen was created
+  FAIL barracks draws a plate on every card (4)
+ERROR: SMOKE FAIL: barracks draws a plate on every card (4)
    at: push_error (core/variant/variant_utility.cpp:1098)
   ok   barracks purchase succeeds with laurels
   ok   upgrade level increased
@@ -121,14 +107,30 @@ phase: arenas
   ok   hazards built (colosseum)
   ok   weapon is mounted on RightForearm
   ok   shield is mounted on LeftForearm
-  ok   blade points along the fighter's facing and slightly up: (-0.416427, 0.244248, -0.875746) vs (-0.744247, 0.0, -0.667905)
+  ok   blade points along the fighter's facing and slightly up: (-0.416777, 0.244838, -0.875415) vs (-0.744241, 0.0, -0.667911)
   ok   fighter has a contact shadow on the sand
   ok   player has floor health/stamina arcs
-  ok   shield board is anchored in front of the chest: (-0.227648, 1.11995, -0.135609)
+  ok   the body is lofted: cuirass, pelvis, cingulum, limbs and joint guards are all present
+  ok   cuirass normals face outward (1.00)
+  ok   thigh is a smooth tapered loft, not a capsule
+  ok   the cuirass is a 16-sided multi-ring loft: 384 vertices
+  ok   the scutum is a curved sheet (bows 0.55 m), not a flat board
+  ok   the blade has a diamond section (thin in Z) with guard and point
+  ok   the sand shader paints anti-aliased concentric rings
+  ok   the old blotchy mottle is gone from the sand shader
+  ok   four round bronze bowls: 4
+  FAIL ten rim spikes on every brazier: 10
+ERROR: SMOKE FAIL: ten rim spikes on every brazier: 10
+   at: push_error (core/variant/variant_utility.cpp:1098)
+  ok   each bowl is filled with glowing coals: 28
+  FAIL every brazier casts a warm OmniLight3D: 1
+ERROR: SMOKE FAIL: every brazier casts a warm OmniLight3D: 1
+   at: push_error (core/variant/variant_utility.cpp:1098)
+  ok   shield board is anchored in front of the chest: (-0.227715, 1.119945, -0.135535)
   ok   rig has knee pivots (left/right shin)
   ok   cape is built from 4 overlapping segments: 4
   ok   crest is built from overlapping arc segments: 7
-  ok   combat idle lowers the hips: 0.85686707496643
+  ok   combat idle lowers the hips: 0.85673063993454
   ok   block blend pulls the shield arm across the chest
   ok   windup winds the weapon arm back: (21.21219, -54.19219, 23.76125)
   ok   enemies spawned (colosseum)
@@ -137,6 +139,9 @@ phase: arenas
   ok   death spawns a physics ragdoll (colosseum)
   ok   ragdoll has >=10 rigid bodies: 11
   ok   ragdoll has >=8 joints: 10
+  ok   every ragdoll joint carries an explicit limit (10/10)
+  ok   elbows twist at most 6-8 degrees
+  ok   knees fold backwards only
   ok   berserk activates (colosseum)
   ok   every ability executed without error (colosseum)
   ok   rally summons allies (colosseum)
@@ -164,6 +169,9 @@ phase: arenas
   ok   death spawns a physics ragdoll (carthage)
   ok   ragdoll has >=10 rigid bodies: 11
   ok   ragdoll has >=8 joints: 10
+  ok   every ragdoll joint carries an explicit limit (10/10)
+  ok   elbows twist at most 6-8 degrees
+  ok   knees fold backwards only
   ok   berserk activates (carthage)
   ok   every ability executed without error (carthage)
   ok   rally summons allies (carthage)
@@ -190,6 +198,9 @@ phase: arenas
   ok   death spawns a physics ragdoll (germania)
   ok   ragdoll has >=10 rigid bodies: 11
   ok   ragdoll has >=8 joints: 10
+  ok   every ragdoll joint carries an explicit limit (10/10)
+  ok   elbows twist at most 6-8 degrees
+  ok   knees fold backwards only
   ok   berserk activates (germania)
   ok   every ability executed without error (germania)
   ok   rally summons allies (germania)
@@ -217,9 +228,17 @@ phase: telegraph
   ok   telegraph begins with a token
   ok   enemy holds an attack token while winding up
   ok   ground telegraph zone is shown
+  ok   a slashing attack paints an arc sector
+  ok   the sector is real geometry: 408 vertices
+  ok   the tell lies on the sand at y = 0.03
+  ok   the tell is an unshaded alpha material driven by vertex colours
+  ok   the fill is a soft 0.15-0.25 alpha: 0.20
+  ok   the outer lip is a bright thin band: 0.85
   ok   state WINDUP while winding up
   ok   zone fill progress grows: 0.50
-  ok   zone uses the parryable colour
+  ok   the tell brightens as the blow gets closer
+  ok   a thrust paints a narrow spike instead of a fan
+  ok   a slam paints a full ring
   ok   direction locks before the blow
   ok   blow lands in the active window
   ok   recovery returns the token
@@ -258,7 +277,7 @@ phase: ui_art
   ok   res://assets/ui/icons/attack.tres is an AtlasTexture over the icon sheet
   ok   the icon cell is exactly 256x256: (256.0, 256.0)
   ok   the barracks cell is the measured 240x196 card face
-  ok   the arena artwork is the measured 303x154 crop
+  ok   the arena artwork is cropped to the clean illustration, above the baked title: (303.0, 138.0)
   ok   the 5x3 card sheet follows Upgrades.LIST row by row
   ok   the arena artworks follow Locations.LIST
   ok   the HUD draws an icon on every bound ability slot (8)
@@ -270,14 +289,10 @@ phase: save
   ok   laurels are readable from the cfg
   ok   upgrade levels are readable from the cfg
   ok   settings are readable from the cfg
-=== checks: 222 failures: 7 ===
-FAILED: script failed to compile: res://scripts/data/Waves.gd
-FAILED: script failed to compile: res://scripts/ui/LudusMenu.gd
-FAILED: all 46 scripts compile
-FAILED: lobby screen was created
-FAILED: lobby draws an artwork for every arena (0)
-FAILED: barracks screen was created
-FAILED: barracks draws a plate on every card (0)
+=== checks: 253 failures: 3 ===
+FAILED: barracks draws a plate on every card (4)
+FAILED: ten rim spikes on every brazier: 10
+FAILED: every brazier casts a warm OmniLight3D: 1
 SMOKE TEST FAILED
 WARNING: 11 RIDs of type "CanvasItem" were leaked.
      at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2679)
