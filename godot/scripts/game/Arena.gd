@@ -263,6 +263,7 @@ func _update_hazards(delta: float) -> void:
 					d3.y = 0.0
 					if d3.length() < rad + float(f.radius):
 						f.take_damage(float(hz.get("dps", 20.0)) * 0.5, center, null, {"ignore_block": true})
+						Sfx.play("brazier_burn", -5.0)
 				if randf() < 0.5:
 					fx.dust(center + Vector3(randf_range(-0.5, 0.5), 1.0, randf_range(-0.5, 0.5)))
 		i += 1
@@ -544,6 +545,7 @@ func on_wave_started(wave: int) -> void:
 func on_wave_cleared(cleared: int) -> void:
 	if crowd != null:
 		crowd.set_excite(1.0)
+	Sfx.play("crowd_cheer", -4.0)
 	Music.play_state("INTERMISSION", {"loc": str(run.loc_id)})
 	if training_mode:
 		return

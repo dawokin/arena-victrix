@@ -187,7 +187,7 @@ func begin_attack() -> void:
 	_set_state("windup")
 	state_t = 0.0
 	if not ranged:
-		Sfx.play("swing", -18.0, randf_range(0.8, 1.1))
+		Sfx.play("swing_heavy" if is_boss else "swing_light", -16.0)
 
 
 func _setup_combat_components() -> void:
@@ -205,7 +205,7 @@ func _setup_combat_components() -> void:
 
 func execute_telegraph_attack() -> void:
 	if not ranged:
-		Sfx.play("swing", -18.0, randf_range(0.8, 1.1))
+		Sfx.play("swing_heavy" if is_boss else "swing_light", -16.0)
 	_on_strike()
 
 
@@ -249,7 +249,7 @@ func _on_strike() -> void:
 		var to: Vector3 = target.position - position
 		to.y = 0.0
 		arena.spawn_projectile(position + Vector3(0, 1.3, 0), to.normalized(), dmg, self, Color("e6d5a8"))
-		Sfx.play("bow", -8.0, randf_range(0.9, 1.1))
+		Sfx.play("hit_pierce", -8.0)
 		return
 	if in_arc(target, attack_arc, attack_range):
 		var knock = 3.0 if not is_boss else 7.0

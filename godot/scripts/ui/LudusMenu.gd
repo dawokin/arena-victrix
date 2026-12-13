@@ -17,8 +17,15 @@ func _ready() -> void:
 	theme = Ui.theme()
 	if Save.get_setting("lang", "ru") != Loc.lang:
 		Save.set_setting("lang", Loc.lang, false)
-	Music.play_state("MENU")
+	Music.set_ducked(false)
+	Music.apply_volumes()
+	Music.play_state(Music.MENU)
 	_build()
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton or event is InputEventKey or event is InputEventScreenTouch:
+		Music.unlock_audio()
 
 
 func _build() -> void:

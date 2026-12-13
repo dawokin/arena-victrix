@@ -149,7 +149,7 @@ func _ready() -> void:
 	call_deferred("play_state", MENU, {"silent_ok": true})
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton or event is InputEventKey or event is InputEventScreenTouch:
 		unlock_audio()
 
@@ -432,7 +432,7 @@ func play_state(state: String, opts: Dictionary = {}) -> void:
 		return
 	if _state == BOSS and state == INTERMISSION and not force:
 		return
-	if state == _state and not force:
+	if state == _state and not force and not _players.is_empty() and _players[_active].playing:
 		return
 	var path: Variant = pick_track(state, loc)
 	if path == null or (path is String and str(path) == ""):

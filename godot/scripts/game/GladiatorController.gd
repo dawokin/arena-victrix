@@ -193,7 +193,9 @@ func _try_attack() -> void:
 		swing_tell.set_progress(0.85)
 	_set_state("windup")
 	state_t = 0.0
-	Sfx.play("swing", -6.0, randf_range(0.9, 1.15))
+	var wid := str(w.get("id", "gladius"))
+	var heavy := wid in ["war_hammer", "great_falx", "mace", "labrys", "axe"] or combo == 3
+	Sfx.play("swing_heavy" if heavy else "swing_light", -6.0)
 
 
 func _on_strike() -> void:
@@ -224,7 +226,9 @@ func _on_strike() -> void:
 	if swing_tell != null:
 		swing_tell.strike()
 	if not hit_any:
-		Sfx.play("swing", -12.0, 1.2)
+		var wid := str(w.get("id", "gladius"))
+		var heavy := wid in ["war_hammer", "great_falx", "mace", "labrys", "axe"] or combo == 3
+		Sfx.play("swing_heavy" if heavy else "swing_light", -12.0, 1.1)
 	if combo == 3:
 		arena.fx_ring(position, reach * 0.9, Color("f0b64b"))
 
@@ -249,10 +253,18 @@ func _hit_enemy(e, base_dmg: float, knock: float, stun_time: float) -> void:
 	var res: Dictionary = e.take_damage(dmg, position, self, {"knock": knock, "stun": stun_time})
 	var dealt = float(res.get("damage", 0.0))
 	if bool(res.get("blocked", false)):
-		Sfx.play("metal", -4.0, randf_range(0.9, 1.1))
+		Sfx.play("shield_block", -4.0)
 		arena.fx_parry(e.position + Vector3(0, 1.2, 0))
+	elif back:
+		Sfx.play("hit_backstab", -1.0)
 	else:
-		Sfx.play("hit", -2.0, randf_range(0.9, 1.1))
+		var wid := str(run.weapon().get("id", "gladius")) if run != null else "gladius"
+		if wid in ["hasta", "trident", "spear", "pike"]:
+			Sfx.play("hit_pierce", -2.0)
+		elif wid in ["war_hammer", "mace", "hammer"]:
+			Sfx.play("hit_blunt", -2.0)
+		else:
+			Sfx.play("hit_slash", -2.0)
 	if dealt > 0.0:
 		add_fury(dealt * 0.55 * run.rage_mult)
 		if run.lifesteal > 0.0 or leech_t > 0.0:
@@ -337,14 +349,14 @@ func _try_ability(slot: int) -> void:
 			arena.damage_area(position, float(ab["radius"]), dmg, self, float(ab["knock"]), 0.0)
 			arena.fx_ring(position, float(ab["radius"]), Color("ffd98a"))
 			arena.fx_shake(0.35)
-			Sfx.play("boom", -6.0, 1.2)
+			Sfx.play("brazier_burn", -6.0, 1.1)
 		"buff":
 			arena.damage_area(position, float(ab["radius"]), dmg, self, float(ab["knock"]), 0.3)
 			add_fury(40.0)
 			arena.add_buff(6.0, 1.3, 1.25)
 			arena.fx_ring(position, float(ab["radius"]), Color("ff8a5a"))
 			arena.banner(Loc.t("hud.crowd.roar"))
-			Sfx.play("horn", -4.0, 1.0)
+			Sfx.play("crowd_cheer", -4.0, 1.0)
 		"leap":
 			var target_pos: Vector3 = arena.clamp_position(aim_point, radius + 0.2)
 			var dist = position.distance_to(target_pos)
@@ -355,7 +367,7 @@ func _try_ability(slot: int) -> void:
 			arena.damage_area(position, float(ab["radius"]), dmg, self, float(ab["knock"]), float(ab["stun"]))
 			arena.fx_ring(position, float(ab["radius"]), Color("ffb066"))
 			arena.fx_shake(0.6)
-			Sfx.play("boom", -2.0, 0.85)
+			Sfx.play("hit_blunt", -2.0, 0.9)
 		"proj":
 			var count = int(ab["count"])
 			var to = aim_point - position
@@ -367,29 +379,29 @@ func _try_ability(slot: int) -> void:
 				var dir = base_dir.rotated(Vector3.UP, spread)
 				arena.spawn_projectile(position + Vector3(0, 1.2, 0), dir, dmg, self, Color("d8c9a8"))
 				i += 1
-			Sfx.play("bow", -4.0, 0.9)
+			Sfx.play("hit_pierce", -4.0, 0.95)
 		"guard":
 			guard_t = float(ab["duration"])
 			arena.fx_ring(position, 1.6, Color("6ea8fe"))
-			Sfx.play("metal", -4.0, 0.8)
+			Sfx.play("shield_block", -4.0, 0.9)
 		"heal":
 			heal(max_hp * float(ab["heal"]))
 			leech_t = float(ab["duration"])
 			arena.fx_ring(position, 1.4, Color("7fd07f"))
-			Sfx.play("levelup", -10.0, 1.2)
+			Sfx.play("ui_economy", -8.0, 1.1)
 		"cone":
 			for e in arena.hostiles_of(self):
 				if e != null and is_instance_valid(e) and in_arc(e, float(ab["arc"]), float(ab["range"])):
 					_hit_enemy(e, dmg, 3.0, float(ab["stun"]))
 					e.slow(3.0, 0.6)
 			arena.fx_ring(position, float(ab["range"]) * 0.7, Color("d6c08a"))
-			Sfx.play("swing", -2.0, 0.7)
+			Sfx.play("net_grapple", -2.0, 1.0)
 		"bomb":
 			arena.explode(aim_point, float(ab["radius"]), dmg, self, float(ab["burn"]))
-			Sfx.play("boom", -2.0, 0.9)
+			Sfx.play("brazier_burn", -2.0, 0.95)
 		"summon":
 			arena.summon_allies(int(ab["count"]), float(ab["duration"]), run.ally_power)
-			Sfx.play("horn", -6.0, 1.2)
+			Sfx.play("crowd_cheer", -6.0, 1.05)
 		_:
 			pass
 	arena.fx_shake(0.2)
@@ -403,7 +415,7 @@ func _try_berserk() -> void:
 	arena.fx_ring(position, 3.0, Color("e0553f"))
 	arena.fx_shake(0.5)
 	arena.banner(Loc.t("hud.berserk"))
-	Sfx.play("berserk", -2.0, 1.0)
+	Sfx.play("berserk_dash", -2.0, 1.0)
 
 
 func _try_shove() -> void:
@@ -459,7 +471,7 @@ func _check_parry(attacker) -> bool:
 	arena.fx_ring(position + forward() * 0.8, 1.5, Color("00ffcc"))
 	arena.fx_tag(position + Vector3(0, 2.6, 0), Loc.t("combat.parry"), Color("00ffcc"))
 	arena.fx_shake(0.3)
-	Sfx.play("parry", -2.0, 1.0)
+	Sfx.play("parry_perfect", -2.0, 1.0)
 	add_fury(12.0)
 	return true
 
