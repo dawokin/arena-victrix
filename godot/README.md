@@ -34,7 +34,7 @@ godot --headless --path godot -- --smoke   # SMOKE TEST PASSED, exit 0
 предплечье, направление клинка, коленные шарниры, 4 сегмента плаща, сегменты гребня,
 позы блока и замаха, положение щита перед грудью, ragdoll на смерть, контактная тень,
 дуги HP/стамины, музыкальная система: шины, кроссфейд, сопоставление 19 треков,
-ротация боя, громкости в сохранении) — 135 проверок, `failures: 0`.
+ротация боя, громкости в сохранении) — 167 проверок, `failures: 0`.
 
 ## Скриншоты
 
@@ -59,24 +59,27 @@ godot/
 ├── scenes/Boot.tscn         # точка входа
 ├── scenes/ArenaMain.tscn    # арена-сцена: WorldEnvironment + солнце + камера (FOV 42)
 ├── scripts/
-│   ├── core/                # Boot, SaveGame, Loc (RU/EN), Sfx, Music (тематический
+│   ├── core/                # Boot, SaveManager (user://save_data.cfg), Loc (RU/EN), Sfx, Music (тематический
 │   │                        # директор: скан папки, кроссфейд 1.25 с, шины Music/SFX),
 │   │                        # App (роутер экранов)
 │   ├── data/                # Upgrades, Locations, Enemies, Arsenal, Waves, Boons, Contracts
-│   ├── game/                # Run, Arena, Fighter, Player, Enemy, WaveDirector…
+│   ├── game/                # Run, Arena, Fighter, GladiatorController, Enemy, WaveDirector…
 │   │                        # CharacterRigBuilder (анатомия гладиатора),
 │   │                        # ProceduralAnimator (стойка, бег, трёхфазные удары),
 │   │                        # Ragdoll (11 тел + 10 шарниров на смерть),
 │   │                        # WeaponMeshBuilder (клинки/древковое/щиты),
 │   │                        # ArenaBuilder + ColosseumBuilder (песок на шейдере)
-│   ├── ui/                  # Ui (тема), Hud, Lobby, Barracks, PauseMenu, LevelUp, GameOver
+│   ├── ui/                  # Ui + ArenaTheme.tres, ArenaHUD, LudusMenu, BarracksUI,
+│   │                        # PauseMenu, LevelUp, GameOver
 │   └── tools/               # SmokeTest.gd (--smoke), ShotTool.gd (--shots)
+├── ArenaTheme.tres          # единая тёмно-золотая тема (#120f0c / #8c672e / #eab308)
 ├── assets/fonts/            # Inter 400/600, Latin+Cyrillic, OFL
 ├── assets/audio/music/      # 19 треков (.ogg) — папка сканируется при старте
 ├── tools/fix_music_imports.py   # loop=true для тем, loop=false для фанфар
 └── docs/
     ├── VERIFICATION.ru.md   # подробная инструкция по проверке на Linux
-    └── MUSIC.ru.md          # таблица «трек → состояние», триггеры, громкости
+    ├── MUSIC.ru.md          # таблица «трек → состояние», триггеры, громкости
+    └── PARITY.ru.md         # план приведения к оригиналу: тема, имена, сохранение, камера
 ```
 
 ## Управление
