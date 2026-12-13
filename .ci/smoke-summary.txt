@@ -1,8 +1,1 @@
-  FAIL camera looks down ~75° (76.7°)
-  FAIL camera looks down ~75° (76.7°)
-  FAIL camera looks down ~75° (76.7°)
-=== checks: 167 failures: 3 ===
-FAILED: camera looks down ~75° (76.7°)
-FAILED: camera looks down ~75° (76.7°)
-FAILED: camera looks down ~75° (76.7°)
-SMOKE TEST FAILED
+no summary lines
