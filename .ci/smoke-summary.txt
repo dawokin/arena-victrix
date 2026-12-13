@@ -1,4 +1,2 @@
-  FAIL barracks draws a plate on every card (4 on LudusMenu.gd)
-=== checks: 266 failures: 1 ===
-FAILED: barracks draws a plate on every card (4 on LudusMenu.gd)
-SMOKE TEST FAILED
+=== checks: 266 failures: 0 ===
+SMOKE TEST PASSED
