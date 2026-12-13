@@ -170,6 +170,32 @@ func _run() -> void:
 			_check(arena.player.arc_health != null and arena.player.arc_stamina != null,
 				"player has floor health/stamina arcs")
 
+			# anatomy: knee pivots, layered cape, segmented crest
+			var prig: Dictionary = arena.player.rig
+			_check(prig.get("shin_l", null) != null and prig.get("shin_r", null) != null,
+				"rig has knee pivots (left/right shin)")
+			var csegs: Array = prig.get("cape_segs", [])
+			_check(csegs.size() == 4, "cape is built from 4 overlapping segments: " + str(csegs.size()))
+			var ksegs: Array = prig.get("crest_segs", [])
+			_check(ksegs.size() >= 5, "crest is built from overlapping arc segments: " + str(ksegs.size()))
+			var hnode: Node3D = prig.get("hips", null)
+			_check(hnode != null and hnode.position.y < 0.90, "combat idle lowers the hips: " + str(hnode.position.y))
+
+			# the animator poses the rig: block blend and windup both move bones
+			if arena.player.animator != null:
+				var arm_idle: Vector3 = arena.player.arm_l.rotation_degrees
+				arena.player.animator.update(0.1, {"state": "idle", "state_t": 0.0, "blocking": true,
+					"vel": Vector3.ZERO, "max_speed": 6.4, "yaw": 0.0, "windup": 0.6, "recover": 0.7})
+				_check(arena.player.arm_l.rotation_degrees.distance_to(arm_idle) > 2.0,
+					"block blend pulls the shield arm across the chest")
+				var arm_rest: Vector3 = arena.player.arm_r.rotation_degrees
+				arena.player.animator.update(0.05, {"state": "windup", "state_t": 0.45, "blocking": false,
+					"vel": Vector3.ZERO, "max_speed": 6.4, "yaw": 0.0, "windup": 0.6, "recover": 0.7})
+				_check(arena.player.arm_r.rotation_degrees.distance_to(arm_rest) > 18.0,
+					"windup winds the weapon arm back: " + str(arena.player.arm_r.rotation_degrees))
+				arena.player.animator.update(0.05, {"state": "idle", "state_t": 0.0, "blocking": false,
+					"vel": Vector3.ZERO, "max_speed": 6.4, "yaw": 0.0, "windup": 0.6, "recover": 0.7})
+
 		# combat
 		arena.spawn_enemy("pit_fighter", false, "", "enemy")
 		arena.spawn_enemy("murmillo", true, "swift", "enemy")

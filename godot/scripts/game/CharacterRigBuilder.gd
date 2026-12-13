@@ -1,25 +1,51 @@
 extends RefCounted
-## Builds the gladiator body out of primitives, tuned to read from a ~60° top-down
-## camera: heroic proportions (~1.8 m), broad shoulders with pauldrons, a tall
-## helmet, a coloured tunic, a dark belt with pteruges and a contact shadow.
+## Builds the gladiator body out of primitives with heroic 7.5-head proportions
+## (1.80 m tall, crest ~1.95 m), tuned to read from a ~60° top-down camera.
 ##
-## Every articulated part is a pivot node so the controller can pose the arms:
-##   Hips → torso/head, RightArm → RightForearm → hand (+ weapon)
-##                      LeftArm  → LeftForearm  → hand (+ shield)
+## Anatomy is a proper joint chain so that nothing tears or pinches when the
+## ProceduralAnimator poses it:
+##
+##   Hips
+##    ├ Pelvis  (belt, pteruges, hip joints)
+##    ├ Torso   (V-shaped cuirass, pecs/abs relief, neck, galea, crest, cape)
+##    │   ├ RightArm → RightForearm → hand (+ WeaponMount)
+##    │   └ LeftArm  → LeftForearm  → hand (+ ShieldMount)
+##    ├ LeftLeg  → LeftShin  → foot
+##    └ RightLeg → RightShin → foot
+##
+## Joints that bend (shoulder, elbow, hip, knee) carry their own sphere so the
+## limb capsules never show a gap. Everything is built from primitives plus two
+## tiny ArrayMesh helpers (a vertex-coloured frustum for the torso gradient and
+## a trapezoid plate for the cape), so there are still no external assets.
 ##
 ## `build()` returns a Dictionary with all of those nodes plus the material list
-## the flash effect needs.
+## the damage-flash effect needs.
 
 # ---- combat stance (degrees, local to each pivot) -------------------------
-const STANCE_RIGHT_ARM := Vector3(25.0, 0.0, 12.0)
-const STANCE_RIGHT_FORE := Vector3(-65.0, 0.0, 0.0)
-const STANCE_LEFT_ARM := Vector3(-30.0, 12.0, -12.0)
-const STANCE_LEFT_FORE := Vector3(-55.0, 45.0, 0.0)
-const BLOCK_LEFT_ARM := Vector3(-52.0, 34.0, -6.0)
-const BLOCK_LEFT_FORE := Vector3(-72.0, 30.0, 0.0)
-# blade sits in the palm, angled 15° up and pointing along the character's +Z
-const WEAPON_PITCH := 115.0
-const WEAPON_TILT := 15.0
+# Left foot forward, right foot back, bladed torso: the classic gladiator guard.
+const STANCE_RIGHT_ARM := Vector3(38.0, -6.0, 14.0)
+const STANCE_RIGHT_FORE := Vector3(-52.0, 0.0, -4.0)
+const STANCE_LEFT_ARM := Vector3(-34.0, 14.0, -14.0)
+const STANCE_LEFT_FORE := Vector3(-58.0, 42.0, 0.0)
+const BLOCK_LEFT_ARM := Vector3(-54.0, 34.0, -6.0)
+const BLOCK_LEFT_FORE := Vector3(-74.0, 28.0, 0.0)
+# The weapon mount pitches the blade to "forward + 14° up" once the idle
+# arm (-14° combined) is applied: 76 - (38 - 52) = 90.
+const WEAPON_PITCH := 90.0
+const WEAPON_YAW := 4.0
+
+# ---- proportions ---------------------------------------------------------
+const HIP_Y := 0.92          # hip joint height
+const THIGH := 0.42          # hip -> knee
+const SHIN := 0.40           # knee -> sole
+const TORSO_Y := 0.12        # waist pivot above the hips
+const SHOULDER_Y := 0.32     # shoulder pivot above the waist
+const SHOULDER_X := 0.24     # half shoulder span
+const UPPER_ARM := 0.30
+const FOREARM := 0.30
+const HEAD_Y := 0.56         # head centre above the waist
+const SHOULDER_SPAN := 0.68  # widest point across the deltoids
+const WAIST_SPAN := 0.44     # 1.55 : 1, heroic V torso
 
 # ---- palette -------------------------------------------------------------
 const PLAYER_CREST := Color("dc2626")
@@ -29,13 +55,17 @@ const ENEMY_HELM_LIGHT := Color("334155")
 const ENEMY_ACCENT := Color("3730a3")
 const ENEMY_ACCENT_PLUM := Color("6b21a8")
 const BRONZE := Color("c08a3e")
+const BRONZE_DARK := Color("8a5f28")
 const STEEL := Color("98a3b3")
 const LEATHER := Color("3b2a1c")
 const PTERUGES := Color("2a1d14")
+const GOLD_TRIM := Color("e0b44a")
 
 static var _mats: Array = []
 static var _base: Array = []
 
+
+# =========================================================== materials ====
 
 static func _material(color: Color, rough: float = 0.82, metal: float = 0.0) -> StandardMaterial3D:
 	var m = StandardMaterial3D.new()
@@ -47,10 +77,33 @@ static func _material(color: Color, rough: float = 0.82, metal: float = 0.0) -> 
 	return m
 
 
+## Vertex-colour material: the fake ambient-occlusion gradient is baked into the
+## mesh, so the torso reads darker towards the belt without any extra lights.
+static func _vc_material(rough: float = 0.78, metal: float = 0.0) -> StandardMaterial3D:
+	var m = StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.albedo_color = Color.WHITE
+	m.roughness = rough
+	m.metallic = metal
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_mats.append(m)
+	_base.append(Color.WHITE)
+	return m
+
+
 static func _shape(mesh: Mesh, color: Color, pos: Vector3, parent: Node3D, rough: float = 0.82, metal: float = 0.0) -> MeshInstance3D:
 	var mi = MeshInstance3D.new()
 	mi.mesh = mesh
 	mi.material_override = _material(color, rough, metal)
+	mi.position = pos
+	parent.add_child(mi)
+	return mi
+
+
+static func _shape_vc(mesh: Mesh, pos: Vector3, parent: Node3D, rough: float = 0.78, metal: float = 0.0) -> MeshInstance3D:
+	var mi = MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = _vc_material(rough, metal)
 	mi.position = pos
 	parent.add_child(mi)
 	return mi
@@ -89,7 +142,103 @@ static func _cylinder(r: float, h: float, color: Color, pos: Vector3, parent: No
 	return _shape(m, color, pos, parent, 0.7, metal)
 
 
-## A flat ring segment in the XZ plane: used for the player's health/stamina arcs.
+static func _joint(r: float, color: Color, pos: Vector3, parent: Node3D) -> MeshInstance3D:
+	## Anatomical joint ball: keeps the capsules connected at every angle.
+	var mi := _sphere(r, color, pos, parent)
+	mi.name = "Joint"
+	return mi
+
+
+# =========================================================== mesh utils ===
+
+static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3,
+		n: Vector3, ca: Color, cb: Color) -> void:
+	# a,b on the bottom edge, c,d on the top edge of a trapezoid (a->d, b->c)
+	st.set_normal(n)
+	st.set_color(ca)
+	st.add_vertex(a)
+	st.set_normal(n)
+	st.set_color(ca)
+	st.add_vertex(b)
+	st.set_normal(n)
+	st.set_color(cb)
+	st.add_vertex(c)
+	st.set_normal(n)
+	st.set_color(ca)
+	st.add_vertex(a)
+	st.set_normal(n)
+	st.set_color(cb)
+	st.add_vertex(c)
+	st.set_normal(n)
+	st.set_color(cb)
+	st.add_vertex(d)
+
+
+## A tapered box whose vertex colours fade from `col_b` (bottom) to `col_t`
+## (top): the fake ambient-occlusion gradient of the cuirass and the skirt.
+static func _frustum(wb: float, db: float, wt: float, dt: float, h: float,
+		col_b: Color, col_t: Color) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var b := [
+		Vector3(-wb * 0.5, 0.0, -db * 0.5), Vector3(wb * 0.5, 0.0, -db * 0.5),
+		Vector3(wb * 0.5, 0.0, db * 0.5), Vector3(-wb * 0.5, 0.0, db * 0.5),
+	]
+	var t := [
+		Vector3(-wt * 0.5, h, -dt * 0.5), Vector3(wt * 0.5, h, -dt * 0.5),
+		Vector3(wt * 0.5, h, dt * 0.5), Vector3(-wt * 0.5, h, dt * 0.5),
+	]
+	var i := 0
+	while i < 4:
+		var j := (i + 1) % 4
+		var edge := b[j] - b[i]
+		var up := t[i] - b[i]
+		var n := edge.cross(up).normalized()
+		if n.dot((b[i] + b[j]) * 0.5) < 0.0:
+			n = -n
+		_quad(st, b[i], b[j], t[j], t[i], n, col_b, col_t)
+		i += 1
+	_quad(st, b[3], b[2], t[2], t[3], Vector3.DOWN, col_b, col_b)
+	_quad(st, t[0], t[1], t[2], t[3], Vector3.UP, col_t, col_t)
+	return st.commit()
+
+
+## A trapezoid plate hanging from its top edge; used by the cape segments.
+static func _plate(top_w: float, bot_w: float, h: float, col_t: Color, col_b: Color, bow: float = 0.04) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rows := 3
+	var r := 0
+	var prev: Array = []
+	while r <= rows:
+		var k := float(r) / float(rows)
+		var w: float = lerpf(top_w, bot_w, k)
+		var z: float = sin(k * PI) * bow
+		var row: Array = []
+		var c := 0
+		while c <= 2:
+			var cx := (float(c) / 2.0 - 0.5) * w
+			var bend: float = (1.0 - absf(float(c) / 2.0 - 0.5) * 2.0) * bow * 0.6
+			row.append({"p": Vector3(cx, -h * k, z + bend), "col": col_t.lerp(col_b, k)})
+			c += 1
+		if r > 0:
+			var cc := 0
+			while cc < 2:
+				var a: Dictionary = prev[cc]
+				var b2: Dictionary = prev[cc + 1]
+				var c2: Dictionary = row[cc + 1]
+				var d2: Dictionary = row[cc]
+				var n := (Vector3(b2["p"]) - Vector3(a["p"])).cross(Vector3(d2["p"]) - Vector3(a["p"])).normalized()
+				if n.z < 0.0:
+					n = -n
+				_quad(st, a["p"], b2["p"], c2["p"], d2["p"], n, a["col"], d2["col"])
+				cc += 1
+		prev = row
+		r += 1
+	return st.commit()
+
+
+## A flat ring segment in the XZ plane: the player's health/stamina arcs.
 static func arc_ribbon(radius_v: float, width: float, sweep: float) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
@@ -108,14 +257,14 @@ static func arc_ribbon(radius_v: float, width: float, sweep: float) -> ArrayMesh
 
 ## Contact shadow so the fighters sit on the sand instead of floating over it.
 static func contact_shadow(radius_v: float, parent: Node3D) -> MeshInstance3D:
-	var m = CylinderMesh.new()
+	var m := CylinderMesh.new()
 	m.top_radius = radius_v
 	m.bottom_radius = radius_v * 0.94
 	m.height = 0.005
 	m.radial_segments = 24
-	var mi = MeshInstance3D.new()
+	var mi := MeshInstance3D.new()
 	mi.mesh = m
-	var mat = StandardMaterial3D.new()
+	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.albedo_color = Color(0.05, 0.03, 0.01, 0.45)
@@ -126,6 +275,8 @@ static func contact_shadow(radius_v: float, parent: Node3D) -> MeshInstance3D:
 	parent.add_child(mi)
 	return mi
 
+
+# =============================================================== build ====
 
 ## Builds a full gladiator. `cfg` carries the palette and the class flags.
 static func build(cfg: Dictionary) -> Dictionary:
@@ -160,151 +311,179 @@ static func build(cfg: Dictionary) -> Dictionary:
 	var model := Node3D.new()
 	model.name = "Model"
 
-	# ---- legs (hip pivots, so they can stride) ----------------------------
+	# ================================================================ legs
 	var hips := Node3D.new()
 	hips.name = "Hips"
-	# feet land on y = 0 and the crest tops out near 1.95 m
-	hips.position = Vector3(0, 0.76, 0)
+	hips.position = Vector3(0, HIP_Y, 0)
 	model.add_child(hips)
 
-	var leg_l := Node3D.new()
-	leg_l.name = "LeftLeg"
-	leg_l.position = Vector3(0.15, 0.05, 0)
-	hips.add_child(leg_l)
-	_capsule(0.115, 0.62, skin, Vector3(0, -0.20, 0), leg_l)
-	_capsule(0.095, 0.5, skin.darkened(0.06), Vector3(0, -0.52, 0), leg_l)
-	_box(Vector3(0.17, 0.1, 0.26), LEATHER, Vector3(0, -0.76, 0.04), leg_l)
-	leg_l.rotation.x = 0.0
+	var leg_l := _build_leg("LeftLeg", 1.0, hips, skin, tunic)
+	var leg_r := _build_leg("RightLeg", -1.0, hips, skin, tunic)
 
-	var leg_r := Node3D.new()
-	leg_r.name = "RightLeg"
-	leg_r.position = Vector3(-0.15, 0.05, 0)
-	hips.add_child(leg_r)
-	_capsule(0.115, 0.62, skin, Vector3(0, -0.20, 0), leg_r)
-	_capsule(0.095, 0.5, skin.darkened(0.06), Vector3(0, -0.52, 0), leg_r)
-	_box(Vector3(0.17, 0.1, 0.26), LEATHER, Vector3(0, -0.76, 0.04), leg_r)
-
-	# ---- hips: tunic skirt, dark belt with pteruges -----------------------
-	_box(Vector3(0.46, 0.24, 0.32), tunic.darkened(0.2), Vector3(0, 0.02, 0), hips)
-	_box(Vector3(0.5, 0.1, 0.36), LEATHER, Vector3(0, 0.14, 0), hips)
-	_sphere(0.07, BRONZE, Vector3(0, 0.14, 0.19), hips, 0.7)
+	# ============================================================== pelvis
+	var pelvis := Node3D.new()
+	pelvis.name = "Pelvis"
+	hips.add_child(pelvis)
+	var skirt := _shape_vc(_frustum(0.42, 0.30, 0.37, 0.27, 0.16,
+		tunic.darkened(0.42), tunic.darkened(0.12)), Vector3(0, -0.10, 0), pelvis)
+	skirt.name = "Skirt"
+	_box(Vector3(0.45, 0.10, 0.33), LEATHER, Vector3(0, 0.07, 0), pelvis)
+	var buckle := _sphere(0.05, BRONZE, Vector3(0, 0.07, 0.17), pelvis, 0.7)
+	buckle.name = "Buckle"
 	var pteruges := Node3D.new()
 	pteruges.name = "Pteruges"
-	hips.add_child(pteruges)
+	pelvis.add_child(pteruges)
 	var strip := 0
 	while strip < 9:
 		var ang := -PI * 0.92 + PI * 1.84 * float(strip) / 8.0
-		var sx := sin(ang) * 0.24
-		var sz := cos(ang) * 0.19
-		var strap := _box(Vector3(0.075, 0.3, 0.05), PTERUGES, Vector3(sx, -0.2, sz), pteruges)
+		var strap := _box(Vector3(0.07, 0.27, 0.045), PTERUGES,
+			Vector3(sin(ang) * 0.205, -0.20, cos(ang) * 0.155), pteruges)
 		strap.rotation.y = ang
-		strap.rotation.x = 0.08
+		strap.rotation.x = 0.07
 		strip += 1
 
-	# ---- cuirass ---------------------------------------------------------
-	var torso := _capsule(0.27, 0.76, tunic, Vector3(0, 0.5, 0), hips)
-	torso.name = "Cuirass"
-	torso.scale = Vector3(1.12, 1.0, 0.92)
-	# muscle / armour plate over the chest, slightly lighter
-	var chest := _capsule(0.24, 0.62, trim if not is_player else BRONZE, Vector3(0, 0.56, 0.03), hips, 0.55)
-	chest.name = "ChestPlate"
-	chest.scale = Vector3(1.12, 1.0, 0.75)
-	# accent stripe down the tunic
-	_box(Vector3(0.1, 0.5, 0.04), accent, Vector3(0, 0.5, 0.22), hips)
+	# =============================================================== torso
+	var torso := Node3D.new()
+	torso.name = "Torso"
+	torso.position = Vector3(0, TORSO_Y, 0)
+	hips.add_child(torso)
 
-	# ---- shoulders: broad pauldrons (silhouette from above) --------------
+	# V-shaped cuirass: narrow at the waist, broad across the chest, with the
+	# fake AO gradient baked into the vertex colours.
+	var cuirass := _shape_vc(_frustum(WAIST_SPAN, 0.30, 0.60, 0.36, SHOULDER_Y + 0.04,
+		tunic.darkened(0.38), tunic.lightened(0.04)), Vector3.ZERO, torso)
+	cuirass.name = "Cuirass"
+
+	# bronze breastplate: pectoral relief + abdominal rows, lit darker downwards
+	var plate_col_top: Color = BRONZE.lightened(0.16) if is_player else trim.lightened(0.12)
+	var plate_col_bot: Color = BRONZE_DARK if is_player else trim.darkened(0.25)
+	var chest := _shape_vc(_frustum(0.43, 0.09, 0.50, 0.10, 0.26, plate_col_bot, plate_col_top),
+		Vector3(0, 0.04, 0.135), torso, 0.42, 0.55)
+	chest.name = "ChestPlate"
+	var pec_l := _sphere(0.083, plate_col_top, Vector3(0.098, 0.245, 0.135), torso, 0.5)
+	pec_l.scale = Vector3(1.0, 0.82, 0.55)
+	var pec_r := _sphere(0.083, plate_col_top, Vector3(-0.098, 0.245, 0.135), torso, 0.5)
+	pec_r.scale = Vector3(1.0, 0.82, 0.55)
+	var ab := 0
+	while ab < 3:
+		var ay := 0.165 - float(ab) * 0.072
+		var ac: Color = plate_col_top.lerp(plate_col_bot, 0.35 + float(ab) * 0.22)
+		var al := _sphere(0.046, ac, Vector3(0.052, ay, 0.145), torso, 0.4)
+		al.scale = Vector3(0.95, 0.7, 0.5)
+		var ar := _sphere(0.046, ac, Vector3(-0.052, ay, 0.145), torso, 0.4)
+		ar.scale = Vector3(0.95, 0.7, 0.5)
+		ab += 1
+
+	# accent stripe down the middle of the tunic
+	_box(Vector3(0.085, 0.16, 0.035), accent, Vector3(0, 0.20, 0.17), torso)
+
+	# ================================================================ arms
 	var right_arm := Node3D.new()
 	right_arm.name = "RightArm"
-	right_arm.position = Vector3(-0.36, 0.79, 0)
-	hips.add_child(right_arm)
+	right_arm.position = Vector3(-SHOULDER_X, SHOULDER_Y, 0)
+	torso.add_child(right_arm)
 	var left_arm := Node3D.new()
 	left_arm.name = "LeftArm"
-	left_arm.position = Vector3(0.36, 0.79, 0)
-	hips.add_child(left_arm)
+	left_arm.position = Vector3(SHOULDER_X, SHOULDER_Y, 0)
+	torso.add_child(left_arm)
 
-	var pauldron_r := _sphere(0.17, pauldron_col, Vector3(-0.03, 0.03, 0), right_arm, 0.5)
-	pauldron_r.scale = Vector3(1.4, 0.42, 1.3)
-	var pauldron_l := _sphere(0.17, pauldron_col, Vector3(0.03, 0.03, 0), left_arm, 0.5)
-	pauldron_l.scale = Vector3(1.4, 0.42, 1.3)
+	# deltoid ball under the pauldron plate: no shoulder gap at any rotation
+	var delt_r := _joint(0.108, skin, Vector3(-0.02, 0.005, 0), right_arm)
+	var delt_l := _joint(0.108, skin, Vector3(0.02, 0.005, 0), left_arm)
+	delt_r.scale = Vector3(1.0, 0.95, 1.0)
+	delt_l.scale = Vector3(1.0, 0.95, 1.0)
+	var pauldron_r := _sphere(0.155, pauldron_col, Vector3(-0.045, 0.045, 0), right_arm, 0.5)
+	pauldron_r.scale = Vector3(1.30, 0.52, 1.28)
+	pauldron_r.name = "PauldronR"
+	var pauldron_l := _sphere(0.155, pauldron_col, Vector3(0.045, 0.045, 0), left_arm, 0.5)
+	pauldron_l.scale = Vector3(1.30, 0.52, 1.28)
+	pauldron_l.name = "PauldronL"
+	# a second, smaller plate gives the shoulder a layered silhouette from above
+	var cap_r := _sphere(0.115, pauldron_col.darkened(0.12), Vector3(-0.06, 0.085, 0), right_arm, 0.55)
+	cap_r.scale = Vector3(1.2, 0.34, 1.15)
+	var cap_l := _sphere(0.115, pauldron_col.darkened(0.12), Vector3(0.06, 0.085, 0), left_arm, 0.55)
+	cap_l.scale = Vector3(1.2, 0.34, 1.15)
 
-	_capsule(0.095, 0.54, skin, Vector3(0, -0.28, 0), right_arm)
-	_capsule(0.095, 0.54, skin, Vector3(0, -0.28, 0), left_arm)
+	_capsule(0.079, 0.30, skin, Vector3(0, -0.15, 0), right_arm)
+	_capsule(0.079, 0.30, skin, Vector3(0, -0.15, 0), left_arm)
 
-	# ---- forearms (weapon / shield live here) ----------------------------
 	var right_fore := Node3D.new()
 	right_fore.name = "RightForearm"
-	right_fore.position = Vector3(0, -0.34, 0)
+	right_fore.position = Vector3(0, -UPPER_ARM, 0)
 	right_arm.add_child(right_fore)
-	_capsule(0.088, 0.46, skin, Vector3(0, -0.2, 0), right_fore)
-	# leather bracer
-	_cylinder(0.098, 0.16, LEATHER, Vector3(0, -0.3, 0), right_fore)
+	_joint(0.071, skin.darkened(0.04), Vector3.ZERO, right_fore)
+	_capsule(0.069, 0.26, skin, Vector3(0, -0.14, 0), right_fore)
+	_cylinder(0.079, 0.15, LEATHER, Vector3(0, -0.20, 0), right_fore)
 
 	var left_fore := Node3D.new()
 	left_fore.name = "LeftForearm"
-	left_fore.position = Vector3(0, -0.34, 0)
+	left_fore.position = Vector3(0, -UPPER_ARM, 0)
 	left_arm.add_child(left_fore)
-	_capsule(0.088, 0.46, skin, Vector3(0, -0.2, 0), left_fore)
-	_cylinder(0.098, 0.16, LEATHER, Vector3(0, -0.3, 0), left_fore)
+	_joint(0.071, skin.darkened(0.04), Vector3.ZERO, left_fore)
+	_capsule(0.069, 0.26, skin, Vector3(0, -0.14, 0), left_fore)
+	_cylinder(0.079, 0.15, LEATHER, Vector3(0, -0.20, 0), left_fore)
 
-	# hands
-	var hand_r := _box(Vector3(0.11, 0.12, 0.13), skin.darkened(0.05), Vector3(0, -0.47, 0.01), right_fore)
+	var hand_r := _box(Vector3(0.10, 0.115, 0.125), skin.darkened(0.05), Vector3(0, -0.325, 0.01), right_fore)
 	hand_r.name = "RightHand"
-	var hand_l := _box(Vector3(0.11, 0.12, 0.13), skin.darkened(0.05), Vector3(0, -0.47, 0.01), left_fore)
+	var hand_l := _box(Vector3(0.10, 0.115, 0.125), skin.darkened(0.05), Vector3(0, -0.325, 0.01), left_fore)
 	hand_l.name = "LeftHand"
 
-	# ---- head + helmet ---------------------------------------------------
-	var neck := _cylinder(0.075, 0.12, skin.darkened(0.1), Vector3(0, 0.9, 0), hips)
+	# ================================================================ head
+	var neck := _cylinder(0.072, 0.11, skin.darkened(0.12), Vector3(0, 0.44, 0), torso)
 	neck.name = "Neck"
-	var head := _sphere(0.17, skin, Vector3(0, 1.03, 0.01), hips)
-	head.name = "Head"
-	var helmet := _sphere(0.2, helmet_col, Vector3(0, 1.07, 0), hips, 0.5)
-	helmet.name = "Helmet"
-	helmet.scale = Vector3(1.0, 0.95, 1.05)
-	# cheek guards + neck guard read as a helmet from above
-	_box(Vector3(0.3, 0.1, 0.2), helmet_col.darkened(0.1), Vector3(0, 0.96, 0.02), hips)
-	_box(Vector3(0.26, 0.14, 0.06), helmet_col.darkened(0.15), Vector3(0, 1.0, -0.16), hips)
-	# crest: bright red ridge for the player, low dark ridge for enemies
-	var crest := _box(
-		Vector3(0.07, 0.16 if is_player else 0.1, 0.44 if is_player else 0.3),
-		crest_col,
-		Vector3(0, 1.19 if is_player else 1.16, -0.02),
-		hips, 0.4
-	)
-	crest.name = "Crest"
-	if is_player:
-		# plume tail so the hero sweeps a bright line across the sand
-		var plume := _box(Vector3(0.05, 0.1, 0.26), PLAYER_CREST.lightened(0.1), Vector3(0, 1.13, -0.28), hips, 0.35)
-		plume.rotation.x = 0.25
-	# enemy accent: a dark blue/purple band across the helmet
-	if not is_player:
-		var band := _box(Vector3(0.33, 0.05, 0.1), accent, Vector3(0, 1.13, 0.05), hips)
-		band.name = "AccentBand"
+	var head := Node3D.new()
+	head.name = "HeadPivot"
+	head.position = Vector3(0, HEAD_Y, 0.01)
+	torso.add_child(head)
+	var skull := _sphere(0.132, skin, Vector3.ZERO, head)
+	skull.name = "Head"
+	var jaw := _box(Vector3(0.15, 0.09, 0.13), skin.darkened(0.08), Vector3(0, -0.09, 0.03), head)
 
-	# ---- cape (player only) ----------------------------------------------
+	_build_galea(head, helmet_col, crest_col, accent, is_player, trim)
+
+	# ================================================================ cape
 	var cape: Node3D = null
+	var cape_segs: Array = []
 	if is_player:
 		cape = Node3D.new()
 		cape.name = "Cape"
-		cape.position = Vector3(0, 0.86, -0.15)
-		hips.add_child(cape)
-		var cloth := _box(Vector3(0.5, 0.86, 0.045), PLAYER_CAPE, Vector3(0, -0.45, -0.02), cape, 0.95)
-		cloth.name = "CapeCloth"
-		cloth.rotation.x = 0.12
-		var cloth2 := _box(Vector3(0.42, 0.5, 0.04), PLAYER_CAPE.darkened(0.15), Vector3(0, -0.95, -0.1), cape, 0.95)
-		cloth2.rotation.x = 0.28
+		cape.position = Vector3(0, SHOULDER_Y + 0.02, -0.17)
+		torso.add_child(cape)
+		var seg_h := 0.29
+		var parent: Node3D = cape
+		var s_idx := 0
+		while s_idx < 4:
+			var seg := Node3D.new()
+			seg.name = "CapeSeg" + str(s_idx)
+			if s_idx > 0:
+				seg.position = Vector3(0, -seg_h * 0.96, 0)
+			parent.add_child(seg)
+			var top_w: float = 0.46 - float(s_idx) * 0.015
+			var bot_w: float = 0.46 + float(s_idx) * 0.035
+			var plate := _shape_vc(_plate(top_w, bot_w, seg_h,
+				PLAYER_CAPE.lightened(0.12 - float(s_idx) * 0.04),
+				PLAYER_CAPE.darkened(0.30 + float(s_idx) * 0.04)), Vector3.ZERO, seg, 0.95)
+			plate.name = "CapeCloth" + str(s_idx)
+			if s_idx == 3:
+				var hem := _box(Vector3(bot_w - 0.01, 0.035, 0.03), GOLD_TRIM,
+					Vector3(0, -seg_h + 0.02, 0.02), seg, 0.6)
+				hem.name = "CapeHem"
+			cape_segs.append(seg)
+			parent = seg
+			s_idx += 1
 
-	# ---- weapon / shield mounts -----------------------------------------
-	# weapon: palm of the right hand, pointing forward-up
+	# ====================================================== weapon / shield
+	# weapon: in the palm of the right hand, blade forward and 14° up
 	var weapon_node := Node3D.new()
 	weapon_node.name = "WeaponMount"
 	weapon_node.position = Vector3(0, -0.35, 0.02)
-	weapon_node.rotation_degrees = Vector3(WEAPON_PITCH, 0, 0)
+	weapon_node.rotation_degrees = Vector3(WEAPON_PITCH, WEAPON_YAW, 0)
 	right_fore.add_child(weapon_node)
 
-	# shield: outside of the left forearm
+	# shield: strapped to the outside of the left forearm
 	var shield_node := Node3D.new()
 	shield_node.name = "ShieldMount"
-	shield_node.position = Vector3(0.11, -0.22, 0.02)
+	shield_node.position = Vector3(0.105, -0.22, 0.02)
 	left_fore.add_child(shield_node)
 
 	# apply the resting stance
@@ -316,11 +495,14 @@ static func build(cfg: Dictionary) -> Dictionary:
 	return {
 		"model": model,
 		"hips": hips,
+		"pelvis": pelvis,
 		"torso": torso,
 		"head": head,
-		"helmet": helmet,
+		"helmet": head.get_node_or_null("Helmet"),
 		"leg_l": leg_l,
 		"leg_r": leg_r,
+		"shin_l": leg_l.get_node_or_null("LeftShin"),
+		"shin_r": leg_r.get_node_or_null("RightShin"),
 		"arm_r": right_arm,
 		"arm_l": left_arm,
 		"RightArm": right_arm,
@@ -332,8 +514,108 @@ static func build(cfg: Dictionary) -> Dictionary:
 		"hand_r": hand_r,
 		"hand_l": hand_l,
 		"cape": cape,
+		"cape_segs": cape_segs,
+		"crest_segs": head.get_meta("crest_segs", []),
 		"weapon_node": weapon_node,
 		"shield_node": shield_node,
 		"materials": _mats.duplicate(),
 		"base_colors": _base.duplicate(),
 	}
+
+
+# ============================================================ sub-builds ==
+
+static func _build_leg(node_name: String, side: float, hips: Node3D, skin: Color, tunic: Color) -> Node3D:
+	var leg := Node3D.new()
+	leg.name = node_name
+	leg.position = Vector3(0.145 * side, -0.02, 0)
+	hips.add_child(leg)
+	# hip ball, then thigh, then the knee ball inside the shin pivot
+	_joint(0.099, skin.darkened(0.05), Vector3(0, 0.0, 0), leg)
+	_capsule(0.101, 0.40, skin, Vector3(0, -0.21, 0), leg)
+	var shin := Node3D.new()
+	shin.name = "LeftShin" if side > 0.0 else "RightShin"
+	shin.position = Vector3(0, -THIGH, 0)
+	leg.add_child(shin)
+	_joint(0.079, skin.darkened(0.02), Vector3.ZERO, shin)
+	_capsule(0.079, 0.34, skin.darkened(0.03), Vector3(0, -0.19, 0), shin)
+	# greave: bronze on the shin, reads as a hard highlight from above
+	var greave := _cylinder(0.087, 0.20, Color("b9a06a").lerp(tunic, 0.35),
+		Vector3(0, -0.16, 0.004), shin, 0.6)
+	greave.name = "Greave"
+	var foot := _box(Vector3(0.145, 0.08, 0.27), LEATHER, Vector3(0, -0.44, 0.055), shin)
+	foot.name = "Foot"
+	return leg
+
+
+static func _build_galea(head: Node3D, helm_col: Color, crest_col: Color, accent: Color,
+		is_player: bool, trim: Color) -> void:
+	var helmet := Node3D.new()
+	helmet.name = "Helmet"
+	head.add_child(helmet)
+
+	# dome + rim
+	var dome := _sphere(0.166, helm_col, Vector3(0, 0.012, -0.005), helmet, 0.45)
+	dome.name = "Dome"
+	dome.scale = Vector3(1.04, 1.0, 1.10)
+	var rim := TorusMesh.new()
+	rim.inner_radius = 0.150
+	rim.outer_radius = 0.181
+	rim.rings = 22
+	rim.ring_segments = 7
+	var rim_mi := _add_mesh(rim, helm_col.lightened(0.22), Vector3(0, -0.035, 0), helmet, 0.35, 0.7)
+	rim_mi.name = "Rim"
+	# deep neck guard, flaring back and down
+	var guard := _box(Vector3(0.30, 0.085, 0.20), helm_col.darkened(0.08), Vector3(0, -0.055, -0.15), helmet, 0.4)
+	guard.name = "NeckGuard"
+	guard.rotation_degrees = Vector3(-16, 0, 0)
+	# cheek guards
+	var cheek_l := _box(Vector3(0.062, 0.155, 0.135), helm_col.darkened(0.05), Vector3(0.135, -0.075, 0.045), helmet, 0.4)
+	cheek_l.name = "CheekGuardL"
+	cheek_l.rotation_degrees = Vector3(0, 0, 9)
+	var cheek_r := _box(Vector3(0.062, 0.155, 0.135), helm_col.darkened(0.05), Vector3(-0.135, -0.075, 0.045), helmet, 0.4)
+	cheek_r.name = "CheekGuardR"
+	cheek_r.rotation_degrees = Vector3(0, 0, -9)
+
+	if not is_player:
+		var band := _box(Vector3(0.32, 0.045, 0.10), accent, Vector3(0, 0.045, 0.055), helmet)
+		band.name = "AccentBand"
+
+	# ---- crest (crista): overlapping arc segments, chained for lag ----------
+	var segs: Array = []
+	var count := 7
+	var pts: Array = []
+	var i := 0
+	while i < count:
+		var k := float(i) / float(count - 1)          # 0 at the brow, 1 at the rear
+		var h: float = (0.072 + sin(k * PI) * 0.070) * (1.22 if is_player else 1.0)
+		pts.append({
+			"p": Vector3(0, 0.128 + sin(k * PI) * 0.062 - k * 0.030, 0.115 - k * 0.315),
+			"h": h,
+			"k": k,
+		})
+		i += 1
+	var prev: Node3D = helmet
+	var prev_p := Vector3.ZERO
+	i = 0
+	while i < count:
+		var seg := Node3D.new()
+		seg.name = "CrestSeg" + str(i)
+		var p: Vector3 = pts[i]["p"]
+		seg.position = p - prev_p
+		prev.add_child(seg)
+		var hh: float = pts[i]["h"]
+		var kk: float = pts[i]["k"]
+		var tuft := _sphere(0.058, crest_col.darkened(0.04 + kk * 0.14), Vector3.ZERO, seg, 0.3)
+		tuft.scale = Vector3(0.55, hh / 0.058, 1.55)
+		tuft.name = "Plume"
+		segs.append(seg)
+		prev = seg
+		prev_p = p
+		i += 1
+	head.set_meta("crest_segs", segs)
+
+
+static func _add_mesh(mesh: Mesh, color: Color, pos: Vector3, parent: Node3D,
+		metal: float = 0.0, rough: float = 0.6) -> MeshInstance3D:
+	return _shape(mesh, color, pos, parent, rough, metal)

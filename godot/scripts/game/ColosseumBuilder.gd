@@ -70,6 +70,89 @@ static func _ring(radius_v: float, width: float, material: Material, pos: Vector
 	return _add(t, material, pos, parent)
 
 
+## A completely flat annulus lying in the sand plane. All decorations are drawn
+## with these instead of torus/cylinder stacks: nothing intersects the ground, so
+## no z-fighting, no shadow acne, no flicker while the camera moves.
+static func _flat_ring(radius_v: float, width: float, material: Material, y_pos: float, parent: Node3D, segs: int = 84) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var r0: float = radius_v - width * 0.5
+	var r1: float = radius_v + width * 0.5
+	var i := 0
+	while i < segs:
+		var a0 := TAU * float(i) / float(segs)
+		var a1 := TAU * float(i + 1) / float(segs)
+		var d0 := Vector3(cos(a0), 0.0, sin(a0))
+		var d1 := Vector3(cos(a1), 0.0, sin(a1))
+		var v00 := d0 * r0
+		var v01 := d0 * r1
+		var v10 := d1 * r0
+		var v11 := d1 * r1
+		for v in [v00, v01, v11, v00, v11, v10]:
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(v.x, v.z))
+			st.add_vertex(Vector3(v.x, y_pos, v.z))
+		i += 1
+	var mi := _add(st.commit(), material, Vector3.ZERO, parent)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+## Procedural sand: one continuous disc, mottled in world space by a noise
+## texture, darkened towards the wall. Nothing is layered on top of it.
+static func _sand_material(sand_r: float) -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = SAND_SHADER
+	var sm := ShaderMaterial.new()
+	sm.shader = sh
+	var noise := FastNoiseLite.new()
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.frequency = 0.028
+	noise.fractal_octaves = 3
+	var tex := NoiseTexture2D.new()
+	tex.noise = noise
+	tex.width = 512
+	tex.height = 512
+	tex.seamless = true
+	tex.generate_mipmaps = true
+	sm.set_shader_parameter("noise_tex", tex)
+	sm.set_shader_parameter("sand_a", SAND)
+	sm.set_shader_parameter("sand_b", SAND_OUTER)
+	sm.set_shader_parameter("sand_radius", sand_r)
+	return sm
+
+
+const SAND_SHADER := """
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+
+uniform vec4 sand_a : source_color = vec4(0.81, 0.62, 0.38, 1.0);
+uniform vec4 sand_b : source_color = vec4(0.70, 0.52, 0.31, 1.0);
+uniform float sand_radius = 20.0;
+uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+
+varying vec3 v_world;
+
+void vertex() {
+	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+	vec2 p = v_world.xz;
+	float big = texture(noise_tex, p * 0.052).r;
+	float small = texture(noise_tex, p * 0.19).r;
+	float mott = smoothstep(0.30, 0.80, big) * 0.62 + small * 0.38;
+	vec3 col = mix(sand_a.rgb, sand_b.rgb, mott);
+	float r = clamp(length(p) / sand_radius, 0.0, 1.0);
+	col *= mix(1.04, 0.58, smoothstep(0.60, 1.0, r));
+	col *= 0.965 + 0.07 * texture(noise_tex, p * 0.85).r;
+	ALBEDO = col;
+	ROUGHNESS = 0.95;
+	SPECULAR = 0.18;
+}
+"""
+
+
 static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary:
 	var root := Node3D.new()
 	root.name = "Colosseum"
@@ -78,53 +161,28 @@ static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary
 	var sand_r: float = radius_v + 1.5  # 20 m with the default 18.5 m play radius
 
 	# ---------------------------------------------------------------- sand
-	# warm golden gradient built from nested discs: brighter centre, shadowed rim
-	var base := _disc(sand_r, 0.6, mat(SAND_OUTER, 0.98), Vector3(0, -0.31, 0), root, 80)
-	base.name = "SandBase"
-	var mid := _disc(sand_r * 0.74, 0.02, mat(SAND.darkened(0.04), 0.97), Vector3(0, 0.004, 0), root, 72)
-	mid.name = "SandMid"
-	var inner := _disc(sand_r * 0.42, 0.02, mat(SAND, 0.96), Vector3(0, 0.008, 0), root, 64)
-	inner.name = "SandInner"
-	# soft podium shadow just inside the wall
-	var rim_shadow := _ring(sand_r - 0.3, 0.62, mat(Color(0.42, 0.33, 0.22, 1.0).darkened(0.25), 1.0), Vector3(0, 0.012, 0), root)
-	rim_shadow.material_override = _shadow_material()
+	# ONE disc with a procedural shader: mottled in world space, darkened at the
+	# rim. No stacked plates and no patch instances -> nothing to z-fight.
+	var sand_mat := _sand_material(sand_r)
+	var base := _disc(sand_r, 0.6, sand_mat, Vector3(0, -0.30, 0), root, 96)
+	base.name = "Sand"
+	base.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	base.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 
-	# scattered lighter/darker sand patches for texture
-	var patch := CylinderMesh.new()
-	patch.top_radius = 1.0
-	patch.bottom_radius = 1.0
-	patch.height = 0.02
-	patch.radial_segments = 10
-	var patch_mm := MultiMesh.new()
-	patch_mm.transform_format = MultiMesh.TRANSFORM_3D
-	patch_mm.use_colors = true
-	patch_mm.mesh = patch
-	patch_mm.instance_count = 260
-	var p := 0
-	while p < 260:
-		var ang := randf() * TAU
-		var rad := sqrt(randf()) * (sand_r - 1.2)
-		var pos := Vector3(cos(ang) * rad, 0.014, sin(ang) * rad)
-		var sc := randf_range(0.7, 3.1)
-		patch_mm.set_instance_transform(p, Transform3D(Basis().scaled(Vector3(sc, 1.0, sc)), pos))
-		patch_mm.set_instance_color(p, SAND.lerp(SAND_OUTER, randf_range(0.0, 1.0)))
-		p += 1
-	var patch_mi := MultiMeshInstance3D.new()
-	patch_mi.multimesh = patch_mm
-	patch_mi.material_override = mat(Color.WHITE, 0.97)
-	patch_mi.material_override.set("vertex_color_use_as_albedo", true)
-	root.add_child(patch_mi)
+	# podium shadow: baked into the shader rim, plus one flat band for contrast
+	var rim_shadow := _flat_ring(sand_r - 0.34, 0.66, _shadow_material(), 0.004, root)
+	rim_shadow.name = "PodiumShadow"
 
 	# concentric raking grooves
 	for groove_r in [6.5, 11.5, 16.8]:
-		var gr := _ring(float(groove_r), 0.1, mat(SAND_OUTER.darkened(0.28), 1.0), Vector3(0, 0.016, 0), root)
+		var gr := _flat_ring(float(groove_r), 0.11, mat(SAND_OUTER.darkened(0.30), 1.0), 0.006, root)
 		gr.name = "Groove" + str(int(float(groove_r) * 10.0))
 
 	# ------------------------------------------------------------ SPQR seal
 	var seal_y := 0.02
-	var outer_ring := _ring(2.8, 0.12, mat(BANNER_GOLD.darkened(0.15), 0.65, 0.35), Vector3(0, seal_y, 0), root)
+	var outer_ring := _flat_ring(2.8, 0.13, mat(BANNER_GOLD.darkened(0.15), 0.65, 0.35), seal_y, root)
 	outer_ring.name = "SealRingOuter"
-	var inner_ring := _ring(2.42, 0.07, mat(BANNER_GOLD.darkened(0.3), 0.7, 0.3), Vector3(0, seal_y, 0), root)
+	var inner_ring := _flat_ring(2.42, 0.08, mat(BANNER_GOLD.darkened(0.3), 0.7, 0.3), seal_y, root)
 	inner_ring.name = "SealRingInner"
 	var emblem := Label3D.new()
 	emblem.name = "SPQR"
@@ -147,6 +205,7 @@ static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary
 		var tm := _add(tick_mesh, mat(BANNER_GOLD.darkened(0.2), 0.7, 0.3),
 			Vector3(cos(ta) * 3.15, seal_y, sin(ta) * 3.15), root)
 		tm.rotation.y = -ta
+		tm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		tick += 1
 
 	# ----------------------------------------------------------------- wall

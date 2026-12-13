@@ -4,6 +4,7 @@ extends Node3D
 
 const CharacterRig = preload("res://scripts/game/CharacterRigBuilder.gd")
 const WeaponMesh = preload("res://scripts/game/WeaponMeshBuilder.gd")
+const Animator = preload("res://scripts/game/ProceduralAnimator.gd")
 
 signal died(fighter)
 
@@ -52,8 +53,8 @@ var trait_id: String = ""
 var is_boss: bool = false
 
 var model: Node3D
-var torso: MeshInstance3D
-var head: MeshInstance3D
+var torso: Node3D
+var head: Node3D
 var leg_l: Node3D
 var leg_r: Node3D
 var arm_l: Node3D
@@ -81,6 +82,9 @@ var flash_t: float = 0.0
 var _run_phase: float = 0.0
 var _base_colors: Array = []
 var _fade_t: float = 0.0
+var rig: Dictionary = {}
+var animator = null
+var weapon_kind: String = "sword"
 
 
 func setup(cfg: Dictionary) -> void:
@@ -191,73 +195,35 @@ func _move(delta: float) -> void:
 func _animate(delta: float) -> void:
 	if model == null:
 		return
-	var speed_now = Vector2(desired_vel.x, desired_vel.z).length()
-	var moving = clampf(speed_now / maxf(move_speed, 0.1), 0.0, 1.0)
-	_run_phase += delta * (7.0 + moving * 5.0)
-	var stride = sin(_run_phase) * moving * 0.62
-	leg_l.rotation.x = stride
-	leg_r.rotation.x = -stride
-	model.position.y = absf(sin(_run_phase)) * 0.04 * moving
-	model.rotation.y = yaw
-	var swing_deg = sin(_run_phase) * 6.0 * moving
-	var twist = 0.0
-	var lean = 0.0
-	if state == "windup":
-		var k = clampf(state_t / maxf(attack_windup, 0.01), 0.0, 1.0)
-		swing_deg = lerpf(0.0, -95.0, ease(k, 0.35))
-		twist = lerpf(0.0, 0.5, k)
-		lean = -0.05
-	elif state == "strike":
-		var k = clampf(state_t / 0.16, 0.0, 1.0)
-		swing_deg = lerpf(-95.0, 68.0, ease(k, 0.15))
-		twist = lerpf(0.5, -0.42, k)
-		lean = 0.1
-	elif state == "recover":
-		var k = clampf(state_t / maxf(attack_recover, 0.01), 0.0, 1.0)
-		swing_deg = lerpf(68.0, 0.0, k)
-		twist = lerpf(-0.42, 0.0, k)
-	elif state == "stagger":
-		twist = sin(state_t * 26.0) * 0.25
-		swing_deg = -28.0
-		lean = -0.2
-	elif state == "dash":
-		lean = 0.3
-		swing_deg = -18.0
+	if animator == null:
+		animator = Animator.new(rig, weapon_kind, is_player, is_ally)
+	animator.update(delta, {
+		"state": state,
+		"state_t": state_t,
+		"blocking": blocking,
+		"vel": Vector3(desired_vel.x + knock_vel.x, 0.0, desired_vel.z + knock_vel.z),
+		"max_speed": move_speed,
+		"yaw": yaw,
+		"windup": attack_windup,
+		"recover": attack_recover,
+		"berserk": berserk_t > 0.0,
+		"alive": alive,
+	})
 
-	# right arm: the resting combat stance plus the swing on top of it
-	arm_r.rotation_degrees = CharacterRig.STANCE_RIGHT_ARM + Vector3(swing_deg, 0.0, -twist * 14.0)
-	fore_r.rotation_degrees = CharacterRig.STANCE_RIGHT_FORE
-	model.rotation.z = twist * 0.22
-	torso.rotation.x = lean
-
-	# left arm: shield guard, pulled in front of the chest while blocking
-	_block_blend = move_toward(_block_blend, 1.0 if blocking else 0.0, delta * 7.0)
-	var la: Vector3 = CharacterRig.STANCE_LEFT_ARM.lerp(CharacterRig.BLOCK_LEFT_ARM, _block_blend)
-	var lf: Vector3 = CharacterRig.STANCE_LEFT_FORE.lerp(CharacterRig.BLOCK_LEFT_FORE, _block_blend)
-	arm_l.rotation_degrees = la + Vector3(sin(_run_phase + PI) * 4.0 * moving, 0.0, 0.0)
-	fore_l.rotation_degrees = lf
-	if blocking:
-		model.position.y -= 0.04
-		model.rotation.z = -0.08
-
-	# shield board: ~35° across the body at rest, square in front while blocking
-	if shield_node != null and shield_node.visible:
-		var target_yaw = 0.0 if blocking else 35.0
-		_shield_yaw = lerpf(_shield_yaw, target_yaw, clampf(delta * 9.0, 0.0, 1.0))
-		shield_node.global_rotation = Vector3(deg_to_rad(-6.0), yaw + deg_to_rad(_shield_yaw), 0.0)
-
-	# cape trails behind the stride and kicks out on strikes
-	if cape_node != null:
-		cape_node.rotation_degrees.x = -6.0 - moving * 26.0 + sin(_run_phase * 1.6) * 5.0 + twist * 12.0
-		cape_node.rotation_degrees.z = sin(_run_phase * 0.9) * 3.0
-
-	if berserk_t > 0.0:
-		model.rotation.z += sin(Time.get_ticks_msec() * 0.02) * 0.05
 	if state == "windup":
 		var parryable = _is_parryable()
 		_set_weapon_glow(Color("6bff9c") if parryable else Color("ff5a4a"), 0.9)
 	else:
 		_set_weapon_glow(Color("000000"), 0.0)
+
+
+func notify_hit_reaction(blocked: bool, strength: float = 1.0) -> void:
+	if animator == null:
+		return
+	if blocked:
+		animator.on_block_hit(strength)
+	else:
+		animator.on_damage(strength)
 
 
 func _death_tick(delta: float) -> void:
@@ -345,6 +311,8 @@ func take_damage(amount: float, from_pos: Vector3, attacker = null, opts: Dictio
 	dmg *= 1.0 - clampf(armor_ward, 0.0, 0.8)
 	hp -= dmg
 	res["damage"] = dmg
+	# secondary motion: shield recoil when blocking, torso recoil on a clean hit
+	notify_hit_reaction(bool(res["blocked"]), clampf(dmg / 18.0, 0.45, 2.0))
 	flash_t = 0.09
 	_apply_flash()
 	var knock = float(opts.get("knock", 0.0))
@@ -498,10 +466,10 @@ func _sphere(radius_v: float, color: Color, pos: Vector3, parent: Node3D) -> Mes
 
 func _build_body(cfg: Dictionary) -> void:
 	var trim = Color(str(cfg.get("trim", "d9c8a8")))
-	var weapon_kind = str(cfg.get("weapon", "sword"))
 	var weapon_len = float(cfg.get("weapon_len", 0.95))
 
-	var rig: Dictionary = CharacterRig.build(cfg)
+	weapon_kind = str(cfg.get("weapon", "sword"))
+	rig = CharacterRig.build(cfg)
 	model = rig["model"]
 	model.scale = Vector3.ONE * body_scale
 	add_child(model)
