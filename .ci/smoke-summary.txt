@@ -1,8 +1,2 @@
-  FAIL barracks draws a plate on every card (4)
-  FAIL ten rim spikes on every brazier: 10
-  FAIL every brazier casts a warm OmniLight3D: 1
-=== checks: 253 failures: 3 ===
-FAILED: barracks draws a plate on every card (4)
-FAILED: ten rim spikes on every brazier: 10
-FAILED: every brazier casts a warm OmniLight3D: 1
-SMOKE TEST FAILED
+=== checks: 255 failures: 0 ===
+SMOKE TEST PASSED
