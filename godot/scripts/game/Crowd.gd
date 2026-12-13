@@ -11,12 +11,24 @@ func setup(instances: Array) -> void:
 	var mm = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
+	# one spectator = a torso capsule with a head on top, merged into a single
+	# mesh so the whole stand still draws in one MultiMesh call
 	var capsule = CapsuleMesh.new()
 	capsule.radius = 0.16
-	capsule.height = 0.72
-	capsule.radial_segments = 6
-	capsule.rings = 2
-	mm.mesh = capsule
+	capsule.height = 0.68
+	capsule.radial_segments = 8
+	capsule.rings = 3
+	var head := SphereMesh.new()
+	head.radius = 0.115
+	head.height = 0.23
+	head.radial_segments = 8
+	head.rings = 4
+	var merge := SurfaceTool.new()
+	merge.begin(Mesh.PRIMITIVE_TRIANGLES)
+	merge.append_from(capsule, 0, Transform3D.IDENTITY)
+	merge.append_from(head, 0, Transform3D(Basis(), Vector3(0, 0.44, 0)))
+	var body := merge.commit()
+	mm.mesh = body
 	mm.instance_count = instances.size()
 	multimesh = mm
 	var i = 0
@@ -34,7 +46,7 @@ func setup(instances: Array) -> void:
 	var mat = StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.roughness = 0.9
-	capsule.material = mat
+	body.material = mat
 
 
 func set_excite(value: float) -> void:

@@ -110,11 +110,50 @@ static func _guard(parent: Node3D, width: float, y: float, gold: Material) -> vo
 
 
 ## Grip + pommel shared by the hand weapons. Returns the y where the blade starts.
+## Four leather wraps, a quillon block and a lathe-turned pommel: the hilt reads
+## as a hilt even in a 40-pixel silhouette.
 static func _grip(parent: Node3D, trim: Color) -> float:
-	_cyl(0.042, 0.2, mat(LEATHER, 0.9), Vector3(0, -0.06, 0), parent, 8)
+	_cyl(0.042, 0.2, mat(LEATHER, 0.9), Vector3(0, -0.06, 0), parent, 10)
+	var wrap_mat := mat(trim.darkened(0.20), 0.55, 0.45)
+	var wrap_i := 0
+	while wrap_i < 4:
+		var ry: float = -0.146 + float(wrap_i) * 0.046
+		var wrap := CylinderMesh.new()
+		wrap.top_radius = 0.0455
+		wrap.bottom_radius = 0.0455
+		wrap.height = 0.013
+		wrap.radial_segments = 12
+		var wrap_mi := _part(wrap, wrap_mat, Vector3(0, ry, 0), parent)
+		wrap_mi.name = "GripWrap" + str(wrap_i)
+		wrap_i += 1
 	_box(Vector3(0.15, 0.045, 0.075), mat(GOLD, 0.35, 0.6), Vector3(0, 0.05, 0), parent)
-	_sphere(0.045, mat(GOLD, 0.35, 0.6), Vector3(0, -0.17, 0), parent)
+	var pommel := MeshKit.lathe([
+		Vector2(0.020, -0.026), Vector2(0.050, -0.010), Vector2(0.052, 0.012),
+		Vector2(0.028, 0.028), Vector2(0.0, 0.032),
+	], 12, Color.WHITE, Color.WHITE)
+	var pom_mi := _part(pommel, mat(GOLD, 0.30, 0.70), Vector3(0, -0.196, 0), parent)
+	pom_mi.name = "Pommel"
 	return 0.07
+
+
+## A raised mid-rib down the middle of a blade: the fuller that turns a flat
+## diamond section into a real sword.
+static func _rib(parent: Node3D, length_v: float, y0: float, probe: float,
+		m: Material) -> void:
+	var rib := _box(Vector3(probe * 0.34, length_v, 0.013), m,
+		Vector3(0, y0 + length_v * 0.5, 0), parent)
+	rib.name = "Fuller"
+
+
+## Rivets around a shield face, laid out on a circle in the XY plane.
+static func _rivets(parent: Node3D, count: int, radius_v: float, z: float,
+		size: float, m: Material) -> void:
+	var i := 0
+	while i < count:
+		var a: float = TAU * float(i) / float(count)
+		var rv := _sphere(size, m, Vector3(cos(a) * radius_v, sin(a) * radius_v, z), parent)
+		rv.name = "Rivet" + str(i)
+		i += 1
 
 
 static func build_weapon(kind: String, length_v: float, parent: Node3D, steel: StandardMaterial3D, trim: Color) -> Node3D:
@@ -135,14 +174,30 @@ static func build_weapon(kind: String, length_v: float, parent: Node3D, steel: S
 				var px := (float(i) - 1.0) * 0.16
 				_part(MeshKit.diamond_blade(0.34, 0.030, 0.014, Color.WHITE, Color.WHITE),
 					steel_solid, Vector3(px, top + 0.02, 0), node)
+				# side barbs on the outer prongs
+				if i != 1:
+					var barb := _cone(0.024, 0.12, steel_solid,
+						Vector3(px + 0.055 * (1.0 if i == 2 else -1.0), top + 0.12, 0), node)
+					barb.rotation.z = -0.85 * (1.0 if i == 2 else -1.0)
+			# crossbar balls + socket collar
+			for bi in 2:
+				_sphere(0.034, gold, Vector3(0.18 * (1.0 if bi == 0 else -1.0), top, 0), node)
 			_box(Vector3(0.05, 0.05, 0.12), gold, Vector3(0, 0.02, 0), node)
+			var butt := _cone(0.040, 0.18, steel_solid, Vector3(0, -0.10, 0), node)
+			butt.rotation.z = PI
 		"hasta":
 			_cyl(0.042, len_v * 1.6, wood, Vector3(0, len_v * 0.6, 0), node, 8)
-			# leaf-shaped head on a socket
+			# leaf-shaped head on a socket, with a raised mid-rib
 			_part(MeshKit.diamond_blade(0.34, 0.075, 0.022, Color.WHITE, Color.WHITE),
 				steel_solid, Vector3(0, len_v * 1.36, 0), node)
+			_rib(node, 0.24, len_v * 1.39, 0.075, mat(Color("dbe6f2"), 0.24, 0.9))
 			_cyl(0.048, 0.10, gold, Vector3(0, len_v * 1.34, 0), node, 10)
+			_cyl(0.044, 0.020, steel_solid, Vector3(0, len_v * 1.28, 0), node, 12)
 			_box(Vector3(0.05, 0.06, 0.1), gold, Vector3(0, 0.02, 0), node)
+			# sauroter: the bronze butt spike that makes a spear stand in the sand
+			var sauro := _cone(0.042, 0.20, steel_solid, Vector3(0, -0.12, 0), node)
+			sauro.rotation.z = PI
+			_sphere(0.038, gold, Vector3(0, 0.0, 0), node)
 		"labrys":
 			_cyl(0.045, len_v * 1.15, wood, Vector3(0, len_v * 0.4, 0), node, 8)
 			var head_y := len_v * 0.95
@@ -177,16 +232,26 @@ static func build_weapon(kind: String, length_v: float, parent: Node3D, steel: S
 			_guard(node, 0.16, base_y + 0.01, gold)
 			_part(MeshKit.diamond_blade(0.34, 0.048, 0.016, Color.WHITE, Color.WHITE),
 				steel_solid, Vector3(0, base_y + 0.03, 0), node)
+			_rib(node, 0.24, base_y + 0.06, 0.048, mat(Color("dbe6f2"), 0.24, 0.9))
 		"greatsword":
 			var base_y2 := _grip(node, trim)
 			_guard(node, 0.28, base_y2 + 0.01, gold)
 			_part(MeshKit.diamond_blade(len_v * 0.95, 0.078, 0.024, Color.WHITE, Color.WHITE),
 				steel_solid, Vector3(0, base_y2 + 0.03, 0), node)
+			_rib(node, len_v * 0.78, base_y2 + 0.09, 0.078, mat(Color("dbe6f2"), 0.24, 0.9))
+			# side rings on the quillons
+			for sl in [-1.0, 1.0]:
+				_sphere(0.030, gold, Vector3(0.145 * float(sl), base_y2 + 0.01, 0), node)
 		"falcata":
 			# forward-curved single-edge blade, swept as one solid piece
 			var base_y3 := _grip(node, trim)
 			_box(Vector3(0.20, 0.07, 0.085), gold, Vector3(0, base_y3 + 0.02, 0), node)
 			_curved_blade(len_v, 0.075, 0.020, 0.085, steel_solid, node, base_y3 + 0.04)
+			var spine_rib := _box(Vector3(0.016, len_v * 0.62, 0.012),
+				mat(Color("dbe6f2"), 0.24, 0.9),
+				Vector3(0.030, base_y3 + 0.04 + len_v * 0.34, 0), node)
+			spine_rib.name = "Fuller"
+			spine_rib.rotation.z = -0.10
 		_:
 			# gladius: diamond section, cross guard, ball pommel, needle point
 			var base_y4 := _grip(node, trim)
@@ -195,6 +260,10 @@ static func build_weapon(kind: String, length_v: float, parent: Node3D, steel: S
 				MeshKit.diamond_blade(len_v * 0.92, 0.068, 0.022, Color.WHITE, Color.WHITE),
 				steel_solid, Vector3(0, base_y4 + 0.03, 0), node)
 			blade.name = "Blade"
+			_rib(node, len_v * 0.70, base_y4 + 0.09, 0.068, mat(Color("dbe6f2"), 0.24, 0.9))
+			# round balls on the guard tips: the classic gladius silhouette
+			for sl2 in [-1.0, 1.0]:
+				_sphere(0.028, gold, Vector3(0.125 * float(sl2), base_y4 + 0.01, 0), node)
 
 	# keep the shared steel material so weapon glow / hit flash still works
 	for child in node.get_children():
@@ -236,8 +305,21 @@ static func build_shield(style: String, parent: Node3D, cloth_col: Color) -> Nod
 		rim.ring_segments = 6
 		var rim_mi := _part(rim, gold, Vector3(0, 0, 0.01), node)
 		rim_mi.rotation.x = PI * 0.5
+		# leather facing bands + a ring of rivets around the rim
+		for band_a in [0.0, PI * 0.5, PI, PI * 1.5]:
+			var spoke := _box(Vector3(0.030, 0.310, 0.012), face,
+				Vector3(cos(float(band_a)) * 0.155, sin(float(band_a)) * 0.155, 0.040), node)
+			spoke.rotation.z = float(band_a) - PI * 0.5
+			spoke.name = "ShieldSpoke"
+		_rivets(node, 16, 0.330, 0.020, 0.011, brass)
 		_sphere(0.085, brass, Vector3(0, 0, 0.075), node)
 		_sphere(0.040, gold, Vector3(0, 0, 0.115), node)
+		var umbo_ring := TorusMesh.new()
+		umbo_ring.inner_radius = 0.082
+		umbo_ring.outer_radius = 0.098
+		umbo_ring.rings = 18
+		umbo_ring.ring_segments = 5
+		_part(umbo_ring, brass, Vector3(0, 0, 0.068), node)
 	else:
 		# scutum: a 0.54 x 0.86 m curved sheet on a 0.36 m radius
 		var radius_v := 0.36
@@ -264,6 +346,26 @@ static func build_shield(style: String, parent: Node3D, cloth_col: Color) -> Nod
 			var wing_mi := _box(Vector3(0.16, 0.05, 0.03), gold,
 				Vector3(0.13 * float(wing), 0, 0.10), node)
 			wing_mi.rotation.y = -0.22 * float(wing)
+		# painted emblem: three studs on the red field, above and below the boss
+		var stud_i := 0
+		while stud_i < 4:
+			var sy: float = 0.17 if stud_i < 2 else -0.17
+			var sx: float = 0.085 * (1.0 if stud_i % 2 == 0 else -1.0)
+			var stud_mi := _sphere(0.026, brass, Vector3(sx, sy, 0.028), node)
+			stud_mi.name = "Rivet" + str(stud_i)
+			stud_i += 1
+		# rivets down the spine and along both bands
+		var rv_i := 0
+		while rv_i < 6:
+			var ry2: float = -0.34 + float(rv_i) * 0.136
+			var rv_mi := _sphere(0.013, brass, Vector3(0, ry2, 0.020), node)
+			rv_mi.name = "Rivet" + str(rv_i + 4)
+			rv_i += 1
+		# leather edging on the curved sides
+		for edge in [-1.0, 1.0]:
+			var edge_mi := _part(MeshKit.lathe_arc(radius_v + 0.006, 0.40, 10.0, 6,
+				Color("3a2a1a"), Color("4a3520"), 3), back, Vector3.ZERO, node)
+			edge_mi.rotation.y = PI + 0.72 * float(edge)
 		# grip on the back, where the fist closes around it
 		var grip := _cyl(0.032, 0.26, back, Vector3(0, 0.02, -0.09), node, 8)
 		grip.rotation.z = PI * 0.5

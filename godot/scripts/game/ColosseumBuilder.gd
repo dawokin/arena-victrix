@@ -255,6 +255,51 @@ static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary
 	rail.ring_segments = 4
 	_add(rail, mat(TRAVERTINE, 0.85), Vector3(0, 3.2, 0), root)
 
+	# pilasters every fourth bay: vertical rhythm along the wall
+	var pil_i := 0
+	while pil_i < segments:
+		if pil_i % 4 == 0:
+			var pa: float = TAU * float(pil_i) / float(segments)
+			var pr: float = wall_r - 0.42
+			var pil := CylinderMesh.new()
+			pil.top_radius = 0.16
+			pil.bottom_radius = 0.19
+			pil.height = 3.15
+			pil.radial_segments = 10
+			var pil_mi := _add(pil, mat(TRAVERTINE.lightened(0.08), 0.9),
+				Vector3(cos(pa) * pr, 1.58, sin(pa) * pr), root)
+			pil_mi.name = "Pilaster" + str(pil_i)
+			var base_block := BoxMesh.new()
+			base_block.size = Vector3(0.44, 0.18, 0.32)
+			var base_mi := _add(base_block, mat(TRAVERTINE.darkened(0.06), 0.92),
+				Vector3(cos(pa) * pr, 0.10, sin(pa) * pr), root)
+			base_mi.rotation.y = -pa + PI * 0.5
+			var cap := BoxMesh.new()
+			cap.size = Vector3(0.46, 0.16, 0.34)
+			var cap_mi := _add(cap, mat(TRAVERTINE.lightened(0.02), 0.88),
+				Vector3(cos(pa) * pr, 3.10, sin(pa) * pr), root)
+			cap_mi.rotation.y = -pa + PI * 0.5
+		pil_i += 1
+
+	# cornice: a projecting band with a row of dentils under it
+	var cornice := TorusMesh.new()
+	cornice.inner_radius = wall_r - 0.34
+	cornice.outer_radius = wall_r + 0.32
+	cornice.rings = 84
+	cornice.ring_segments = 4
+	var corn_mi := _add(cornice, mat(TRAVERTINE.lightened(0.12), 0.84),
+		Vector3(0, 3.32, 0), root)
+	corn_mi.name = "Cornice"
+	var dent_i := 0
+	while dent_i < 44:
+		var da: float = TAU * float(dent_i) / 44.0
+		var dent := BoxMesh.new()
+		dent.size = Vector3(0.15, 0.11, 0.15)
+		var dent_mi := _add(dent, mat(TRAVERTINE.darkened(0.10), 0.9),
+			Vector3(cos(da) * (wall_r - 0.30), 3.14, sin(da) * (wall_r - 0.30)), root)
+		dent_mi.rotation.y = -da + PI * 0.5
+		dent_i += 1
+
 	# --------------------------------------------------------------- stands
 	var tier_tops: Array = []
 	var tier_depth := 3.3
@@ -300,6 +345,19 @@ static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary
 		var trim_mi := _add(trim_mesh, mat(BANNER_GOLD if b_i % 2 == 0 else BANNER_RED, 0.5, 0.4),
 			Vector3(cos(ang2) * (wall_r + 0.1), 2.95, sin(ang2) * (wall_r + 0.1)), root)
 		trim_mi.rotation.y = -ang2 + PI * 0.5
+		# fringe along the hem: three little tassels
+		var tas_i := 0
+		while tas_i < 3:
+			var tx: float = (float(tas_i) - 1.0) * 0.29
+			var tassel := SphereMesh.new()
+			tassel.radius = 0.045
+			tassel.height = 0.15
+			tassel.radial_segments = 8
+			tassel.rings = 3
+			var off := Vector3(cos(ang2 + PI * 0.5) * tx, 0, sin(ang2 + PI * 0.5) * tx)
+			_add(tassel, mat(BANNER_GOLD, 0.6, 0.3),
+				Vector3(cos(ang2) * (wall_r + 0.1), 1.42, sin(ang2) * (wall_r + 0.1)) + off, root)
+			tas_i += 1
 		b_i += 1
 
 	# ----------------------------------------------------------------- crowd
@@ -347,6 +405,51 @@ static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary
 		"crowd": crowd,
 		"sand_radius": sand_r,
 	}
+
+
+const FxLib := preload("res://scripts/game/Fx.gd")
+
+
+## A small plume of embers rising out of a bowl: additive billboard quads that
+## drift up, cool from gold to nothing and vanish above the spikes.
+static func _embers(node: Node3D) -> void:
+	var particles := GPUParticles3D.new()
+	particles.name = "Embers"
+	particles.amount = 16
+	particles.lifetime = 1.6
+	particles.position = Vector3(0, 1.06, 0)
+	particles.visibility_aabb = AABB(Vector3(-1.2, -0.6, -1.2), Vector3(2.4, 3.4, 2.4))
+	var proc := ParticleProcessMaterial.new()
+	proc.direction = Vector3(0, 1, 0)
+	proc.spread = 26.0
+	proc.initial_velocity_min = 0.55
+	proc.initial_velocity_max = 1.55
+	proc.gravity = Vector3(0, -0.30, 0)
+	proc.scale_min = 0.55
+	proc.scale_max = 1.25
+	proc.color = Color(1.0, 0.62, 0.20, 1.0)
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(1.0, 0.82, 0.42, 1.0))
+	ramp.set_color(1, Color(0.85, 0.20, 0.04, 0.0))
+	var ramp_tex := GradientTexture1D.new()
+	ramp_tex.gradient = ramp
+	proc.color_ramp = ramp_tex
+	particles.process_material = proc
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.075, 0.075)
+	var emat := StandardMaterial3D.new()
+	emat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	emat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	emat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	emat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	emat.vertex_color_use_as_albedo = true
+	emat.albedo_texture = FxLib.soft_dot()
+	emat.disable_receive_shadows = true
+	quad.material = emat
+	particles.draw_pass_1 = quad
+	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	particles.emitting = true
+	node.add_child(particles)
 
 
 ## One bronze brazier: a tripod, a lathe-turned bowl, spikes around the rim,
@@ -454,6 +557,8 @@ static func _brazier(root: Node3D, index: int, base: Vector3,
 	light.position = Vector3(0, 1.7, 0)
 	node.add_child(light)
 	lights.append({"node": light, "base": 2.2, "seed": randf() * 10.0})
+
+	_embers(node)
 
 
 ## A tapered strut between two points, built as a lathe so it reads as a round

@@ -451,6 +451,50 @@ func _run() -> void:
 					blade_verts = maxi(blade_verts, (wmi.mesh as ArrayMesh).surface_get_arrays(0).size() if wmi.mesh is ArrayMesh else 0)
 			_check(blade_thin, "the blade has a diamond section (thin in Z) with guard and point")
 
+			# ---- fine detail: galea, armour trim, hands, sandals, hilt
+			var helm_parts := ["Dome", "Comb", "FaceMask", "EyeSlit0", "EyeSlit1",
+				"CheekGuardL", "CheekGuardR", "NeckGuard", "Rim", "CrestBase"]
+			var helm_missing := 0
+			for hname in helm_parts:
+				if arena.player.find_child(hname, true, false) == null:
+					helm_missing += 1
+			_check(helm_missing == 0,
+				"the galea has a dome, comb, mask, eye slits, cheek guards and neck guard (%d missing)" % helm_missing)
+			var helm_rivets := 0
+			for rv in arena.player.find_children("Rivet*", "MeshInstance3D", true, false):
+				var parent_node: Node = rv.get_parent()
+				if parent_node != null and str(parent_node.name) == "Helmet":
+					helm_rivets += 1
+			_check(helm_rivets >= 10, "the helmet rim is studded with rivets (%d)" % helm_rivets)
+			var trim_missing := 0
+			for tname in ["Collar", "StrapBuckle0", "StrapBuckle1", "FlankPlateL",
+					"FlankPlateR", "CuirassHem", "PauldronRimR", "PauldronRimL"]:
+				if arena.player.find_child(tname, true, false) == null:
+					trim_missing += 1
+			_check(trim_missing == 0, "the cuirass wears a collar, buckles, flank plates and a hem (%d missing)" % trim_missing)
+			var manica := arena.player.find_children("Manica*", "MeshInstance3D", true, false)
+			_check(manica.size() == 4, "the sword arm is banded with a four-hoop manica (%d)" % manica.size())
+			var sandals_n := arena.player.find_children("SandalStrap*", "MeshInstance3D", true, false)
+			var toes_n := arena.player.find_children("Toe*", "MeshInstance3D", true, false)
+			_check(sandals_n.size() >= 6 and toes_n.size() >= 6,
+				"both feet have sandal straps (%d) and toes (%d)" % [sandals_n.size(), toes_n.size()])
+			var thumbs_n := arena.player.find_children("Thumb*", "MeshInstance3D", true, false)
+			var knuckles_n := arena.player.find_children("Knuckles*", "MeshInstance3D", true, false)
+			_check(thumbs_n.size() == 2 and knuckles_n.size() == 2,
+				"both hands have a thumb and knuckles")
+			var wraps_n := arena.player.find_children("GripWrap*", "MeshInstance3D", true, false)
+			var pommel_n := arena.player.find_child("Pommel", true, false)
+			var fuller_n := arena.player.find_child("Fuller", true, false)
+			_check(wraps_n.size() >= 4 and pommel_n != null and fuller_n != null,
+				"the hilt has %d leather wraps, a turned pommel and a blade fuller" % wraps_n.size())
+			var shield_rivets := 0
+			var shield_meshes2: Array = []
+			_meshes_in(arena.player.shield_node, shield_meshes2)
+			for sm2 in shield_meshes2:
+				if str((sm2 as Node).name).begins_with("Rivet"):
+					shield_rivets += 1
+			_check(shield_rivets >= 10, "the shield face is riveted (%d)" % shield_rivets)
+
 			# ---- sand rings and bronze braziers
 			var sand := arena.get_node_or_null("Colosseum/Sand") as MeshInstance3D
 			var sand_mat := sand.material_override as ShaderMaterial if sand != null else null
@@ -467,6 +511,7 @@ func _run() -> void:
 			var spikes := 0
 			var coals := 0
 			var tripods := 0
+			var embers_n := 0
 			for node in arena.get_node("Colosseum").get_children():
 				if not (node is Node3D) or not str(node.name).begins_with("Brazier"):
 					continue
@@ -483,12 +528,26 @@ func _run() -> void:
 						coals += 1
 					elif pn.begins_with("Leg"):
 						tripods += 1
+					elif pn == "Embers" and part is GPUParticles3D:
+						embers_n += 1
 			_check(braziers == 4, "four braziers on the diagonals: %d" % braziers)
 			_check(bowls == 4, "every brazier is a round bronze bowl: %d" % bowls)
 			_check(tripods == 12, "each bowl stands on a three-legged tripod: %d legs" % tripods)
 			_check(spikes == 40, "ten rim spikes on every brazier: %d" % spikes)
 			_check(coals >= 28, "each bowl is filled with glowing coals: %d" % coals)
 			_check(lights_n == 4, "every brazier casts a warm OmniLight3D: %d" % lights_n)
+			_check(embers_n == 4, "every brazier smoulders with ember particles: %d" % embers_n)
+
+			# ---- wall order: pilasters, cornice and a crowd with heads
+			var colosseum_node := arena.get_node("Colosseum")
+			var pilasters_n := colosseum_node.find_children("Pilaster*", "MeshInstance3D", true, false).size()
+			_check(pilasters_n >= 12 and colosseum_node.find_child("Cornice", true, false) != null,
+				"the wall carries pilasters (%d) and a cornice" % pilasters_n)
+			var crowd_ok := false
+			var crowd_node := colosseum_node.get_node_or_null("Crowd") as MultiMeshInstance3D
+			if crowd_node != null and crowd_node.multimesh != null and crowd_node.multimesh.mesh != null:
+				crowd_ok = crowd_node.multimesh.mesh.get_aabb().size.y > 1.0
+			_check(crowd_ok, "every spectator is a body with a head, not a bare capsule")
 
 			var sp: Vector3 = arena.player.shield_node.global_position - arena.player.global_position
 			var fwdv: Vector3 = arena.player.forward()

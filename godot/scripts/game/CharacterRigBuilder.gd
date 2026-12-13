@@ -173,6 +173,46 @@ static func _limb(parent: Node3D, rows: Array, segs: int, color: Color) -> MeshI
 	return mi
 
 
+## A torus ring: bracer cuffs, greave rims, sandal straps, collar bands.
+static func _ring(radius_v: float, thickness: float, color: Color, pos: Vector3,
+		parent: Node3D, metal: float = 0.5) -> MeshInstance3D:
+	var m := TorusMesh.new()
+	m.inner_radius = maxf(0.002, radius_v - thickness)
+	m.outer_radius = radius_v + thickness
+	m.rings = 16
+	m.ring_segments = 6
+	return _shape(m, color, pos, parent, 0.42, metal)
+
+
+## A curved armour plate (helmet mask, cheek guard, flank plate, neck guard).
+## `MeshKit.lathe_arc` bulges towards -Z, so a plate on the chest needs yaw PI.
+static func _curved_plate(radius_v: float, half_h: float, arc: float, low: Color,
+		high: Color, pos: Vector3, parent: Node3D, yaw: float = PI,
+		metal: float = 0.5) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = MeshKit.lathe_arc(radius_v, half_h, arc, 14, low, high, 3)
+	var mat := _vc_material(0.45, metal)
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = mat
+	mi.position = pos
+	mi.rotation.y = yaw
+	parent.add_child(mi)
+	return mi
+
+
+## A ring of rivets around a horizontal circle: helmet rim, belt, shield rim.
+static func _rivets(parent: Node3D, count: int, radius_v: float, y: float,
+		size: float, color: Color, centre: Vector3 = Vector3.ZERO,
+		span: float = TAU) -> void:
+	var i := 0
+	while i < count:
+		var a: float = -span * 0.5 + span * float(i) / float(count)
+		var rv := _sphere(size, color,
+			centre + Vector3(sin(a) * radius_v, y, cos(a) * radius_v), parent, 0.55)
+		rv.name = "Rivet" + str(i)
+		i += 1
+
+
 # =========================================================== mesh utils ===
 
 static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3,
@@ -447,6 +487,34 @@ static func build(cfg: Dictionary) -> Dictionary:
 	# accent stripe down the middle of the tunic
 	_box(Vector3(0.085, 0.16, 0.035), accent, Vector3(0, 0.20, 0.17), torso)
 
+	# bronze collar rim: catches the sun and separates chest from neck
+	var collar := _ring(0.226, 0.013, plate_col_top.lightened(0.10),
+		Vector3(0, 0.296, 0.004), torso, 0.55)
+	collar.name = "Collar"
+	collar.scale = Vector3(1.20, 1.0, 1.02)
+	# shoulder strap buckles over the collar bones
+	var strap_i := 0
+	while strap_i < 2:
+		var sgn_s: float = 1.0 if strap_i == 0 else -1.0
+		var buck := _box(Vector3(0.058, 0.032, 0.080), BRONZE_DARK,
+			Vector3(0.168 * sgn_s, 0.300, 0.086), torso, 0.6)
+		buck.rotation.z = 0.26 * sgn_s
+		buck.name = "StrapBuckle" + str(strap_i)
+		strap_i += 1
+	# flank plates: two curved sheets that widen the chest silhouette
+	var flank_i := 0
+	while flank_i < 2:
+		var sgn_f: float = 1.0 if flank_i == 0 else -1.0
+		var flank := _curved_plate(0.240, 0.118, 84.0, tunic.darkened(0.46),
+			tunic.lightened(0.04), Vector3(0, 0.170, 0), torso,
+			PI * 0.5 * sgn_f, 0.42)
+		flank.name = "FlankPlate" + ("L" if sgn_f > 0.0 else "R")
+		flank_i += 1
+	# hem band where the cuirass meets the belt
+	var hem_band := _ring(0.214, 0.016, BRONZE_DARK, Vector3(0, 0.014, 0), torso, 0.6)
+	hem_band.name = "CuirassHem"
+	hem_band.scale = Vector3(1.08, 1.0, 1.04)
+
 	# ================================================================ arms
 	var right_arm := Node3D.new()
 	right_arm.name = "RightArm"
@@ -474,11 +542,31 @@ static func build(cfg: Dictionary) -> Dictionary:
 	var cap_l := _sphere(0.115, pauldron_col.darkened(0.12), Vector3(0.06, 0.085, 0), left_arm, 0.55)
 	cap_l.scale = Vector3(1.2, 0.34, 1.15)
 
+	# rim + rivets on the shoulder plates so they read as hammered bronze
+	var pauldron_rim_r := _ring(0.176, 0.012, pauldron_col.lightened(0.22),
+		Vector3(-0.045, -0.004, 0), right_arm, 0.6)
+	pauldron_rim_r.name = "PauldronRimR"
+	pauldron_rim_r.scale = Vector3(1.26, 1.0, 1.20)
+	var pauldron_rim_l := _ring(0.176, 0.012, pauldron_col.lightened(0.22),
+		Vector3(0.045, -0.004, 0), left_arm, 0.6)
+	pauldron_rim_l.name = "PauldronRimL"
+	pauldron_rim_l.scale = Vector3(1.26, 1.0, 1.20)
+
 	var arm_meta := [
 		[0.086, 0.000], [0.090, -0.090], [0.080, -0.220], [0.072, -0.300],
 	]
 	_limb(right_arm, arm_meta, 12, skin).name = "UpperArmR"
 	_limb(left_arm, arm_meta, 12, skin).name = "UpperArmL"
+
+	# manica: four overlapping leather hoops down the sword arm
+	var manica_i := 0
+	while manica_i < 4:
+		var my: float = -0.048 - float(manica_i) * 0.060
+		var hoop := _ring(0.0925 - float(manica_i) * 0.0045, 0.013,
+			tunic.darkened(0.10 + float(manica_i) * 0.05), Vector3(0, my, 0),
+			right_arm, 0.30)
+		hoop.name = "Manica" + str(manica_i)
+		manica_i += 1
 
 	var right_fore := Node3D.new()
 	right_fore.name = "RightForearm"
@@ -491,6 +579,8 @@ static func build(cfg: Dictionary) -> Dictionary:
 	]
 	_limb(right_fore, fore_meta, 12, skin).name = "ForearmR"
 	_cylinder(0.080, 0.15, LEATHER, Vector3(0, -0.200, 0), right_fore)
+	_ring(0.084, 0.011, BRONZE_DARK, Vector3(0, -0.130, 0), right_fore, 0.6).name = "BracerTopR"
+	_ring(0.082, 0.011, BRONZE_DARK, Vector3(0, -0.268, 0), right_fore, 0.6).name = "BracerCuffR"
 
 	var left_fore := Node3D.new()
 	left_fore.name = "LeftForearm"
@@ -500,11 +590,29 @@ static func build(cfg: Dictionary) -> Dictionary:
 	elbow_l.name = "ElbowCapL"
 	_limb(left_fore, fore_meta, 12, skin).name = "ForearmL"
 	_cylinder(0.080, 0.15, LEATHER, Vector3(0, -0.200, 0), left_fore)
+	_ring(0.084, 0.011, BRONZE_DARK, Vector3(0, -0.130, 0), left_fore, 0.6).name = "BracerTopL"
+	_ring(0.082, 0.011, BRONZE_DARK, Vector3(0, -0.268, 0), left_fore, 0.6).name = "BracerCuffL"
 
 	var hand_r := _box(Vector3(0.10, 0.115, 0.125), skin.darkened(0.05), Vector3(0, -0.325, 0.01), right_fore)
 	hand_r.name = "RightHand"
 	var hand_l := _box(Vector3(0.10, 0.115, 0.125), skin.darkened(0.05), Vector3(0, -0.325, 0.01), left_fore)
 	hand_l.name = "LeftHand"
+
+	# thumbs and knuckles: a fist reads as a hand instead of a brick
+	var hand_i := 0
+	while hand_i < 2:
+		var fore: Node3D = right_fore if hand_i == 0 else left_fore
+		var side_h: float = 1.0 if hand_i == 0 else -1.0
+		var thumb := _box(Vector3(0.042, 0.056, 0.052), skin.darkened(0.08),
+			Vector3(0.038 * side_h, -0.352, 0.058), fore)
+		thumb.rotation_degrees = Vector3(28, 0, -18 * side_h)
+		thumb.name = "Thumb" + ("R" if hand_i == 0 else "L")
+		var knuckle := _box(Vector3(0.098, 0.030, 0.030), skin.lightened(0.04),
+			Vector3(0, -0.283, 0.048), fore)
+		knuckle.name = "Knuckles" + ("R" if hand_i == 0 else "L")
+		var wrist := _ring(0.070, 0.011, BRONZE_DARK, Vector3(0, -0.268, 0.01), fore, 0.55)
+		wrist.name = "WristBand" + ("R" if hand_i == 0 else "L")
+		hand_i += 1
 
 	# ================================================================ head
 	var neck := _cylinder(0.072, 0.11, skin.darkened(0.12), Vector3(0, 0.44, 0), torso)
@@ -542,6 +650,22 @@ static func build(cfg: Dictionary) -> Dictionary:
 				PLAYER_CAPE.lightened(0.12 - float(s_idx) * 0.04),
 				PLAYER_CAPE.darkened(0.30 + float(s_idx) * 0.04)), Vector3.ZERO, seg, 0.95)
 			plate.name = "CapeCloth" + str(s_idx)
+			# soft folds: two vertical creases per segment, darker than the cloth
+			var fold_i := 0
+			while fold_i < 2:
+				var fx: float = (float(fold_i) - 0.5) * top_w * 0.52
+				var fold := _box(Vector3(0.030, seg_h * 0.92, 0.020),
+					PLAYER_CAPE.darkened(0.42), Vector3(fx, -seg_h * 0.46, 0.012), seg, 0.0)
+				fold.name = "CapeFold" + str(s_idx) + "_" + str(fold_i)
+				fold_i += 1
+			if s_idx == 0:
+				var clasp_i := 0
+				while clasp_i < 2:
+					var cx2: float = 0.185 * (1.0 if clasp_i == 0 else -1.0)
+					var clasp := _sphere(0.034, GOLD_TRIM, Vector3(cx2, 0.03, 0.010), seg, 0.7)
+					clasp.scale = Vector3(1.0, 0.7, 0.45)
+					clasp.name = "CapeClasp" + str(clasp_i)
+					clasp_i += 1
 			if s_idx == 3:
 				var hem := _box(Vector3(bot_w - 0.01, 0.035, 0.03), GOLD_TRIM,
 					Vector3(0, -seg_h + 0.02, 0.02), seg, 0.6)
@@ -633,11 +757,37 @@ static func _build_leg(node_name: String, side: float, hips: Node3D, skin: Color
 	_limb(shin, [[0.084, 0.000], [0.088, -0.070], [0.070, -0.250], [0.058, -0.380]],
 		12, skin.darkened(0.03)).name = "Shin"
 	# greave: bronze on the shin, reads as a hard highlight from above
-	var greave := _cylinder(0.088, 0.20, Color("b9a06a").lerp(tunic, 0.35),
-		Vector3(0, -0.16, 0.004), shin, 0.6)
+	var greave_col: Color = Color("b9a06a").lerp(tunic, 0.35)
+	var greave := _cylinder(0.088, 0.20, greave_col, Vector3(0, -0.16, 0.004), shin, 0.6)
 	greave.name = "Greave"
+	# a raised centre ridge and two rims turn the cylinder into armour
+	var g_ridge := _box(Vector3(0.020, 0.185, 0.028), greave_col.lightened(0.18),
+		Vector3(0, -0.160, 0.084), shin, 0.55)
+	g_ridge.name = "GreaveRidge"
+	_ring(0.091, 0.010, BRONZE_DARK, Vector3(0, -0.066, 0.004), shin, 0.6).name = "GreaveTop"
+	_ring(0.081, 0.010, BRONZE_DARK, Vector3(0, -0.256, 0.004), shin, 0.6).name = "GreaveCuff"
+	# thigh strap with a bronze stud
+	var thigh_strap := _ring(0.106, 0.012, LEATHER.lightened(0.18), Vector3(0, -0.150, 0), leg, 0.35)
+	thigh_strap.name = "ThighStrap"
+	var thigh_stud := _sphere(0.020, BRONZE, Vector3(0, -0.150, 0.104), leg, 0.6)
+	thigh_stud.name = "ThighStud"
+	# foot: leather sole, three straps, three toes
 	var foot := _box(Vector3(0.145, 0.08, 0.27), LEATHER, Vector3(0, -0.44, 0.055), shin)
 	foot.name = "Foot"
+	var strap_i := 0
+	while strap_i < 3:
+		var sz: float = -0.010 + float(strap_i) * 0.075
+		var strap_mi := _box(Vector3(0.148, 0.014, 0.026), LEATHER.lightened(0.22),
+			Vector3(0, -0.404, sz), shin, 0.3)
+		strap_mi.name = "SandalStrap" + str(strap_i)
+		strap_i += 1
+	var toe_i := 0
+	while toe_i < 3:
+		var tx2: float = (float(toe_i) - 1.0) * 0.042
+		var toe := _sphere(0.026, skin.darkened(0.06), Vector3(tx2, -0.468, 0.182), shin)
+		toe.scale = Vector3(1.0, 0.78, 1.30)
+		toe.name = "Toe" + str(toe_i)
+		toe_i += 1
 	return leg
 
 
@@ -647,38 +797,83 @@ static func _build_galea(head: Node3D, helm_col: Color, crest_col: Color, accent
 	helmet.name = "Helmet"
 	head.add_child(helmet)
 
-	# dome + rim
-	var dome := _sphere(0.172, helm_col, Vector3(0, 0.000, -0.008), helmet, 0.45)
+	# ---- dome: a lathe-turned galea, wide at the brow, tapering to the crown
+	var dome := MeshInstance3D.new()
 	dome.name = "Dome"
-	dome.scale = Vector3(1.06, 1.02, 1.12)
-	# brow ridge: a hard highlight that separates the dome from the face
-	var brow := _box(Vector3(0.30, 0.045, 0.10), helm_col.lightened(0.10), Vector3(0, 0.055, 0.115), helmet, 0.4)
+	dome.mesh = MeshKit.lathe([
+		Vector2(0.118, -0.086), Vector2(0.156, -0.052), Vector2(0.172, 0.006),
+		Vector2(0.168, 0.062), Vector2(0.142, 0.110), Vector2(0.092, 0.152),
+		Vector2(0.032, 0.170),
+	], 18, helm_col.darkened(0.26), helm_col.lightened(0.16))
+	dome.material_override = _vc_material(0.40, 0.55)
+	dome.position = Vector3(0, 0.004, -0.012)
+	dome.scale = Vector3(1.04, 1.0, 1.10)
+	helmet.add_child(dome)
+
+	# ---- comb: the raised spine the crest rides on
+	var comb := _box(Vector3(0.030, 0.052, 0.250), helm_col.lightened(0.30),
+		Vector3(0, 0.170, -0.022), helmet, 0.45)
+	comb.name = "Comb"
+	comb.rotation_degrees = Vector3(-9, 0, 0)
+	var finial := _sphere(0.024, BRONZE, Vector3(0, 0.192, -0.014), helmet, 0.65)
+	finial.name = "Finial"
+
+	# ---- brow band with a ring of rivets
+	var rim := _ring(0.170, 0.013, helm_col.lightened(0.26), Vector3(0, -0.028, -0.010), helmet, 0.65)
+	rim.name = "Rim"
+	rim.scale = Vector3(1.05, 1.0, 1.09)
+	_rivets(helmet, 10, 0.172, -0.030, 0.0105, BRONZE_DARK, Vector3(0, 0, -0.010))
+	var brow := _box(Vector3(0.250, 0.030, 0.070), helm_col.lightened(0.16),
+		Vector3(0, 0.008, 0.128), helmet, 0.4)
 	brow.name = "Brow"
-	brow.rotation_degrees = Vector3(8, 0, 0)
-	var rim := TorusMesh.new()
-	rim.inner_radius = 0.150
-	rim.outer_radius = 0.181
-	rim.rings = 22
-	rim.ring_segments = 7
-	var rim_mi := _add_mesh(rim, helm_col.lightened(0.22), Vector3(0, -0.035, 0), helmet, 0.35, 0.7)
-	rim_mi.name = "Rim"
-	# deep neck guard, flaring back and down
-	var guard := _box(Vector3(0.30, 0.085, 0.20), helm_col.darkened(0.08), Vector3(0, -0.055, -0.15), helmet, 0.4)
+	brow.rotation_degrees = Vector3(10, 0, 0)
+
+	# ---- face mask: a curved plate with two dark eye slits
+	var mask := _curved_plate(0.152, 0.086, 132.0, helm_col.darkened(0.30),
+		helm_col.lightened(0.08), Vector3(0, -0.050, -0.008), helmet, PI, 0.5)
+	mask.name = "FaceMask"
+	var eye_i := 0
+	while eye_i < 2:
+		var ex: float = 0.047 * (1.0 if eye_i == 0 else -1.0)
+		var slit := _box(Vector3(0.054, 0.019, 0.026), Color("0a0e13"),
+			Vector3(ex, -0.018, 0.150), helmet, 0.15)
+		slit.name = "EyeSlit" + str(eye_i)
+		eye_i += 1
+	# a heavy grille over the mouth keeps the face from looking empty
+	if not is_player:
+		var bar_i := 0
+		while bar_i < 3:
+			var bx: float = (float(bar_i) - 1.0) * 0.036
+			var bar := _box(Vector3(0.013, 0.070, 0.020), helm_col.darkened(0.10),
+				Vector3(bx, -0.088, 0.152), helmet, 0.4)
+			bar.name = "Grille" + str(bar_i)
+			bar_i += 1
+
+	# ---- deep neck guard, flaring back and down
+	var guard := _curved_plate(0.160, 0.052, 150.0, helm_col.darkened(0.14),
+		helm_col.darkened(0.02), Vector3(0, -0.088, -0.014), helmet, 0.0, 0.5)
 	guard.name = "NeckGuard"
-	guard.rotation_degrees = Vector3(-16, 0, 0)
-	# cheek guards
-	var cheek_l := _box(Vector3(0.070, 0.175, 0.150), helm_col.darkened(0.05), Vector3(0.138, -0.078, 0.045), helmet, 0.4)
-	cheek_l.name = "CheekGuardL"
-	cheek_l.rotation_degrees = Vector3(0, 0, 9)
-	var cheek_r := _box(Vector3(0.070, 0.175, 0.150), helm_col.darkened(0.05), Vector3(-0.138, -0.078, 0.045), helmet, 0.4)
-	cheek_r.name = "CheekGuardR"
-	cheek_r.rotation_degrees = Vector3(0, 0, -9)
+	guard.rotation_degrees = Vector3(-14, 0, 0)
+
+	# ---- cheek guards: curved plates either side of the face
+	var cheek_i := 0
+	while cheek_i < 2:
+		var sgn_c: float = 1.0 if cheek_i == 0 else -1.0
+		var cheek := _curved_plate(0.154, 0.082, 74.0, helm_col.darkened(0.16),
+			helm_col.lightened(0.06), Vector3(0, -0.078, 0), helmet,
+			PI + 0.86 * sgn_c, 0.5)
+		cheek.name = "CheekGuard" + ("L" if sgn_c > 0.0 else "R")
+		cheek_i += 1
 
 	if not is_player:
 		var band := _box(Vector3(0.32, 0.045, 0.10), accent, Vector3(0, 0.045, 0.055), helmet)
 		band.name = "AccentBand"
 
 	# ---- crest (crista): overlapping arc segments, chained for lag ----------
+	var crest_base := _box(Vector3(0.048, 0.042, 0.130), BRONZE,
+		Vector3(0, 0.150, 0.078), helmet, 0.6)
+	crest_base.name = "CrestBase"
+	crest_base.rotation_degrees = Vector3(12, 0, 0)
 	var segs: Array = []
 	var count := 7
 	var pts: Array = []
@@ -704,7 +899,7 @@ static func _build_galea(head: Node3D, helm_col: Color, crest_col: Color, accent
 		var hh: float = pts[i]["h"]
 		var kk: float = pts[i]["k"]
 		var tuft := _sphere(0.058, crest_col.darkened(0.04 + kk * 0.14), Vector3.ZERO, seg, 0.3)
-		tuft.scale = Vector3(0.55, hh / 0.058, 1.55)
+		tuft.scale = Vector3(0.62, hh / 0.058, 1.62)
 		tuft.name = "Plume"
 		segs.append(seg)
 		prev = seg
