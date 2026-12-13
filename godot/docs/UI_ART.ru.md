@@ -111,6 +111,11 @@ filter_clip = true
 Плюс `godot/docs/shots/art-01-icons.png … art-04-hud.png` — контрольные листы
 нарезки (иконки, плашки, артворки, платы HUD).
 
+Итог прогона CI `49111402355`: `=== checks: 222 failures: 0 ===`, задания
+`Compile + smoke`, `Render UI screenshots`, `Export Linux build` — все зелёные;
+скриншоты в `godot/docs/shots/01-lobby.png`, `02-barracks.png`, `03-arena.png`
+уже с новым артом.
+
 ## 6. Как перерезать заново
 
 ```bash
