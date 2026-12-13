@@ -472,19 +472,19 @@ func _run() -> void:
 				if arena.player.find_child(tname, true, false) == null:
 					trim_missing += 1
 			_check(trim_missing == 0, "the cuirass wears a collar, buckles, flank plates and a hem (%d missing)" % trim_missing)
-			var manica := arena.player.find_children("Manica*", "MeshInstance3D", true, false)
+			var manica: Array = arena.player.find_children("Manica*", "MeshInstance3D", true, false)
 			_check(manica.size() == 4, "the sword arm is banded with a four-hoop manica (%d)" % manica.size())
-			var sandals_n := arena.player.find_children("SandalStrap*", "MeshInstance3D", true, false)
-			var toes_n := arena.player.find_children("Toe*", "MeshInstance3D", true, false)
+			var sandals_n: Array = arena.player.find_children("SandalStrap*", "MeshInstance3D", true, false)
+			var toes_n: Array = arena.player.find_children("Toe*", "MeshInstance3D", true, false)
 			_check(sandals_n.size() >= 6 and toes_n.size() >= 6,
 				"both feet have sandal straps (%d) and toes (%d)" % [sandals_n.size(), toes_n.size()])
-			var thumbs_n := arena.player.find_children("Thumb*", "MeshInstance3D", true, false)
-			var knuckles_n := arena.player.find_children("Knuckles*", "MeshInstance3D", true, false)
+			var thumbs_n: Array = arena.player.find_children("Thumb*", "MeshInstance3D", true, false)
+			var knuckles_n: Array = arena.player.find_children("Knuckles*", "MeshInstance3D", true, false)
 			_check(thumbs_n.size() == 2 and knuckles_n.size() == 2,
 				"both hands have a thumb and knuckles")
-			var wraps_n := arena.player.find_children("GripWrap*", "MeshInstance3D", true, false)
-			var pommel_n := arena.player.find_child("Pommel", true, false)
-			var fuller_n := arena.player.find_child("Fuller", true, false)
+			var wraps_n: Array = arena.player.find_children("GripWrap*", "MeshInstance3D", true, false)
+			var pommel_n: Node = arena.player.find_child("Pommel", true, false)
+			var fuller_n: Node = arena.player.find_child("Fuller", true, false)
 			_check(wraps_n.size() >= 4 and pommel_n != null and fuller_n != null,
 				"the hilt has %d leather wraps, a turned pommel and a blade fuller" % wraps_n.size())
 			var shield_rivets := 0
@@ -540,7 +540,8 @@ func _run() -> void:
 
 			# ---- wall order: pilasters, cornice and a crowd with heads
 			var colosseum_node := arena.get_node("Colosseum")
-			var pilasters_n := colosseum_node.find_children("Pilaster*", "MeshInstance3D", true, false).size()
+			var pilaster_list: Array = colosseum_node.find_children("Pilaster*", "MeshInstance3D", true, false)
+			var pilasters_n: int = pilaster_list.size()
 			_check(pilasters_n >= 12 and colosseum_node.find_child("Cornice", true, false) != null,
 				"the wall carries pilasters (%d) and a cornice" % pilasters_n)
 			var crowd_ok := false
