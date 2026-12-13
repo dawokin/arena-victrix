@@ -25,10 +25,10 @@ extends RefCounted
 # Left foot forward, right foot back, bladed torso: the classic gladiator guard.
 const STANCE_RIGHT_ARM := Vector3(38.0, -6.0, 14.0)
 const STANCE_RIGHT_FORE := Vector3(-52.0, 0.0, -4.0)
-const STANCE_LEFT_ARM := Vector3(-34.0, 14.0, -14.0)
-const STANCE_LEFT_FORE := Vector3(-58.0, 42.0, 0.0)
-const BLOCK_LEFT_ARM := Vector3(-54.0, 34.0, -6.0)
-const BLOCK_LEFT_FORE := Vector3(-74.0, 28.0, 0.0)
+const STANCE_LEFT_ARM := Vector3(-25.0, 0.0, -25.0)
+const STANCE_LEFT_FORE := Vector3(-100.0, 0.0, 0.0)
+const BLOCK_LEFT_ARM := Vector3(-38.0, 8.0, -30.0)
+const BLOCK_LEFT_FORE := Vector3(-96.0, 0.0, 0.0)
 # The weapon mount pitches the blade to "forward + 14° up" once the idle
 # arm (-14° combined) is applied: 76 - (38 - 52) = 90.
 const WEAPON_PITCH := 90.0
@@ -483,7 +483,7 @@ static func build(cfg: Dictionary) -> Dictionary:
 	# shield: strapped to the outside of the left forearm
 	var shield_node := Node3D.new()
 	shield_node.name = "ShieldMount"
-	shield_node.position = Vector3(0.105, -0.22, 0.02)
+	shield_node.position = Vector3(-0.05, -0.26, 0.06)
 	left_fore.add_child(shield_node)
 
 	# apply the resting stance
@@ -520,6 +520,14 @@ static func build(cfg: Dictionary) -> Dictionary:
 		"shield_node": shield_node,
 		"materials": _mats.duplicate(),
 		"base_colors": _base.duplicate(),
+		"palette": {
+			"cloth": tunic,
+			"cloth_dark": tunic.darkened(0.28),
+			"skin": skin,
+			"helm": helmet_col,
+			"crest": crest_col,
+			"metal": pauldron_col,
+		},
 	}
 
 

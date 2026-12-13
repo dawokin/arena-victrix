@@ -148,6 +148,36 @@ func _run() -> void:
 			arena.hud.visible = true
 		await _wait(0.2)
 
+	# ragdoll: kill a fighter in front of the camera and watch the corpse settle
+	if arena != null and arena.player != null and arena.fighters.size() > 1:
+		arena.spawn_enemy("pit_fighter", false, "", "enemy")
+		var victim = arena.fighters[arena.fighters.size() - 1]
+		if victim != null:
+			victim.position = arena.player.position + arena.player.forward() * 2.6 \
+				+ Vector3(0.9, 0, 0)
+			victim.face_towards(arena.player.position)
+			victim._spawn_t = 0.0
+			victim.model.scale = Vector3.ONE * victim.body_scale
+			victim.take_damage(9999.0, arena.player.position - arena.player.forward() * 1.4,
+				arena.player, {"knock": 9.0})
+			await _wait(1.35)
+			var cam3 := Camera3D.new()
+			arena.add_child(cam3)
+			cam3.fov = 46.0
+			var look: Vector3 = victim.position + Vector3(0, 0.3, 0)
+			cam3.global_position = look + Vector3(2.6, 2.2, 3.6)
+			cam3.look_at(look, Vector3.UP)
+			cam3.current = true
+			if arena.hud != null:
+				arena.hud.visible = false
+			await _shot("07-ragdoll")
+			cam3.queue_free()
+			if arena.camera != null:
+				arena.camera.make_current()
+			if arena.hud != null:
+				arena.hud.visible = true
+			await _wait(0.2)
+
 	# fixed overhead camera: shows the arena layout regardless of the game camera
 	if arena != null and arena.camera != null:
 		var top := Camera3D.new()

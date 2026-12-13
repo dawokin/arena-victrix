@@ -396,12 +396,23 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 	if _fore_l != null:
 		_fore_l.rotation_degrees = lf
 
-	# shield board: ~35° across the body at rest, square on while blocking
+	# Shield board. Its parent stays the LeftForearm (so the rig is still a rig),
+	# but the board is anchored in the CHEST frame: the scutum is a wall in front
+	# of the body, not a wing on the elbow, so it can never drift out to the flank.
 	if _shield != null and _shield.visible:
-		var target_yaw: float = 0.0 if blocking else 35.0
+		var target_yaw: float = 0.0 if blocking else 32.0
 		_shield_yaw = lerpf(_shield_yaw, target_yaw, clampf(delta * 9.0, 0.0, 1.0))
-		_shield.global_rotation = Vector3(deg_to_rad(-6.0),
-			_model.global_rotation.y + deg_to_rad(_shield_yaw), 0.0)
+		var yaw_now: float = _model.global_rotation.y
+		var side: Vector3 = Vector3(cos(yaw_now), 0.0, -sin(yaw_now))   # the fighter's shield side
+		var ahead: Vector3 = Vector3(sin(yaw_now), 0.0, cos(yaw_now))
+		var crouch_drop: float = _crouch.value - IDLE_CROUCH
+		var centre: Vector3 = _model.global_position \
+			+ Vector3(0.0, 1.16 - crouch_drop * 1.6, 0.0) \
+			+ ahead * (0.30 + 0.07 * _block) \
+			+ side * (0.07 - 0.05 * _block)
+		var basis: Basis = Basis(Vector3.UP, deg_to_rad(_shield_yaw)) \
+			* Basis(Vector3.RIGHT, deg_to_rad(-6.0))
+		_shield.global_transform = Transform3D(basis, centre)
 
 
 # --------------------------------------------------------- attack patterns

@@ -5,6 +5,7 @@ extends Node3D
 const CharacterRig = preload("res://scripts/game/CharacterRigBuilder.gd")
 const WeaponMesh = preload("res://scripts/game/WeaponMeshBuilder.gd")
 const Animator = preload("res://scripts/game/ProceduralAnimator.gd")
+const RagdollScript = preload("res://scripts/game/Ragdoll.gd")
 
 signal died(fighter)
 
@@ -85,6 +86,9 @@ var _fade_t: float = 0.0
 var rig: Dictionary = {}
 var animator = null
 var weapon_kind: String = "sword"
+var ragdoll: Node3D = null
+var _palette: Dictionary = {}
+var _death_dir: Vector3 = Vector3.ZERO
 
 
 func setup(cfg: Dictionary) -> void:
@@ -228,9 +232,10 @@ func notify_hit_reaction(blocked: bool, strength: float = 1.0) -> void:
 
 func _death_tick(delta: float) -> void:
 	death_t += delta
-	var k = clampf(death_t / 0.45, 0.0, 1.0)
-	model.rotation.x = -PI * 0.47 * ease(k, 0.6)
-	model.position.y = -0.25 * k
+	if model != null and model.visible:
+		var k = clampf(death_t / 0.45, 0.0, 1.0)
+		model.rotation.x = -PI * 0.47 * ease(k, 0.6)
+		model.position.y = -0.25 * k
 	_fade_t += delta
 	if _fade_t > 5.0:
 		queue_free()
@@ -313,6 +318,8 @@ func take_damage(amount: float, from_pos: Vector3, attacker = null, opts: Dictio
 	res["damage"] = dmg
 	# secondary motion: shield recoil when blocking, torso recoil on a clean hit
 	notify_hit_reaction(bool(res["blocked"]), clampf(dmg / 18.0, 0.45, 2.0))
+	if dir.length_squared() > 0.0001:
+		_death_dir = dir.normalized()
 	flash_t = 0.09
 	_apply_flash()
 	var knock = float(opts.get("knock", 0.0))
@@ -403,6 +410,16 @@ func die() -> void:
 	_fade_t = 0.0
 	state = "dead"
 	bar_root.visible = false
+	# hand the body over to physics: the procedural model is hidden and eleven
+	# jointed rigid bodies take its place, inheriting the killing blow
+	if ragdoll == null and model != null and arena != null:
+		var push: Vector3 = _death_dir * 4.4 + Vector3(0.0, 1.7, 0.0)
+		ragdoll = RagdollScript.spawn(arena, rig, push, _palette)
+	model.visible = false
+	if shadow_disc != null:
+		shadow_disc.visible = false
+	if ring_node != null:
+		ring_node.visible = false
 	if arc_health != null:
 		arc_health.visible = false
 	if arc_stamina != null:
@@ -487,6 +504,7 @@ func _build_body(cfg: Dictionary) -> void:
 	shield_node = rig["shield_node"]
 	flash_mats = rig["materials"]
 	_base_colors = rig["base_colors"]
+	_palette = rig.get("palette", {})
 
 	# ---- weapon in the right palm
 	weapon_mat = StandardMaterial3D.new()

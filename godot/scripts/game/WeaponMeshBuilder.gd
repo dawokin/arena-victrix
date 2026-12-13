@@ -187,20 +187,23 @@ static func build_shield(style: String, parent: Node3D, cloth_col: Color) -> Nod
 		rim_mi.rotation.x = PI * 0.5
 		_sphere(0.075, brass, Vector3(0, 0, 0.06), node)
 	else:
-		# scutum: tall rectangle, red field, gold border, raised umbo
-		_box(Vector3(0.46, 0.66, 0.055), face, Vector3.ZERO, node)
+		# scutum: tall rectangle sized like the real thing (0.54 x 0.86 m) so it
+		# actually covers the body instead of floating at the flank
+		var w := 0.54
+		var h := 0.86
+		_box(Vector3(w, h, 0.055), face, Vector3.ZERO, node)
 		for border in [
-			[Vector3(0.48, 0.05, 0.075), Vector3(0, 0.34, 0)],
-			[Vector3(0.48, 0.05, 0.075), Vector3(0, -0.34, 0)],
-			[Vector3(0.05, 0.72, 0.075), Vector3(0.23, 0, 0)],
-			[Vector3(0.05, 0.72, 0.075), Vector3(-0.23, 0, 0)],
+			[Vector3(w + 0.04, 0.06, 0.075), Vector3(0, h * 0.5, 0)],
+			[Vector3(w + 0.04, 0.06, 0.075), Vector3(0, -h * 0.5, 0)],
+			[Vector3(0.06, h + 0.04, 0.075), Vector3(w * 0.5, 0, 0)],
+			[Vector3(0.06, h + 0.04, 0.075), Vector3(-w * 0.5, 0, 0)],
 		]:
 			var arr: Array = border
 			_box(arr[0], gold, arr[1], node)
-		_box(Vector3(0.09, 0.36, 0.07), gold, Vector3(0, 0, 0.03), node)
-		_sphere(0.1, brass, Vector3(0, 0, 0.06), node)
+		_box(Vector3(0.10, h * 0.52, 0.07), gold, Vector3(0, 0, 0.03), node)
+		_sphere(0.105, brass, Vector3(0, 0, 0.06), node)
 		# grip on the back, where the fist closes around it
-		var grip := _cyl(0.035, 0.24, back, Vector3(0, 0.02, -0.07), node, 8)
+		var grip := _cyl(0.035, 0.26, back, Vector3(0, 0.02, -0.07), node, 8)
 		grip.rotation.z = PI * 0.5
-		_box(Vector3(0.3, 0.1, 0.03), back, Vector3(0, 0.02, -0.04), node)
+		_box(Vector3(0.34, 0.11, 0.03), back, Vector3(0, 0.02, -0.045), node)
 	return node

@@ -169,6 +169,11 @@ func _run() -> void:
 			_check(shadow_ok, "fighter has a contact shadow on the sand")
 			_check(arena.player.arc_health != null and arena.player.arc_stamina != null,
 				"player has floor health/stamina arcs")
+			var sp: Vector3 = arena.player.shield_node.global_position - arena.player.global_position
+			var fwdv: Vector3 = arena.player.forward()
+			_check(sp.dot(fwdv) > 0.15 and Vector2(sp.x, sp.z).length() < 0.62
+				and sp.y > 0.80 and sp.y < 1.55,
+				"shield board is anchored in front of the chest: " + str(sp))
 
 			# anatomy: knee pivots, layered cape, segmented crest
 			var prig: Dictionary = arena.player.rig
@@ -209,6 +214,18 @@ func _run() -> void:
 			victim.take_damage(99999.0, arena.player.position, arena.player, {})
 			await _frames(2)
 			_check(int(arena.run.kills) == kills_before + 1, "killing an enemy counts (" + str(loc_id) + ")")
+			# ragdoll: physics bodies + joints replace the procedural model
+			_check(victim.ragdoll != null, "death spawns a physics ragdoll (" + str(loc_id) + ")")
+			if victim.ragdoll != null:
+				var rb := 0
+				var jt := 0
+				for ch in victim.ragdoll.get_children():
+					if ch is RigidBody3D:
+						rb += 1
+					elif ch is Joint3D:
+						jt += 1
+				_check(rb >= 10, "ragdoll has >=10 rigid bodies: " + str(rb))
+				_check(jt >= 8, "ragdoll has >=8 joints: " + str(jt))
 
 		# player verbs
 		arena.player.attack_timer = 0.0
