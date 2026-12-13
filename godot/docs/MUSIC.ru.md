@@ -125,7 +125,7 @@ python3 godot/tools/fix_music_imports.py godot
 
 ## 6. Проверка
 
-Автотест (`/tmp/godot-bin --headless --path godot -- --smoke`) — **133 проверки,
+Автотест (`/tmp/godot-bin --headless --path godot -- --smoke`) — **135 проверок,
 0 падений**; музыкальные:
 
 ```
@@ -138,6 +138,8 @@ phase: music
   ok   biome keyword: colosseum / desert
   ok   music folder scan returns a library
   ok   the soundtrack covers MENU … DEFEAT   (7 строк)
+  ok   every soundtrack file decodes: 19       (печатается длительность каждого трека)
+  ok   beds vs one-shots: 16/3
   ok   the boss intro stinger is picked up
   ok   combat rotation avoids repeats over 8 pulls
   ok   music volume is stored in the save

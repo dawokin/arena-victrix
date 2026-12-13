@@ -74,6 +74,7 @@ jobs:
           mkdir -p .ci
           if [ -f /tmp/smoke.log ]; then
             { grep -E "=== checks|SMOKE TEST|^  FAIL|^FAILED" /tmp/smoke.log || echo "no summary lines"; } > .ci/smoke-summary.txt
+            { echo "soundtrack mapping (file -> state -> biome -> length -> loop)"; sed -n '/soundtrack mapping/,/phase: arenas/p' /tmp/smoke.log | grep -E " -> " || echo "no tracks found"; } > .ci/music-mapping.txt
             if ! grep -q "SMOKE TEST PASSED" /tmp/smoke.log; then
               cp /tmp/smoke.log .ci/smoke-log.txt
             fi
