@@ -115,7 +115,7 @@ func _build_world() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_sky_contribution = 0.5
 	env.ambient_light_color = Color(str(env_def["sun_color"])).lerp(Color(str(env_def["ground"])), 0.45)
-	env.ambient_light_energy = 0.33
+	env.ambient_light_energy = 0.38
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.fog_enabled = true
 	env.fog_light_color = Color(str(env_def["fog"]))
@@ -152,6 +152,19 @@ func _build_world() -> void:
 	sun.shadow_enabled = bool(Save.get_setting("shadows", true))
 	sun.directional_shadow_max_distance = 70.0
 	sun.shadow_blur = 1.4
+
+	# ---- fill: a soft bounce from the camera side, so armour and faces keep
+	# their detail instead of collapsing into a silhouette against the sun
+	var fill: DirectionalLight3D = get_node_or_null("Fill") as DirectionalLight3D
+	if fill == null:
+		fill = DirectionalLight3D.new()
+		fill.name = "Fill"
+		add_child(fill)
+	fill.light_color = Color("ffdcb8")
+	fill.light_energy = 0.30
+	fill.rotation_degrees = Vector3(-32, -18, 0)
+	fill.shadow_enabled = false
+	fill.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 
 	camera = get_node_or_null("Camera")
 	if camera == null:

@@ -266,7 +266,7 @@ static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary
 			pil.bottom_radius = 0.19
 			pil.height = 3.15
 			pil.radial_segments = 10
-			var pil_mi := _add(pil, mat(TRAVERTINE.lightened(0.08), 0.9),
+			var pil_mi := _add(pil, mat(TRAVERTINE.darkened(0.04), 0.9),
 				Vector3(cos(pa) * pr, 1.58, sin(pa) * pr), root)
 			pil_mi.name = "Pilaster" + str(pil_i)
 			var base_block := BoxMesh.new()
@@ -276,7 +276,7 @@ static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary
 			base_mi.rotation.y = -pa + PI * 0.5
 			var cap := BoxMesh.new()
 			cap.size = Vector3(0.46, 0.16, 0.34)
-			var cap_mi := _add(cap, mat(TRAVERTINE.lightened(0.02), 0.88),
+			var cap_mi := _add(cap, mat(TRAVERTINE.lightened(0.05), 0.88),
 				Vector3(cos(pa) * pr, 3.10, sin(pa) * pr), root)
 			cap_mi.rotation.y = -pa + PI * 0.5
 		pil_i += 1
@@ -539,7 +539,7 @@ static func _brazier(root: Node3D, index: int, base: Vector3,
 		flame.height = randf_range(0.42, 0.60)
 		flame.radial_segments = 12
 		flame.rings = 6
-		var fi := _add(flame, emissive(Color("ff8a30"), 0.85),
+		var fi := _add(flame, emissive(Color("ff7a22"), 0.55),
 			Vector3(cos(ta) * 0.14, 1.24, sin(ta) * 0.14), node)
 		fi.name = "Flame" + str(tongue)
 		fi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

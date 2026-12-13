@@ -899,7 +899,7 @@ static func _build_galea(head: Node3D, helm_col: Color, crest_col: Color, accent
 		var hh: float = pts[i]["h"]
 		var kk: float = pts[i]["k"]
 		var tuft := _sphere(0.058, crest_col.darkened(0.04 + kk * 0.14), Vector3.ZERO, seg, 0.3)
-		tuft.scale = Vector3(0.62, hh / 0.058, 1.62)
+		tuft.scale = Vector3(0.40, hh / 0.058, 1.72)
 		tuft.name = "Plume"
 		segs.append(seg)
 		prev = seg
