@@ -88,8 +88,8 @@ const STATE_KEYWORDS := [
 	[DEFEAT, ["defeat", "loss", "lose", "death", "tragic", "lament", "requiem", "пораж"]],
 	[SHOP, ["shop", "draft", "upgrade", "boon", "лавк", "выбор"]],
 	[INTERMISSION, ["intermission", "rest", "calm", "ambient", "peace", "prep", "reprieve", "ruins", "catacombs", "передыш"]],
-	[LUDUS, ["ludus", "training", "courtyard", "barracks", "hub", "лудус", "трениров"]],
 	[MENU, ["menu", "main", "lobby", "title", "home", "prelude", "hero", "меню"]],
+	[LUDUS, ["ludus", "training", "courtyard", "barracks", "hub", "лудус", "трениров"]],
 	[COMBAT, ["combat", "battle", "fight", "arena", "clash", "wave", "brawl", "duel", "hunt", "бой"]],
 ]
 
@@ -418,8 +418,6 @@ func current_track() -> String:
 
 ## Switches the soundtrack. `opts`: {loc: String, force: bool}.
 func play_state(state: String, opts: Dictionary = {}) -> void:
-	if state == LUDUS:
-		state = MENU
 	if state == SHOP:
 		opts = opts.duplicate()
 		if not opts.has("loc"):

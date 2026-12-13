@@ -157,7 +157,8 @@ func _run() -> void:
 		if str(pl.bus) != "Music":
 			buses_ok = false
 	_check(buses_ok, "both players route to the Music bus")
-	_check(Music.classify("menu_ludus_theme.ogg") == "MENU", "name mapping: menu")
+	_check(Music.classify("menu_title_theme.ogg") == "MENU", "name mapping: menu")
+	_check(Music.classify("ludus_training_loop.ogg") == "LUDUS", "name mapping: ludus")
 	_check(Music.classify("combat_colosseum_theme.ogg") == "COMBAT", "name mapping: combat")
 	_check(Music.classify("boss_wrath_of_rome.ogg") == "BOSS", "name mapping: boss")
 	_check(Music.classify("intermission_calm.ogg") == "INTERMISSION", "name mapping: intermission")
