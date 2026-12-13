@@ -1,16 +1,2 @@
-  FAIL compiles: res://scripts/data/Waves.gd
-  FAIL compiles: res://scripts/ui/LudusMenu.gd
-  FAIL all 46 scripts compile
-  FAIL lobby screen was created
-  FAIL lobby draws an artwork for every arena (0)
-  FAIL barracks screen was created
-  FAIL barracks draws a plate on every card (0)
-=== checks: 222 failures: 7 ===
-FAILED: script failed to compile: res://scripts/data/Waves.gd
-FAILED: script failed to compile: res://scripts/ui/LudusMenu.gd
-FAILED: all 46 scripts compile
-FAILED: lobby screen was created
-FAILED: lobby draws an artwork for every arena (0)
-FAILED: barracks screen was created
-FAILED: barracks draws a plate on every card (0)
-SMOKE TEST FAILED
+=== checks: 222 failures: 0 ===
+SMOKE TEST PASSED
