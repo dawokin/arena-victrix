@@ -141,6 +141,10 @@ static func build(cfg: Dictionary) -> Dictionary:
 	var pauldron_col := trim
 	var crest_col := PLAYER_CREST if is_player else ENEMY_HELM
 	var accent := ENEMY_ACCENT
+	# enemies read as dark steel over charcoal: keep their class hue, kill the brightness
+	if not is_player and not is_ally:
+		tunic = tunic.lerp(ENEMY_HELM, 0.5).darkened(0.22)
+		trim = trim.lerp(ENEMY_HELM_LIGHT, 0.35)
 	if is_player:
 		helmet_col = STEEL.darkened(0.1)
 		pauldron_col = BRONZE

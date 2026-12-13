@@ -522,14 +522,14 @@ func _build_body(cfg: Dictionary) -> void:
 
 	# ---- weapon in the right palm
 	weapon_mat = StandardMaterial3D.new()
-	weapon_mat.albedo_color = Color("cfd8e6")
+	weapon_mat.albedo_color = Color("b9c6d8")
 	weapon_mat.metallic = 0.85
 	weapon_mat.roughness = 0.26
 	weapon_mat.emission_enabled = true
 	weapon_mat.emission = Color(0, 0, 0)
 	weapon_mat.emission_energy_multiplier = 0.0
 	flash_mats.append(weapon_mat)
-	_base_colors.append(Color("cfd8e6"))
+	_base_colors.append(Color("b9c6d8"))
 	WeaponMesh.build_weapon(weapon_kind, weapon_len, weapon_node, weapon_mat, trim)
 
 	# ---- shield in the left hand
