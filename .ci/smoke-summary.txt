@@ -1,9 +1,2 @@
-  FAIL compiles: res://scripts/game/CharacterRigBuilder.gd
-  FAIL all 35 scripts compile
-  FAIL weapon is mounted on RightForearm
-  FAIL shield is mounted on LeftForearm
-  FAIL fighter has a contact shadow on the sand
-  FAIL player has floor health/stamina arcs
-  FAIL rig has knee pivots (left/right shin)
-  FAIL cape is built from 4 overlapping segments: 0
-  FAIL crest is built from overlapping arc segments: 0
+=== checks: 90 failures: 0 ===
+SMOKE TEST PASSED
