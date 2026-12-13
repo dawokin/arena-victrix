@@ -106,39 +106,33 @@ func _run() -> void:
 	await _wait(6.5)
 	await _shot("03-arena")
 
-	# telegraph: an unparryable wind-up painted on the sand
+	# telegraph: both ground shapes in one frame — the player's slash fan and a
+	# thrust wedge. Driven directly, so no AI or attack token can steal them.
 	var tt_arena = App.host.get_child(0) if App.host != null and App.host.get_child_count() > 0 else null
 	if tt_arena != null and tt_arena.player != null:
 		Tokens.reset_pool()
 		for existing in tt_arena.fighters:
-			# only fighters that run the telegraph component have this hook
 			if existing != null and existing.has_method("telegraph_state") and existing.telegraph != null:
 				existing.telegraph.cancel()
-		tt_arena.spawn_enemy("murmillo", false, "", "enemy")
-		await _wait(0.3)
-		var tfoe = tt_arena.fighters[tt_arena.fighters.size() - 1]
-		if tfoe != null and tfoe.telegraph != null:
-			tfoe.position = Vector3(2.4, 0.0, 2.0)
-			tfoe.face_towards(Vector3.ZERO)
-			tfoe.invuln_t = 0.0
-			# the ordinary slash: the 120° fan every sword swing paints first
-			var tdata: AttackData = AttackPresets.light(0.85, 14.0)
-			tdata.shape_radius = 3.4
-			tdata.shape_angle_deg = 122.0
-			var begun: bool = tfoe.telegraph.begin(tdata)
-			# hold the tell mid-wind-up: full brightness, still growing
-			tfoe.telegraph._process(tdata.windup_duration * 0.8)
-			await _wait(0.15)
-			var tell: AttackTelegraph = tfoe.telegraph.telegraph
-			print("telegraph shot: begin=", begun, " state=", tfoe.telegraph.state_name(),
-				" visible=", tfoe.telegraph.zone.visible,
-				" pos=", tfoe.telegraph.zone.global_position,
-				" progress=", tell.progress,
-				" kind=", tell.kind,
-				" verts=", tell.vertex_count)
-			await _shot("08-telegraph")
-			tfoe.telegraph.cancel()
-			tfoe.queue_free()
+		var mine: AttackTelegraph = tt_arena.player.swing_tell
+		if mine != null:
+			mine.show_arc(3.4, 122.0, Color("f0b64b"))
+			mine.set_progress(0.95)
+		var thrust := AttackTelegraph.new()
+		thrust.name = "ShotThrustTell"
+		tt_arena.add_child(thrust)
+		thrust.global_position = Vector3(-3.1, 0.0, 1.4)
+		thrust.rotation.y = 0.9
+		thrust.show_wedge(3.8, 1.0, Color("d9534a"))
+		thrust.set_progress(0.9)
+		await _wait(0.15)
+		print("telegraph shot: arc verts=", mine.vertex_count if mine != null else -1,
+			" progress=", mine.progress if mine != null else -1.0,
+			" wedge verts=", thrust.vertex_count, " kind=", thrust.kind)
+		await _shot("08-telegraph")
+		if mine != null:
+			mine.hide_zone()
+		thrust.queue_free()
 
 	var stage = App.host.get_child(0) if App.host != null and App.host.get_child_count() > 0 else null
 	if stage != null:
