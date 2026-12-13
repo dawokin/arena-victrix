@@ -97,7 +97,58 @@ relaxation 1.05`, `angular_damp 1.35`. На каждом шарнире виси
 (`JOINT_BALL`), который закрывает стык: труп читается как тело, а не как
 рассыпанные капсулы.
 
-## 5. Скриншоты
+## 5. Второй проход детализации
+
+После первого прохода силуэты стали читаемыми, но плоскими, поэтому добавлен
+второй слой мелочей — и свет, который их проявляет.
+
+### Шлем (галея)
+
+| узел | что это |
+|---|---|
+| `Dome` | точеный купол `MeshKit.lathe` (18 секторов), сужается к макушке |
+| `Comb` + `Finial` | гребень, на котором держится плюмаж, и бронзовая шишечка |
+| `Rim` + 10 × `Rivet<i>` | бровный обод с заклёпками |
+| `Brow` | жёсткий козырёк над глазами |
+| `FaceMask` | изогнутая пластина `lathe_arc` (132°) с двумя тёмными `EyeSlit` |
+| `Grille0..2` | решётка на лице у NPC (у игрока открытое лицо) |
+| `NeckGuard` | отогнутый назад назатыльник (изогнутая пластина) |
+| `CheekGuardL/R` | нащёчники — две изогнутые пластины по бокам |
+| `CrestBase` | бронзовое седло плюмажа |
+
+### Доспех, руки, ноги
+
+* `Collar` — бронзовый воротник, `StrapBuckle0/1` — пряжки наплечных ремней;
+* `FlankPlateL/R` — изогнутые боковые пластины кирасы, `CuirassHem` — обод по низу;
+* `PauldronRimR/L` — обод по краю наплечника, `Manica0..3` — четыре кожаных
+  обруча на руке с мечом (маника);
+* `BracerTopR/L`, `BracerCuffR/L`, `WristBandR/L` — бронзовые обручи наручей;
+  `ThumbR/L` и `KnucklesR/L` — большой палец и костяшки на кулаке;
+* `ThighStrap` + `ThighStud` — ремень на бедре, `GreaveRidge`, `GreaveTop`,
+  `GreaveCuff` — ребро и обручи поножи;
+* `SandalStrap0..2` и `Toe0..2` — сандалии с ремешками и пальцы на обеих ногах;
+* `CapeFold*` — складки плаща, `CapeClasp0/1` — золотые застёжки.
+
+### Оружие и щит
+
+* `GripWrap0..3` — кожаная обмотка рукояти, `Pommel` — точёная головка,
+  `Fuller` — приподнятое ребро клинка (у мечей, кинжала и фалькаты);
+* шарики на концах гарды, втулка и ребро на листе копья, сауротер
+  (пятовый шип) у хасты, бородки на зубьях трезубца;
+* щит: 16 заклёпок по ободу пармы, кольцо вокруг умбона, 10 заклёпок и
+  эмблема-накладки на скутуме, кожаная окантовка боков.
+
+### Арена и свет
+
+* на стене появились **пилястры** (каждая четвёртая секция) с базой и
+  капителью, **карниз** с рядом дентикул, у знамён — кисти по нижнему краю;
+* над каждой жаровней поднимается **поток искр** (`GPUParticles3D`, 16 штук,
+  аддитивные билборды с радиальной текстурой, градиент от золота к нулю);
+* зрители — не капсулы, а фигурки с головой (один `MultiMesh`, слитый меш);
+* добавлен **заполняющий свет** со стороны камеры (`Fill`, 0.26, без теней):
+  доспех и лица перестали проваливаться в силуэт против солнца.
+
+## 6. Скриншоты
 
 | файл | что видно |
 |---|---|
@@ -107,7 +158,7 @@ relaxation 1.05`, `angular_damp 1.35`. На каждом шарнире виси
 | `docs/shots/07-ragdoll.png` | труп из 11 тел с шарнирами и шарами в стыках |
 | `docs/shots/08-telegraph.png` | золотой веер игрока (122°) и красный клин укола |
 
-## 6. Проверки (CI, последний прогон: **255 проверок, 0 падений**)
+## 7. Проверки (CI, последний прогон: **266 проверок, 0 падений**)
 
 ```
 ok  the four mode cards share one row and expand equally (4/4)
@@ -136,4 +187,15 @@ ok  the outer lip is a bright thin band: 0.85
 ok  a thrust paints a narrow spike instead of a fan
 ok  a slam paints a full ring
 ok  every ragdoll joint carries an explicit limit
+ok  the galea has a dome, comb, mask, eye slits, cheek guards and neck guard (0 missing)
+ok  the helmet rim is studded with rivets (10)
+ok  the cuirass wears a collar, buckles, flank plates and a hem (0 missing)
+ok  the sword arm is banded with a four-hoop manica (4)
+ok  both feet have sandal straps (6) and toes (6)
+ok  both hands have a thumb and knuckles
+ok  the hilt has 4 leather wraps, a turned pommel and a blade fuller
+ok  the shield face is riveted (16)
+ok  every brazier smoulders with ember particles: 4
+ok  the wall carries pilasters (14) and a cornice
+ok  every spectator is a body with a head, not a bare capsule
 ```
