@@ -47,6 +47,26 @@ func _meshes_in(node: Node, out: Array) -> void:
 		_meshes_in(c, out)
 
 
+func _test_wav(freq: float) -> AudioStreamWAV:
+	var rate := 22050
+	var frames := int(rate * 0.25)
+	var data := PackedByteArray()
+	data.resize(frames * 2)
+	for i in frames:
+		var v := sin(TAU * freq * float(i) / float(rate)) * 0.15
+		var s16 := int(clampf(v, -1.0, 1.0) * 32767.0)
+		data[i * 2] = s16 & 0xFF
+		data[i * 2 + 1] = (s16 >> 8) & 0xFF
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = rate
+	wav.stereo = false
+	wav.data = data
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wav.loop_end = frames
+	return wav
+
+
 func _check(condition: bool, message: String) -> void:
 	checks += 1
 	if condition:
@@ -126,6 +146,62 @@ func _run() -> void:
 	Save.laurels = saved_laurels
 	Save.levels["might"] = saved_level
 	Save.save_game()
+
+	# --- music system: buses, mapping, crossfade, saved volumes
+	print("phase: music")
+	_check(AudioServer.get_bus_index("Music") >= 0, "Music bus exists")
+	_check(AudioServer.get_bus_index("SFX") >= 0, "SFX bus exists")
+	_check(Music.debug_players().size() == 2, "two crossfading players")
+	var buses_ok := true
+	for pl in Music.debug_players():
+		if str(pl.bus) != "Music":
+			buses_ok = false
+	_check(buses_ok, "both players route to the Music bus")
+	_check(Music.classify("menu_ludus_theme.ogg") == "MENU", "name mapping: menu")
+	_check(Music.classify("combat_colosseum_theme.ogg") == "COMBAT", "name mapping: combat")
+	_check(Music.classify("boss_wrath_of_rome.ogg") == "BOSS", "name mapping: boss")
+	_check(Music.classify("intermission_calm.ogg") == "INTERMISSION", "name mapping: intermission")
+	_check(Music.classify("shop_draft.ogg") == "SHOP", "name mapping: shop")
+	_check(Music.classify("victory_fanfare.ogg") == "VICTORY", "name mapping: victory")
+	_check(Music.classify("defeat_lament.ogg") == "DEFEAT", "name mapping: defeat")
+	_check(Music.location_of("combat_colosseum.ogg") == "colosseum", "biome keyword: colosseum")
+	_check(Music.location_of("boss_desert_tyrant.ogg") == "carthage", "biome keyword: desert")
+	var lib: Dictionary = Music.scan_library()
+	_check(typeof(lib) == TYPE_DICTIONARY, "music folder scan returns a library")
+	print("  music library states: ", Music.states_with_music())
+	var saved_music_vol := float(Save.get_setting("music_volume", 70))
+	Music.set_music_volume(42.0, false)
+	_check(absf(float(Save.get_setting("music_volume", 0)) - 42.0) < 0.01, "music volume is stored in the save")
+	Music.set_music_volume(saved_music_vol, false)
+	# crossfade with injected streams: no audio files required
+	var wav_menu := _test_wav(220.0)
+	var wav_combat := _test_wav(330.0)
+	Music.override_catalog({
+		"MENU": {"*": [wav_menu]},
+		"COMBAT": {"*": [wav_combat]},
+		"BOSS": {"*": [wav_combat]},
+		"INTERMISSION": {"*": [wav_menu]},
+		"SHOP": {"*": [wav_menu]},
+		"VICTORY": {"*": [wav_menu]},
+		"DEFEAT": {"*": [wav_menu]},
+	})
+	Music.play_state("MENU", {"force": true})
+	await _wait(0.3)
+	_check(Music.current_state() == "MENU", "play_state switches the active state")
+	var first_player: AudioStreamPlayer = Music.debug_active_player()
+	_check(first_player.playing, "the incoming track is playing")
+	Music.play_state("COMBAT", {"force": true})
+	await _wait(1.5)
+	var second_player: AudioStreamPlayer = Music.debug_active_player()
+	_check(Music.current_state() == "COMBAT", "boss/combat switch takes effect")
+	_check(second_player != first_player, "crossfade swaps the active player")
+	_check(second_player.playing, "the crossfaded track plays")
+	_check(first_player.volume_db < -20.0, "the outgoing track faded out: " + str(first_player.volume_db))
+	_check(wav_menu.loop_mode == AudioStreamWAV.LOOP_FORWARD, "beds are forced to loop")
+	Music.set_loop(wav_combat, false)
+	_check(wav_combat.loop_mode == AudioStreamWAV.LOOP_DISABLED, "jingles do not loop")
+	Music.override_catalog({})
+	Music.scan_library()
 
 	# --- every arena builds and plays
 	print("phase: arenas")

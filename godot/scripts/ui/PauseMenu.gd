@@ -14,6 +14,7 @@ var stat_labels: Dictionary = {}
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 20
+	Music.set_ducked(true)
 	root = Control.new()
 	add_child(root)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -88,13 +89,30 @@ func _build_settings() -> Control:
 	head.add_child(fs)
 	v.add_child(head)
 
+	var music_row = Ui.hbox(10)
+	music_row.add_child(Ui.label(Loc.t("pause.music_volume"), 12, Ui.MUTED))
+	var music_slider = HSlider.new()
+	music_slider.min_value = 0.0
+	music_slider.max_value = 100.0
+	music_slider.step = 1.0
+	music_slider.value = float(Music.music_volume())
+	music_slider.custom_minimum_size = Vector2(0, 18)
+	music_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	music_row.add_child(music_slider)
+	var music_val = Ui.label("%d%%" % int(music_slider.value), 12, Ui.GOLD)
+	music_row.add_child(music_val)
+	music_slider.value_changed.connect(func(v2: float):
+		music_val.text = "%d%%" % int(v2)
+		Music.set_music_volume(v2, false))
+	v.add_child(music_row)
+
 	var vol_row = Ui.hbox(10)
-	vol_row.add_child(Ui.label(Loc.t("pause.volume"), 12, Ui.MUTED))
+	vol_row.add_child(Ui.label(Loc.t("pause.sfx_volume"), 12, Ui.MUTED))
 	volume_slider = HSlider.new()
 	volume_slider.min_value = 0.0
 	volume_slider.max_value = 100.0
 	volume_slider.step = 1.0
-	volume_slider.value = float(Save.get_setting("volume", 80))
+	volume_slider.value = float(Music.sfx_volume())
 	volume_slider.custom_minimum_size = Vector2(0, 18)
 	volume_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	volume_slider.value_changed.connect(_on_volume)
@@ -230,7 +248,7 @@ func _label_for(key: String) -> String:
 
 
 func _on_volume(value: float) -> void:
-	Save.set_setting("volume", value, false)
+	Music.set_sfx_volume(value, false)
 	Sfx.apply_volume()
 
 
@@ -247,6 +265,10 @@ func _set_lang(code: String) -> void:
 	Loc.set_lang(code)
 	Sfx.play("click", -8.0)
 	_rebuild()
+
+
+func _exit_tree() -> void:
+	Music.set_ducked(false)
 
 
 func _rebuild() -> void:
@@ -266,12 +288,14 @@ func _toggle_fullscreen() -> void:
 
 func _on_resume() -> void:
 	Sfx.play("click", -8.0)
+	Music.set_ducked(false)
 	if arena != null:
 		arena.resume()
 
 
 func _on_menu() -> void:
 	Sfx.play("click", -8.0)
+	Music.set_ducked(false)
 	get_tree().paused = false
 	if arena != null:
 		arena.quit_to_lobby()

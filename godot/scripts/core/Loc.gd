@@ -36,6 +36,8 @@ const STR := {
 	],
 	"menu.settings": ["НАСТРОЙКИ", "SETTINGS"],
 	"menu.volume": ["Громкость", "Volume"],
+	"menu.music_volume": ["Музыка", "Music"],
+	"menu.sfx_volume": ["Звуки", "SFX"],
 	"menu.postfx": ["ПОСТООБРАБОТКА", "POST FX"],
 	"menu.shadows": ["ТЕНИ", "SHADOWS"],
 	"menu.blood": ["КРОВЬ", "BLOOD"],
@@ -155,6 +157,8 @@ const STR := {
 	"pause.blood": ["Кровь и следы", "Blood & trails"],
 	"pause.shadows": ["Тени", "Shadows"],
 	"pause.volume": ["Громкость", "Volume"],
+	"pause.music_volume": ["Музыка", "Music"],
+	"pause.sfx_volume": ["Звуки", "SFX"],
 	"pause.continue": ["ПРОДОЛЖИТЬ БОЙ", "RESUME FIGHT"],
 	"pause.to_menu": ["В ГЛАВНОЕ\nМЕНЮ", "MAIN\nMENU"],
 	"pause.record": [

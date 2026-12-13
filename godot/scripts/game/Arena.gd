@@ -69,6 +69,7 @@ func _ready() -> void:
 	hud.arena = self
 	add_child(hud)
 	director.begin()
+	Music.play_state("COMBAT", {"loc": str(run.loc_id)})
 
 
 func _build_world() -> void:
@@ -426,6 +427,8 @@ func spawn_enemy(type_id: String, elite: bool, trait_key: String, side: String) 
 	e.configure(arch, int(run.wave), run.loc, side, elite, trait_key, hp_scale, dmg_scale)
 	e.face_towards(Vector3.ZERO)
 	fighters.append(e)
+	if _is_boss_type(type_id):
+		Music.play_state("BOSS", {"loc": str(run.loc_id), "force": true})
 	if fx != null:
 		fx.ring(pos, 1.4, Color("f0b64b"))
 
@@ -494,11 +497,15 @@ func buff_attack_speed() -> float:
 func on_wave_started(wave: int) -> void:
 	if fx != null:
 		fx.ring(Vector3.ZERO, radius_limit * 0.9, Color("f0b64b"))
+	if not _boss_alive():
+		Music.play_state("COMBAT", {"loc": str(run.loc_id)})
+	Sfx.play("horn", -10.0, 1.02)
 
 
 func on_wave_cleared(cleared: int) -> void:
 	if crowd != null:
 		crowd.set_excite(1.0)
+	Music.play_state("INTERMISSION", {"loc": str(run.loc_id)})
 	if training_mode:
 		return
 	if cleared >= int(run.loc["goal_wave"]):
@@ -517,6 +524,7 @@ func finish_run(conquered: bool) -> void:
 		return
 	ended = true
 	input_locked = true
+	Music.play_state("VICTORY" if conquered else "DEFEAT", {"force": true})
 	if hud != null:
 		hud.show_end(conquered)
 	if conquered:
@@ -535,6 +543,8 @@ func on_fighter_died(f) -> void:
 	fighters.erase(f)
 	if f == null or not is_instance_valid(f):
 		return
+	if bool(f.is_boss):
+		Music.play_state("COMBAT", {"loc": str(run.loc_id), "force": true})
 	if bool(f.is_player):
 		player_dead = true
 		input_locked = true
@@ -578,6 +588,7 @@ func offer_level_up() -> void:
 	level_up_modal = LevelUpScript.new()
 	level_up_modal.arena = self
 	add_child(level_up_modal)
+	Music.play_state("SHOP", {"loc": str(run.loc_id)})
 	get_tree().paused = true
 
 
@@ -587,6 +598,7 @@ func close_level_up() -> void:
 		level_up_modal.queue_free()
 	level_up_modal = null
 	get_tree().paused = false
+	Music.play_state("COMBAT", {"loc": str(run.loc_id), "force": true})
 
 
 func open_pause() -> void:
@@ -671,3 +683,24 @@ func fx_blood(pos: Vector3, dir: Vector3) -> void:
 func fx_boom(pos: Vector3, radius_v: float) -> void:
 	if fx != null:
 		fx.boom(pos, radius_v, Color("ff7a2a"))
+
+
+# ------------------------------------------------------------------ bosses
+
+## Boss archetypes: the shipped "champion" plus the named bosses the soundtrack
+## is themed around, so a future data entry is recognised without new wiring.
+const BOSS_TYPES := ["champion", "warlord", "dune_tyrant", "storm_chief", "frost_jarl", "cinder_colossus"]
+
+
+func _is_boss_type(type_id: String) -> bool:
+	if BOSS_TYPES.has(type_id):
+		return true
+	var arch: Dictionary = Enemies.get_arch(type_id)
+	return bool(arch.get("boss", false))
+
+
+func _boss_alive() -> bool:
+	for f in fighters:
+		if f != null and is_instance_valid(f) and bool(f.is_boss) and bool(f.alive):
+			return true
+	return false

@@ -11,6 +11,8 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = Ui.theme()
 	result = App.result
+	var won := bool(result.get("conquered", false))
+	Music.play_state("VICTORY" if won else "DEFEAT", {"force": true})
 	_build()
 
 

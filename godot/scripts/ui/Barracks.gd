@@ -16,6 +16,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = Ui.theme()
 	_build()
+	Music.play_state("LUDUS")
 
 
 func _build() -> void:

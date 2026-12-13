@@ -16,6 +16,7 @@ func _ready() -> void:
 	theme = Ui.theme()
 	if Save.get_setting("lang", "ru") != Loc.lang:
 		Save.set_setting("lang", Loc.lang, false)
+	Music.play_state("MENU")
 	_build()
 
 
@@ -356,22 +357,8 @@ func _build_settings() -> Control:
 	head.add_child(Ui.stretch(true, false))
 	v.add_child(head)
 
-	var vol_row = HBoxContainer.new()
-	vol_row.add_theme_constant_override("separation", 8)
-	vol_row.add_child(Ui.label(Loc.t("menu.volume"), 11, Ui.MUTED))
-	var slider = HSlider.new()
-	slider.min_value = 0.0
-	slider.max_value = 100.0
-	slider.step = 1.0
-	slider.value = float(Save.get_setting("volume", 80))
-	slider.custom_minimum_size = Vector2(0, 16)
-	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slider.value_changed.connect(_on_volume)
-	vol_row.add_child(slider)
-	var vol_label = Ui.label("%d%%" % int(slider.value), 11, Ui.GOLD)
-	vol_row.add_child(vol_label)
-	slider.value_changed.connect(func(val): vol_label.text = "%d%%" % int(val))
-	v.add_child(vol_row)
+	v.add_child(_volume_row("menu.music_volume", float(Music.music_volume()), true))
+	v.add_child(_volume_row("menu.sfx_volume", float(Music.sfx_volume()), false))
 
 	var row = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
@@ -421,6 +408,30 @@ func _on_arena_input(event: InputEvent, id: String) -> void:
 		Sfx.play("click", -10.0)
 		selected_loc = id
 		_build()
+
+
+func _volume_row(label_key: String, value: float, is_music: bool) -> HBoxContainer:
+	var row = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.add_child(Ui.label(Loc.t(label_key), 11, Ui.MUTED))
+	var slider = HSlider.new()
+	slider.min_value = 0.0
+	slider.max_value = 100.0
+	slider.step = 1.0
+	slider.value = value
+	slider.custom_minimum_size = Vector2(0, 16)
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var val = Ui.label("%d%%" % int(value), 11, Ui.GOLD)
+	slider.value_changed.connect(func(v2: float):
+		val.text = "%d%%" % int(v2)
+		if is_music:
+			Music.set_music_volume(v2, false)
+		else:
+			Music.set_sfx_volume(v2, false)
+			Sfx.apply_volume())
+	row.add_child(slider)
+	row.add_child(val)
+	return row
 
 
 func _on_volume(value: float) -> void:

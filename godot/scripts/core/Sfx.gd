@@ -16,11 +16,11 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for i in POOL_SIZE:
 		var p = AudioStreamPlayer.new()
-		p.bus = "Master"
+		p.bus = "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"
 		add_child(p)
 		_pool.append(p)
 	_ambient = AudioStreamPlayer.new()
-	_ambient.bus = "Master"
+	_ambient.bus = "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"
 	_ambient.volume_db = -80.0
 	add_child(_ambient)
 	_build_library()
@@ -31,12 +31,17 @@ func _ready() -> void:
 
 
 func apply_volume() -> void:
+	# the SFX slider owns the "volume" key (kept for save compatibility);
+	# MusicManager owns the Music bus
 	var v = float(Save.get_setting("volume", 80)) / 100.0
 	v = clampf(v, 0.0, 1.0)
+	var bus: int = AudioServer.get_bus_index("SFX")
+	if bus < 0:
+		bus = 0
 	if v <= 0.001:
-		AudioServer.set_bus_volume_db(0, -80.0)
+		AudioServer.set_bus_volume_db(bus, -80.0)
 	else:
-		AudioServer.set_bus_volume_db(0, linear_to_db(v))
+		AudioServer.set_bus_volume_db(bus, linear_to_db(v))
 
 
 func set_crowd(level: float) -> void:

@@ -10,6 +10,7 @@ var choices: Array = []
 
 
 func _ready() -> void:
+	Music.play_state("SHOP")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 30
 	root = Control.new()

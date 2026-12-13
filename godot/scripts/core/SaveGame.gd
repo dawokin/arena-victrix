@@ -37,6 +37,7 @@ func reset_defaults() -> void:
 	locations = {}
 	settings = {
 		"volume": 80,
+		"music_volume": 70,
 		"shake": true,
 		"damage_numbers": true,
 		"shadows": true,

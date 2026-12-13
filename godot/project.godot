@@ -19,6 +19,7 @@ config/icon="res://icon.svg"
 Save="*res://scripts/core/SaveGame.gd"
 Loc="*res://scripts/core/Loc.gd"
 Sfx="*res://scripts/core/Sfx.gd"
+Music="*res://scripts/core/MusicManager.gd"
 App="*res://scripts/core/App.gd"
 
 [display]
