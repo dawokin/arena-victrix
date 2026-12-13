@@ -22,8 +22,8 @@ WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using th
      at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
   shot user://shots/03-arena.png 1600x900 err=0
 REPORT meshes=766
-REPORT camera pos=(-0.112199, 35.0, 19.30788) rot_deg=(-59.65015, 0.006537, 0.0) fov=42.0
-REPORT player pos=(-0.254452, 0.0, -1.983515) scale=(1.0, 1.0, 1.0) visible=true
+REPORT camera pos=(0.02715, 35.0, 19.31012) rot_deg=(-59.65073, 0.000083, 0.0) fov=42.0
+REPORT player pos=(0.060268, 0.0, -1.977487) scale=(1.0, 1.0, 1.0) visible=true
 REPORT player mesh count=93
    player mesh Joint local_size=(0.193036, 0.198, 0.193036) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.0)
    player mesh @MeshInstance3D@968 local_size=(0.192113, 0.4, 0.202) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.21, 0.0)
@@ -130,7 +130,9 @@ REPORT run wave=1 training=false loc={ "id": "colosseum", "order": 0, "name": { 
    biggest @MeshInstance3D@844 vol=65 gpos=(-28.46741, 2.5, -14.94085) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
   shot user://shots/04-pause.png 1600x900 err=0
   shot user://shots/06-rig.png 1600x900 err=0
-  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(-0.966332, 0.139018, -4.921403) victim_pos=(-0.946543, 0.0, -1.865324)
+  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(-0.184105, 0.125864, -4.75459) victim_pos=(-0.518174, 0.0, -2.454947)
   shot user://shots/07-ragdoll.png 1600x900 err=0
   shot user://shots/05-overhead.png 1600x900 err=0
 === shots: 7 ===
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
