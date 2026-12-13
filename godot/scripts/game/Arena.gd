@@ -128,8 +128,8 @@ func _build_world() -> void:
 	# the tonemapped highlights creamy instead of grey
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.06
-	env.adjustment_saturation = 1.12
-	env.adjustment_brightness = 1.02
+	env.adjustment_saturation = 1.05
+	env.adjustment_brightness = 1.0
 	world_env.environment = env
 
 	# ---- sun: warm key light with soft shadows

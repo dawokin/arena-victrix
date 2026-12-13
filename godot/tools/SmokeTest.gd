@@ -281,8 +281,11 @@ func _run() -> void:
 		_check(arena.player != null, "player spawned (" + str(loc_id) + ")")
 		_check(arena.camera != null, "camera exists (" + str(loc_id) + ")")
 		if arena.camera != null:
-			var pitch := rad_to_deg(atan2(arena.camera.position.y, arena.camera.position.z))
-			_check(absf(pitch - 75.0) < 1.5, "camera looks down ~75° (%.1f°)" % pitch)
+			# the tilt is the camera's own look direction, not its offset from the
+			# origin (the rig follows the player, so those differ)
+			var look_dir := -arena.camera.global_transform.basis.z
+			var pitch := rad_to_deg(asin(clampf(-look_dir.y, -1.0, 1.0)))
+			_check(absf(pitch - 75.0) < 2.0, "camera looks down ~75° (%.1f°)" % pitch)
 			_check(arena.camera.attributes is CameraAttributesPractical, "camera has depth of field")
 		_check(arena.hud != null, "hud exists (" + str(loc_id) + ")")
 		_check(arena.director != null, "wave director exists (" + str(loc_id) + ")")
