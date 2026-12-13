@@ -1,2 +1,4 @@
-=== checks: 100 failures: 0 ===
-SMOKE TEST PASSED
+  FAIL name mapping: combat
+=== checks: 123 failures: 1 ===
+FAILED: name mapping: combat
+SMOKE TEST FAILED
