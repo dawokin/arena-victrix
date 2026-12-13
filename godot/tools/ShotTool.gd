@@ -164,21 +164,30 @@ func _run() -> void:
 				arena.player, {"knock": 9.0})
 			await _wait(1.4)
 			var corpses := 0
-			var body_pos := Vector3.ZERO
+			var centre := Vector3.ZERO
+			var counted := 0
 			for ch in arena.get_children():
 				if str(ch.name).begins_with("Ragdoll"):
 					corpses += 1
 					for b in ch.get_children():
 						if b is RigidBody3D:
-							body_pos = b.global_position
-							break
+							centre += b.global_position
+							counted += 1
+			if counted > 0:
+				centre /= float(counted)
 			print("  ragdoll check: corpse_root=", victim.ragdoll != null,
-				" roots=", corpses, " victim_pos=", victim.position, " body_pos=", body_pos)
+				" roots=", corpses, " bodies=", counted, " centre=", centre,
+				" victim_pos=", victim.position)
 			var cam3 := Camera3D.new()
 			arena.add_child(cam3)
-			cam3.fov = 52.0
-			var look: Vector3 = victim.position + Vector3(0, 0.25, 0)
-			cam3.global_position = look + Vector3(3.4, 2.9, 4.6)
+			cam3.fov = 50.0
+			var look: Vector3 = centre + Vector3(0, 0.2, 0)
+			var dir_out: Vector3 = (victim.position - arena.player.position)
+			dir_out.y = 0.0
+			if dir_out.length() < 0.2:
+				dir_out = Vector3(0, 0, 1)
+			dir_out = dir_out.normalized()
+			cam3.global_position = look + dir_out * 3.2 + Vector3(2.2, 2.3, 0)
 			cam3.look_at(look, Vector3.UP)
 			cam3.current = true
 			if arena.hud != null:

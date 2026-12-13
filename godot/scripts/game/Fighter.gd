@@ -319,7 +319,7 @@ func take_damage(amount: float, from_pos: Vector3, attacker = null, opts: Dictio
 	# secondary motion: shield recoil when blocking, torso recoil on a clean hit
 	notify_hit_reaction(bool(res["blocked"]), clampf(dmg / 18.0, 0.45, 2.0))
 	if dir.length_squared() > 0.0001:
-		_death_dir = dir.normalized()
+		_death_dir = -dir.normalized()   # knock the corpse away from the blow
 	flash_t = 0.09
 	_apply_flash()
 	var knock = float(opts.get("knock", 0.0))
@@ -413,7 +413,7 @@ func die() -> void:
 	# hand the body over to physics: the procedural model is hidden and eleven
 	# jointed rigid bodies take its place, inheriting the killing blow
 	if ragdoll == null and model != null and arena != null:
-		var push: Vector3 = _death_dir * 4.4 + Vector3(0.0, 1.7, 0.0)
+		var push: Vector3 = _death_dir * 3.2 + Vector3(0.0, 1.5, 0.0)
 		ragdoll = RagdollScript.spawn(arena, rig, push, _palette)
 	model.visible = false
 	if shadow_disc != null:

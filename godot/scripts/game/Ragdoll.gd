@@ -86,7 +86,7 @@ static func spawn(parent: Node3D, rig: Dictionary, impulse: Vector3, palette: Di
 		var share: float = rb.mass * 0.30
 		rb.apply_central_impulse(push * share)
 		rb.apply_torque_impulse(Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0),
-			randf_range(-1.0, 1.0)) * rb.mass * 0.55)
+			randf_range(-1.0, 1.0)) * rb.mass * 0.30)
 
 	var timer := Timer.new()
 	timer.wait_time = LIFE
@@ -143,6 +143,10 @@ static func _add_body(root: Node3D, reg: Dictionary, body_name: String, pivot,
 	rb.continuous_cd = true
 	rb.collision_layer = LAYER
 	rb.collision_mask = LAYER
+	var pm := PhysicsMaterial.new()
+	pm.friction = 0.9
+	pm.bounce = 0.02
+	rb.physics_material_override = pm
 	rb.transform = Transform3D(basis, centre)
 	var cs := CollisionShape3D.new()
 	cs.shape = shape
