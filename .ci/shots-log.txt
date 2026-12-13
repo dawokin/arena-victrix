@@ -19,9 +19,9 @@ WARNING: All audio drivers failed, falling back to the dummy driver.
   shot user://shots/01-lobby.png 1600x900 err=0
   shot user://shots/02-barracks.png 1600x900 err=0
   shot user://shots/03-arena.png 1600x900 err=0
-REPORT meshes=342
-REPORT camera pos=(-0.310178, 25.0, 15.58435) rot_deg=(-55.23328, 0.012171, 0.0) fov=50.0
-REPORT player pos=(-0.697312, 0.0, -3.16112) scale=(1.0, 1.0, 1.0) visible=true
+REPORT meshes=352
+REPORT camera pos=(0.093939, 25.0, 16.01741) rot_deg=(-55.24407, 0.000004, 0.0) fov=50.0
+REPORT player pos=(0.208752, 0.0, -2.18355) scale=(1.0, 1.0, 1.0) visible=true
 REPORT player mesh count=20
    player mesh @MeshInstance3D@829 local_size=(0.199722, 0.8, 0.21) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.42, 0.0)
    player mesh @MeshInstance3D@831 local_size=(0.199722, 0.8, 0.21) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.42, 0.0)

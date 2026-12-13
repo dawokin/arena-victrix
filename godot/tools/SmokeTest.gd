@@ -146,6 +146,29 @@ func _run() -> void:
 			arena.player.hp = 100000.0
 			arena.player.max_hp = 100000.0
 
+		# rig: weapon and shield must hang off the forearms and point forward
+		if str(loc_id) == "colosseum":
+			var wr = arena.player.weapon_node
+			var shd = arena.player.shield_node
+			_check(wr != null and wr.get_parent() != null and str(wr.get_parent().name) == "RightForearm",
+				"weapon is mounted on RightForearm")
+			_check(shd != null and shd.get_parent() != null and str(shd.get_parent().name) == "LeftForearm",
+				"shield is mounted on LeftForearm")
+			if wr != null:
+				var blade: Vector3 = (wr.global_transform.basis * Vector3(0, 1, 0)).normalized()
+				_check(blade.z > 0.55 and blade.y > -0.1,
+					"blade points forward and slightly up: " + str(blade))
+			var rig_meshes: Array = []
+			_meshes_in(arena.player, rig_meshes)
+			var shadow_ok := false
+			for m in rig_meshes:
+				var mi: MeshInstance3D = m
+				if mi.get_parent() == arena.player and mi.mesh is CylinderMesh and mi.position.y < 0.03:
+					shadow_ok = true
+			_check(shadow_ok, "fighter has a contact shadow on the sand")
+			_check(arena.player.arc_health != null and arena.player.arc_stamina != null,
+				"player has floor health/stamina arcs")
+
 		# combat
 		arena.spawn_enemy("pit_fighter", false, "", "enemy")
 		arena.spawn_enemy("murmillo", true, "swift", "enemy")

@@ -2,6 +2,9 @@ extends Node3D
 ## Base gladiator: a body built from primitives, procedural animation, damage,
 ## knockback, blocking, bleeding and death. Player and Enemy extend this.
 
+const CharacterRig = preload("res://scripts/game/CharacterRigBuilder.gd")
+const WeaponMesh = preload("res://scripts/game/WeaponMeshBuilder.gd")
+
 signal died(fighter)
 
 var arena = null
@@ -57,6 +60,16 @@ var arm_l: Node3D
 var arm_r: Node3D
 var weapon_node: Node3D
 var shield_node: Node3D
+var fore_l: Node3D
+var fore_r: Node3D
+var cape_node: Node3D
+var shadow_disc: MeshInstance3D
+var arc_health: MeshInstance3D
+var arc_stamina: MeshInstance3D
+var _shield_yaw: float = 35.0
+var _block_blend: float = 0.0
+var _arc_hp_last: float = -1.0
+var _arc_fury_last: float = -1.0
 var weapon_mat: StandardMaterial3D
 var bar_root: Node3D
 var bar_fill: MeshInstance3D
@@ -107,6 +120,7 @@ func _process(delta: float) -> void:
 	_move(delta)
 	_animate(delta)
 	_update_bar()
+	_update_floor_arcs()
 
 
 func _tick_timers(delta: float) -> void:
@@ -185,42 +199,58 @@ func _animate(delta: float) -> void:
 	leg_r.rotation.x = -stride
 	model.position.y = absf(sin(_run_phase)) * 0.04 * moving
 	model.rotation.y = yaw
-	var arm_swing = -0.25 + sin(_run_phase) * 0.22 * moving
+	var swing_deg = sin(_run_phase) * 6.0 * moving
 	var twist = 0.0
 	var lean = 0.0
 	if state == "windup":
 		var k = clampf(state_t / maxf(attack_windup, 0.01), 0.0, 1.0)
-		arm_swing = lerpf(-0.25, -2.5, ease(k, 0.35))
-		twist = lerpf(0.0, 0.55, k)
+		swing_deg = lerpf(0.0, -95.0, ease(k, 0.35))
+		twist = lerpf(0.0, 0.5, k)
 		lean = -0.05
 	elif state == "strike":
 		var k = clampf(state_t / 0.16, 0.0, 1.0)
-		arm_swing = lerpf(-2.5, 1.25, ease(k, 0.15))
-		twist = lerpf(0.55, -0.45, k)
-		lean = 0.12
+		swing_deg = lerpf(-95.0, 68.0, ease(k, 0.15))
+		twist = lerpf(0.5, -0.42, k)
+		lean = 0.1
 	elif state == "recover":
 		var k = clampf(state_t / maxf(attack_recover, 0.01), 0.0, 1.0)
-		arm_swing = lerpf(1.25, -0.25, k)
-		twist = lerpf(-0.45, 0.0, k)
+		swing_deg = lerpf(68.0, 0.0, k)
+		twist = lerpf(-0.42, 0.0, k)
 	elif state == "stagger":
 		twist = sin(state_t * 26.0) * 0.25
-		arm_swing = -0.9
-		lean = -0.22
+		swing_deg = -28.0
+		lean = -0.2
 	elif state == "dash":
-		lean = 0.35
-		arm_swing = -0.8
-	arm_r.rotation.x = arm_swing
-	arm_r.rotation.z = -0.15 + twist * 0.2
+		lean = 0.3
+		swing_deg = -18.0
+
+	# right arm: the resting combat stance plus the swing on top of it
+	arm_r.rotation_degrees = CharacterRig.STANCE_RIGHT_ARM + Vector3(swing_deg, 0.0, -twist * 14.0)
+	fore_r.rotation_degrees = CharacterRig.STANCE_RIGHT_FORE
 	model.rotation.z = twist * 0.22
 	torso.rotation.x = lean
+
+	# left arm: shield guard, pulled in front of the chest while blocking
+	_block_blend = move_toward(_block_blend, 1.0 if blocking else 0.0, delta * 7.0)
+	var la: Vector3 = CharacterRig.STANCE_LEFT_ARM.lerp(CharacterRig.BLOCK_LEFT_ARM, _block_blend)
+	var lf: Vector3 = CharacterRig.STANCE_LEFT_FORE.lerp(CharacterRig.BLOCK_LEFT_FORE, _block_blend)
+	arm_l.rotation_degrees = la + Vector3(sin(_run_phase + PI) * 4.0 * moving, 0.0, 0.0)
+	fore_l.rotation_degrees = lf
 	if blocking:
-		arm_l.rotation.x = -1.45
-		arm_l.rotation.y = 0.55
-		model.position.y -= 0.05
+		model.position.y -= 0.04
 		model.rotation.z = -0.08
-	else:
-		arm_l.rotation.x = -0.1 + sin(_run_phase + PI) * 0.3 * moving
-		arm_l.rotation.y = 0.0
+
+	# shield board: ~35° across the body at rest, square in front while blocking
+	if shield_node != null and shield_node.visible:
+		var target_yaw = 0.0 if blocking else 35.0
+		_shield_yaw = lerpf(_shield_yaw, target_yaw, clampf(delta * 9.0, 0.0, 1.0))
+		shield_node.global_rotation = Vector3(deg_to_rad(-6.0), yaw + deg_to_rad(_shield_yaw), 0.0)
+
+	# cape trails behind the stride and kicks out on strikes
+	if cape_node != null:
+		cape_node.rotation_degrees.x = -6.0 - moving * 26.0 + sin(_run_phase * 1.6) * 5.0 + twist * 12.0
+		cape_node.rotation_degrees.z = sin(_run_phase * 0.9) * 3.0
+
 	if berserk_t > 0.0:
 		model.rotation.z += sin(Time.get_ticks_msec() * 0.02) * 0.05
 	if state == "windup":
@@ -405,6 +435,10 @@ func die() -> void:
 	_fade_t = 0.0
 	state = "dead"
 	bar_root.visible = false
+	if arc_health != null:
+		arc_health.visible = false
+	if arc_stamina != null:
+		arc_stamina.visible = false
 	Sfx.play("death", -3.0, randf_range(0.9, 1.1))
 	died.emit(self)
 	if arena != null and arena.has_method("on_fighter_died"):
@@ -463,72 +497,64 @@ func _sphere(radius_v: float, color: Color, pos: Vector3, parent: Node3D) -> Mes
 
 
 func _build_body(cfg: Dictionary) -> void:
-	var body_color = Color(str(cfg.get("color", "8a6b4a")))
 	var trim = Color(str(cfg.get("trim", "d9c8a8")))
-	var skin = Color(str(cfg.get("skin", "c08d5f")))
 	var weapon_kind = str(cfg.get("weapon", "sword"))
 	var weapon_len = float(cfg.get("weapon_len", 0.95))
 
-	model = Node3D.new()
+	var rig: Dictionary = CharacterRig.build(cfg)
+	model = rig["model"]
 	model.scale = Vector3.ONE * body_scale
 	add_child(model)
 
-	# legs
-	leg_l = Node3D.new()
-	leg_l.position = Vector3(0.15, 0.86, 0.0)
-	model.add_child(leg_l)
-	_capsule(0.105, 0.8, body_color.darkened(0.25), Vector3(0, -0.42, 0), leg_l)
-	leg_r = Node3D.new()
-	leg_r.position = Vector3(-0.15, 0.86, 0.0)
-	model.add_child(leg_r)
-	_capsule(0.105, 0.8, body_color.darkened(0.25), Vector3(0, -0.42, 0), leg_r)
+	torso = rig["torso"]
+	head = rig["head"]
+	leg_l = rig["leg_l"]
+	leg_r = rig["leg_r"]
+	arm_l = rig["arm_l"]
+	arm_r = rig["arm_r"]
+	fore_l = rig["fore_l"]
+	fore_r = rig["fore_r"]
+	cape_node = rig["cape"]
+	weapon_node = rig["weapon_node"]
+	shield_node = rig["shield_node"]
+	flash_mats = rig["materials"]
+	_base_colors = rig["base_colors"]
 
-	# hips + tunic
-	var hips = _box(Vector3(0.42, 0.26, 0.3), body_color.darkened(0.15), Vector3(0, 0.95, 0), model)
-	hips.rotation.x = 0.0
-	# torso
-	torso = _capsule(0.24, 0.72, body_color, Vector3(0, 1.3, 0), model)
-	# belt
-	_box(Vector3(0.44, 0.09, 0.34), trim.darkened(0.3), Vector3(0, 1.02, 0), model)
-	# shoulder plates
-	_box(Vector3(0.18, 0.1, 0.24), trim, Vector3(0.28, 1.55, 0), model)
-	_box(Vector3(0.18, 0.1, 0.24), trim, Vector3(-0.28, 1.55, 0), model)
-	# head
-	head = _sphere(0.16, skin, Vector3(0, 1.75, 0), model)
-	var helmet = _sphere(0.17, trim.darkened(0.1), Vector3(0, 1.79, 0), model)
-	helmet.scale = Vector3(1.0, 0.85, 1.0)
-	if is_player:
-		_box(Vector3(0.06, 0.2, 0.3), Color("c0392b"), Vector3(0, 1.95, -0.02), model)
-		_box(Vector3(0.04, 0.14, 0.42), Color("e0553f"), Vector3(0, 2.02, -0.06), model)
+	# ---- weapon in the right palm
+	weapon_mat = StandardMaterial3D.new()
+	weapon_mat.albedo_color = Color("cfd8e6")
+	weapon_mat.metallic = 0.85
+	weapon_mat.roughness = 0.26
+	weapon_mat.emission_enabled = true
+	weapon_mat.emission = Color(0, 0, 0)
+	weapon_mat.emission_energy_multiplier = 0.0
+	flash_mats.append(weapon_mat)
+	_base_colors.append(Color("cfd8e6"))
+	WeaponMesh.build_weapon(weapon_kind, weapon_len, weapon_node, weapon_mat, trim)
 
-	# arms
-	arm_l = Node3D.new()
-	arm_l.position = Vector3(0.31, 1.5, 0.0)
-	model.add_child(arm_l)
-	_capsule(0.085, 0.62, skin, Vector3(0, -0.3, 0), arm_l)
-	arm_r = Node3D.new()
-	arm_r.position = Vector3(-0.31, 1.5, 0.0)
-	model.add_child(arm_r)
-	_capsule(0.085, 0.62, skin, Vector3(0, -0.3, 0), arm_r)
-
-	# shield (left hand)
-	shield_node = Node3D.new()
-	shield_node.position = Vector3(0.02, -0.52, 0.12)
-	arm_l.add_child(shield_node)
+	# ---- shield in the left hand
 	if shield_capable or is_player:
-		var shield_mesh = _box(Vector3(0.07, 0.46, 0.34), trim.darkened(0.15), Vector3(0, 0, 0.05), shield_node)
-		shield_mesh.rotation.x = 0.1
-		_sphere(0.06, Color("e0c070"), Vector3(0.06, 0, 0.06), shield_node)
+		var shield_style = "parma" if weapon_kind == "trident" or weapon_kind == "bow" else "scutum"
+		var cloth = Color("00000000")
+		if is_player:
+			cloth = Color("b3121a")
+		elif is_ally:
+			cloth = Color("1e3a8a")
+		WeaponMesh.build_shield(shield_style, shield_node, cloth)
 	else:
 		shield_node.visible = false
 
-	# weapon (right hand)
-	weapon_node = Node3D.new()
-	weapon_node.position = Vector3(0, -0.56, 0.05)
-	arm_r.add_child(weapon_node)
-	_build_weapon(weapon_kind, weapon_len, trim)
+	# ---- contact shadow keeps the fighter planted on the sand
+	shadow_disc = CharacterRig.contact_shadow(radius * 1.15, self)
 
-	# hit ring used for elites / bosses
+	# ---- floor arcs under the player (health + stamina)
+	if is_player:
+		_arc_hp_last = -1.0
+		_arc_fury_last = -1.0
+		arc_health = _make_arc(Color("22c55e"), 0.86)
+		arc_stamina = _make_arc(Color("38bdf8"), 1.02)
+
+	# ---- hit ring used for elites / bosses
 	ring_node = Node3D.new()
 	var ring = TorusMesh.new()
 	ring.inner_radius = 0.62
@@ -556,57 +582,37 @@ func _build_body(cfg: Dictionary) -> void:
 	_build_health_bar()
 
 
-func _build_weapon(kind: String, length_v: float, trim: Color) -> void:
-	weapon_mat = StandardMaterial3D.new()
-	weapon_mat.albedo_color = Color("cfd8e6")
-	weapon_mat.metallic = 0.75
-	weapon_mat.roughness = 0.32
-	weapon_mat.emission_enabled = true
-	weapon_mat.emission = Color(0, 0, 0)
-	weapon_mat.emission_energy_multiplier = 0.0
-	flash_mats.append(weapon_mat)
-	_base_colors.append(Color("cfd8e6"))
+func _make_arc(color: Color, radius_v: float) -> MeshInstance3D:
+	var mi = MeshInstance3D.new()
+	var m = StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = color
+	m.emission_enabled = true
+	m.emission = color
+	m.emission_energy_multiplier = 0.9
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	mi.mesh = CharacterRig.arc_ribbon(radius_v, 0.11, TAU)
+	mi.position = Vector3(0, 0.02, 0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	return mi
 
-	var blade: MeshInstance3D
-	if kind == "trident":
-		var shaft = CylinderMesh.new()
-		shaft.top_radius = 0.03
-		shaft.bottom_radius = 0.03
-		shaft.height = length_v
-		blade = _mesh_of(shaft, Color("b08a58"), Vector3(0, 0, length_v * 0.5), weapon_node)
-		blade.rotation.x = PI * 0.5
-		for i in 3:
-			var prong = _box(Vector3(0.02, 0.02, 0.34), Color("d8dee9"), Vector3((float(i) - 1.0) * 0.09, 0, length_v + 0.12), weapon_node)
-			prong.material_override = weapon_mat
-	elif kind == "bow":
-		var arc_mesh = TorusMesh.new()
-		arc_mesh.inner_radius = 0.24
-		arc_mesh.outer_radius = 0.28
-		arc_mesh.rings = 12
-		arc_mesh.ring_segments = 4
-		blade = _mesh_of(arc_mesh, Color("8a6a44"), Vector3(0, 0, 0.15), weapon_node)
-		blade.rotation.y = PI * 0.5
-		blade.scale = Vector3(1, 1.4, 1)
-	elif kind == "dagger":
-		var dm = BoxMesh.new()
-		dm.size = Vector3(0.05, 0.05, length_v)
-		blade = _mesh_of(dm, Color("cfd8e6"), Vector3(0, 0, length_v * 0.5), weapon_node)
-		blade.material_override = weapon_mat
-		_box(Vector3(0.03, 0.03, 0.16), trim.darkened(0.2), Vector3(0, 0, 0.02), weapon_node)
-	elif kind == "greatsword":
-		var gm = BoxMesh.new()
-		gm.size = Vector3(0.1, 0.03, length_v)
-		blade = _mesh_of(gm, Color("d8dee9"), Vector3(0, 0, length_v * 0.5), weapon_node)
-		blade.material_override = weapon_mat
-		_box(Vector3(0.26, 0.05, 0.06), trim.darkened(0.2), Vector3(0, 0, 0.02), weapon_node)
-	else:
-		var sm = BoxMesh.new()
-		sm.size = Vector3(0.07, 0.04, length_v)
-		blade = _mesh_of(sm, Color("cfd8e6"), Vector3(0, 0, length_v * 0.5), weapon_node)
-		blade.material_override = weapon_mat
-		_box(Vector3(0.2, 0.05, 0.05), trim.darkened(0.2), Vector3(0, 0, 0.02), weapon_node)
-	if blade != null:
-		blade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+func _update_floor_arcs() -> void:
+	if arc_health == null or arc_stamina == null:
+		return
+	var hp_frac = hp_fraction()
+	if absf(hp_frac - _arc_hp_last) > 0.03:
+		_arc_hp_last = hp_frac
+		arc_health.mesh = CharacterRig.arc_ribbon(0.86, 0.11, TAU * clampf(hp_frac, 0.001, 1.0))
+	var fury_frac = 0.0
+	if is_player and arena != null and arena.player != null:
+		fury_frac = clampf(float(arena.player.fury) / 100.0, 0.0, 1.0)
+	if absf(fury_frac - _arc_fury_last) > 0.03:
+		_arc_fury_last = fury_frac
+		arc_stamina.mesh = CharacterRig.arc_ribbon(1.02, 0.11, TAU * clampf(fury_frac, 0.001, 1.0))
 
 
 func _set_weapon_glow(color: Color, energy: float) -> void:
