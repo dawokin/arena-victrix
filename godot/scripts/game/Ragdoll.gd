@@ -255,6 +255,7 @@ static func _join_limited(root: Node3D, bodies: Dictionary, a_name: String, b_na
 
 static func _join(root: Node3D, bodies: Dictionary, a_name: String, b_name: String, pivot,
 		swing_deg: float, twist_deg: float) -> void:
+	var key: String = a_name + b_name
 	var a: RigidBody3D = bodies.get(a_name, null)
 	var b: RigidBody3D = bodies.get(b_name, null)
 	if a == null or b == null or pivot == null or not (pivot is Node3D):
