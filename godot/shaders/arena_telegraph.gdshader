@@ -36,41 +36,34 @@ void fragment() {
 
 	// ---- shape mask: 1 inside the danger zone, 0 outside
 	float inside = 0.0;
-	float extent = radius;
+	float reach = 0.0;
 	if (shape_type == 2) {
+		// circle: everything around the attacker
 		inside = step(dist, radius);
-		extent = radius;
+		reach = dist / max(radius, 0.0001);
 	} else if (shape_type == 1) {
+		// strip: a lane straight ahead
 		inside = step(abs(across), strip_width * 0.5) * step(0.0, along) * step(along, strip_length);
-		extent = strip_length;
+		reach = along / max(strip_length, 0.0001);
 	} else {
+		// cone: a sector in front of the attacker
 		float cos_lim = cos(radians(arc_deg * 0.5));
 		float dir_ok = step(cos_lim, along / max(dist, 0.0001));
 		inside = step(dist, radius) * dir_ok;
-		extent = radius;
+		reach = dist / max(radius, 0.0001);
 	}
 
 	if (inside < 0.5) {
-		discard;
-	}
-
-	// ---- fill: the danger grows from the attacker outwards (circle/cone) or
-	// from the attacker along the strip
-	float reach = mix(along, dist, step(shape_type, 1.0) * 0.0);
-	if (shape_type == 1) {
-		reach = along / max(extent, 0.0001);
+		// alpha 0 instead of discard: cheap and MSAA-safe, depth is not written
+		ALPHA = 0.0;
 	} else {
-		reach = dist / max(extent, 0.0001);
+		float filled = step(reach, progress);
+		float edge = smoothstep(progress - 0.12, progress + 0.02, reach) * (1.0 - step(1.0, reach));
+		vec3 col = zone_color.rgb;
+		float base_a = mix(0.14, 0.40, filled);
+		float glow = mix(0.30, 1.0, filled) + edge * 0.9;
+		float flicker = 0.92 + 0.08 * pulse;
+		ALBEDO = col * glow * flicker;
+		ALPHA = clamp(base_a + edge * 0.5, 0.0, 0.9) * opacity;
 	}
-	float filled = step(reach, progress);
-
-	// ---- look: dim floor warning + bright leading edge + centre glow
-	float edge = smoothstep(progress - 0.08, progress, reach) * (1.0 - step(1.0, reach));
-	vec3 col = zone_color.rgb;
-	float base_a = mix(0.16, 0.42, filled);
-	float glow = mix(0.35, 1.0, filled) + edge * 0.8;
-	float flicker = 0.92 + 0.08 * pulse;
-
-	ALBEDO = col * glow * flicker;
-	ALPHA = clamp(base_a + edge * 0.45, 0.0, 0.85) * opacity;
 }
