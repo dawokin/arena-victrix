@@ -218,10 +218,10 @@ static func build(cfg: Dictionary) -> Dictionary:
 	left_arm.position = Vector3(0.36, 0.79, 0)
 	hips.add_child(left_arm)
 
-	var pauldron_r := _sphere(0.155, pauldron_col, Vector3(-0.02, 0.02, 0), right_arm, 0.55)
-	pauldron_r.scale = Vector3(1.25, 0.85, 1.15)
-	var pauldron_l := _sphere(0.155, pauldron_col, Vector3(0.02, 0.02, 0), left_arm, 0.55)
-	pauldron_l.scale = Vector3(1.25, 0.85, 1.15)
+	var pauldron_r := _sphere(0.17, pauldron_col, Vector3(-0.03, 0.03, 0), right_arm, 0.5)
+	pauldron_r.scale = Vector3(1.35, 0.55, 1.25)
+	var pauldron_l := _sphere(0.17, pauldron_col, Vector3(0.03, 0.03, 0), left_arm, 0.5)
+	pauldron_l.scale = Vector3(1.35, 0.55, 1.25)
 
 	_capsule(0.095, 0.54, skin, Vector3(0, -0.28, 0), right_arm)
 	_capsule(0.095, 0.54, skin, Vector3(0, -0.28, 0), left_arm)
@@ -253,9 +253,9 @@ static func build(cfg: Dictionary) -> Dictionary:
 	neck.name = "Neck"
 	var head := _sphere(0.17, skin, Vector3(0, 1.03, 0.01), hips)
 	head.name = "Head"
-	var helmet := _sphere(0.185, helmet_col, Vector3(0, 1.06, 0), hips, 0.5)
+	var helmet := _sphere(0.2, helmet_col, Vector3(0, 1.07, 0), hips, 0.5)
 	helmet.name = "Helmet"
-	helmet.scale = Vector3(1.0, 0.92, 1.0)
+	helmet.scale = Vector3(1.0, 0.95, 1.05)
 	# cheek guards + neck guard read as a helmet from above
 	_box(Vector3(0.3, 0.1, 0.2), helmet_col.darkened(0.1), Vector3(0, 0.96, 0.02), hips)
 	_box(Vector3(0.26, 0.14, 0.06), helmet_col.darkened(0.15), Vector3(0, 1.0, -0.16), hips)

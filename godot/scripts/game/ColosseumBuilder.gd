@@ -7,8 +7,8 @@ extends RefCounted
 
 const CrowdScript = preload("res://scripts/game/Crowd.gd")
 
-const SAND := Color("c19257")
-const SAND_OUTER := Color("a87d4c")
+const SAND := Color("cf9f62")
+const SAND_OUTER := Color("b3844f")
 const TRAVERTINE := Color("dfd3be")
 const TRAVERTINE_DARK := Color("c7b79c")
 const STONE := Color("4a423b")

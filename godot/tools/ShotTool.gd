@@ -117,6 +117,36 @@ func _run() -> void:
 		await _shot("04-pause")
 		arena.resume()
 
+	# close-up: the rig, weapons and shields from a player-eye 3/4 angle
+	if arena != null and arena.player != null:
+		var ply = arena.player
+		var fwd: Vector3 = ply.forward()
+		var side: Vector3 = Vector3(fwd.z, 0.0, -fwd.x)
+		ply.position = Vector3(0, 0, 0)
+		ply.model.scale = Vector3.ONE * ply.body_scale
+		if arena.fighters.size() > 1:
+			var foe = arena.fighters[1]
+			foe.position = ply.position - side * 1.9 + fwd * 0.6
+			foe.face_towards(ply.position)
+			foe._spawn_t = 0.0
+			foe.model.scale = Vector3.ONE * foe.body_scale
+		if arena.hud != null:
+			arena.hud.visible = false
+		var cam := Camera3D.new()
+		arena.add_child(cam)
+		cam.fov = 38.0
+		cam.global_position = ply.position + fwd * 5.4 + side * 2.0 + Vector3(0, 2.6, 0)
+		cam.look_at(ply.position + Vector3(0, 1.05, 0), Vector3.UP)
+		cam.current = true
+		await _wait(0.5)
+		await _shot("06-rig")
+		cam.queue_free()
+		if arena.camera != null:
+			arena.camera.make_current()
+		if arena.hud != null:
+			arena.hud.visible = true
+		await _wait(0.2)
+
 	# fixed overhead camera: shows the arena layout regardless of the game camera
 	if arena != null and arena.camera != null:
 		var top := Camera3D.new()

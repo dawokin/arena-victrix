@@ -28,7 +28,7 @@ var crowd = null
 var flames: Array = []
 var lights: Array = []
 var radius_limit: float = 18.5
-const CAMERA_OFFSET := Vector3(0.0, 29.0, 16.7)  # 60° above the sand, whole arena in frame
+const CAMERA_OFFSET := Vector3(0.0, 31.5, 18.2)  # 60° above the sand, stands in frame
 const CAMERA_FOV := 42.0
 var shake_amount: float = 0.0
 var input_locked: bool = false
@@ -100,7 +100,7 @@ func _build_world() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_sky_contribution = 0.5
 	env.ambient_light_color = Color(str(env_def["sun_color"])).lerp(Color(str(env_def["ground"])), 0.45)
-	env.ambient_light_energy = 0.28
+	env.ambient_light_energy = 0.33
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.fog_enabled = true
 	env.fog_light_color = Color(str(env_def["fog"]))
@@ -111,7 +111,7 @@ func _build_world() -> void:
 	env.glow_bloom = 0.08
 	env.glow_hdr_threshold = 1.6
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.70
+	env.tonemap_exposure = 0.78
 	env.ssao_enabled = true
 	env.ssao_radius = 1.8
 	env.ssao_intensity = 1.7
@@ -129,7 +129,7 @@ func _build_world() -> void:
 		sun.name = "Sun"
 		add_child(sun)
 	sun.light_color = Color("fff0d4")
-	sun.light_energy = clampf(float(env_def["sun_energy"]) * 0.34, 0.55, 0.9)
+	sun.light_energy = clampf(float(env_def["sun_energy"]) * 0.4, 0.6, 0.95)
 	sun.rotation_degrees = Vector3(-54, 38, 0)
 	sun.shadow_enabled = bool(Save.get_setting("shadows", true))
 	sun.directional_shadow_max_distance = 70.0
