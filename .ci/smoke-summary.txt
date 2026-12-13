@@ -1,2 +1,6 @@
-=== checks: 167 failures: 0 ===
-SMOKE TEST PASSED
+  FAIL compiles: res://tools/ShotTool.gd
+  FAIL all 45 scripts compile
+=== checks: 208 failures: 2 ===
+FAILED: script failed to compile: res://tools/ShotTool.gd
+FAILED: all 45 scripts compile
+SMOKE TEST FAILED

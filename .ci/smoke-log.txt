@@ -1,10 +1,669 @@
 Godot Engine v4.4.stable.official.4c311cbee - https://godotengine.org
 
-SCRIPT ERROR: Parse Error: Cannot infer the type of "look_dir" variable because the value doesn't have a set type.
-          at: GDScript::reload (res://tools/SmokeTest.gd:286)
+SCRIPT ERROR: Parse Error: Function "_frames()" not found in base self.
+          at: GDScript::reload (res://tools/ShotTool.gd:113)
 SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
           at: GDScript::reload (res://scripts/core/Boot.gd:0)
 ERROR: Failed to load script "res://scripts/core/Boot.gd" with error "Compilation failed".
    at: load (modules/gdscript/gdscript.cpp:3022)
-SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'.
-          at: _ready (res://scripts/core/Boot.gd:15)
+=== Arena Victrix smoke test ===
+  FAIL compiles: res://tools/ShotTool.gd
+  FAIL all 45 scripts compile
+ERROR: SMOKE FAIL: all 45 scripts compile
+   at: push_error (core/variant/variant_utility.cpp:1098)
+  ok   bundled UI font loads
+  ok   font covers Latin
+  ok   font covers Cyrillic
+  ok   theme uses the bundled font
+  ok   App.host is bound to the boot scene
+  ok   lobby screen was created
+  ok   barracks screen was created
+  ok   barracks purchase succeeds with laurels
+  ok   upgrade level increased
+  ok   laurels were spent
+phase: parity
+  ok   ArenaTheme.tres exists
+  ok   theme loads from the resource
+  ok   panel stylebox comes from the theme
+  ok   panel is #1c1712 @ 0.92
+  ok   frame is #8c672e
+  ok   frame is 1px
+  ok   palette frame colour
+  ok   palette accent colour
+  ok   palette text colour
+  ok   palette background colour
+  ok   button text is warm cream
+  ok   label text is warm cream
+  ok   start button is #e5a93c
+  ok   start button has dark text
+  ok   reference file name: LudusMenu.gd
+  ok   reference file name: BarracksUI.gd
+  ok   reference file name: ArenaHUD.gd
+  ok   reference file name: GladiatorController.gd
+  ok   reference file name: SaveManager.gd
+  ok   save lives in user://save_data.cfg
+phase: music
+  ok   Music bus exists
+  ok   SFX bus exists
+  ok   two crossfading players
+  ok   both players route to the Music bus
+  ok   name mapping: menu
+  ok   name mapping: ludus
+  ok   name mapping: combat
+  ok   name mapping: boss
+  ok   name mapping: intermission
+  ok   name mapping: shop
+  ok   name mapping: victory
+  ok   name mapping: defeat
+  ok   biome keyword: colosseum
+  ok   biome keyword: desert
+  ok   music folder scan returns a library
+  music library states: ["DEFEAT", "VICTORY", "BOSS", "COMBAT", "MENU", "INTERMISSION", "LUDUS", "SHOP"]
+  ok   the soundtrack covers MENU
+  ok   the soundtrack covers LUDUS
+  ok   the soundtrack covers COMBAT
+  ok   the soundtrack covers BOSS
+  ok   the soundtrack covers INTERMISSION
+  ok   the soundtrack covers VICTORY
+  ok   the soundtrack covers DEFEAT
+  --- soundtrack mapping ---
+  Arena Defeat Stinger.ogg                             -> DEFEAT                     62.8 s  one-shot
+  Arena Victory Fanfare.ogg                            -> VICTORY                    61.9 s  one-shot
+  Arena Victrix Boss.ogg                               -> BOSS                      164.6 s  loop
+  Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg  -> COMBAT                    179.4 s  loop
+  Arena Victrix Combat.ogg                             -> COMBAT                    182.1 s  loop
+  Arena Victrix Prelude.ogg                            -> MENU                      180.9 s  loop
+  Barbarian Warlord Boss.ogg                           -> BOSS          germania    177.0 s  loop
+  Boss Intro Stinger.ogg                               -> STINGER                    56.2 s  one-shot
+  Desert Warlord Boss.ogg                              -> BOSS          carthage    109.8 s  loop
+  Exotic Beast Hunt.ogg                                -> COMBAT        carthage    181.9 s  loop
+  Final Colossus Boss.ogg                              -> BOSS          colosseum   171.0 s  loop
+  Imperial Palace Duel.ogg                             -> COMBAT        colosseum   181.0 s  loop
+  Noble Roman Hero.ogg                                 -> MENU          colosseum   177.3 s  loop
+  Nocturnal Ancient Ruins.ogg                          -> INTERMISSION              122.0 s  loop
+  Nordic Frost Boss.ogg                                -> BOSS          frost       171.9 s  loop
+  Roman Catacombs.ogg                                  -> INTERMISSION  colosseum   169.2 s  loop
+  Roman Naval Battle.ogg                               -> COMBAT        colosseum   172.6 s  loop
+  Tavern Mud-Pit Brawl.ogg                             -> COMBAT                    181.4 s  loop
+  Training Courtyard.ogg                               -> LUDUS                     161.7 s  loop
+  ok   every soundtrack file decodes: 19
+  ok   beds vs one-shots: 16/3
+  ok   the boss intro stinger is picked up
+  ok   combat rotation avoids repeats over 8 pulls
+  ok   music volume is stored in the save
+  ok   play_state switches the active state
+  ok   the incoming track is playing
+  ok   boss/combat switch takes effect
+  ok   crossfade swaps the active player
+  ok   the crossfaded track plays
+  ok   the outgoing track faded out: -60.0
+  ok   beds are forced to loop
+  ok   jingles do not loop
+phase: arenas
+--Main Shader--
+    1 | shader_type spatial;
+    2 | 
+    3 | 
+    4 | 
+    5 | 
+    6 | 
+    7 | 
+    8 | 
+    9 | render_mode unshaded, cull_disabled, depth_draw_never, blend_mix, shadows_disabled;
+   10 | 
+   11 | uniform float progress : hint_range(0.0, 1.0) = 0.0;
+   12 | uniform vec4 zone_color : source_color = vec4(0.0, 1.0, 0.8, 1.0);
+   13 | uniform vec3 origin = vec3(0.0);
+   14 | uniform vec3 forward = vec3(0.0, 0.0, -1.0);
+   15 | uniform int shape_type = 0; 
+   16 | uniform float radius = 2.6; 
+   17 | uniform float arc_deg = 90.0; 
+   18 | uniform float strip_length = 3.0; 
+   19 | uniform float strip_width = 1.5; 
+   20 | uniform float opacity = 1.0;
+   21 | uniform float pulse = 1.0;
+   22 | 
+   23 | varying vec3 world_pos;
+   24 | 
+   25 | void vertex() {
+   26 |  world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+   27 | }
+   28 | 
+   29 | void fragment() {
+   30 |  vec2 rel = world_pos.xz - origin.xz;
+   31 |  vec2 fwd = normalize(vec2(forward.x, forward.z));
+   32 |  vec2 side = vec2(-fwd.y, fwd.x);
+   33 |  float along = dot(rel, fwd);
+   34 |  float across = dot(rel, side);
+   35 |  float dist = length(rel);
+   36 | 
+   37 |  
+   38 |  float inside = 0.0;
+   39 |  float extent = radius;
+   40 |  if (shape_type == 2) {
+   41 |  inside = step(dist, radius);
+   42 |  extent = radius;
+   43 |  } else if (shape_type == 1) {
+   44 |  inside = step(abs(across), strip_width * 0.5) * step(0.0, along) * step(along, strip_length);
+   45 |  extent = strip_length;
+   46 |  } else {
+   47 |  float cos_lim = cos(radians(arc_deg * 0.5));
+   48 |  float dir_ok = step(cos_lim, along / max(dist, 0.0001));
+   49 |  inside = step(dist, radius) * dir_ok;
+   50 |  extent = radius;
+   51 |  }
+   52 | 
+   53 |  if (inside < 0.5) {
+   54 |  discard;
+   55 |  }
+   56 | 
+   57 |  
+   58 |  
+E  59->  float reach = mix(along, dist, step(shape_type, 1.0) * 0.0);
+   60 |  if (shape_type == 1) {
+   61 |  reach = along / max(extent, 0.0001);
+   62 |  } else {
+   63 |  reach = dist / max(extent, 0.0001);
+   64 |  }
+   65 |  float filled = step(reach, progress);
+   66 | 
+   67 |  
+   68 |  float edge = smoothstep(progress - 0.08, progress, reach) * (1.0 - step(1.0, reach));
+   69 |  vec3 col = zone_color.rgb;
+   70 |  float base_a = mix(0.16, 0.42, filled);
+   71 |  float glow = mix(0.35, 1.0, filled) + edge * 0.8;
+   72 |  float flicker = 0.92 + 0.08 * pulse;
+   73 | 
+   74 |  ALBEDO = col * glow * flicker;
+   75 |  ALPHA = clamp(base_a + edge * 0.45, 0.0, 0.85) * opacity;
+   76 | }
+   77 | 
+SHADER ERROR: Invalid arguments for the built-in function: "step(int,float)".
+          at: (null) (:59)
+ERROR: Shader compilation failed.
+   at: shader_set_code (servers/rendering/dummy/storage/material_storage.cpp:190)
+  ok   run screen created for colosseum
+  ok   player spawned (colosseum)
+  ok   camera exists (colosseum)
+  ok   camera looks down ~75° (75.0°)
+  ok   camera has depth of field
+  ok   hud exists (colosseum)
+  ok   wave director exists (colosseum)
+  ok   hazards built (colosseum)
+  ok   weapon is mounted on RightForearm
+  ok   shield is mounted on LeftForearm
+  ok   blade points along the fighter's facing and slightly up: (-0.417966, 0.246621, -0.874347) vs (-0.744193, 0.0, -0.667965)
+  ok   fighter has a contact shadow on the sand
+  ok   player has floor health/stamina arcs
+  ok   shield board is anchored in front of the chest: (-0.227835, 1.119936, -0.135406)
+  ok   rig has knee pivots (left/right shin)
+  ok   cape is built from 4 overlapping segments: 4
+  ok   crest is built from overlapping arc segments: 7
+  ok   combat idle lowers the hips: 0.85632729530334
+  ok   block blend pulls the shield arm across the chest
+  ok   windup winds the weapon arm back: (21.21219, -54.19219, 23.76125)
+  ok   enemies spawned (colosseum)
+  ok   hostiles_of returns targets (colosseum)
+  ok   killing an enemy counts (colosseum)
+  ok   death spawns a physics ragdoll (colosseum)
+  ok   ragdoll has >=10 rigid bodies: 11
+  ok   ragdoll has >=8 joints: 10
+  ok   berserk activates (colosseum)
+  ok   every ability executed without error (colosseum)
+  ok   rally summons allies (colosseum)
+  ok   boons change stats (colosseum)
+  ok   xp levels the gladiator (colosseum)
+  .. fire colosseum hp after standing in it: 99995.6 / 100000.0
+  ok   fire hazard burns the player (colosseum)
+  ok   wave director starts a wave (colosseum)
+  ok   wave deploys enemies (colosseum)
+  ok   wave is still running after deploy (colosseum)
+  ok   no solid mesh covers the arena (colosseum, found 0)
+  ok   pause pauses the tree (colosseum)
+  ok   resume unpauses the tree (colosseum)
+--Main Shader--
+    1 | shader_type spatial;
+    2 | 
+    3 | 
+    4 | 
+    5 | 
+    6 | 
+    7 | 
+    8 | 
+    9 | render_mode unshaded, cull_disabled, depth_draw_never, blend_mix, shadows_disabled;
+   10 | 
+   11 | uniform float progress : hint_range(0.0, 1.0) = 0.0;
+   12 | uniform vec4 zone_color : source_color = vec4(0.0, 1.0, 0.8, 1.0);
+   13 | uniform vec3 origin = vec3(0.0);
+   14 | uniform vec3 forward = vec3(0.0, 0.0, -1.0);
+   15 | uniform int shape_type = 0; 
+   16 | uniform float radius = 2.6; 
+   17 | uniform float arc_deg = 90.0; 
+   18 | uniform float strip_length = 3.0; 
+   19 | uniform float strip_width = 1.5; 
+   20 | uniform float opacity = 1.0;
+   21 | uniform float pulse = 1.0;
+   22 | 
+   23 | varying vec3 world_pos;
+   24 | 
+   25 | void vertex() {
+   26 |  world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+   27 | }
+   28 | 
+   29 | void fragment() {
+   30 |  vec2 rel = world_pos.xz - origin.xz;
+   31 |  vec2 fwd = normalize(vec2(forward.x, forward.z));
+   32 |  vec2 side = vec2(-fwd.y, fwd.x);
+   33 |  float along = dot(rel, fwd);
+   34 |  float across = dot(rel, side);
+   35 |  float dist = length(rel);
+   36 | 
+   37 |  
+   38 |  float inside = 0.0;
+   39 |  float extent = radius;
+   40 |  if (shape_type == 2) {
+   41 |  inside = step(dist, radius);
+   42 |  extent = radius;
+   43 |  } else if (shape_type == 1) {
+   44 |  inside = step(abs(across), strip_width * 0.5) * step(0.0, along) * step(along, strip_length);
+   45 |  extent = strip_length;
+   46 |  } else {
+   47 |  float cos_lim = cos(radians(arc_deg * 0.5));
+   48 |  float dir_ok = step(cos_lim, along / max(dist, 0.0001));
+   49 |  inside = step(dist, radius) * dir_ok;
+   50 |  extent = radius;
+   51 |  }
+   52 | 
+   53 |  if (inside < 0.5) {
+   54 |  discard;
+   55 |  }
+   56 | 
+   57 |  
+   58 |  
+E  59->  float reach = mix(along, dist, step(shape_type, 1.0) * 0.0);
+   60 |  if (shape_type == 1) {
+   61 |  reach = along / max(extent, 0.0001);
+   62 |  } else {
+   63 |  reach = dist / max(extent, 0.0001);
+   64 |  }
+   65 |  float filled = step(reach, progress);
+   66 | 
+   67 |  
+   68 |  float edge = smoothstep(progress - 0.08, progress, reach) * (1.0 - step(1.0, reach));
+   69 |  vec3 col = zone_color.rgb;
+   70 |  float base_a = mix(0.16, 0.42, filled);
+   71 |  float glow = mix(0.35, 1.0, filled) + edge * 0.8;
+   72 |  float flicker = 0.92 + 0.08 * pulse;
+   73 | 
+   74 |  ALBEDO = col * glow * flicker;
+   75 |  ALPHA = clamp(base_a + edge * 0.45, 0.0, 0.85) * opacity;
+   76 | }
+   77 | 
+SHADER ERROR: Invalid arguments for the built-in function: "step(int,float)".
+          at: (null) (:59)
+ERROR: Shader compilation failed.
+   at: shader_set_code (servers/rendering/dummy/storage/material_storage.cpp:190)
+  ok   run screen created for carthage
+  ok   player spawned (carthage)
+  ok   camera exists (carthage)
+  ok   camera looks down ~75° (75.0°)
+  ok   camera has depth of field
+  ok   hud exists (carthage)
+  ok   wave director exists (carthage)
+  ok   hazards built (carthage)
+  ok   enemies spawned (carthage)
+  ok   hostiles_of returns targets (carthage)
+  ok   killing an enemy counts (carthage)
+  ok   death spawns a physics ragdoll (carthage)
+  ok   ragdoll has >=10 rigid bodies: 11
+  ok   ragdoll has >=8 joints: 10
+  ok   berserk activates (carthage)
+  ok   every ability executed without error (carthage)
+  ok   rally summons allies (carthage)
+  ok   boons change stats (carthage)
+  ok   xp levels the gladiator (carthage)
+  ok   no fire hazard in carthage (slow/solid only)
+  ok   wave director starts a wave (carthage)
+  ok   wave deploys enemies (carthage)
+  ok   wave is still running after deploy (carthage)
+  ok   no solid mesh covers the arena (carthage, found 0)
+  ok   pause pauses the tree (carthage)
+  ok   resume unpauses the tree (carthage)
+--Main Shader--
+    1 | shader_type spatial;
+    2 | 
+    3 | 
+    4 | 
+    5 | 
+    6 | 
+    7 | 
+    8 | 
+    9 | render_mode unshaded, cull_disabled, depth_draw_never, blend_mix, shadows_disabled;
+   10 | 
+   11 | uniform float progress : hint_range(0.0, 1.0) = 0.0;
+   12 | uniform vec4 zone_color : source_color = vec4(0.0, 1.0, 0.8, 1.0);
+   13 | uniform vec3 origin = vec3(0.0);
+   14 | uniform vec3 forward = vec3(0.0, 0.0, -1.0);
+   15 | uniform int shape_type = 0; 
+   16 | uniform float radius = 2.6; 
+   17 | uniform float arc_deg = 90.0; 
+   18 | uniform float strip_length = 3.0; 
+   19 | uniform float strip_width = 1.5; 
+   20 | uniform float opacity = 1.0;
+   21 | uniform float pulse = 1.0;
+   22 | 
+   23 | varying vec3 world_pos;
+   24 | 
+   25 | void vertex() {
+   26 |  world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+   27 | }
+   28 | 
+   29 | void fragment() {
+   30 |  vec2 rel = world_pos.xz - origin.xz;
+   31 |  vec2 fwd = normalize(vec2(forward.x, forward.z));
+   32 |  vec2 side = vec2(-fwd.y, fwd.x);
+   33 |  float along = dot(rel, fwd);
+   34 |  float across = dot(rel, side);
+   35 |  float dist = length(rel);
+   36 | 
+   37 |  
+   38 |  float inside = 0.0;
+   39 |  float extent = radius;
+   40 |  if (shape_type == 2) {
+   41 |  inside = step(dist, radius);
+   42 |  extent = radius;
+   43 |  } else if (shape_type == 1) {
+   44 |  inside = step(abs(across), strip_width * 0.5) * step(0.0, along) * step(along, strip_length);
+   45 |  extent = strip_length;
+   46 |  } else {
+   47 |  float cos_lim = cos(radians(arc_deg * 0.5));
+   48 |  float dir_ok = step(cos_lim, along / max(dist, 0.0001));
+   49 |  inside = step(dist, radius) * dir_ok;
+   50 |  extent = radius;
+   51 |  }
+   52 | 
+   53 |  if (inside < 0.5) {
+   54 |  discard;
+   55 |  }
+   56 | 
+   57 |  
+   58 |  
+E  59->  float reach = mix(along, dist, step(shape_type, 1.0) * 0.0);
+   60 |  if (shape_type == 1) {
+   61 |  reach = along / max(extent, 0.0001);
+   62 |  } else {
+   63 |  reach = dist / max(extent, 0.0001);
+   64 |  }
+   65 |  float filled = step(reach, progress);
+   66 | 
+   67 |  
+   68 |  float edge = smoothstep(progress - 0.08, progress, reach) * (1.0 - step(1.0, reach));
+   69 |  vec3 col = zone_color.rgb;
+   70 |  float base_a = mix(0.16, 0.42, filled);
+   71 |  float glow = mix(0.35, 1.0, filled) + edge * 0.8;
+   72 |  float flicker = 0.92 + 0.08 * pulse;
+   73 | 
+   74 |  ALBEDO = col * glow * flicker;
+   75 |  ALPHA = clamp(base_a + edge * 0.45, 0.0, 0.85) * opacity;
+   76 | }
+   77 | 
+SHADER ERROR: Invalid arguments for the built-in function: "step(int,float)".
+          at: (null) (:59)
+ERROR: Shader compilation failed.
+   at: shader_set_code (servers/rendering/dummy/storage/material_storage.cpp:190)
+  ok   run screen created for germania
+  ok   player spawned (germania)
+  ok   camera exists (germania)
+  ok   camera looks down ~75° (75.0°)
+  ok   camera has depth of field
+  ok   hud exists (germania)
+  ok   wave director exists (germania)
+  ok   hazards built (germania)
+  ok   enemies spawned (germania)
+  ok   hostiles_of returns targets (germania)
+  ok   killing an enemy counts (germania)
+  ok   death spawns a physics ragdoll (germania)
+  ok   ragdoll has >=10 rigid bodies: 11
+  ok   ragdoll has >=8 joints: 10
+  ok   berserk activates (germania)
+  ok   every ability executed without error (germania)
+  ok   rally summons allies (germania)
+  ok   boons change stats (germania)
+  ok   xp levels the gladiator (germania)
+  .. fire germania hp after standing in it: 99994.8 / 100000.0
+  ok   fire hazard burns the player (germania)
+  ok   wave director starts a wave (germania)
+  ok   wave deploys enemies (germania)
+  ok   wave is still running after deploy (germania)
+  ok   no solid mesh covers the arena (germania, found 0)
+  ok   pause pauses the tree (germania)
+  ok   resume unpauses the tree (germania)
+phase: telegraph
+--Main Shader--
+    1 | shader_type spatial;
+    2 | 
+    3 | 
+    4 | 
+    5 | 
+    6 | 
+    7 | 
+    8 | 
+    9 | render_mode unshaded, cull_disabled, depth_draw_never, blend_mix, shadows_disabled;
+   10 | 
+   11 | uniform float progress : hint_range(0.0, 1.0) = 0.0;
+   12 | uniform vec4 zone_color : source_color = vec4(0.0, 1.0, 0.8, 1.0);
+   13 | uniform vec3 origin = vec3(0.0);
+   14 | uniform vec3 forward = vec3(0.0, 0.0, -1.0);
+   15 | uniform int shape_type = 0; 
+   16 | uniform float radius = 2.6; 
+   17 | uniform float arc_deg = 90.0; 
+   18 | uniform float strip_length = 3.0; 
+   19 | uniform float strip_width = 1.5; 
+   20 | uniform float opacity = 1.0;
+   21 | uniform float pulse = 1.0;
+   22 | 
+   23 | varying vec3 world_pos;
+   24 | 
+   25 | void vertex() {
+   26 |  world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+   27 | }
+   28 | 
+   29 | void fragment() {
+   30 |  vec2 rel = world_pos.xz - origin.xz;
+   31 |  vec2 fwd = normalize(vec2(forward.x, forward.z));
+   32 |  vec2 side = vec2(-fwd.y, fwd.x);
+   33 |  float along = dot(rel, fwd);
+   34 |  float across = dot(rel, side);
+   35 |  float dist = length(rel);
+   36 | 
+   37 |  
+   38 |  float inside = 0.0;
+   39 |  float extent = radius;
+   40 |  if (shape_type == 2) {
+   41 |  inside = step(dist, radius);
+   42 |  extent = radius;
+   43 |  } else if (shape_type == 1) {
+   44 |  inside = step(abs(across), strip_width * 0.5) * step(0.0, along) * step(along, strip_length);
+   45 |  extent = strip_length;
+   46 |  } else {
+   47 |  float cos_lim = cos(radians(arc_deg * 0.5));
+   48 |  float dir_ok = step(cos_lim, along / max(dist, 0.0001));
+   49 |  inside = step(dist, radius) * dir_ok;
+   50 |  extent = radius;
+   51 |  }
+   52 | 
+   53 |  if (inside < 0.5) {
+   54 |  discard;
+   55 |  }
+   56 | 
+   57 |  
+   58 |  
+E  59->  float reach = mix(along, dist, step(shape_type, 1.0) * 0.0);
+   60 |  if (shape_type == 1) {
+   61 |  reach = along / max(extent, 0.0001);
+   62 |  } else {
+   63 |  reach = dist / max(extent, 0.0001);
+   64 |  }
+   65 |  float filled = step(reach, progress);
+   66 | 
+   67 |  
+   68 |  float edge = smoothstep(progress - 0.08, progress, reach) * (1.0 - step(1.0, reach));
+   69 |  vec3 col = zone_color.rgb;
+   70 |  float base_a = mix(0.16, 0.42, filled);
+   71 |  float glow = mix(0.35, 1.0, filled) + edge * 0.8;
+   72 |  float flicker = 0.92 + 0.08 * pulse;
+   73 | 
+   74 |  ALBEDO = col * glow * flicker;
+   75 |  ALPHA = clamp(base_a + edge * 0.45, 0.0, 0.85) * opacity;
+   76 | }
+   77 | 
+SHADER ERROR: Invalid arguments for the built-in function: "step(int,float)".
+          at: (null) (:59)
+ERROR: Shader compilation failed.
+   at: shader_set_code (servers/rendering/dummy/storage/material_storage.cpp:190)
+  ok   arena for the telegraph phase
+  ok   light attack is parryable turquoise #00FFCC
+  ok   heavy attack is unparryable crimson #FF2A00
+  ok   boss slam is a wide circle
+  ok   parry window opens in the last stretch of the wind-up
+  ok   token pool caps concurrent wind-ups at 3
+  ok   a fourth attack is refused
+  ok   released token can be taken again
+  ok   telegraph test enemy spawned
+  ok   enemy carries telegraph + armour heat
+  ok   telegraph begins with a token
+  ok   enemy holds an attack token while winding up
+  ok   ground telegraph zone is shown
+  ok   state WINDUP while winding up
+  ok   zone fill progress grows: 0.50
+  ok   zone uses the parryable colour
+  ok   direction locks before the blow
+  ok   blow lands in the active window
+  ok   recovery returns the token
+  ok   parry lands inside the window
+  ok   a parry staggers the attacker
+  ok   stagger releases the token
+  ok   unparryable attack refuses the parry
+  ok   player has a shield component
+  ok   pressing block opens the parry window
+  ok   parryable hit is parried
+  ok   a parry charges the counter
+  ok   unparryable hit breaks the block
+  ok   armour heat accumulates
+  ok   not overheated at 40
+  ok   armour overheats at 100
+  ok   overheated enemy has a warning ring
+  ok   shield impact vents the overheated armour
+  ok   damaged shield can be thrown
+  ok   armour overload AoE runs without errors
+  ok   player has a gold ground ring
+  ok   player has a floating chevron
+  ok   camera never rotates (static view)
+  ok   camera only drifts slightly
+  ok   enemy health bar matches hp: 0.50 vs 0.50
+  ok   damaged enemy shows its bar
+phase: training
+--Main Shader--
+    1 | shader_type spatial;
+    2 | 
+    3 | 
+    4 | 
+    5 | 
+    6 | 
+    7 | 
+    8 | 
+    9 | render_mode unshaded, cull_disabled, depth_draw_never, blend_mix, shadows_disabled;
+   10 | 
+   11 | uniform float progress : hint_range(0.0, 1.0) = 0.0;
+   12 | uniform vec4 zone_color : source_color = vec4(0.0, 1.0, 0.8, 1.0);
+   13 | uniform vec3 origin = vec3(0.0);
+   14 | uniform vec3 forward = vec3(0.0, 0.0, -1.0);
+   15 | uniform int shape_type = 0; 
+   16 | uniform float radius = 2.6; 
+   17 | uniform float arc_deg = 90.0; 
+   18 | uniform float strip_length = 3.0; 
+   19 | uniform float strip_width = 1.5; 
+   20 | uniform float opacity = 1.0;
+   21 | uniform float pulse = 1.0;
+   22 | 
+   23 | varying vec3 world_pos;
+   24 | 
+   25 | void vertex() {
+   26 |  world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+   27 | }
+   28 | 
+   29 | void fragment() {
+   30 |  vec2 rel = world_pos.xz - origin.xz;
+   31 |  vec2 fwd = normalize(vec2(forward.x, forward.z));
+   32 |  vec2 side = vec2(-fwd.y, fwd.x);
+   33 |  float along = dot(rel, fwd);
+   34 |  float across = dot(rel, side);
+   35 |  float dist = length(rel);
+   36 | 
+   37 |  
+   38 |  float inside = 0.0;
+   39 |  float extent = radius;
+   40 |  if (shape_type == 2) {
+   41 |  inside = step(dist, radius);
+   42 |  extent = radius;
+   43 |  } else if (shape_type == 1) {
+   44 |  inside = step(abs(across), strip_width * 0.5) * step(0.0, along) * step(along, strip_length);
+   45 |  extent = strip_length;
+   46 |  } else {
+   47 |  float cos_lim = cos(radians(arc_deg * 0.5));
+   48 |  float dir_ok = step(cos_lim, along / max(dist, 0.0001));
+   49 |  inside = step(dist, radius) * dir_ok;
+   50 |  extent = radius;
+   51 |  }
+   52 | 
+   53 |  if (inside < 0.5) {
+   54 |  discard;
+   55 |  }
+   56 | 
+   57 |  
+   58 |  
+E  59->  float reach = mix(along, dist, step(shape_type, 1.0) * 0.0);
+   60 |  if (shape_type == 1) {
+   61 |  reach = along / max(extent, 0.0001);
+   62 |  } else {
+   63 |  reach = dist / max(extent, 0.0001);
+   64 |  }
+   65 |  float filled = step(reach, progress);
+   66 | 
+   67 |  
+   68 |  float edge = smoothstep(progress - 0.08, progress, reach) * (1.0 - step(1.0, reach));
+   69 |  vec3 col = zone_color.rgb;
+   70 |  float base_a = mix(0.16, 0.42, filled);
+   71 |  float glow = mix(0.35, 1.0, filled) + edge * 0.8;
+   72 |  float flicker = 0.92 + 0.08 * pulse;
+   73 | 
+   74 |  ALBEDO = col * glow * flicker;
+   75 |  ALPHA = clamp(base_a + edge * 0.45, 0.0, 0.85) * opacity;
+   76 | }
+   77 | 
+SHADER ERROR: Invalid arguments for the built-in function: "step(int,float)".
+          at: (null) (:59)
+ERROR: Shader compilation failed.
+   at: shader_set_code (servers/rendering/dummy/storage/material_storage.cpp:190)
+  ok   training screen created
+  ok   training flag set
+  ok   training director active
+phase: save
+  ok   save file round trip keeps laurels
+  ok   save file exists on disk
+  ok   save parses as a ConfigFile
+  ok   save has progress/levels/settings sections
+  ok   laurels are readable from the cfg
+  ok   upgrade levels are readable from the cfg
+  ok   settings are readable from the cfg
+=== checks: 208 failures: 2 ===
+FAILED: script failed to compile: res://tools/ShotTool.gd
+FAILED: all 45 scripts compile
+SMOKE TEST FAILED
+WARNING: 1 RID of type "CanvasItem" was leaked.
+     at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2677)
+ERROR: 7 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 2 RID allocations of type 'PN18TextServerAdvanced22ShapedTextDataAdvancedE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
