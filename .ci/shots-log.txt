@@ -23,11 +23,11 @@ WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using th
 WARNING: DoF blur is only available when using the Forward+ or Mobile renderers.
      at: camera_attributes_set_dof_blur (servers/rendering/storage/camera_attributes_storage.cpp:70)
   shot user://shots/03-arena.png 1600x900 err=0
-telegraph shot: begin=true state=RECOVERY visible=true pos=(2.4, 0.03, 2.0) progress=1.0 kind=0 verts=408
+telegraph shot: begin=true state=ACTIVE visible=true pos=(2.4, 0.03, 2.0) progress=1.0 kind=0 verts=408
   shot user://shots/08-telegraph.png 1600x900 err=0
-REPORT meshes=985
-REPORT camera pos=(0.169093, 33.0, 7.901728) rot_deg=(-75.0, 0.0, 0.0) fov=42.0
-REPORT player pos=(0.484839, 0.0, -2.693694) scale=(1.0, 1.0, 1.0) visible=true
+REPORT meshes=986
+REPORT camera pos=(-0.107627, 33.0, 7.847751) rot_deg=(-75.0, 0.0, 0.0) fov=42.0
+REPORT player pos=(-0.332741, 0.0, -2.868132) scale=(1.0, 1.0, 1.0) visible=true
 REPORT player mesh count=115
    player mesh TelegraphSector local_size=(0.0, 0.0, 0.0) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.03, 0.0)
    player mesh PlayerRing local_size=(1.6, 0.14, 1.6) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.045, 0.0)
@@ -156,7 +156,7 @@ REPORT run wave=1 training=false loc={ "id": "colosseum", "order": 0, "name": { 
    biggest @MeshInstance3D@834 vol=65 gpos=(26.45893, 2.5, 18.26328) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
   shot user://shots/04-pause.png 1600x900 err=0
   shot user://shots/06-rig.png 1600x900 err=0
-  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(-0.726532, 0.146138, -2.537356) victim_pos=(-0.530732, 0.0, -1.043756)
+  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(2.993422, 0.158533, -1.6513) victim_pos=(1.618055, 0.0, -0.754944)
   shot user://shots/07-ragdoll.png 1600x900 err=0
   shot user://shots/05-overhead.png 1600x900 err=0
 === shots: 8 ===
@@ -164,5 +164,3 @@ WARNING: 2 RIDs of type "CanvasItem" were leaked.
      at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2679)
 WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
      at: cleanup (core/object/object.cpp:2378)
-ERROR: 2 resources still in use at exit (run with --verbose for details).
-   at: clear (core/io/resource.cpp:614)
