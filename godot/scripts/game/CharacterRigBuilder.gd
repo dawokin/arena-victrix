@@ -44,7 +44,7 @@ const SHOULDER_X := 0.24     # half shoulder span
 const UPPER_ARM := 0.30
 const FOREARM := 0.30
 const HEAD_Y := 0.56         # head centre above the waist
-const SHOULDER_SPAN := 0.68  # widest point across the deltoids
+const SHOULDER_SPAN := 0.70  # widest point across the deltoids
 const WAIST_SPAN := 0.44     # 1.55 : 1, heroic V torso
 
 # ---- palette -------------------------------------------------------------
@@ -555,9 +555,13 @@ static func _build_galea(head: Node3D, helm_col: Color, crest_col: Color, accent
 	head.add_child(helmet)
 
 	# dome + rim
-	var dome := _sphere(0.166, helm_col, Vector3(0, 0.012, -0.005), helmet, 0.45)
+	var dome := _sphere(0.172, helm_col, Vector3(0, 0.000, -0.008), helmet, 0.45)
 	dome.name = "Dome"
-	dome.scale = Vector3(1.04, 1.0, 1.10)
+	dome.scale = Vector3(1.06, 1.02, 1.12)
+	# brow ridge: a hard highlight that separates the dome from the face
+	var brow := _box(Vector3(0.30, 0.045, 0.10), helm_col.lightened(0.10), Vector3(0, 0.055, 0.115), helmet, 0.4)
+	brow.name = "Brow"
+	brow.rotation_degrees = Vector3(8, 0, 0)
 	var rim := TorusMesh.new()
 	rim.inner_radius = 0.150
 	rim.outer_radius = 0.181
@@ -570,10 +574,10 @@ static func _build_galea(head: Node3D, helm_col: Color, crest_col: Color, accent
 	guard.name = "NeckGuard"
 	guard.rotation_degrees = Vector3(-16, 0, 0)
 	# cheek guards
-	var cheek_l := _box(Vector3(0.062, 0.155, 0.135), helm_col.darkened(0.05), Vector3(0.135, -0.075, 0.045), helmet, 0.4)
+	var cheek_l := _box(Vector3(0.070, 0.175, 0.150), helm_col.darkened(0.05), Vector3(0.138, -0.078, 0.045), helmet, 0.4)
 	cheek_l.name = "CheekGuardL"
 	cheek_l.rotation_degrees = Vector3(0, 0, 9)
-	var cheek_r := _box(Vector3(0.062, 0.155, 0.135), helm_col.darkened(0.05), Vector3(-0.135, -0.075, 0.045), helmet, 0.4)
+	var cheek_r := _box(Vector3(0.070, 0.175, 0.150), helm_col.darkened(0.05), Vector3(-0.138, -0.078, 0.045), helmet, 0.4)
 	cheek_r.name = "CheekGuardR"
 	cheek_r.rotation_degrees = Vector3(0, 0, -9)
 

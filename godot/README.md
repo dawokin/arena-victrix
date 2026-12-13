@@ -31,7 +31,8 @@ godot --headless --path godot -- --smoke   # SMOKE TEST PASSED, exit 0
 кириллица), проходит лобби, казармы (покупка/возврат), все три арены, спавн/убийство
 врагов, деплой волны, геометрию арены, все 9 способностей, буны, опыт, огонь на арене,
 паузу, тренировочный режим, сохранение и облик бойцов (оружие в ладони, щит на
-предплечье, контактная тень, дуги HP/стамины) — 84 проверки, `failures: 0`.
+предплечье, направление клинка, коленные шарниры, 4 сегмента плаща, сегменты гребня,
+позы блока и замаха, контактная тень, дуги HP/стамины) — 90 проверок, `failures: 0`.
 
 ## Скриншоты
 
@@ -41,10 +42,10 @@ godot --headless --path godot -- --smoke   # SMOKE TEST PASSED, exit 0
 |---|---|
 | `01-lobby.png` | лобби, выбор арены |
 | `02-barracks.png` | казармы славы |
-| `03-arena.png` | бой в Колизее: песок, печать `S·P·Q·R`, жаровни, трибуны |
+| `03-arena.png` | бой в Колизее: песок на шейдере, печать `S·P·Q·R`, жаровни, трибуны |
 | `04-pause.png` | пауза и настройки |
 | `05-overhead.png` | вся чаша Колизея сверху: трибуны, толпа, четыре жаровни |
-| `06-rig.png` | крупный план бойцов: шлем с гребнем, щит с умбоном, оружие в ладони |
+| `06-rig.png` | крупный план бойцов: галея с гребнем, щит с умбоном, оружие в ладони, суставы и колени |
 
 ## Структура
 
@@ -58,8 +59,10 @@ godot/
 │   ├── core/                # Boot, SaveGame, Loc (RU/EN), Sfx, App (роутер экранов)
 │   ├── data/                # Upgrades, Locations, Enemies, Arsenal, Waves, Boons, Contracts
 │   ├── game/                # Run, Arena, Fighter, Player, Enemy, WaveDirector…
-│   │                        # CharacterRigBuilder (тело гладиатора), WeaponMeshBuilder
-│   │                        # (клинки/древковое/щиты), ArenaBuilder + ColosseumBuilder
+│   │                        # CharacterRigBuilder (анатомия гладиатора),
+│   │                        # ProceduralAnimator (стойка, бег, трёхфазные удары),
+│   │                        # WeaponMeshBuilder (клинки/древковое/щиты),
+│   │                        # ArenaBuilder + ColosseumBuilder (песок на шейдере)
 │   ├── ui/                  # Ui (тема), Hud, Lobby, Barracks, PauseMenu, LevelUp, GameOver
 │   └── tools/               # SmokeTest.gd (--smoke), ShotTool.gd (--shots)
 ├── assets/fonts/            # Inter 400/600, Latin+Cyrillic, OFL

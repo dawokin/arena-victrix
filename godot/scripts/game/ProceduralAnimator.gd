@@ -21,8 +21,8 @@ const Rig = preload("res://scripts/game/CharacterRigBuilder.gd")
 # ---- tuning --------------------------------------------------------------
 const IDLE_BREATH_HZ := 1.8      # chest rise/fall
 const IDLE_CROUCH := 0.06        # hips drop from full height
-const STANCE_PELVIS_YAW := 12.0  # pelvis bladed ~12°
-const STANCE_CHEST_YAW := -6.0   # chest counter-rotates 6° (net ~6° open)
+const STANCE_PELVIS_YAW := 22.0  # pelvis bladed ~22° to the right
+const STANCE_CHEST_YAW := -10.0  # chest counter-rotates 10° (net ~12° open)
 const STANCE_TOE_OUT := 25.0     # back foot turned out
 const RUN_LEAN_MAX := 14.0       # degrees of forward lean at full speed
 const KNEE_FLEX_MAX := 1.13      # 65°

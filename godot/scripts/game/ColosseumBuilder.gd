@@ -201,11 +201,12 @@ static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary
 	while tick < 24:
 		var ta := TAU * float(tick) / 24.0
 		var tick_mesh := BoxMesh.new()
-		tick_mesh.size = Vector3(0.16, 0.012, 0.05)
-		var tm := _add(tick_mesh, mat(BANNER_GOLD.darkened(0.2), 0.7, 0.3),
-			Vector3(cos(ta) * 3.15, seal_y, sin(ta) * 3.15), root)
+		tick_mesh.size = Vector3(0.26, 0.008, 0.075)
+		var tm := _add(tick_mesh, mat(BANNER_GOLD.lightened(0.08), 0.55, 0.35),
+			Vector3(cos(ta) * 3.15, seal_y + 0.006, sin(ta) * 3.15), root)
 		tm.rotation.y = -ta
 		tm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		tm.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		tick += 1
 
 	# ----------------------------------------------------------------- wall
