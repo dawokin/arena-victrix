@@ -161,7 +161,7 @@ func _build_world() -> void:
 		fill.name = "Fill"
 		add_child(fill)
 	fill.light_color = Color("ffdcb8")
-	fill.light_energy = 0.26
+	fill.light_energy = 0.22
 	fill.rotation_degrees = Vector3(-32, -18, 0)
 	fill.shadow_enabled = false
 	fill.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY

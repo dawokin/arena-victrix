@@ -301,7 +301,10 @@ static func _join(root: Node3D, bodies: Dictionary, a_name: String, b_name: Stri
 	ball.mesh = bm
 	ball.material_override = _mat(Color("8a5c34"), 0.82)
 	ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	joint.add_child(ball)
+	# the joint itself never moves, so the ball hangs off the *parent body*:
+	# otherwise a corpse leaves a constellation of balls floating in mid-air
+	a.add_child(ball)
+	ball.global_position = node.global_position
 
 
 ## Lofted cuirass: wide shoulders, narrow waist.
