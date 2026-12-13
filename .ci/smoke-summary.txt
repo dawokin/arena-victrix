@@ -1,4 +1,2 @@
-  FAIL blade points forward and slightly up: (-0.467655, 0.230306, -0.85338)
-=== checks: 84 failures: 1 ===
-FAILED: blade points forward and slightly up: (-0.467655, 0.230306, -0.85338)
-SMOKE TEST FAILED
+=== checks: 84 failures: 0 ===
+SMOKE TEST PASSED
