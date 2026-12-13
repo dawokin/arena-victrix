@@ -332,10 +332,12 @@ static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary
 	var lights: Array = []
 	var brazier_r := 11.8
 	var brazier_angles := [PI * 0.25, PI * 0.75, PI * 1.25, PI * 1.75]
+	var brazier_index := 0
 	for bangle in brazier_angles:
 		var ang3: float = float(bangle)
 		var bpos := Vector3(cos(ang3) * brazier_r, 0.0, sin(ang3) * brazier_r)
-		_brazier(root, bpos, ang3, flames, lights)
+		_brazier(root, brazier_index, bpos, flames, lights)
+		brazier_index += 1
 		hazards.append({"kind": "fire", "pos": bpos, "radius": 1.35, "dps": 22.0})
 
 	return {
@@ -348,10 +350,15 @@ static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary
 
 
 ## One bronze brazier: a tripod, a lathe-turned bowl, spikes around the rim,
-## a bed of coals and a flickering warm light. Returns nothing: the flame and
-## light descriptors are appended to the arena's animation lists.
-static func _brazier(root: Node3D, base: Vector3, angle: float,
+## a bed of coals and a flickering warm light. Everything hangs off one
+## `Brazier<i>` node, so the parts are always grouped and uniquely named.
+static func _brazier(root: Node3D, index: int, base: Vector3,
 		flames: Array, lights: Array) -> void:
+	var node := Node3D.new()
+	node.name = "Brazier" + str(index)
+	node.position = base
+	root.add_child(node)
+
 	var bronze := mat(Color("8a5f28"), 0.36, 0.85)
 	var bronze_light := mat(Color("c08a3e"), 0.30, 0.75)
 	var bronze_dark := mat(Color("5d3f1c"), 0.48, 0.7)
@@ -360,17 +367,18 @@ static func _brazier(root: Node3D, base: Vector3, angle: float,
 	var leg := 0
 	while leg < 3:
 		var la: float = TAU * float(leg) / 3.0 + 0.4
-		var foot := base + Vector3(cos(la) * 0.62, 0.0, sin(la) * 0.62)
-		var top := base + Vector3(cos(la) * 0.24, 0.72, sin(la) * 0.24)
+		var foot := Vector3(cos(la) * 0.62, 0.0, sin(la) * 0.62)
+		var top := Vector3(cos(la) * 0.24, 0.72, sin(la) * 0.24)
 		var leg_mi := _strut(foot, top, 0.075, bronze_dark)
-		leg_mi.name = "BrazierLeg" + str(leg)
-		root.add_child(leg_mi)
+		leg_mi.name = "Leg" + str(leg)
+		node.add_child(leg_mi)
 		var hoof := CylinderMesh.new()
 		hoof.top_radius = 0.09
 		hoof.bottom_radius = 0.13
 		hoof.height = 0.12
 		hoof.radial_segments = 10
-		_add(hoof, bronze, foot + Vector3(0, 0.06, 0), root)
+		var hoof_mi := _add(hoof, bronze, foot + Vector3(0, 0.06, 0), node)
+		hoof_mi.name = "Hoof" + str(leg)
 		leg += 1
 
 	# ---- bowl: lathe-turned profile, wide lip, rounded belly
@@ -380,25 +388,25 @@ static func _brazier(root: Node3D, base: Vector3, angle: float,
 		Vector2(0.76, 1.20),
 	]
 	var bowl := MeshKit.lathe(bowl_profile, 22, Color("a8742f"), Color("5d3f1c"), true, false)
-	var bowl_mi := _add(bowl, _vc_material(), base, root)
-	bowl_mi.name = "BrazierBowl"
-	bowl_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var bowl_mi := _add(bowl, _vc_material(), Vector3.ZERO, node)
+	bowl_mi.name = "Bowl"
 
 	# rim band
 	var rim := MeshKit.lathe([Vector2(0.78, 1.18), Vector2(0.84, 1.21), Vector2(0.80, 1.24)],
 		22, Color("d0a45a"), Color("8a5f28"), false, false)
-	_add(rim, _vc_material(0.28, 0.9), base, root).name = "BrazierRim"
+	var rim_mi := _add(rim, _vc_material(0.28, 0.9), Vector3.ZERO, node)
+	rim_mi.name = "Rim"
 
 	# ---- spikes around the rim: iron prongs angled up and out
 	var spike := 0
 	while spike < 10:
 		var sa: float = TAU * float(spike) / 10.0 + 0.15
 		var dir := Vector3(cos(sa), 0.0, sin(sa))
-		var tip := base + dir * 0.99 + Vector3(0, 1.42, 0)
-		var root_p := base + dir * 0.79 + Vector3(0, 1.20, 0)
-		var spike_mi := _strut(root_p, tip, 0.035, bronze)
-		spike_mi.name = "BrazierSpike" + str(spike)
-		root.add_child(spike_mi)
+		var tip := dir * 0.99 + Vector3(0, 1.42, 0)
+		var root_p := dir * 0.79 + Vector3(0, 1.20, 0)
+		var spike_mi := _strut(root_p, tip, 0.035, bronze_light)
+		spike_mi.name = "Spike" + str(spike)
+		node.add_child(spike_mi)
 		spike += 1
 
 	# ---- coals: a bed of embers inside the bowl
@@ -413,7 +421,7 @@ static func _brazier(root: Node3D, base: Vector3, angle: float,
 		ember.rings = 4
 		var heat: float = randf_range(0.9, 1.5)
 		var ci := _add(ember, emissive(Color("ff6a18").lerp(Color("ffc266"), randf()), heat),
-			base + Vector3(cos(ka) * kr, 1.06 + randf() * 0.06, sin(ka) * kr), root)
+			Vector3(cos(ka) * kr, 1.06 + randf() * 0.06, sin(ka) * kr), node)
 		ci.name = "Coal" + str(coal)
 		ci.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		flames.append({"node": ci, "base": ci.position.y, "seed": randf() * 12.0})
@@ -429,7 +437,7 @@ static func _brazier(root: Node3D, base: Vector3, angle: float,
 		flame.radial_segments = 12
 		flame.rings = 6
 		var fi := _add(flame, emissive(Color("ff7a20"), 1.15),
-			base + Vector3(cos(ta) * 0.18, 1.30, sin(ta) * 0.18), root)
+			Vector3(cos(ta) * 0.18, 1.30, sin(ta) * 0.18), node)
 		fi.name = "Flame" + str(tongue)
 		fi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		flames.append({"node": fi, "base": fi.position.y, "seed": randf() * 10.0})
@@ -437,14 +445,14 @@ static func _brazier(root: Node3D, base: Vector3, angle: float,
 
 	# ---- soft warm light
 	var light := OmniLight3D.new()
-	light.name = "BrazierLight"
+	light.name = "Glow"
 	light.light_color = Color("ff9a4a")
 	light.light_energy = 2.8
 	light.omni_range = 11.0
 	light.omni_attenuation = 1.35
 	light.shadow_enabled = false
-	light.position = base + Vector3(0, 1.7, 0)
-	root.add_child(light)
+	light.position = Vector3(0, 1.7, 0)
+	node.add_child(light)
 	lights.append({"node": light, "base": 2.8, "seed": randf() * 10.0})
 
 

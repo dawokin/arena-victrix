@@ -119,6 +119,14 @@ func _art_pictures(node: Node, out: Array = []) -> Array:
 	return out
 
 
+## Script path of the live screen, for readable failure messages.
+func _screen_name() -> String:
+	var node := _screen()
+	if node == null or node.get_script() == null:
+		return "none"
+	return str((node.get_script() as Script).resource_path).get_file()
+
+
 func _screen() -> Node:
 	if App.host == null:
 		return null
@@ -207,9 +215,17 @@ func _run() -> void:
 	App.show_barracks()
 	await _wait(0.5)
 	_check(_screen() != null, "barracks screen was created")
-	var barracks_art: Array = _art_pictures(_screen()) if _screen() != null else []
+	# the screen swap is faded, so wait for the grid instead of guessing a delay
+	var barracks_art: Array = []
+	var wait_steps := 0
+	while wait_steps < 25:
+		barracks_art = _art_pictures(_screen()) if _screen() != null else []
+		if barracks_art.size() >= Art.CARD_IDS.size():
+			break
+		await _wait(0.1)
+		wait_steps += 1
 	_check(barracks_art.size() >= Art.CARD_IDS.size(),
-		"barracks draws a plate on every card (%d)" % barracks_art.size())
+		"barracks draws a plate on every card (%d on %s)" % [barracks_art.size(), _screen_name()])
 	var saved_laurels := Save.laurels
 	var saved_level := Save.level_of("might")
 	Save.laurels = 500
@@ -445,21 +461,31 @@ func _run() -> void:
 			_check(sand != null and sand_mat != null
 				and not sand_mat.shader.code.contains("smoothstep(0.30, 0.80, big)"),
 				"the old blotchy mottle is gone from the sand shader")
+			var braziers := 0
 			var bowls := 0
 			var lights_n := 0
 			var spikes := 0
 			var coals := 0
+			var tripods := 0
 			for node in arena.get_node("Colosseum").get_children():
-				var nm := str(node.name)
-				if nm.begins_with("BrazierBowl"):
-					bowls += 1
-				elif nm.begins_with("BrazierSpike"):
-					spikes += 1
-				elif nm.begins_with("Coal"):
-					coals += 1
-				elif nm.begins_with("BrazierLight") and node is OmniLight3D:
-					lights_n += 1
-			_check(bowls == 4, "four round bronze bowls: %d" % bowls)
+				if not (node is Node3D) or not str(node.name).begins_with("Brazier"):
+					continue
+				braziers += 1
+				for part in node.get_children():
+					var pn := str(part.name)
+					if pn == "Bowl" and part is MeshInstance3D:
+						bowls += 1
+					elif pn == "Glow" and part is OmniLight3D:
+						lights_n += 1
+					elif pn.begins_with("Spike"):
+						spikes += 1
+					elif pn.begins_with("Coal"):
+						coals += 1
+					elif pn.begins_with("Leg"):
+						tripods += 1
+			_check(braziers == 4, "four braziers on the diagonals: %d" % braziers)
+			_check(bowls == 4, "every brazier is a round bronze bowl: %d" % bowls)
+			_check(tripods == 12, "each bowl stands on a three-legged tripod: %d legs" % tripods)
 			_check(spikes == 40, "ten rim spikes on every brazier: %d" % spikes)
 			_check(coals >= 28, "each bowl is filled with glowing coals: %d" % coals)
 			_check(lights_n == 4, "every brazier casts a warm OmniLight3D: %d" % lights_n)
