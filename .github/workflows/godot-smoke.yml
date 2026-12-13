@@ -50,7 +50,9 @@ jobs:
         run: |
           timeout 60 python3 godot/tools/fix_music_imports.py godot | tee /tmp/music-imports.log
           echo "--- .import loop flags ---"
-          grep -H "^loop=" godot/assets/audio/music/*.ogg.import | sed 's#godot/assets/audio/music/##' | sort
+          grep -H "^loop=" godot/assets/audio/music/*.ogg.import | sed 's#godot/assets/audio/music/##' | sort | tee /tmp/music-flags.log
+          mkdir -p .ci
+          { cat /tmp/music-imports.log; echo; echo "loop flags per .import:"; cat /tmp/music-flags.log; } > .ci/music-imports.txt
           /tmp/godot-bin --headless --path godot --import 2>&1 | tail -3
 
       - name: Headless smoke test

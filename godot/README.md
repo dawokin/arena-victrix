@@ -33,7 +33,8 @@ godot --headless --path godot -- --smoke   # SMOKE TEST PASSED, exit 0
 паузу, тренировочный режим, сохранение и облик бойцов (оружие в ладони, щит на
 предплечье, направление клинка, коленные шарниры, 4 сегмента плаща, сегменты гребня,
 позы блока и замаха, положение щита перед грудью, ragdoll на смерть, контактная тень,
-дуги HP/стамины) — 100 проверок, `failures: 0`.
+дуги HP/стамины, музыкальная система: шины, кроссфейд, сопоставление 19 треков,
+ротация боя, громкости в сохранении) — 133 проверки, `failures: 0`.
 
 ## Скриншоты
 
@@ -53,12 +54,14 @@ godot --headless --path godot -- --smoke   # SMOKE TEST PASSED, exit 0
 
 ```
 godot/
-├── project.godot            # 1600×900, Forward+, автозагрузки Save/Loc/Sfx/App
+├── project.godot            # 1600×900, Forward+, автозагрузки Save/Loc/Sfx/Music/App
 ├── export_presets.cfg       # Linux/X11, embed_pck (один файл на выходе)
 ├── scenes/Boot.tscn         # точка входа
 ├── scenes/ArenaMain.tscn    # арена-сцена: WorldEnvironment + солнце + камера (FOV 42)
 ├── scripts/
-│   ├── core/                # Boot, SaveGame, Loc (RU/EN), Sfx, App (роутер экранов)
+│   ├── core/                # Boot, SaveGame, Loc (RU/EN), Sfx, Music (тематический
+│   │                        # директор: скан папки, кроссфейд 1.25 с, шины Music/SFX),
+│   │                        # App (роутер экранов)
 │   ├── data/                # Upgrades, Locations, Enemies, Arsenal, Waves, Boons, Contracts
 │   ├── game/                # Run, Arena, Fighter, Player, Enemy, WaveDirector…
 │   │                        # CharacterRigBuilder (анатомия гладиатора),
@@ -69,7 +72,11 @@ godot/
 │   ├── ui/                  # Ui (тема), Hud, Lobby, Barracks, PauseMenu, LevelUp, GameOver
 │   └── tools/               # SmokeTest.gd (--smoke), ShotTool.gd (--shots)
 ├── assets/fonts/            # Inter 400/600, Latin+Cyrillic, OFL
-└── docs/VERIFICATION.ru.md  # подробная инструкция по проверке на Linux
+├── assets/audio/music/      # 19 треков (.ogg) — папка сканируется при старте
+├── tools/fix_music_imports.py   # loop=true для тем, loop=false для фанфар
+└── docs/
+    ├── VERIFICATION.ru.md   # подробная инструкция по проверке на Linux
+    └── MUSIC.ru.md          # таблица «трек → состояние», триггеры, громкости
 ```
 
 ## Управление

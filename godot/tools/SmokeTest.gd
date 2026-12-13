@@ -174,11 +174,26 @@ func _run() -> void:
 	for state in ["MENU", "LUDUS", "COMBAT", "BOSS", "INTERMISSION", "VICTORY", "DEFEAT"]:
 		_check(found.has(state), "the soundtrack covers " + state)
 	print("  --- soundtrack mapping ---")
+	var loaded_tracks := 0
+	var bed_count := 0
+	var jingle_count := 0
 	for raw in DirAccess.get_files_at("res://assets/audio/music"):
 		var fname := str(raw)
 		if not fname.to_lower().ends_with(".ogg"):
 			continue
-		print("  ", fname.rpad(52, " "), " -> ", str(Music.classify(fname)).rpad(13, " "), " ", Music.location_of(fname))
+		var state: String = Music.classify(fname)
+		var stream: AudioStream = load("res://assets/audio/music/" + fname)
+		if stream != null and stream.get_length() > 1.0:
+			loaded_tracks += 1
+		var length := 0.0 if stream == null else stream.get_length()
+		print("  ", fname.rpad(52, " "), " -> ", state.rpad(13, " "), " ", Music.location_of(fname).rpad(10, " "),
+			" %6.1f s" % length, "  ", "one-shot" if (Music.JINGLES.has(state) or state == Music.STINGER) else "loop")
+		if Music.JINGLES.has(state) or state == Music.STINGER:
+			jingle_count += 1
+		else:
+			bed_count += 1
+	_check(loaded_tracks >= 19, "every soundtrack file decodes: " + str(loaded_tracks))
+	_check(bed_count >= 15 and jingle_count >= 3, "beds vs one-shots: " + str(bed_count) + "/" + str(jingle_count))
 	_check(Music.stingers().size() >= 1, "the boss intro stinger is picked up")
 	# combat rotation never repeats the previous track
 	var pulls := 8
