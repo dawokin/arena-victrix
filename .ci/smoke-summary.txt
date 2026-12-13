@@ -1,4 +1,2 @@
-  FAIL name mapping: menu
-=== checks: 132 failures: 1 ===
-FAILED: name mapping: menu
-SMOKE TEST FAILED
+=== checks: 133 failures: 0 ===
+SMOKE TEST PASSED
