@@ -413,7 +413,7 @@ func die() -> void:
 	# hand the body over to physics: the procedural model is hidden and eleven
 	# jointed rigid bodies take its place, inheriting the killing blow
 	if ragdoll == null and model != null and arena != null:
-		var push: Vector3 = _death_dir * 3.2 + Vector3(0.0, 1.5, 0.0)
+		var push: Vector3 = _death_dir * 2.6 + Vector3(0.0, 1.3, 0.0)
 		ragdoll = RagdollScript.spawn(arena, rig, push, _palette)
 	model.visible = false
 	if shadow_disc != null:

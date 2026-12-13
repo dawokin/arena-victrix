@@ -38,8 +38,24 @@ static func spawn(parent: Node3D, rig: Dictionary, impulse: Vector3, palette: Di
 	_add_body(root, bodies, "Head", rig.get("head", null), Vector3(0, 0.0, 0),
 		_sphere_shape(0.155), 2.2, palette.get("helm", Color("98a3b3")))
 	# a small crest on the head body so the corpse stays readable from above
+	var chest_body: RigidBody3D = bodies.get("Chest", null)
+	if chest_body != null:
+		var plate := MeshInstance3D.new()
+		var pmesh := BoxMesh.new()
+		pmesh.size = Vector3(0.42, 0.30, 0.05)
+		plate.mesh = pmesh
+		plate.material_override = _mat(palette.get("metal", Color("c08a3e")), 0.45, 0.4)
+		plate.position = Vector3(0, 0.02, 0.17)
+		chest_body.add_child(plate)
 	var head_body: RigidBody3D = bodies.get("Head", null)
 	if head_body != null:
+		var rim := MeshInstance3D.new()
+		var rmesh := BoxMesh.new()
+		rmesh.size = Vector3(0.30, 0.05, 0.28)
+		rim.mesh = rmesh
+		rim.material_override = _mat(palette.get("metal", Color("98a3b3")), 0.4, 0.5)
+		rim.position = Vector3(0, -0.06, 0)
+		head_body.add_child(rim)
 		var crest := MeshInstance3D.new()
 		var cm := BoxMesh.new()
 		cm.size = Vector3(0.06, 0.16, 0.34)
@@ -137,8 +153,8 @@ static func _add_body(root: Node3D, reg: Dictionary, body_name: String, pivot,
 	var rb := RigidBody3D.new()
 	rb.name = body_name
 	rb.mass = mass
-	rb.linear_damp = 0.45
-	rb.angular_damp = 0.85
+	rb.linear_damp = 0.75
+	rb.angular_damp = 1.1
 	rb.can_sleep = true
 	rb.continuous_cd = true
 	rb.collision_layer = LAYER
