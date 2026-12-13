@@ -15,7 +15,7 @@ func setup(instances: Array) -> void:
 	# mesh so the whole stand still draws in one MultiMesh call
 	var capsule = CapsuleMesh.new()
 	capsule.radius = 0.16
-	capsule.height = 0.68
+	capsule.height = 0.78
 	capsule.radial_segments = 8
 	capsule.rings = 3
 	var head := SphereMesh.new()
@@ -26,7 +26,7 @@ func setup(instances: Array) -> void:
 	var merge := SurfaceTool.new()
 	merge.begin(Mesh.PRIMITIVE_TRIANGLES)
 	merge.append_from(capsule, 0, Transform3D.IDENTITY)
-	merge.append_from(head, 0, Transform3D(Basis(), Vector3(0, 0.44, 0)))
+	merge.append_from(head, 0, Transform3D(Basis(), Vector3(0, 0.50, 0)))
 	var body := merge.commit()
 	mm.mesh = body
 	mm.instance_count = instances.size()
@@ -46,7 +46,8 @@ func setup(instances: Array) -> void:
 	var mat = StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.roughness = 0.9
-	body.material = mat
+	# ArrayMesh has no `material` field: the surface takes the material
+	body.surface_set_material(0, mat)
 
 
 func set_excite(value: float) -> void:

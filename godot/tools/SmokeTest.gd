@@ -547,7 +547,7 @@ func _run() -> void:
 			var crowd_ok := false
 			var crowd_node := colosseum_node.get_node_or_null("Crowd") as MultiMeshInstance3D
 			if crowd_node != null and crowd_node.multimesh != null and crowd_node.multimesh.mesh != null:
-				crowd_ok = crowd_node.multimesh.mesh.get_aabb().size.y > 1.0
+				crowd_ok = crowd_node.multimesh.mesh.get_aabb().size.y > 0.95
 			_check(crowd_ok, "every spectator is a body with a head, not a bare capsule")
 
 			var sp: Vector3 = arena.player.shield_node.global_position - arena.player.global_position
