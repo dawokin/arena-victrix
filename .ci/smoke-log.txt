@@ -1,7 +1,20 @@
 Godot Engine v4.4.stable.official.4c311cbee - https://godotengine.org
 
 === Arena Victrix smoke test ===
-  ok   all 48 scripts compile
+SCRIPT ERROR: Parse Error: Identifier "key" not declared in the current scope.
+          at: GDScript::reload (res://scripts/game/Ragdoll.gd:282)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/game/Fighter.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/game/GladiatorController.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/game/Arena.gd:0)
+ERROR: Failed to load script "res://scripts/game/Arena.gd" with error "Compilation failed".
+   at: load (modules/gdscript/gdscript.cpp:3022)
+  FAIL compiles: res://scripts/game/Ragdoll.gd
+  FAIL all 48 scripts compile
+ERROR: SMOKE FAIL: all 48 scripts compile
+   at: push_error (core/variant/variant_utility.cpp:1098)
   ok   bundled UI font loads
   ok   font covers Latin
   ok   font covers Cyrillic
@@ -12,9 +25,7 @@ Godot Engine v4.4.stable.official.4c311cbee - https://godotengine.org
   ok   every arena artwork uses EXPAND_IGNORE_SIZE + KEEP_ASPECT_COVERED (4/4)
   ok   the four mode cards share one row and expand equally (4/4)
   ok   barracks screen was created
-  FAIL barracks draws a plate on every card (4)
-ERROR: SMOKE FAIL: barracks draws a plate on every card (4)
-   at: push_error (core/variant/variant_utility.cpp:1098)
+  ok   barracks draws a plate on every card (17 on BarracksUI.gd)
   ok   barracks purchase succeeds with laurels
   ok   upgrade level increased
   ok   laurels were spent
@@ -107,7 +118,7 @@ phase: arenas
   ok   hazards built (colosseum)
   ok   weapon is mounted on RightForearm
   ok   shield is mounted on LeftForearm
-  ok   blade points along the fighter's facing and slightly up: (-0.416777, 0.244838, -0.875415) vs (-0.744241, 0.0, -0.667911)
+  ok   blade points along the fighter's facing and slightly up: (-0.418109, 0.246751, -0.874242) vs (-0.744222, 0.0, -0.667933)
   ok   fighter has a contact shadow on the sand
   ok   player has floor health/stamina arcs
   ok   the body is lofted: cuirass, pelvis, cingulum, limbs and joint guards are all present
@@ -118,30 +129,29 @@ phase: arenas
   ok   the blade has a diamond section (thin in Z) with guard and point
   ok   the sand shader paints anti-aliased concentric rings
   ok   the old blotchy mottle is gone from the sand shader
-  ok   four round bronze bowls: 4
-  FAIL ten rim spikes on every brazier: 10
-ERROR: SMOKE FAIL: ten rim spikes on every brazier: 10
-   at: push_error (core/variant/variant_utility.cpp:1098)
+  ok   four braziers on the diagonals: 4
+  ok   every brazier is a round bronze bowl: 4
+  ok   each bowl stands on a three-legged tripod: 12 legs
+  ok   ten rim spikes on every brazier: 40
   ok   each bowl is filled with glowing coals: 28
-  FAIL every brazier casts a warm OmniLight3D: 1
-ERROR: SMOKE FAIL: every brazier casts a warm OmniLight3D: 1
-   at: push_error (core/variant/variant_utility.cpp:1098)
-  ok   shield board is anchored in front of the chest: (-0.227715, 1.119945, -0.135535)
+  ok   every brazier casts a warm OmniLight3D: 4
+  ok   shield board is anchored in front of the chest: (-0.227856, 1.119935, -0.135379)
   ok   rig has knee pivots (left/right shin)
   ok   cape is built from 4 overlapping segments: 4
   ok   crest is built from overlapping arc segments: 7
-  ok   combat idle lowers the hips: 0.85673063993454
+  ok   combat idle lowers the hips: 0.8562987446785
   ok   block blend pulls the shield arm across the chest
   ok   windup winds the weapon arm back: (21.21219, -54.19219, 23.76125)
   ok   enemies spawned (colosseum)
   ok   hostiles_of returns targets (colosseum)
-  ok   killing an enemy counts (colosseum)
-  ok   death spawns a physics ragdoll (colosseum)
-  ok   ragdoll has >=10 rigid bodies: 11
-  ok   ragdoll has >=8 joints: 10
-  ok   every ragdoll joint carries an explicit limit (10/10)
-  ok   elbows twist at most 6-8 degrees
-  ok   knees fold backwards only
+SCRIPT ERROR: Invalid call. Nonexistent function 'spawn' in base 'GDScript'.
+          at: die (res://scripts/game/Fighter.gd:419)
+  FAIL killing an enemy counts (colosseum)
+ERROR: SMOKE FAIL: killing an enemy counts (colosseum)
+   at: push_error (core/variant/variant_utility.cpp:1098)
+  FAIL death spawns a physics ragdoll (colosseum)
+ERROR: SMOKE FAIL: death spawns a physics ragdoll (colosseum)
+   at: push_error (core/variant/variant_utility.cpp:1098)
   ok   berserk activates (colosseum)
   ok   every ability executed without error (colosseum)
   ok   rally summons allies (colosseum)
@@ -165,13 +175,14 @@ ERROR: SMOKE FAIL: every brazier casts a warm OmniLight3D: 1
   ok   hazards built (carthage)
   ok   enemies spawned (carthage)
   ok   hostiles_of returns targets (carthage)
-  ok   killing an enemy counts (carthage)
-  ok   death spawns a physics ragdoll (carthage)
-  ok   ragdoll has >=10 rigid bodies: 11
-  ok   ragdoll has >=8 joints: 10
-  ok   every ragdoll joint carries an explicit limit (10/10)
-  ok   elbows twist at most 6-8 degrees
-  ok   knees fold backwards only
+SCRIPT ERROR: Invalid call. Nonexistent function 'spawn' in base 'GDScript'.
+          at: die (res://scripts/game/Fighter.gd:419)
+  FAIL killing an enemy counts (carthage)
+ERROR: SMOKE FAIL: killing an enemy counts (carthage)
+   at: push_error (core/variant/variant_utility.cpp:1098)
+  FAIL death spawns a physics ragdoll (carthage)
+ERROR: SMOKE FAIL: death spawns a physics ragdoll (carthage)
+   at: push_error (core/variant/variant_utility.cpp:1098)
   ok   berserk activates (carthage)
   ok   every ability executed without error (carthage)
   ok   rally summons allies (carthage)
@@ -194,13 +205,14 @@ ERROR: SMOKE FAIL: every brazier casts a warm OmniLight3D: 1
   ok   hazards built (germania)
   ok   enemies spawned (germania)
   ok   hostiles_of returns targets (germania)
-  ok   killing an enemy counts (germania)
-  ok   death spawns a physics ragdoll (germania)
-  ok   ragdoll has >=10 rigid bodies: 11
-  ok   ragdoll has >=8 joints: 10
-  ok   every ragdoll joint carries an explicit limit (10/10)
-  ok   elbows twist at most 6-8 degrees
-  ok   knees fold backwards only
+SCRIPT ERROR: Invalid call. Nonexistent function 'spawn' in base 'GDScript'.
+          at: die (res://scripts/game/Fighter.gd:419)
+  FAIL killing an enemy counts (germania)
+ERROR: SMOKE FAIL: killing an enemy counts (germania)
+   at: push_error (core/variant/variant_utility.cpp:1098)
+  FAIL death spawns a physics ragdoll (germania)
+ERROR: SMOKE FAIL: death spawns a physics ragdoll (germania)
+   at: push_error (core/variant/variant_utility.cpp:1098)
   ok   berserk activates (germania)
   ok   every ability executed without error (germania)
   ok   rally summons allies (germania)
@@ -289,10 +301,15 @@ phase: save
   ok   laurels are readable from the cfg
   ok   upgrade levels are readable from the cfg
   ok   settings are readable from the cfg
-=== checks: 253 failures: 3 ===
-FAILED: barracks draws a plate on every card (4)
-FAILED: ten rim spikes on every brazier: 10
-FAILED: every brazier casts a warm OmniLight3D: 1
+=== checks: 240 failures: 8 ===
+FAILED: script failed to compile: res://scripts/game/Ragdoll.gd
+FAILED: all 48 scripts compile
+FAILED: killing an enemy counts (colosseum)
+FAILED: death spawns a physics ragdoll (colosseum)
+FAILED: killing an enemy counts (carthage)
+FAILED: death spawns a physics ragdoll (carthage)
+FAILED: killing an enemy counts (germania)
+FAILED: death spawns a physics ragdoll (germania)
 SMOKE TEST FAILED
 WARNING: 11 RIDs of type "CanvasItem" were leaked.
      at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2679)
