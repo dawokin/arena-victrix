@@ -28,7 +28,8 @@ var crowd = null
 var flames: Array = []
 var lights: Array = []
 var radius_limit: float = 18.5
-const CAMERA_OFFSET := Vector3(0.0, 25.0, 17.0)
+const CAMERA_OFFSET := Vector3(0.0, 26.8, 15.5)  # 60° above the sand
+const CAMERA_FOV := 42.0
 var shake_amount: float = 0.0
 var input_locked: bool = false
 var ended: bool = false
@@ -72,47 +73,78 @@ func _ready() -> void:
 
 func _build_world() -> void:
 	var env_def: Dictionary = run.loc["env"]
-	var env = Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(str(env_def["sky"]))
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+
+	# ---- sky: warm sand bounce so bronze and steel pick up golden reflections
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color("6b5136")
+	sky_mat.sky_horizon_color = Color("e0bd8c")
+	sky_mat.sky_curve = 0.12
+	sky_mat.ground_bottom_color = Color("c49a64")
+	sky_mat.ground_horizon_color = Color("e0bd8c")
+	sky_mat.sun_angle_max = 24.0
+	sky_mat.sun_curve = 0.12
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+
+	var env: Environment = null
+	world_env = get_node_or_null("WorldEnvironment")
+	if world_env == null:
+		world_env = WorldEnvironment.new()
+		world_env.name = "WorldEnvironment"
+		add_child(world_env)
+	env = world_env.environment
+	if env == null:
+		env = Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = 0.85
 	env.ambient_light_color = Color(str(env_def["sun_color"])).lerp(Color(str(env_def["ground"])), 0.45)
-	env.ambient_light_energy = 0.30
+	env.ambient_light_energy = 0.55
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.fog_enabled = true
 	env.fog_light_color = Color(str(env_def["fog"]))
 	env.fog_density = float(env_def["fog_density"])
-	env.fog_sky_affect = 0.35
+	env.fog_sky_affect = 0.25
 	env.glow_enabled = bool(Save.get_setting("post_fx", true))
 	env.glow_intensity = 0.35
-	env.glow_bloom = 0.1
+	env.glow_bloom = 0.08
 	env.glow_hdr_threshold = 1.4
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 0.80
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 0.92
+	env.ssao_enabled = true
+	env.ssao_radius = 1.8
+	env.ssao_intensity = 1.7
+	env.ssao_power = 1.4
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.04
-	env.adjustment_saturation = 1.06
+	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 1.08
 	env.adjustment_brightness = 1.0
-	world_env = WorldEnvironment.new()
 	world_env.environment = env
-	add_child(world_env)
 
-	sun = DirectionalLight3D.new()
-	sun.light_color = Color(str(env_def["sun_color"]))
-	# the location data is authored hot for the old look: tame it so the sand
-	# keeps its texture instead of blowing out to white
-	sun.light_energy = clampf(float(env_def["sun_energy"]) * 0.44, 0.7, 1.2)
-	sun.rotation_degrees = Vector3(-56, 38, 0)
+	# ---- sun: warm key light with soft shadows
+	sun = get_node_or_null("Sun")
+	if sun == null:
+		sun = DirectionalLight3D.new()
+		sun.name = "Sun"
+		add_child(sun)
+	sun.light_color = Color("fff0d4")
+	sun.light_energy = clampf(float(env_def["sun_energy"]) * 0.5, 0.75, 1.25)
+	sun.rotation_degrees = Vector3(-54, 38, 0)
 	sun.shadow_enabled = bool(Save.get_setting("shadows", true))
-	sun.directional_shadow_max_distance = 80.0
-	add_child(sun)
+	sun.directional_shadow_max_distance = 70.0
+	sun.shadow_blur = 1.4
 
-	camera = Camera3D.new()
-	camera.fov = 50.0
+	camera = get_node_or_null("Camera")
+	if camera == null:
+		camera = Camera3D.new()
+		camera.name = "Camera"
+		add_child(camera)
+	camera.fov = CAMERA_FOV
 	camera.near = 0.6
 	camera.far = 260.0
-	add_child(camera)
 	camera.position = CAMERA_OFFSET
-	camera.look_at(Vector3(0, 0, 0), Vector3.UP)
+	camera.look_at(Vector3(0, 0.6, 0), Vector3.UP)
 	camera.current = true
 
 

@@ -156,8 +156,9 @@ func _run() -> void:
 				"shield is mounted on LeftForearm")
 			if wr != null:
 				var blade: Vector3 = (wr.global_transform.basis * Vector3(0, 1, 0)).normalized()
-				_check(blade.z > 0.55 and blade.y > -0.1,
-					"blade points forward and slightly up: " + str(blade))
+				var facing: Vector3 = arena.player.forward()
+				_check(blade.dot(facing) > 0.72 and blade.y > -0.05,
+					"blade points along the fighter's facing and slightly up: " + str(blade) + " vs " + str(facing))
 			var rig_meshes: Array = []
 			_meshes_in(arena.player, rig_meshes)
 			var shadow_ok := false

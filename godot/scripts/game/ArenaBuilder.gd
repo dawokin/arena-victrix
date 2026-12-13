@@ -3,6 +3,7 @@ extends RefCounted
 ## a bobbing crowd, torch light, braziers and location hazards.
 
 const CrowdScript = preload("res://scripts/game/Crowd.gd")
+const ColosseumBuilder = preload("res://scripts/game/ColosseumBuilder.gd")
 
 
 static func mat(color: Color, rough: float = 0.9, metal: float = 0.0) -> StandardMaterial3D:
@@ -23,6 +24,9 @@ static func mesh_node(mesh: Mesh, material: Material, pos: Vector3, parent: Node
 
 
 static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary:
+	# the first location has a hand-built amphitheatre of its own
+	if str(loc.get("id", "")) == "colosseum":
+		return ColosseumBuilder.build(arena, loc, radius_v)
 	var env: Dictionary = loc["env"]
 	var root = Node3D.new()
 	root.name = "Amphitheatre"

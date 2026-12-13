@@ -62,9 +62,16 @@ func _swap(path: String) -> void:
 		c.queue_free()
 	var scr: Variant = load(path)
 	if scr == null:
-		push_error("Arena Victrix: missing screen script " + path)
+		push_error("Arena Victrix: missing screen " + path)
 		return
-	var node: Node = scr.new()
+	var node: Node = null
+	if scr is PackedScene:
+		node = (scr as PackedScene).instantiate()
+	elif scr is GDScript:
+		node = (scr as GDScript).new()
+	if node == null:
+		push_error("Arena Victrix: cannot instantiate " + path)
+		return
 	host.add_child(node)
 
 
@@ -81,7 +88,7 @@ func show_barracks() -> void:
 func start_run(loc_id: String, training: bool = false) -> void:
 	run = RunScript.new(loc_id, training)
 	result = {}
-	go("res://scripts/game/Arena.gd")
+	go("res://scenes/ArenaMain.tscn")
 
 
 func restart_run() -> void:
