@@ -25,10 +25,10 @@ extends RefCounted
 # Left foot forward, right foot back, bladed torso: the classic gladiator guard.
 const STANCE_RIGHT_ARM := Vector3(38.0, -6.0, 14.0)
 const STANCE_RIGHT_FORE := Vector3(-52.0, 0.0, -4.0)
-const STANCE_LEFT_ARM := Vector3(-25.0, 0.0, -25.0)
-const STANCE_LEFT_FORE := Vector3(-100.0, 0.0, 0.0)
-const BLOCK_LEFT_ARM := Vector3(-38.0, 8.0, -30.0)
-const BLOCK_LEFT_FORE := Vector3(-96.0, 0.0, 0.0)
+const STANCE_LEFT_ARM := Vector3(0.0, -6.0, -9.0)
+const STANCE_LEFT_FORE := Vector3(-132.0, -16.0, 0.0)
+const BLOCK_LEFT_ARM := Vector3(-14.0, -4.0, -14.0)
+const BLOCK_LEFT_FORE := Vector3(-120.0, -8.0, 0.0)
 # The weapon mount pitches the blade to "forward + 14° up" once the idle
 # arm (-14° combined) is applied: 76 - (38 - 52) = 90.
 const WEAPON_PITCH := 90.0

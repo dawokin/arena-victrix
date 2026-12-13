@@ -157,15 +157,28 @@ func _run() -> void:
 				+ Vector3(0.9, 0, 0)
 			victim.face_towards(arena.player.position)
 			victim._spawn_t = 0.0
+			victim.invuln_t = 0.0
 			victim.model.scale = Vector3.ONE * victim.body_scale
+			await _wait(0.2)
 			victim.take_damage(9999.0, arena.player.position - arena.player.forward() * 1.4,
 				arena.player, {"knock": 9.0})
-			await _wait(1.35)
+			await _wait(1.4)
+			var corpses := 0
+			var body_pos := Vector3.ZERO
+			for ch in arena.get_children():
+				if str(ch.name).begins_with("Ragdoll"):
+					corpses += 1
+					for b in ch.get_children():
+						if b is RigidBody3D:
+							body_pos = b.global_position
+							break
+			print("  ragdoll check: corpse_root=", victim.ragdoll != null,
+				" roots=", corpses, " victim_pos=", victim.position, " body_pos=", body_pos)
 			var cam3 := Camera3D.new()
 			arena.add_child(cam3)
-			cam3.fov = 46.0
-			var look: Vector3 = victim.position + Vector3(0, 0.3, 0)
-			cam3.global_position = look + Vector3(2.6, 2.2, 3.6)
+			cam3.fov = 52.0
+			var look: Vector3 = victim.position + Vector3(0, 0.25, 0)
+			cam3.global_position = look + Vector3(3.4, 2.9, 4.6)
 			cam3.look_at(look, Vector3.UP)
 			cam3.current = true
 			if arena.hud != null:
