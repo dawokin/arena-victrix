@@ -191,9 +191,9 @@ static func _frustum(wb: float, db: float, wt: float, dt: float, h: float,
 	var i := 0
 	while i < 4:
 		var j := (i + 1) % 4
-		var edge := b[j] - b[i]
-		var up := t[i] - b[i]
-		var n := edge.cross(up).normalized()
+		var edge: Vector3 = b[j] - b[i]
+		var riser: Vector3 = t[i] - b[i]
+		var n: Vector3 = edge.cross(riser).normalized()
 		if n.dot((b[i] + b[j]) * 0.5) < 0.0:
 			n = -n
 		_quad(st, b[i], b[j], t[j], t[i], n, col_b, col_t)
