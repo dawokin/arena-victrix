@@ -209,7 +209,7 @@ func _arena_card(loc: Dictionary) -> PanelContainer:
 	var accent = Locations.accent_of(loc)
 	var card = Ui.card(10, Ui.GOLD if selected else (Ui.LINE if unlocked else Color("241d15")))
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.custom_minimum_size = Vector2(0, 232)
+	card.custom_minimum_size = Vector2(0, 212)
 	card.mouse_filter = Control.MOUSE_FILTER_STOP if unlocked else Control.MOUSE_FILTER_IGNORE
 	card.gui_input.connect(_on_arena_input.bind(id))
 	var v = _arena_card_body(loc, unlocked, selected, accent)
