@@ -17,10 +17,10 @@ phase: music
   ok   SFX bus exists
   ok   two crossfading players
   ok   both players route to the Music bus
-  ok   name mapping: menu
-  FAIL name mapping: combat
-ERROR: SMOKE FAIL: name mapping: combat
+  FAIL name mapping: menu
+ERROR: SMOKE FAIL: name mapping: menu
    at: push_error (core/variant/variant_utility.cpp:1098)
+  ok   name mapping: combat
   ok   name mapping: boss
   ok   name mapping: intermission
   ok   name mapping: shop
@@ -29,7 +29,36 @@ ERROR: SMOKE FAIL: name mapping: combat
   ok   biome keyword: colosseum
   ok   biome keyword: desert
   ok   music folder scan returns a library
-  music library states: []
+  music library states: ["DEFEAT", "VICTORY", "BOSS", "COMBAT", "MENU", "INTERMISSION", "LUDUS", "SHOP"]
+  ok   the soundtrack covers MENU
+  ok   the soundtrack covers LUDUS
+  ok   the soundtrack covers COMBAT
+  ok   the soundtrack covers BOSS
+  ok   the soundtrack covers INTERMISSION
+  ok   the soundtrack covers VICTORY
+  ok   the soundtrack covers DEFEAT
+  --- soundtrack mapping ---
+  Arena Defeat Stinger.ogg                             -> DEFEAT        
+  Arena Victory Fanfare.ogg                            -> VICTORY       
+  Arena Victrix Boss.ogg                               -> BOSS          
+  Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg  -> COMBAT        
+  Arena Victrix Combat.ogg                             -> COMBAT        
+  Arena Victrix Prelude.ogg                            -> MENU          
+  Barbarian Warlord Boss.ogg                           -> BOSS          germania
+  Boss Intro Stinger.ogg                               -> STINGER       
+  Desert Warlord Boss.ogg                              -> BOSS          carthage
+  Exotic Beast Hunt.ogg                                -> COMBAT        carthage
+  Final Colossus Boss.ogg                              -> BOSS          colosseum
+  Imperial Palace Duel.ogg                             -> COMBAT        colosseum
+  Noble Roman Hero.ogg                                 -> MENU          colosseum
+  Nocturnal Ancient Ruins.ogg                          -> INTERMISSION  
+  Nordic Frost Boss.ogg                                -> BOSS          frost
+  Roman Catacombs.ogg                                  -> INTERMISSION  colosseum
+  Roman Naval Battle.ogg                               -> COMBAT        colosseum
+  Tavern Mud-Pit Brawl.ogg                             -> COMBAT        
+  Training Courtyard.ogg                               -> LUDUS         
+  ok   the boss intro stinger is picked up
+  ok   combat rotation avoids repeats over 8 pulls
   ok   music volume is stored in the save
   ok   play_state switches the active state
   ok   the incoming track is playing
@@ -48,14 +77,14 @@ phase: arenas
   ok   hazards built (colosseum)
   ok   weapon is mounted on RightForearm
   ok   shield is mounted on LeftForearm
-  ok   blade points along the fighter's facing and slightly up: (-0.323876, 0.246158, -0.913516) vs (-0.670426, 0.0, -0.741976)
+  ok   blade points along the fighter's facing and slightly up: (-0.323189, 0.245322, -0.913984) vs (-0.670406, 0.0, -0.741995)
   ok   fighter has a contact shadow on the sand
   ok   player has floor health/stamina arcs
-  ok   shield board is anchored in front of the chest: (-0.21245, 1.119936, -0.158453)
+  ok   shield board is anchored in front of the chest: (-0.212391, 1.11994, -0.158508)
   ok   rig has knee pivots (left/right shin)
   ok   cape is built from 4 overlapping segments: 4
   ok   crest is built from overlapping arc segments: 7
-  ok   combat idle lowers the hips: 0.85642021894455
+  ok   combat idle lowers the hips: 0.85660761594772
   ok   block blend pulls the shield arm across the chest
   ok   windup winds the weapon arm back: (21.21219, -54.19219, 23.76125)
   ok   enemies spawned (colosseum)
@@ -132,8 +161,8 @@ phase: training
   ok   training director active
 phase: save
   ok   save file round trip keeps laurels
-=== checks: 123 failures: 1 ===
-FAILED: name mapping: combat
+=== checks: 132 failures: 1 ===
+FAILED: name mapping: menu
 SMOKE TEST FAILED
 WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
      at: cleanup (core/object/object.cpp:2378)
