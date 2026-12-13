@@ -21,10 +21,10 @@ WARNING: All audio drivers failed, falling back to the dummy driver.
 WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
      at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
   shot user://shots/03-arena.png 1600x900 err=0
-REPORT meshes=756
-REPORT camera pos=(-0.379493, 35.0, 19.17206) rot_deg=(-59.56366, 0.280725, 0.0) fov=42.0
-REPORT player pos=(-0.976984, 0.0, -2.337806) scale=(1.0, 1.0, 1.0) visible=true
-REPORT player mesh count=92
+REPORT meshes=761
+REPORT camera pos=(0.222167, 35.0, 18.96371) rot_deg=(-59.65006, 0.001386, 0.0) fov=42.0
+REPORT player pos=(0.492618, 0.0, -2.74848) scale=(1.0, 1.0, 1.0) visible=true
+REPORT player mesh count=93
    player mesh Joint local_size=(0.193036, 0.198, 0.193036) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.0)
    player mesh @MeshInstance3D@968 local_size=(0.192113, 0.4, 0.202) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.21, 0.0)
    player mesh Joint local_size=(0.154039, 0.158, 0.154039) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.0)
@@ -68,11 +68,11 @@ REPORT player mesh count=92
    player mesh @MeshInstance3D@1011 local_size=(0.131246, 0.26, 0.138) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.14, 0.0)
    player mesh @MeshInstance3D@1012 local_size=(0.158, 0.15, 0.158) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.2, 0.0)
    player mesh RightHand local_size=(0.1, 0.115, 0.125) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.325, 0.01)
-   player mesh @MeshInstance3D@1038 local_size=(0.084, 0.2, 0.084) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.06, 0.0)
-   player mesh @MeshInstance3D@1039 local_size=(0.15, 0.045, 0.075) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.05, 0.0)
-   player mesh @MeshInstance3D@1040 local_size=(0.087744, 0.09, 0.087744) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.17, 0.0)
-   player mesh @MeshInstance3D@1041 local_size=(0.28, 0.06, 0.08) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.09, 0.0)
-   player mesh @MeshInstance3D@1042 local_size=(0.135, 0.874, 0.055) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.526, 0.0)
+   player mesh @MeshInstance3D@1039 local_size=(0.084, 0.2, 0.084) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.06, 0.0)
+   player mesh @MeshInstance3D@1040 local_size=(0.15, 0.045, 0.075) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.05, 0.0)
+   player mesh @MeshInstance3D@1041 local_size=(0.087744, 0.09, 0.087744) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.17, 0.0)
+   player mesh @MeshInstance3D@1042 local_size=(0.28, 0.06, 0.08) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.09, 0.0)
+   player mesh @MeshInstance3D@1043 local_size=(0.135, 0.874, 0.055) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.526, 0.0)
    player mesh Tip local_size=(0.16168, 0.2, 0.17) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.963, 0.0)
    player mesh Joint local_size=(0.210584, 0.216, 0.210584) scale=(1.0, 0.95, 1.0) pos=(0.02, 0.005, 0.0)
    player mesh PauldronL local_size=(0.302228, 0.31, 0.302228) scale=(1.3, 0.52, 1.28) pos=(0.045, 0.045, 0.0)
@@ -82,23 +82,24 @@ REPORT player mesh count=92
    player mesh @MeshInstance3D@1014 local_size=(0.131246, 0.26, 0.138) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.14, 0.0)
    player mesh @MeshInstance3D@1015 local_size=(0.158, 0.15, 0.158) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.2, 0.0)
    player mesh LeftHand local_size=(0.1, 0.115, 0.125) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.325, 0.01)
-   player mesh @MeshInstance3D@1044 local_size=(0.46, 0.66, 0.055) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.0)
-   player mesh @MeshInstance3D@1045 local_size=(0.48, 0.05, 0.075) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.34, 0.0)
-   player mesh @MeshInstance3D@1046 local_size=(0.48, 0.05, 0.075) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.34, 0.0)
-   player mesh @MeshInstance3D@1047 local_size=(0.05, 0.72, 0.075) scale=(1.0, 1.0, 1.0) pos=(0.23, 0.0, 0.0)
-   player mesh @MeshInstance3D@1048 local_size=(0.05, 0.72, 0.075) scale=(1.0, 1.0, 1.0) pos=(-0.23, 0.0, 0.0)
-   player mesh @MeshInstance3D@1049 local_size=(0.09, 0.36, 0.07) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.03)
-   player mesh @MeshInstance3D@1050 local_size=(0.194986, 0.2, 0.194986) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.06)
-   player mesh @MeshInstance3D@1051 local_size=(0.07, 0.24, 0.07) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.02, -0.07)
-   player mesh @MeshInstance3D@1052 local_size=(0.3, 0.1, 0.03) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.02, -0.04)
+   player mesh @MeshInstance3D@1045 local_size=(0.46, 0.66, 0.055) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.0)
+   player mesh @MeshInstance3D@1046 local_size=(0.48, 0.05, 0.075) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.34, 0.0)
+   player mesh @MeshInstance3D@1047 local_size=(0.48, 0.05, 0.075) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.34, 0.0)
+   player mesh @MeshInstance3D@1048 local_size=(0.05, 0.72, 0.075) scale=(1.0, 1.0, 1.0) pos=(0.23, 0.0, 0.0)
+   player mesh @MeshInstance3D@1049 local_size=(0.05, 0.72, 0.075) scale=(1.0, 1.0, 1.0) pos=(-0.23, 0.0, 0.0)
+   player mesh @MeshInstance3D@1050 local_size=(0.09, 0.36, 0.07) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.03)
+   player mesh @MeshInstance3D@1051 local_size=(0.194986, 0.2, 0.194986) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.06)
+   player mesh @MeshInstance3D@1052 local_size=(0.07, 0.24, 0.07) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.02, -0.07)
+   player mesh @MeshInstance3D@1053 local_size=(0.3, 0.1, 0.03) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.02, -0.04)
    player mesh Neck local_size=(0.144, 0.11, 0.144) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.44, 0.0)
    player mesh Head local_size=(0.257381, 0.264, 0.257381) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.0)
    player mesh @MeshInstance3D@1020 local_size=(0.15, 0.09, 0.13) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.09, 0.03)
-   player mesh Dome local_size=(0.323676, 0.332, 0.323676) scale=(1.04, 1.0, 1.1) pos=(0.0, 0.012, -0.005)
+   player mesh Dome local_size=(0.335375, 0.344, 0.335375) scale=(1.06, 1.02, 1.12) pos=(0.0, 0.0, -0.008)
+   player mesh Brow local_size=(0.3, 0.045, 0.1) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.055, 0.115)
    player mesh Rim local_size=(0.355277, 0.030223, 0.35893) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.035, 0.0)
    player mesh NeckGuard local_size=(0.3, 0.085, 0.2) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.055, -0.15)
-   player mesh CheekGuardL local_size=(0.062, 0.155, 0.135) scale=(1.0, 1.0, 1.0) pos=(0.135, -0.075, 0.045)
-   player mesh CheekGuardR local_size=(0.062, 0.155, 0.135) scale=(1.0, 1.0, 1.0) pos=(-0.135, -0.075, 0.045)
+   player mesh CheekGuardL local_size=(0.07, 0.175, 0.15) scale=(1.0, 1.0, 1.0) pos=(0.138, -0.078, 0.045)
+   player mesh CheekGuardR local_size=(0.07, 0.175, 0.15) scale=(1.0, 1.0, 1.0) pos=(-0.138, -0.078, 0.045)
    player mesh Plume local_size=(0.113092, 0.116, 0.113092) scale=(0.55, 1.514483, 1.55) pos=(0.0, 0.0, 0.0)
    player mesh Plume local_size=(0.113092, 0.116, 0.113092) scale=(0.55, 2.25069, 1.55) pos=(0.0, 0.0, 0.0)
    player mesh Plume local_size=(0.113092, 0.116, 0.113092) scale=(0.55, 2.78963, 1.55) pos=(0.0, 0.0, 0.0)
@@ -111,23 +112,25 @@ REPORT player mesh count=92
    player mesh CapeCloth2 local_size=(0.53, 0.29, 0.058641) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.0)
    player mesh CapeCloth3 local_size=(0.565, 0.29, 0.058641) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.0)
    player mesh CapeHem local_size=(0.555, 0.035, 0.03) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.27, 0.02)
-   player mesh @MeshInstance3D@1053 local_size=(1.334, 0.005, 1.334) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.015, 0.0)
-   player mesh @MeshInstance3D@1054 local_size=(1.828844, 0.00001, 1.829377) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.02, 0.0)
-   player mesh @MeshInstance3D@1055 local_size=(0.110019, 0.00001, 0.006754) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.02, 0.0)
-   player mesh @MeshInstance3D@1056 local_size=(1.44, 0.086603, 1.44) scale=(1.0, 0.6, 1.0) pos=(0.0, 0.05, 0.0)
-   player mesh @MeshInstance3D@1059 local_size=(1.21, 0.16, 0.0) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.0)
-   player mesh @MeshInstance3D@1060 local_size=(1.15, 0.1, 0.0) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.01)
+   player mesh @MeshInstance3D@1054 local_size=(1.334, 0.005, 1.334) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.015, 0.0)
+   player mesh @MeshInstance3D@1055 local_size=(1.828844, 0.00001, 1.829377) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.02, 0.0)
+   player mesh @MeshInstance3D@1056 local_size=(0.110019, 0.00001, 0.006754) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.02, 0.0)
+   player mesh @MeshInstance3D@1057 local_size=(1.44, 0.086603, 1.44) scale=(1.0, 0.6, 1.0) pos=(0.0, 0.05, 0.0)
+   player mesh @MeshInstance3D@1060 local_size=(1.21, 0.16, 0.0) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.0)
+   player mesh @MeshInstance3D@1061 local_size=(1.15, 0.1, 0.0) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.01)
 REPORT director state=fight queue=0
 REPORT run wave=1 training=false loc={ "id": "colosseum", "order": 0, "name": { "ru": "Колизей", "en": "The Colosseum" }, "region": { "ru": "Рим", "en": "Rome" }, "description": { "ru": "Амфитеатр Флавиев на закате. Пятьдесят тысяч голосов и один песок.", "en": "The Flavian Amphitheatre at golden hour. Fifty thousand voices, one sand." }, "gimmick": { "ru": "Шипастые жаровни обжигают всех, кого в них толкнули. Полные трибуны для найма.", "en": "Spiked braziers burn anyone shoved into them. Full stands to recruit from." }, "goal_wave": 8, "difficulty": 1.0, "elite_bonus": 0.0, "laurel_mult": 1.0, "denarii_mult": 1.0, "conquest_laurels": 150, "accent": "f0b64b", "env": { "sky": "221a12", "fog": "33251a", "fog_density": 0.0055, "sun_color": "ffe2b0", "sun_energy": 2.1, "ground": "c9ab77", "ground_dark": "b0905c", "wall": "9c8663", "tier": "6d5c44", "crowd": 1.0 }, "hazards": [{ "kind": "fire", "count": 4, "radius": 1.15, "dps": 22.0, "ring": 0.58 }] }
    biggest Sand vol=960 gpos=(0.0, -0.3, 0.0) local_aabb=(40.0, 0.6, 40.0) gscale=(1.0, 1.0, 1.0)
    biggest @MeshInstance3D@625 vol=905 gpos=(0.0, 3.2, 0.0) local_aabb=(41.72, 0.52, 41.72) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@846 vol=65 gpos=(-26.45893, 2.5, -18.26328) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@844 vol=65 gpos=(-28.46741, 2.5, -14.94085) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@843 vol=65 gpos=(-30.06077, 2.5, -11.40055) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@842 vol=65 gpos=(-31.21578, 2.5, -7.693999) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@841 vol=65 gpos=(-31.91559, 2.5, -3.875254) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@840 vol=65 gpos=(-32.15, 2.5, -0.0) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@839 vol=65 gpos=(-31.91559, 2.5, 3.875254) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@836 vol=65 gpos=(-30.06077, 2.5, 11.40055) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@835 vol=65 gpos=(-28.46741, 2.5, 14.94085) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@834 vol=65 gpos=(-26.45893, 2.5, 18.26328) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@832 vol=65 gpos=(-21.31939, 2.5, 24.06462) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@830 vol=65 gpos=(-18.26328, 2.5, 26.45893) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
   shot user://shots/04-pause.png 1600x900 err=0
   shot user://shots/06-rig.png 1600x900 err=0
   shot user://shots/05-overhead.png 1600x900 err=0
 === shots: 6 ===
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
