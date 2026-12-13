@@ -5,6 +5,9 @@ extends Node
 ## exercises combat/abilities/hazards/pause/save and exits 0 on success.
 
 const Ui = preload("res://scripts/ui/Ui.gd")
+const Art = preload("res://scripts/ui/UiArt.gd")
+const UpgradesData = preload("res://scripts/data/Upgrades.gd")
+const LocationsData = preload("res://scripts/data/Locations.gd")
 
 var failures: Array = []
 var checks: int = 0
@@ -77,6 +80,17 @@ func _check(condition: bool, message: String) -> void:
 		push_error("SMOKE FAIL: " + message)
 
 
+func _art_pictures(node: Node, out: Array = []) -> Array:
+	## Every TextureRect that draws a sliced sheet resource.
+	if node is TextureRect:
+		var rect := node as TextureRect
+		if rect.texture is AtlasTexture:
+			out.append(rect)
+	for c in node.get_children():
+		_art_pictures(c, out)
+	return out
+
+
 func _screen() -> Node:
 	if App.host == null:
 		return null
@@ -131,11 +145,17 @@ func _run() -> void:
 
 	_check(App.host != null, "App.host is bound to the boot scene")
 	_check(_screen() != null, "lobby screen was created")
+	var lobby_art: Array = _art_pictures(_screen()) if _screen() != null else []
+	_check(lobby_art.size() >= LocationsData.LIST.size(),
+		"lobby draws an artwork for every arena (%d)" % lobby_art.size())
 
 	# --- barracks round trip
 	App.show_barracks()
 	await _wait(0.5)
 	_check(_screen() != null, "barracks screen was created")
+	var barracks_art: Array = _art_pictures(_screen()) if _screen() != null else []
+	_check(barracks_art.size() >= Art.CARD_IDS.size(),
+		"barracks draws a plate on every card (%d)" % barracks_art.size())
 	var saved_laurels := Save.laurels
 	var saved_level := Save.level_of("might")
 	Save.laurels = 500
@@ -615,6 +635,45 @@ func _run() -> void:
 		if training.player != null:
 			training.player.hp = 100000.0
 		await _frames(30)
+
+	# --- sliced UI art
+	print("phase: ui_art")
+	var audit: Dictionary = Art.audit()
+	_check(int(audit["icons"]) == 16, "16 ability icons resolve: %d" % int(audit["icons"]))
+	_check(int(audit["cards"]) == 15, "15 barracks plates resolve: %d" % int(audit["cards"]))
+	_check(int(audit["previews"]) == 4, "4 arena artworks resolve: %d" % int(audit["previews"]))
+	_check(int(audit["hud"]) == 9, "9 HUD plates resolve: %d" % int(audit["hud"]))
+	_check((audit["missing"] as Array).is_empty(),
+		"no sliced piece is missing: %s" % str(audit["missing"]))
+	var icon_atlas := load("res://assets/ui/icons/attack.tres") as AtlasTexture
+	_check(icon_atlas != null and icon_atlas.atlas != null,
+		"res://assets/ui/icons/attack.tres is an AtlasTexture over the icon sheet")
+	if icon_atlas != null:
+		_check(icon_atlas.region.size == Vector2(256, 256),
+			"the icon cell is exactly 256x256: %s" % str(icon_atlas.region.size))
+	var card_atlas := load("res://assets/ui/cards/might.tres") as AtlasTexture
+	_check(card_atlas != null and card_atlas.region.size == Vector2(240, 196),
+		"the barracks cell is the measured 240x196 card face")
+	var preview_atlas := load("res://assets/ui/previews/colosseum.tres") as AtlasTexture
+	_check(preview_atlas != null and preview_atlas.region.size == Vector2(303, 154),
+		"the arena artwork is the measured 303x154 crop")
+	var order_ok := true
+	var i := 0
+	while i < Art.CARD_IDS.size():
+		if str(UpgradesData.LIST[i]["id"]) != str(Art.CARD_IDS[i]):
+			order_ok = false
+		i += 1
+	_check(order_ok, "the 5x3 card sheet follows Upgrades.LIST row by row")
+	var preview_order := true
+	i = 0
+	while i < LocationsData.LIST.size():
+		if str(LocationsData.LIST[i]["id"]) != str(Art.PREVIEW_IDS[i]):
+			preview_order = false
+		i += 1
+	_check(preview_order, "the arena artworks follow Locations.LIST")
+	if training != null:
+		var hud_art: Array = _art_pictures(training)
+		_check(hud_art.size() >= 6, "the HUD draws an icon on every bound ability slot (%d)" % hud_art.size())
 
 	# --- save round trip
 	print("phase: save")

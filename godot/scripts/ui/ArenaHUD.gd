@@ -3,6 +3,7 @@ extends CanvasLayer
 ## ability bar, banner and the damage vignette.
 
 const Ui = preload("res://scripts/ui/Ui.gd")
+const Art = preload("res://scripts/ui/UiArt.gd")
 const Arsenal = preload("res://scripts/data/Arsenal.gd")
 const Waves = preload("res://scripts/data/Waves.gd")
 
@@ -116,12 +117,18 @@ func _build_left_panel() -> PanelContainer:
 	xp_bar = Ui.bar(Ui.GOLD, 6)
 	v.add_child(xp_bar)
 
-	var money_row = Ui.hbox(10)
+	var money_row = Ui.hbox(6)
+	var coin: TextureRect = Art.icon_picture("denarii", 18)
+	if coin.texture != null:
+		money_row.add_child(coin)
 	money_label = Ui.label("0", 15, Color("fbbf24"))
 	money_row.add_child(money_label)
 	allies_label = Ui.label("", 12, Ui.MUTED)
 	money_row.add_child(allies_label)
 	money_row.add_child(Ui.stretch(true, false))
+	var wreath: TextureRect = Art.icon_picture("laurels", 16)
+	if wreath.texture != null:
+		money_row.add_child(wreath)
 	laurels_label = Ui.label("", 11, Ui.GOLD_DIM)
 	money_row.add_child(laurels_label)
 	v.add_child(money_row)
@@ -213,25 +220,29 @@ func _build_bottom_bar() -> Control:
 	panel.add_child(row)
 	slot_labels.clear()
 	var specs = [
-		["LMB", Loc.t("hud.attack"), Ui.GOLD],
-		["RMB", Loc.t("hud.parry"), Ui.BLUE],
-		["SHIFT", "РЫВОК" if Loc.lang == "ru" else "DASH", Ui.MUTED],
-		["Q", Loc.t("hud.special"), Color("ffb066")],
-		["E", "-", Ui.PURPLE],
-		["R", "-", Ui.PURPLE],
-		["F", Loc.t("hud.berserk"), Ui.RED],
-		["G", Loc.t("hud.shove"), Color("c9986a")],
+		["LMB", Loc.t("hud.attack"), Ui.GOLD, "attack"],
+		["RMB", Loc.t("hud.parry"), Ui.BLUE, "block"],
+		["SHIFT", "РЫВОК" if Loc.lang == "ru" else "DASH", Ui.MUTED, "dash"],
+		["Q", Loc.t("hud.special"), Color("ffb066"), "special"],
+		["E", "-", Ui.PURPLE, ""],
+		["R", "-", Ui.PURPLE, ""],
+		["F", Loc.t("hud.berserk"), Ui.RED, "berserk"],
+		["G", Loc.t("hud.shove"), Color("c9986a"), "shove"],
 	]
 	for spec in specs:
 		var arr: Array = spec
 		var accent_c: Color = arr[2]
-		var slot = Ui.card(8, Ui.LINE)
-		slot.custom_minimum_size = Vector2(96, 54)
-		var sv = Ui.vbox(1)
+		var slot = Ui.card(6, Ui.LINE)
+		slot.custom_minimum_size = Vector2(84, 104)
+		var sv = Ui.vbox(2)
 		slot.add_child(sv)
+		# the sliced ability icon leads the slot, the key and the cooldown follow
+		var glyph: TextureRect = Art.icon_picture(str(arr[3]), 46)
+		if glyph.texture != null:
+			sv.add_child(glyph)
 		var key_l = Ui.label(str(arr[0]), 10, accent_c)
 		sv.add_child(key_l)
-		var name_l = Ui.label(str(arr[1]), 10, Ui.TEXT)
+		var name_l = Ui.label(str(arr[1]), 9, Ui.TEXT)
 		name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		sv.add_child(name_l)
 		var cd_l = Ui.label("", 10, Ui.GOLD)

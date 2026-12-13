@@ -2,6 +2,7 @@ extends Control
 ## Barracks of Glory: spend laurels on permanent upgrades.
 
 const Ui = preload("res://scripts/ui/Ui.gd")
+const Art = preload("res://scripts/ui/UiArt.gd")
 const Locations = preload("res://scripts/data/Locations.gd")
 const Upgrades = preload("res://scripts/data/Upgrades.gd")
 const Waves = preload("res://scripts/data/Waves.gd")
@@ -228,6 +229,9 @@ func _build_upgrade(def: Dictionary) -> PanelContainer:
 
 	var head = HBoxContainer.new()
 	head.add_theme_constant_override("separation", 6)
+	var plate_tex: Texture2D = Art.card_art(id)
+	if plate_tex != null:
+		head.add_child(Art.picture(plate_tex, Vector2(46, 46)))
 	var title_l = Ui.label(Loc.l(def["name"]), 15, accent)
 	title_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_l.clip_text = true

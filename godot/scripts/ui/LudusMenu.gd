@@ -2,6 +2,7 @@ extends Control
 ## Main menu: mode cards, arena selection, chronicle, barracks bonuses, settings.
 
 const Ui = preload("res://scripts/ui/Ui.gd")
+const Art = preload("res://scripts/ui/UiArt.gd")
 const Locations = preload("res://scripts/data/Locations.gd")
 const Upgrades = preload("res://scripts/data/Upgrades.gd")
 const Waves = preload("res://scripts/data/Waves.gd")
@@ -148,6 +149,10 @@ func _mode_card(key: String, title: String, desc: String, enabled: bool, badge: 
 	v.add_child(strip)
 	var head = HBoxContainer.new()
 	head.add_theme_constant_override("separation", 6)
+	if key == "training":
+		var thumb: TextureRect = Art.picture(Art.preview("training"), Vector2(88, 54), true)
+		if thumb.texture != null:
+			head.add_child(thumb)
 	var t = Ui.label(title, 14, Ui.GOLD if enabled else Ui.MUTED)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	# without an expand flag an autowrapping label collapses to one character
@@ -204,7 +209,7 @@ func _arena_card(loc: Dictionary) -> PanelContainer:
 	var accent = Locations.accent_of(loc)
 	var card = Ui.card(10, Ui.GOLD if selected else (Ui.LINE if unlocked else Color("241d15")))
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.custom_minimum_size = Vector2(0, 190)
+	card.custom_minimum_size = Vector2(0, 232)
 	card.mouse_filter = Control.MOUSE_FILTER_STOP if unlocked else Control.MOUSE_FILTER_IGNORE
 	card.gui_input.connect(_on_arena_input.bind(id))
 	var v = _arena_card_body(loc, unlocked, selected, accent)
@@ -224,10 +229,20 @@ func _arena_card_body(loc: Dictionary, unlocked: bool, selected: bool, accent: C
 	elif Save.is_conquered(str(loc["id"])):
 		head.add_child(Ui.badge(Loc.t("menu.conquered"), Color("1f3a2a"), Ui.GREEN))
 	v.add_child(head)
-	var band = ColorRect.new()
-	band.color = accent.darkened(0.55)
-	band.custom_minimum_size = Vector2(0, 46)
-	v.add_child(band)
+	# The arena card leads with the real artwork sliced out of menu_ui.png; the
+	# flat accent band stays as the fallback when the sheet is not installed.
+	var art: Texture2D = Art.preview(id)
+	if art != null:
+		var shot: TextureRect = Art.picture(art, Vector2(0, 84), true)
+		shot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if not unlocked:
+			shot.modulate = Color(0.55, 0.52, 0.50, 0.9)
+		v.add_child(shot)
+	else:
+		var band = ColorRect.new()
+		band.color = accent.darkened(0.55)
+		band.custom_minimum_size = Vector2(0, 46)
+		v.add_child(band)
 	var name_l = Ui.label(Loc.l(loc["name"]), 15, Ui.TEXT if unlocked else Ui.MUTED)
 	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(name_l)

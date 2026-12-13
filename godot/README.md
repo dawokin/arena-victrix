@@ -34,7 +34,8 @@ godot --headless --path godot -- --smoke   # SMOKE TEST PASSED, exit 0
 предплечье, направление клинка, коленные шарниры, 4 сегмента плаща, сегменты гребня,
 позы блока и замаха, положение щита перед грудью, ragdoll на смерть, контактная тень,
 дуги HP/стамины, музыкальная система: шины, кроссфейд, сопоставление 19 треков,
-ротация боя, громкости в сохранении) — 208 проверок, `failures: 0`.
+ротация боя, громкости в сохранении, нарезка UI-арта: 16 иконок, 15 плашек
+казарм, 4 артворка арен, 9 плат HUD) — 223 проверки, `failures: 0`.
 
 ## Скриншоты
 
@@ -50,6 +51,10 @@ godot --headless --path godot -- --smoke   # SMOKE TEST PASSED, exit 0
 | `06-rig.png` | крупный план бойцов: галея с гребнем, щит с умбоном, оружие в ладони, суставы и колени |
 | `07-ragdoll.png` | ragdoll после смерти: тела и шарниры, труп на песке |
 | `08-telegraph.png` | телеграф атаки на песке: багровый круг неперехватываемого удара и бирюзовая парируемая зона |
+| `art-01-icons.png` | контрольный лист нарезки: 16 иконок способностей без подписей |
+| `art-02-cards.png` | 15 плашек арта карточек казарм |
+| `art-03-previews.png` | 4 артворка арен |
+| `art-04-hud.png` | 9 плат боевого HUD (эталон пропорций) |
 
 ## Структура
 
@@ -73,19 +78,23 @@ godot/
 │   │                        # Ragdoll (11 тел + 10 шарниров на смерть),
 │   │                        # WeaponMeshBuilder (клинки/древковое/щиты),
 │   │                        # ArenaBuilder + ColosseumBuilder (песок на шейдере)
-│   ├── ui/                  # Ui + ArenaTheme.tres, ArenaHUD, LudusMenu, BarracksUI,
-│   │                        # PauseMenu, LevelUp, GameOver
+│   ├── ui/                  # Ui + ArenaTheme.tres, UiArt (нарезанные текстуры),
+│   │                        # ArenaHUD, LudusMenu, BarracksUI, PauseMenu, LevelUp, GameOver
 │   └── tools/               # SmokeTest.gd (--smoke), ShotTool.gd (--shots)
 ├── ArenaTheme.tres          # единая тёмно-золотая тема (#120f0c / #8c672e / #eab308)
 ├── shaders/                 # arena_telegraph (зона атаки), health_bar
+├── assets/ui/               # нарезанный арт: source/ (листы), icons/, cards/,
+│                            # previews/, hud/ — 75 AtlasTexture + MANIFEST.md
 ├── assets/fonts/            # Inter 400/600, Latin+Cyrillic, OFL
 ├── assets/audio/music/      # 19 треков (.ogg) — папка сканируется при старте
 ├── tools/fix_music_imports.py   # loop=true для тем, loop=false для фанфар
+├── tools/slice_ui_atlases.py    # нарезка листов UI-арта в AtlasTexture
 └── docs/
     ├── VERIFICATION.ru.md   # подробная инструкция по проверке на Linux
     ├── MUSIC.ru.md          # таблица «трек → состояние», триггеры, громкости
     ├── PARITY.ru.md         # план приведения к оригиналу: тема, имена, сохранение, камера
-    └── COMBAT.ru.md         # телеграфы атак, нагрев брони, щит, токены (схема нод + код)
+    ├── COMBAT.ru.md         # телеграфы атак, нагрев брони, щит, токены (схема нод + код)
+    └── UI_ART.ru.md         # нарезка пяти листов, карта имён, что подставлено в экраны
 ```
 
 ## Управление
