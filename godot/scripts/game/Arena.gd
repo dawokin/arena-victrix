@@ -429,6 +429,7 @@ func spawn_enemy(type_id: String, elite: bool, trait_key: String, side: String) 
 	fighters.append(e)
 	if _is_boss_type(type_id):
 		Music.play_state("BOSS", {"loc": str(run.loc_id), "force": true})
+		Music.play_stinger("intro")
 	if fx != null:
 		fx.ring(pos, 1.4, Color("f0b64b"))
 

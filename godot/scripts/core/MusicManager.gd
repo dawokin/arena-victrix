@@ -34,29 +34,77 @@ const DEFEAT := "DEFEAT"
 
 ## States that are one-shots: never looped, never restarted by a re-request.
 const JINGLES := ["VICTORY", "DEFEAT"]
+## Short cues played over a bed (boss entrance). Kept out of the rotation.
+const STINGER := "STINGER"
+
+## Explicit mapping for the shipped soundtrack. Keys are normalised file names
+## (lowercase, no extension, single spaces). Checked before the keywords below,
+## so a title that reads like another state ("Roman Naval Battle") still lands
+## where it belongs.
+const EXPLICIT := {
+	"arena victrix prelude": MENU,
+	"noble roman hero": MENU,
+	"training courtyard": LUDUS,
+	"tavern mud-pit brawl": COMBAT,
+	"arena victrix combat": COMBAT,
+	"arena victrix combat (phase 2 remix - take 2) 2": COMBAT,
+	"roman naval battle": COMBAT,
+	"imperial palace duel": COMBAT,
+	"exotic beast hunt": COMBAT,
+	"arena victrix boss": BOSS,
+	"boss intro stinger": STINGER,
+	"barbarian warlord boss": BOSS,
+	"desert warlord boss": BOSS,
+	"nordic frost boss": BOSS,
+	"final colossus boss": BOSS,
+	"nocturnal ancient ruins": INTERMISSION,
+	"roman catacombs": INTERMISSION,
+	"arena victory fanfare": VICTORY,
+	"arena defeat stinger": DEFEAT,
+}
+
+## Explicit biome per track (empty = plays anywhere, "colosseum" etc. = only
+## inside that arena, falling back to the global pool when it is empty).
+const EXPLICIT_LOCATION := {
+	"noble roman hero": "colosseum",
+	"arena victrix combat (phase 2 remix - take 2) 2": "colosseum",
+	"roman naval battle": "colosseum",
+	"imperial palace duel": "colosseum",
+	"roman catacombs": "colosseum",
+	"final colossus boss": "colosseum",
+	"exotic beast hunt": "carthage",
+	"desert warlord boss": "carthage",
+	"barbarian warlord boss": "germania",
+	"nordic frost boss": "frost",
+}
 
 ## Filename keywords per state, checked top-down (first hit wins, so BOSS is
-## tested before COMBAT and VICTORY before MENU).
+## tested before COMBAT and VICTORY before MENU). Matching is word-based, so
+## "colosseum" can never trip the "loss" keyword.
 const STATE_KEYWORDS := [
 	[BOSS, ["boss", "tyrant", "colossus", "warlord", "chief", "jarl", "wrath", "epic", "champion"]],
+	[STINGER, ["intro", "stinger", "fanfare short", "cue"]],
 	[VICTORY, ["victory", "win", "triumph", "fanfare", "glory", "побед"]],
 	[DEFEAT, ["defeat", "loss", "lose", "death", "tragic", "lament", "requiem", "пораж"]],
 	[SHOP, ["shop", "draft", "upgrade", "boon", "лавк", "выбор"]],
-	[INTERMISSION, ["intermission", "rest", "calm", "ambient", "peace", "prep", "reprieve", "передыш"]],
-	[MENU, ["menu", "ludus", "main", "lobby", "title", "home", "меню", "лудус"]],
-	[COMBAT, ["combat", "battle", "fight", "arena", "clash", "wave", "brawl", "бой"]],
+	[INTERMISSION, ["intermission", "rest", "calm", "ambient", "peace", "prep", "reprieve", "ruins", "catacombs", "передыш"]],
+	[LUDUS, ["ludus", "training", "courtyard", "barracks", "hub", "лудус", "трениров"]],
+	[MENU, ["menu", "main", "lobby", "title", "home", "prelude", "hero", "меню"]],
+	[COMBAT, ["combat", "battle", "fight", "arena", "clash", "wave", "brawl", "duel", "hunt", "бой"]],
 ]
 
 ## Filename keywords per location, used to prefer a thematic track for an arena.
 const LOCATION_KEYWORDS := {
-	"colosseum": ["colosseum", "rome", "roman", "spqr", "coliseum"],
-	"carthage": ["carthage", "desert", "dune", "sand", "punic"],
-	"germania": ["germania", "storm", "forest", "thunder", "german"],
-	"frost": ["frost", "ice", "snow", "winter"],
-	"ash": ["ash", "ember", "cinder", "volcano", "lava"],
+	"colosseum": ["colosseum", "coliseum", "rome", "roman", "spqr", "palace", "imperial"],
+	"carthage": ["carthage", "desert", "dune", "sand", "punic", "beast"],
+	"germania": ["germania", "storm", "forest", "thunder", "barbarian", "german"],
+	"frost": ["frost", "ice", "snow", "nordic", "winter"],
+	"ash": ["ash", "ember", "cinder", "volcano", "lava", "colossus"],
 }
 
 var _players: Array[AudioStreamPlayer] = []
+var _stinger_player: AudioStreamPlayer = null
+var _stingers: Array = []
 var _active: int = 0
 var _volume_tween: Tween = null
 
@@ -85,6 +133,12 @@ func _ready() -> void:
 		p.process_mode = Node.PROCESS_MODE_ALWAYS
 		add_child(p)
 		_players.append(p)
+	_stinger_player = AudioStreamPlayer.new()
+	_stinger_player.name = "MusicStinger"
+	_stinger_player.bus = "Music"
+	_stinger_player.volume_db = SILENT_DB
+	_stinger_player.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_stinger_player)
 	_music_volume = float(Save.get_setting("music_volume", 70))
 	_sfx_volume = float(Save.get_setting("volume", 80))
 	apply_volumes()
@@ -188,6 +242,7 @@ func set_ducked(on: bool) -> void:
 ## the name carries a biome keyword). Returns {state: {key: [paths]}}.
 func scan_library() -> Dictionary:
 	_library = {}
+	_stingers = []
 	if not _override.is_empty():
 		_library = _override.duplicate(true)
 		return _library
@@ -204,6 +259,9 @@ func scan_library() -> Dictionary:
 		var state := classify(f)
 		if state == "":
 			continue
+		if state == STINGER:
+			_stingers.append(path)
+			continue
 		if not _library.has(state):
 			_library[state] = {}
 		var bucket: Dictionary = _library[state]
@@ -214,30 +272,78 @@ func scan_library() -> Dictionary:
 		(bucket[key] as Array).append(path)
 	# every state falls back to the generic bucket of its closest cousin
 	for state in [LUDUS, SHOP]:
-		if not _library.has(state) and _library.has(MENU if state == LUDUS else INTERMISSION):
-			_library[state] = _library[MENU if state == LUDUS else INTERMISSION]
+		var from_state: String = MENU if state == LUDUS else INTERMISSION
+		if not _has_key(state) and _has_key(from_state):
+			_library[state] = _library[from_state]
 	return _library
 
 
-## Filename -> state. Public so the smoke test can assert the mapping.
+func _has_key(state: String) -> bool:
+	if not _library.has(state):
+		return false
+	return not (_library[state] as Dictionary).is_empty()
+
+
+## Filename -> state. Public so the smoke test can assert the mapping and so
+## `tools/FixMusicImports.gd` can reuse it.
 static func classify(file_name: String) -> String:
-	var n := file_name.to_lower()
+	var key := normalise(file_name)
+	if EXPLICIT.has(key):
+		return str(EXPLICIT[key])
+	var words := key.split(" ", false)
 	for entry in STATE_KEYWORDS:
 		var state: String = entry[0]
 		for kw in entry[1]:
-			if n.contains(str(kw)):
+			if _words_match(words, key, str(kw)):
 				return state
 	return ""
 
 
 ## Filename -> location id ("" when the name carries no biome).
 static func location_of(file_name: String) -> String:
-	var n := file_name.to_lower()
+	var key := normalise(file_name)
+	if EXPLICIT_LOCATION.has(key):
+		return str(EXPLICIT_LOCATION[key])
+	var words := key.split(" ", false)
 	for loc in LOCATION_KEYWORDS.keys():
 		for kw in LOCATION_KEYWORDS[loc]:
-			if n.contains(str(kw)):
+			if _words_match(words, key, str(kw)):
 				return str(loc)
 	return ""
+
+
+## Lowercase, drop the extension, and turn every non letter/digit into a single
+## space, so "Arena_Victrix-Combat (Take 2).ogg" reads as "arena victrix combat
+## take 2".
+static func normalise(file_name: String) -> String:
+	var n := file_name.to_lower()
+	var dot := n.rfind(".ogg")
+	if dot > 0:
+		n = n.substr(0, dot)
+	var out := ""
+	for i in n.length():
+		var c := n[i]
+		if (c >= "a" and c <= "z") or (c >= "0" and c <= "9") or (c >= "а" and c <= "я") or c == "ё":
+			out += c
+		else:
+			out += " "
+	while out.contains("  "):
+		out = out.replace("  ", " ")
+	return out.strip_edges()
+
+
+## A keyword matches a whole word, a word that starts with it ("bossfight"),
+## or — for keywords of 5+ letters — any word that contains it.
+static func _words_match(words: PackedStringArray, key: String, keyword: String) -> bool:
+	var kw_words := keyword.split(" ", false)
+	if kw_words.size() > 1:
+		return key.contains(keyword)
+	for w in words:
+		if w == keyword or w.begins_with(keyword):
+			return true
+		if keyword.length() >= 5 and w.contains(keyword):
+			return true
+	return false
 
 
 func library() -> Dictionary:
@@ -253,7 +359,7 @@ func states_with_music() -> Array:
 
 
 func _has_tracks(state: String) -> bool:
-	if not _library.has(state):
+	if state == STINGER or not _library.has(state):
 		return false
 	var bucket: Dictionary = _library[state]
 	for key in bucket.keys():
@@ -263,24 +369,30 @@ func _has_tracks(state: String) -> bool:
 	return false
 
 
-## Best track for a state, preferring the requested location, never repeating
-## the previous track when an alternative exists.
-func pick_track(state: String, loc: String = "") -> Variant:
+### Best track for a state, preferring the requested location, never repeating
+## the previously played track when an alternative exists. `avoid` lets callers
+## (and the smoke test) chain picks without touching playback state.
+func pick_track(state: String, loc: String = "", avoid: String = "") -> Variant:
 	if not _has_tracks(state):
 		return ""
 	var bucket: Dictionary = _library[state]
 	var pool: Array = []
 	if loc != "" and bucket.has(loc):
 		pool = (bucket[loc] as Array).duplicate()
-	if pool.is_empty() and bucket.has("*"):
-		pool = (bucket["*"] as Array).duplicate()
+	# the location's own tracks lead, the global ones still fill the rotation
+	if bucket.has("*"):
+		for p in bucket["*"]:
+			if not pool.has(p):
+				pool.append(p)
 	if pool.is_empty():
 		for key in bucket.keys():
 			pool.append_array(bucket[key])
 	if pool.is_empty():
 		return ""
 	if pool.size() > 1:
-		var previous := str(_last_track.get(state, ""))
+		var previous: String = avoid
+		if previous == "":
+			previous = str(_last_track.get(state, ""))
 		var filtered: Array = []
 		for p in pool:
 			if str(p) != previous:
@@ -385,6 +497,35 @@ func _tween_volume(player: AudioStreamPlayer, target_db: float, seconds: float) 
 	for other in _players:
 		if other != player and other.playing and other.volume_db > SILENT_DB + 1.0:
 			_volume_tween.tween_property(other, "volume_db", SILENT_DB, seconds)
+
+
+## Short one-shot cue over the bed (boss entrance). Never loops, and it does
+## not disturb the crossfade pair.
+func play_stinger(kind: String = "") -> bool:
+	if _stingers.is_empty():
+		return false
+	var path := ""
+	if kind == "":
+		path = str(_stingers[0])
+	else:
+		for p in _stingers:
+			if str(p).to_lower().contains(kind.to_lower()):
+				path = str(p)
+				break
+		if path == "":
+			path = str(_stingers[0])
+	var stream: AudioStream = load(path)
+	if stream == null:
+		return false
+	set_loop(stream, false)
+	_stinger_player.stream = stream
+	_stinger_player.volume_db = JINGLE_DB
+	_stinger_player.play()
+	return true
+
+
+func stingers() -> Array:
+	return _stingers.duplicate()
 
 
 func stop_music() -> void:

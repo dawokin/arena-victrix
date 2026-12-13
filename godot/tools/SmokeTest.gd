@@ -168,7 +168,27 @@ func _run() -> void:
 	_check(Music.location_of("boss_desert_tyrant.ogg") == "carthage", "biome keyword: desert")
 	var lib: Dictionary = Music.scan_library()
 	_check(typeof(lib) == TYPE_DICTIONARY, "music folder scan returns a library")
-	print("  music library states: ", Music.states_with_music())
+	var found: Array = Music.states_with_music()
+	print("  music library states: ", found)
+	for state in ["MENU", "LUDUS", "COMBAT", "BOSS", "INTERMISSION", "VICTORY", "DEFEAT"]:
+		_check(found.has(state), "the soundtrack covers " + state)
+	print("  --- soundtrack mapping ---")
+	for raw in DirAccess.get_files_at("res://assets/audio/music"):
+		var fname := str(raw)
+		if not fname.to_lower().ends_with(".ogg"):
+			continue
+		print("  ", fname.rpad(52, " "), " -> ", str(Music.classify(fname)).rpad(13, " "), " ", Music.location_of(fname))
+	_check(Music.stingers().size() >= 1, "the boss intro stinger is picked up")
+	# combat rotation never repeats the previous track
+	var pulls := 8
+	var repeats := 0
+	var previous := ""
+	for i in pulls:
+		var pick := str(Music.pick_track("COMBAT", "colosseum", previous))
+		if pick == "" or pick == previous:
+			repeats += 1
+		previous = pick
+	_check(repeats == 0, "combat rotation avoids repeats over " + str(pulls) + " pulls")
 	var saved_music_vol := float(Save.get_setting("music_volume", 70))
 	Music.set_music_volume(42.0, false)
 	_check(absf(float(Save.get_setting("music_volume", 0)) - 42.0) < 0.01, "music volume is stored in the save")

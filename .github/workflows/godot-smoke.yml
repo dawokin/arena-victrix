@@ -46,6 +46,15 @@ jobs:
       - name: Import the project
         run: /tmp/godot-bin --headless --path godot --import 2>&1 | tee /tmp/import.log
 
+      - name: Force seamless loops on the soundtrack
+        run: |
+          /tmp/godot-bin --headless --path godot --script tools/FixMusicImports.gd 2>&1 | tee /tmp/music-imports.log
+          echo "--- .import loop flags ---"
+          grep -h "^loop=" godot/assets/audio/music/*.ogg.import | sort | uniq -c
+          /tmp/godot-bin --headless --path godot --import 2>&1 | tail -3
+          echo "--- after re-import ---"
+          grep -h "^loop=" godot/assets/audio/music/*.ogg.import | sort | uniq -c
+
       - name: Headless smoke test
         run: |
           set -o pipefail
