@@ -1,23 +1,34 @@
 Godot Engine v4.4.stable.official.4c311cbee - https://godotengine.org
 
-SCRIPT ERROR: Parse Error: Function "_frames()" not found in base self.
-          at: GDScript::reload (res://tools/ShotTool.gd:113)
-SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
-          at: GDScript::reload (res://scripts/core/Boot.gd:0)
-ERROR: Failed to load script "res://scripts/core/Boot.gd" with error "Compilation failed".
-   at: load (modules/gdscript/gdscript.cpp:3022)
 === Arena Victrix smoke test ===
-  FAIL compiles: res://tools/ShotTool.gd
-  FAIL all 45 scripts compile
-ERROR: SMOKE FAIL: all 45 scripts compile
+SCRIPT ERROR: Parse Error: Identifier "id" not declared in the current scope.
+          at: GDScript::reload (res://scripts/ui/LudusMenu.gd:234)
+ERROR: Failed to load script "res://scripts/ui/LudusMenu.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript.cpp:3022)
+SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'.
+          at: _swap (res://scripts/core/App.gd:71)
+  FAIL compiles: res://scripts/data/Waves.gd
+  FAIL compiles: res://scripts/ui/LudusMenu.gd
+  FAIL all 46 scripts compile
+ERROR: SMOKE FAIL: all 46 scripts compile
    at: push_error (core/variant/variant_utility.cpp:1098)
   ok   bundled UI font loads
   ok   font covers Latin
   ok   font covers Cyrillic
   ok   theme uses the bundled font
   ok   App.host is bound to the boot scene
-  ok   lobby screen was created
-  ok   barracks screen was created
+  FAIL lobby screen was created
+ERROR: SMOKE FAIL: lobby screen was created
+   at: push_error (core/variant/variant_utility.cpp:1098)
+  FAIL lobby draws an artwork for every arena (0)
+ERROR: SMOKE FAIL: lobby draws an artwork for every arena (0)
+   at: push_error (core/variant/variant_utility.cpp:1098)
+  FAIL barracks screen was created
+ERROR: SMOKE FAIL: barracks screen was created
+   at: push_error (core/variant/variant_utility.cpp:1098)
+  FAIL barracks draws a plate on every card (0)
+ERROR: SMOKE FAIL: barracks draws a plate on every card (0)
+   at: push_error (core/variant/variant_utility.cpp:1098)
   ok   barracks purchase succeeds with laurels
   ok   upgrade level increased
   ok   laurels were spent
@@ -100,88 +111,6 @@ phase: music
   ok   beds are forced to loop
   ok   jingles do not loop
 phase: arenas
---Main Shader--
-    1 | shader_type spatial;
-    2 | 
-    3 | 
-    4 | 
-    5 | 
-    6 | 
-    7 | 
-    8 | 
-    9 | render_mode unshaded, cull_disabled, depth_draw_never, blend_mix, shadows_disabled;
-   10 | 
-   11 | uniform float progress : hint_range(0.0, 1.0) = 0.0;
-   12 | uniform vec4 zone_color : source_color = vec4(0.0, 1.0, 0.8, 1.0);
-   13 | uniform vec3 origin = vec3(0.0);
-   14 | uniform vec3 forward = vec3(0.0, 0.0, -1.0);
-   15 | uniform int shape_type = 0; 
-   16 | uniform float radius = 2.6; 
-   17 | uniform float arc_deg = 90.0; 
-   18 | uniform float strip_length = 3.0; 
-   19 | uniform float strip_width = 1.5; 
-   20 | uniform float opacity = 1.0;
-   21 | uniform float pulse = 1.0;
-   22 | 
-   23 | varying vec3 world_pos;
-   24 | 
-   25 | void vertex() {
-   26 |  world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-   27 | }
-   28 | 
-   29 | void fragment() {
-   30 |  vec2 rel = world_pos.xz - origin.xz;
-   31 |  vec2 fwd = normalize(vec2(forward.x, forward.z));
-   32 |  vec2 side = vec2(-fwd.y, fwd.x);
-   33 |  float along = dot(rel, fwd);
-   34 |  float across = dot(rel, side);
-   35 |  float dist = length(rel);
-   36 | 
-   37 |  
-   38 |  float inside = 0.0;
-   39 |  float extent = radius;
-   40 |  if (shape_type == 2) {
-   41 |  inside = step(dist, radius);
-   42 |  extent = radius;
-   43 |  } else if (shape_type == 1) {
-   44 |  inside = step(abs(across), strip_width * 0.5) * step(0.0, along) * step(along, strip_length);
-   45 |  extent = strip_length;
-   46 |  } else {
-   47 |  float cos_lim = cos(radians(arc_deg * 0.5));
-   48 |  float dir_ok = step(cos_lim, along / max(dist, 0.0001));
-   49 |  inside = step(dist, radius) * dir_ok;
-   50 |  extent = radius;
-   51 |  }
-   52 | 
-   53 |  if (inside < 0.5) {
-   54 |  discard;
-   55 |  }
-   56 | 
-   57 |  
-   58 |  
-E  59->  float reach = mix(along, dist, step(shape_type, 1.0) * 0.0);
-   60 |  if (shape_type == 1) {
-   61 |  reach = along / max(extent, 0.0001);
-   62 |  } else {
-   63 |  reach = dist / max(extent, 0.0001);
-   64 |  }
-   65 |  float filled = step(reach, progress);
-   66 | 
-   67 |  
-   68 |  float edge = smoothstep(progress - 0.08, progress, reach) * (1.0 - step(1.0, reach));
-   69 |  vec3 col = zone_color.rgb;
-   70 |  float base_a = mix(0.16, 0.42, filled);
-   71 |  float glow = mix(0.35, 1.0, filled) + edge * 0.8;
-   72 |  float flicker = 0.92 + 0.08 * pulse;
-   73 | 
-   74 |  ALBEDO = col * glow * flicker;
-   75 |  ALPHA = clamp(base_a + edge * 0.45, 0.0, 0.85) * opacity;
-   76 | }
-   77 | 
-SHADER ERROR: Invalid arguments for the built-in function: "step(int,float)".
-          at: (null) (:59)
-ERROR: Shader compilation failed.
-   at: shader_set_code (servers/rendering/dummy/storage/material_storage.cpp:190)
   ok   run screen created for colosseum
   ok   player spawned (colosseum)
   ok   camera exists (colosseum)
@@ -192,14 +121,14 @@ ERROR: Shader compilation failed.
   ok   hazards built (colosseum)
   ok   weapon is mounted on RightForearm
   ok   shield is mounted on LeftForearm
-  ok   blade points along the fighter's facing and slightly up: (-0.417966, 0.246621, -0.874347) vs (-0.744193, 0.0, -0.667965)
+  ok   blade points along the fighter's facing and slightly up: (-0.416427, 0.244248, -0.875746) vs (-0.744247, 0.0, -0.667905)
   ok   fighter has a contact shadow on the sand
   ok   player has floor health/stamina arcs
-  ok   shield board is anchored in front of the chest: (-0.227835, 1.119936, -0.135406)
+  ok   shield board is anchored in front of the chest: (-0.227648, 1.11995, -0.135609)
   ok   rig has knee pivots (left/right shin)
   ok   cape is built from 4 overlapping segments: 4
   ok   crest is built from overlapping arc segments: 7
-  ok   combat idle lowers the hips: 0.85632729530334
+  ok   combat idle lowers the hips: 0.85686707496643
   ok   block blend pulls the shield arm across the chest
   ok   windup winds the weapon arm back: (21.21219, -54.19219, 23.76125)
   ok   enemies spawned (colosseum)
@@ -221,88 +150,6 @@ ERROR: Shader compilation failed.
   ok   no solid mesh covers the arena (colosseum, found 0)
   ok   pause pauses the tree (colosseum)
   ok   resume unpauses the tree (colosseum)
---Main Shader--
-    1 | shader_type spatial;
-    2 | 
-    3 | 
-    4 | 
-    5 | 
-    6 | 
-    7 | 
-    8 | 
-    9 | render_mode unshaded, cull_disabled, depth_draw_never, blend_mix, shadows_disabled;
-   10 | 
-   11 | uniform float progress : hint_range(0.0, 1.0) = 0.0;
-   12 | uniform vec4 zone_color : source_color = vec4(0.0, 1.0, 0.8, 1.0);
-   13 | uniform vec3 origin = vec3(0.0);
-   14 | uniform vec3 forward = vec3(0.0, 0.0, -1.0);
-   15 | uniform int shape_type = 0; 
-   16 | uniform float radius = 2.6; 
-   17 | uniform float arc_deg = 90.0; 
-   18 | uniform float strip_length = 3.0; 
-   19 | uniform float strip_width = 1.5; 
-   20 | uniform float opacity = 1.0;
-   21 | uniform float pulse = 1.0;
-   22 | 
-   23 | varying vec3 world_pos;
-   24 | 
-   25 | void vertex() {
-   26 |  world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-   27 | }
-   28 | 
-   29 | void fragment() {
-   30 |  vec2 rel = world_pos.xz - origin.xz;
-   31 |  vec2 fwd = normalize(vec2(forward.x, forward.z));
-   32 |  vec2 side = vec2(-fwd.y, fwd.x);
-   33 |  float along = dot(rel, fwd);
-   34 |  float across = dot(rel, side);
-   35 |  float dist = length(rel);
-   36 | 
-   37 |  
-   38 |  float inside = 0.0;
-   39 |  float extent = radius;
-   40 |  if (shape_type == 2) {
-   41 |  inside = step(dist, radius);
-   42 |  extent = radius;
-   43 |  } else if (shape_type == 1) {
-   44 |  inside = step(abs(across), strip_width * 0.5) * step(0.0, along) * step(along, strip_length);
-   45 |  extent = strip_length;
-   46 |  } else {
-   47 |  float cos_lim = cos(radians(arc_deg * 0.5));
-   48 |  float dir_ok = step(cos_lim, along / max(dist, 0.0001));
-   49 |  inside = step(dist, radius) * dir_ok;
-   50 |  extent = radius;
-   51 |  }
-   52 | 
-   53 |  if (inside < 0.5) {
-   54 |  discard;
-   55 |  }
-   56 | 
-   57 |  
-   58 |  
-E  59->  float reach = mix(along, dist, step(shape_type, 1.0) * 0.0);
-   60 |  if (shape_type == 1) {
-   61 |  reach = along / max(extent, 0.0001);
-   62 |  } else {
-   63 |  reach = dist / max(extent, 0.0001);
-   64 |  }
-   65 |  float filled = step(reach, progress);
-   66 | 
-   67 |  
-   68 |  float edge = smoothstep(progress - 0.08, progress, reach) * (1.0 - step(1.0, reach));
-   69 |  vec3 col = zone_color.rgb;
-   70 |  float base_a = mix(0.16, 0.42, filled);
-   71 |  float glow = mix(0.35, 1.0, filled) + edge * 0.8;
-   72 |  float flicker = 0.92 + 0.08 * pulse;
-   73 | 
-   74 |  ALBEDO = col * glow * flicker;
-   75 |  ALPHA = clamp(base_a + edge * 0.45, 0.0, 0.85) * opacity;
-   76 | }
-   77 | 
-SHADER ERROR: Invalid arguments for the built-in function: "step(int,float)".
-          at: (null) (:59)
-ERROR: Shader compilation failed.
-   at: shader_set_code (servers/rendering/dummy/storage/material_storage.cpp:190)
   ok   run screen created for carthage
   ok   player spawned (carthage)
   ok   camera exists (carthage)
@@ -329,88 +176,6 @@ ERROR: Shader compilation failed.
   ok   no solid mesh covers the arena (carthage, found 0)
   ok   pause pauses the tree (carthage)
   ok   resume unpauses the tree (carthage)
---Main Shader--
-    1 | shader_type spatial;
-    2 | 
-    3 | 
-    4 | 
-    5 | 
-    6 | 
-    7 | 
-    8 | 
-    9 | render_mode unshaded, cull_disabled, depth_draw_never, blend_mix, shadows_disabled;
-   10 | 
-   11 | uniform float progress : hint_range(0.0, 1.0) = 0.0;
-   12 | uniform vec4 zone_color : source_color = vec4(0.0, 1.0, 0.8, 1.0);
-   13 | uniform vec3 origin = vec3(0.0);
-   14 | uniform vec3 forward = vec3(0.0, 0.0, -1.0);
-   15 | uniform int shape_type = 0; 
-   16 | uniform float radius = 2.6; 
-   17 | uniform float arc_deg = 90.0; 
-   18 | uniform float strip_length = 3.0; 
-   19 | uniform float strip_width = 1.5; 
-   20 | uniform float opacity = 1.0;
-   21 | uniform float pulse = 1.0;
-   22 | 
-   23 | varying vec3 world_pos;
-   24 | 
-   25 | void vertex() {
-   26 |  world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-   27 | }
-   28 | 
-   29 | void fragment() {
-   30 |  vec2 rel = world_pos.xz - origin.xz;
-   31 |  vec2 fwd = normalize(vec2(forward.x, forward.z));
-   32 |  vec2 side = vec2(-fwd.y, fwd.x);
-   33 |  float along = dot(rel, fwd);
-   34 |  float across = dot(rel, side);
-   35 |  float dist = length(rel);
-   36 | 
-   37 |  
-   38 |  float inside = 0.0;
-   39 |  float extent = radius;
-   40 |  if (shape_type == 2) {
-   41 |  inside = step(dist, radius);
-   42 |  extent = radius;
-   43 |  } else if (shape_type == 1) {
-   44 |  inside = step(abs(across), strip_width * 0.5) * step(0.0, along) * step(along, strip_length);
-   45 |  extent = strip_length;
-   46 |  } else {
-   47 |  float cos_lim = cos(radians(arc_deg * 0.5));
-   48 |  float dir_ok = step(cos_lim, along / max(dist, 0.0001));
-   49 |  inside = step(dist, radius) * dir_ok;
-   50 |  extent = radius;
-   51 |  }
-   52 | 
-   53 |  if (inside < 0.5) {
-   54 |  discard;
-   55 |  }
-   56 | 
-   57 |  
-   58 |  
-E  59->  float reach = mix(along, dist, step(shape_type, 1.0) * 0.0);
-   60 |  if (shape_type == 1) {
-   61 |  reach = along / max(extent, 0.0001);
-   62 |  } else {
-   63 |  reach = dist / max(extent, 0.0001);
-   64 |  }
-   65 |  float filled = step(reach, progress);
-   66 | 
-   67 |  
-   68 |  float edge = smoothstep(progress - 0.08, progress, reach) * (1.0 - step(1.0, reach));
-   69 |  vec3 col = zone_color.rgb;
-   70 |  float base_a = mix(0.16, 0.42, filled);
-   71 |  float glow = mix(0.35, 1.0, filled) + edge * 0.8;
-   72 |  float flicker = 0.92 + 0.08 * pulse;
-   73 | 
-   74 |  ALBEDO = col * glow * flicker;
-   75 |  ALPHA = clamp(base_a + edge * 0.45, 0.0, 0.85) * opacity;
-   76 | }
-   77 | 
-SHADER ERROR: Invalid arguments for the built-in function: "step(int,float)".
-          at: (null) (:59)
-ERROR: Shader compilation failed.
-   at: shader_set_code (servers/rendering/dummy/storage/material_storage.cpp:190)
   ok   run screen created for germania
   ok   player spawned (germania)
   ok   camera exists (germania)
@@ -439,88 +204,6 @@ ERROR: Shader compilation failed.
   ok   pause pauses the tree (germania)
   ok   resume unpauses the tree (germania)
 phase: telegraph
---Main Shader--
-    1 | shader_type spatial;
-    2 | 
-    3 | 
-    4 | 
-    5 | 
-    6 | 
-    7 | 
-    8 | 
-    9 | render_mode unshaded, cull_disabled, depth_draw_never, blend_mix, shadows_disabled;
-   10 | 
-   11 | uniform float progress : hint_range(0.0, 1.0) = 0.0;
-   12 | uniform vec4 zone_color : source_color = vec4(0.0, 1.0, 0.8, 1.0);
-   13 | uniform vec3 origin = vec3(0.0);
-   14 | uniform vec3 forward = vec3(0.0, 0.0, -1.0);
-   15 | uniform int shape_type = 0; 
-   16 | uniform float radius = 2.6; 
-   17 | uniform float arc_deg = 90.0; 
-   18 | uniform float strip_length = 3.0; 
-   19 | uniform float strip_width = 1.5; 
-   20 | uniform float opacity = 1.0;
-   21 | uniform float pulse = 1.0;
-   22 | 
-   23 | varying vec3 world_pos;
-   24 | 
-   25 | void vertex() {
-   26 |  world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-   27 | }
-   28 | 
-   29 | void fragment() {
-   30 |  vec2 rel = world_pos.xz - origin.xz;
-   31 |  vec2 fwd = normalize(vec2(forward.x, forward.z));
-   32 |  vec2 side = vec2(-fwd.y, fwd.x);
-   33 |  float along = dot(rel, fwd);
-   34 |  float across = dot(rel, side);
-   35 |  float dist = length(rel);
-   36 | 
-   37 |  
-   38 |  float inside = 0.0;
-   39 |  float extent = radius;
-   40 |  if (shape_type == 2) {
-   41 |  inside = step(dist, radius);
-   42 |  extent = radius;
-   43 |  } else if (shape_type == 1) {
-   44 |  inside = step(abs(across), strip_width * 0.5) * step(0.0, along) * step(along, strip_length);
-   45 |  extent = strip_length;
-   46 |  } else {
-   47 |  float cos_lim = cos(radians(arc_deg * 0.5));
-   48 |  float dir_ok = step(cos_lim, along / max(dist, 0.0001));
-   49 |  inside = step(dist, radius) * dir_ok;
-   50 |  extent = radius;
-   51 |  }
-   52 | 
-   53 |  if (inside < 0.5) {
-   54 |  discard;
-   55 |  }
-   56 | 
-   57 |  
-   58 |  
-E  59->  float reach = mix(along, dist, step(shape_type, 1.0) * 0.0);
-   60 |  if (shape_type == 1) {
-   61 |  reach = along / max(extent, 0.0001);
-   62 |  } else {
-   63 |  reach = dist / max(extent, 0.0001);
-   64 |  }
-   65 |  float filled = step(reach, progress);
-   66 | 
-   67 |  
-   68 |  float edge = smoothstep(progress - 0.08, progress, reach) * (1.0 - step(1.0, reach));
-   69 |  vec3 col = zone_color.rgb;
-   70 |  float base_a = mix(0.16, 0.42, filled);
-   71 |  float glow = mix(0.35, 1.0, filled) + edge * 0.8;
-   72 |  float flicker = 0.92 + 0.08 * pulse;
-   73 | 
-   74 |  ALBEDO = col * glow * flicker;
-   75 |  ALPHA = clamp(base_a + edge * 0.45, 0.0, 0.85) * opacity;
-   76 | }
-   77 | 
-SHADER ERROR: Invalid arguments for the built-in function: "step(int,float)".
-          at: (null) (:59)
-ERROR: Shader compilation failed.
-   at: shader_set_code (servers/rendering/dummy/storage/material_storage.cpp:190)
   ok   arena for the telegraph phase
   ok   light attack is parryable turquoise #00FFCC
   ok   heavy attack is unparryable crimson #FF2A00
@@ -563,91 +246,22 @@ ERROR: Shader compilation failed.
   ok   enemy health bar matches hp: 0.50 vs 0.50
   ok   damaged enemy shows its bar
 phase: training
---Main Shader--
-    1 | shader_type spatial;
-    2 | 
-    3 | 
-    4 | 
-    5 | 
-    6 | 
-    7 | 
-    8 | 
-    9 | render_mode unshaded, cull_disabled, depth_draw_never, blend_mix, shadows_disabled;
-   10 | 
-   11 | uniform float progress : hint_range(0.0, 1.0) = 0.0;
-   12 | uniform vec4 zone_color : source_color = vec4(0.0, 1.0, 0.8, 1.0);
-   13 | uniform vec3 origin = vec3(0.0);
-   14 | uniform vec3 forward = vec3(0.0, 0.0, -1.0);
-   15 | uniform int shape_type = 0; 
-   16 | uniform float radius = 2.6; 
-   17 | uniform float arc_deg = 90.0; 
-   18 | uniform float strip_length = 3.0; 
-   19 | uniform float strip_width = 1.5; 
-   20 | uniform float opacity = 1.0;
-   21 | uniform float pulse = 1.0;
-   22 | 
-   23 | varying vec3 world_pos;
-   24 | 
-   25 | void vertex() {
-   26 |  world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-   27 | }
-   28 | 
-   29 | void fragment() {
-   30 |  vec2 rel = world_pos.xz - origin.xz;
-   31 |  vec2 fwd = normalize(vec2(forward.x, forward.z));
-   32 |  vec2 side = vec2(-fwd.y, fwd.x);
-   33 |  float along = dot(rel, fwd);
-   34 |  float across = dot(rel, side);
-   35 |  float dist = length(rel);
-   36 | 
-   37 |  
-   38 |  float inside = 0.0;
-   39 |  float extent = radius;
-   40 |  if (shape_type == 2) {
-   41 |  inside = step(dist, radius);
-   42 |  extent = radius;
-   43 |  } else if (shape_type == 1) {
-   44 |  inside = step(abs(across), strip_width * 0.5) * step(0.0, along) * step(along, strip_length);
-   45 |  extent = strip_length;
-   46 |  } else {
-   47 |  float cos_lim = cos(radians(arc_deg * 0.5));
-   48 |  float dir_ok = step(cos_lim, along / max(dist, 0.0001));
-   49 |  inside = step(dist, radius) * dir_ok;
-   50 |  extent = radius;
-   51 |  }
-   52 | 
-   53 |  if (inside < 0.5) {
-   54 |  discard;
-   55 |  }
-   56 | 
-   57 |  
-   58 |  
-E  59->  float reach = mix(along, dist, step(shape_type, 1.0) * 0.0);
-   60 |  if (shape_type == 1) {
-   61 |  reach = along / max(extent, 0.0001);
-   62 |  } else {
-   63 |  reach = dist / max(extent, 0.0001);
-   64 |  }
-   65 |  float filled = step(reach, progress);
-   66 | 
-   67 |  
-   68 |  float edge = smoothstep(progress - 0.08, progress, reach) * (1.0 - step(1.0, reach));
-   69 |  vec3 col = zone_color.rgb;
-   70 |  float base_a = mix(0.16, 0.42, filled);
-   71 |  float glow = mix(0.35, 1.0, filled) + edge * 0.8;
-   72 |  float flicker = 0.92 + 0.08 * pulse;
-   73 | 
-   74 |  ALBEDO = col * glow * flicker;
-   75 |  ALPHA = clamp(base_a + edge * 0.45, 0.0, 0.85) * opacity;
-   76 | }
-   77 | 
-SHADER ERROR: Invalid arguments for the built-in function: "step(int,float)".
-          at: (null) (:59)
-ERROR: Shader compilation failed.
-   at: shader_set_code (servers/rendering/dummy/storage/material_storage.cpp:190)
   ok   training screen created
   ok   training flag set
   ok   training director active
+phase: ui_art
+  ok   16 ability icons resolve: 16
+  ok   15 barracks plates resolve: 15
+  ok   4 arena artworks resolve: 4
+  ok   9 HUD plates resolve: 9
+  ok   no sliced piece is missing: []
+  ok   res://assets/ui/icons/attack.tres is an AtlasTexture over the icon sheet
+  ok   the icon cell is exactly 256x256: (256.0, 256.0)
+  ok   the barracks cell is the measured 240x196 card face
+  ok   the arena artwork is the measured 303x154 crop
+  ok   the 5x3 card sheet follows Upgrades.LIST row by row
+  ok   the arena artworks follow Locations.LIST
+  ok   the HUD draws an icon on every bound ability slot (8)
 phase: save
   ok   save file round trip keeps laurels
   ok   save file exists on disk
@@ -656,12 +270,17 @@ phase: save
   ok   laurels are readable from the cfg
   ok   upgrade levels are readable from the cfg
   ok   settings are readable from the cfg
-=== checks: 208 failures: 2 ===
-FAILED: script failed to compile: res://tools/ShotTool.gd
-FAILED: all 45 scripts compile
+=== checks: 222 failures: 7 ===
+FAILED: script failed to compile: res://scripts/data/Waves.gd
+FAILED: script failed to compile: res://scripts/ui/LudusMenu.gd
+FAILED: all 46 scripts compile
+FAILED: lobby screen was created
+FAILED: lobby draws an artwork for every arena (0)
+FAILED: barracks screen was created
+FAILED: barracks draws a plate on every card (0)
 SMOKE TEST FAILED
-WARNING: 1 RID of type "CanvasItem" was leaked.
-     at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2677)
+WARNING: 11 RIDs of type "CanvasItem" were leaked.
+     at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2679)
 ERROR: 7 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
 ERROR: 2 RID allocations of type 'PN18TextServerAdvanced22ShapedTextDataAdvancedE' were leaked at exit.
 ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
