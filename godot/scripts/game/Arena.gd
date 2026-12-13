@@ -119,22 +119,17 @@ func _build_world() -> void:
 	env.glow_hdr_threshold = 1.6
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 0.78
-	# warm ochre sand grade: a touch of warmth, saturation and contrast so the
-	# arena reads like the reference frame instead of neutral grey sand
-	env.adjustment_enabled = true
-	env.adjustment_brightness = 1.02
-	env.adjustment_contrast = 1.04
-	env.adjustment_saturation = 1.08
-	env.tonemap_white = Color(1.0, 0.965, 0.9)
 	env.ssao_enabled = true
 	# tight, gentle SSAO: a big radius on the flat sand crawls while the camera pans
 	env.ssao_radius = 1.0
 	env.ssao_intensity = 1.15
 	env.ssao_power = 1.6
+	# warm ochre grade for the sand: lift saturation and contrast a hair, keep
+	# the tonemapped highlights creamy instead of grey
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.06
-	env.adjustment_saturation = 1.08
-	env.adjustment_brightness = 1.0
+	env.adjustment_saturation = 1.12
+	env.adjustment_brightness = 1.02
 	world_env.environment = env
 
 	# ---- sun: warm key light with soft shadows
