@@ -98,6 +98,8 @@ const STR := {
 	"barracks.best_kills": ["ЛУЧШИЕ УБИЙСТВА", "BEST KILLS"],
 	"barracks.bosses": ["БОССОВ ПОВЕРЖЕНО", "BOSSES SLAIN"],
 	"barracks.invested": ["ВЛОЖЕНО", "INVESTED"],
+	"barracks.progress": ["ПРОГРЕСС КАЗАРМ", "BARRACKS PROGRESS"],
+	"barracks.levels": ["Уровней", "Levels"],
 	"barracks.goal": ["ЦЕНА МАКСИМУМА", "PRICE OF MAXIMUM"],
 	"barracks.threat": ["ПРОГНОЗ УГРОЗЫ", "THREAT FORECAST"],
 	"barracks.threat.enemies": ["Врагов: %s + предел живучести %s", "Foes: %s + durability cap %s"],

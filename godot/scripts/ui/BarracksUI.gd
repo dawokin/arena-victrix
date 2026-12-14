@@ -51,6 +51,7 @@ func _build() -> void:
 	body.add_child(left)
 	left.add_child(_build_career())
 	left.add_child(_build_threat())
+	left.add_child(_build_progress())
 	left.add_child(Ui.stretch(false, true))
 
 	var right = VBoxContainer.new()
@@ -190,6 +191,41 @@ func _build_threat() -> Control:
 	return panel
 
 
+## Collection meter: how much of the barracks is already earned.
+func _build_progress() -> Control:
+	var panel = Ui.panel(12)
+	var v = VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	panel.add_child(v)
+	var total := 0
+	var ceiling := 0
+	for def in Upgrades.LIST:
+		total += Save.level_of(str(def["id"]))
+		ceiling += int(def["max_level"])
+	var head = HBoxContainer.new()
+	head.add_child(Ui.kicker(Loc.t("barracks.progress")))
+	head.add_child(Ui.stretch(true, false))
+	head.add_child(Ui.badge("%d/%d" % [total, maxi(ceiling, 1)], Color("241d15"), Ui.GOLD_DIM))
+	v.add_child(head)
+	var meter = Ui.bar(Ui.GOLD, 5)
+	meter.max_value = 100.0
+	meter.value = clampf(float(total) / float(maxi(ceiling, 1)), 0.0, 1.0) * 100.0
+	v.add_child(meter)
+	var rows = [
+		[Loc.t("barracks.levels"), "%d" % total],
+		[Loc.t("barracks.invested"), "%d" % Save.total_invested()],
+		[Loc.t("barracks.goal"), "%d" % Save.next_upgrade_goal()],
+	]
+	for row in rows:
+		var arr: Array = row
+		var line = HBoxContainer.new()
+		line.add_child(Ui.label(str(arr[0]).to_upper(), 9, Ui.MUTED))
+		line.add_child(Ui.stretch(true, false))
+		line.add_child(Ui.label(str(arr[1]), 12, Ui.TEXT))
+		v.add_child(line)
+	return panel
+
+
 func _build_filters() -> Control:
 	var row = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
@@ -230,6 +266,9 @@ func _build_upgrade(def: Dictionary) -> PanelContainer:
 	var v = VBoxContainer.new()
 	v.add_theme_constant_override("separation", 3)
 	card.add_child(v)
+	var edge = Ui.accent_strip(accent if level > 0 or maxed else accent.darkened(0.55))
+	edge.custom_minimum_size = Vector2(0, 2)
+	v.add_child(edge)
 
 	var head = HBoxContainer.new()
 	head.add_theme_constant_override("separation", 6)
