@@ -213,8 +213,7 @@ func _build_progress() -> Control:
 	v.add_child(meter)
 	var rows = [
 		[Loc.t("barracks.levels"), "%d" % total],
-		[Loc.t("barracks.invested"), "%d" % Save.total_invested()],
-		[Loc.t("barracks.goal"), "%d" % Save.next_upgrade_goal()],
+		[Loc.t("barracks.capacity"), "%d" % ceiling],
 	]
 	for row in rows:
 		var arr: Array = row
@@ -223,6 +222,7 @@ func _build_progress() -> Control:
 		line.add_child(Ui.stretch(true, false))
 		line.add_child(Ui.label(str(arr[1]), 12, Ui.TEXT))
 		v.add_child(line)
+	v.add_child(Ui.wrapped(Loc.t("barracks.progress.hint"), 9, Ui.MUTED))
 	return panel
 
 

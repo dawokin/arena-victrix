@@ -100,6 +100,8 @@ const STR := {
 	"barracks.invested": ["ВЛОЖЕНО", "INVESTED"],
 	"barracks.progress": ["ПРОГРЕСС КАЗАРМ", "BARRACKS PROGRESS"],
 	"barracks.levels": ["Уровней", "Levels"],
+	"barracks.capacity": ["Вместимость", "Capacity"],
+	"barracks.progress.hint": ["Уровень за уровнем — и волна VIII уже не стена.", "Level by level, wave VIII stops being a wall."],
 	"barracks.goal": ["ЦЕНА МАКСИМУМА", "PRICE OF MAXIMUM"],
 	"barracks.threat": ["ПРОГНОЗ УГРОЗЫ", "THREAT FORECAST"],
 	"barracks.threat.enemies": ["Врагов: %s + предел живучести %s", "Foes: %s + durability cap %s"],
