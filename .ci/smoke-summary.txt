@@ -1,1 +1,16 @@
-no summary lines
+  FAIL compiles: res://scripts/data/Waves.gd
+  FAIL compiles: res://scripts/ui/LudusMenu.gd
+  FAIL all 48 scripts compile
+  FAIL lobby screen was created (none)
+  FAIL lobby draws an artwork for every arena (0)
+  FAIL every arena artwork uses EXPAND_IGNORE_SIZE + KEEP_ASPECT_COVERED (0/0)
+  FAIL the four mode cards share one row and expand equally (0/0)
+=== checks: 313 failures: 7 ===
+FAILED: script failed to compile: res://scripts/data/Waves.gd
+FAILED: script failed to compile: res://scripts/ui/LudusMenu.gd
+FAILED: all 48 scripts compile
+FAILED: lobby screen was created (none)
+FAILED: lobby draws an artwork for every arena (0)
+FAILED: every arena artwork uses EXPAND_IGNORE_SIZE + KEEP_ASPECT_COVERED (0/0)
+FAILED: the four mode cards share one row and expand equally (0/0)
+SMOKE TEST FAILED
