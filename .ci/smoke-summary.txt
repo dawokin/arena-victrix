@@ -1,2 +1,8 @@
-=== checks: 266 failures: 0 ===
-SMOKE TEST PASSED
+  FAIL weapon is mounted on RightForearm
+  FAIL shield is mounted on LeftForearm
+  FAIL the shield faces the enemy, convex side out (dot -0.51)
+=== checks: 277 failures: 3 ===
+FAILED: weapon is mounted on RightForearm
+FAILED: shield is mounted on LeftForearm
+FAILED: the shield faces the enemy, convex side out (dot -0.51)
+SMOKE TEST FAILED

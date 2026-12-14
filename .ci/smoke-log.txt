@@ -7,14 +7,12 @@ Godot Engine v4.4.stable.official.4c311cbee - https://godotengine.org
   ok   font covers Cyrillic
   ok   theme uses the bundled font
   ok   App.host is bound to the boot scene
-  ok   lobby screen was created
+  ok   lobby screen was created (LudusMenu.gd)
   ok   lobby draws an artwork for every arena (4)
   ok   every arena artwork uses EXPAND_IGNORE_SIZE + KEEP_ASPECT_COVERED (4/4)
   ok   the four mode cards share one row and expand equally (4/4)
-  ok   barracks screen was created
-  FAIL barracks draws a plate on every card (4 on LudusMenu.gd)
-ERROR: SMOKE FAIL: barracks draws a plate on every card (4 on LudusMenu.gd)
-   at: push_error (core/variant/variant_utility.cpp:1098)
+  ok   barracks screen was created (BarracksUI.gd)
+  ok   barracks draws a plate on every card (17 on BarracksUI.gd)
   ok   barracks purchase succeeds with laurels
   ok   upgrade level increased
   ok   laurels were spent
@@ -105,15 +103,20 @@ phase: arenas
   ok   hud exists (colosseum)
   ok   wave director exists (colosseum)
   ok   hazards built (colosseum)
-  ok   weapon is mounted on RightForearm
-  ok   shield is mounted on LeftForearm
-  ok   blade points along the fighter's facing and slightly up: (-0.418183, 0.246938, -0.874154) vs (-0.744161, 0.0, -0.668)
+  FAIL weapon is mounted on RightForearm
+ERROR: SMOKE FAIL: weapon is mounted on RightForearm
+   at: push_error (core/variant/variant_utility.cpp:1098)
+  FAIL shield is mounted on LeftForearm
+ERROR: SMOKE FAIL: shield is mounted on LeftForearm
+   at: push_error (core/variant/variant_utility.cpp:1098)
+  ok   blade points along the fighter's facing and slightly up: (-0.526281, 0.303054, -0.794473) vs (-0.74408, 0.0, -0.66809)
   ok   fighter has a contact shadow on the sand
   ok   player has floor health/stamina arcs
   ok   the body is lofted: cuirass, pelvis, cingulum, limbs and joint guards are all present
   ok   cuirass normals face outward (1.00)
   ok   thigh is a smooth tapered loft, not a capsule
-  ok   the cuirass is a 16-sided multi-ring loft: 384 vertices
+  ok   the cuirass is a 16-sided multi-ring loft: 480 vertices
+  ok   the cuirass is capped top and bottom, so the neck is not a hole (96 cap normals)
   ok   the scutum is a curved sheet (bows 0.55 m), not a flat board
   ok   the blade has a diamond section (thin in Z) with guard and point
   ok   the galea has a dome, comb, mask, eye slits, cheek guards and neck guard (0 missing)
@@ -124,8 +127,19 @@ phase: arenas
   ok   both hands have a thumb and knuckles
   ok   the hilt has 4 leather wraps, a turned pommel and a blade fuller
   ok   the shield face is riveted (10)
+  ok   the weapon socket is called RightHandSocket and is parented to the fist
+  ok   the shield socket is called LeftForearmSocket
+  ok   the sword is held by the grip: hilt spans -0.15 .. 1.09 m around the fist
+  ok   the blade points forward and 17° up (dot 0.92, rise 0.30)
+  FAIL the shield faces the enemy, convex side out (dot -0.51)
+ERROR: SMOKE FAIL: the shield faces the enemy, convex side out (dot -0.51)
+   at: push_error (core/variant/variant_utility.cpp:1098)
+  ok   the shield hangs in front of the torso centre (0.25 m ahead, 0.02 m aside)
   ok   the sand shader paints anti-aliased concentric rings
   ok   the old blotchy mottle is gone from the sand shader
+  ok   the sand albedo is the warm ochre #c89654 (c89654)
+  ok   the sun and glow no longer blow the sand out (sun 0.67, glow 0.12)
+  ok   the sand is lit, not emissive
   ok   four braziers on the diagonals: 4
   ok   every brazier is a round bronze bowl: 4
   ok   each bowl stands on a three-legged tripod: 12 legs
@@ -133,13 +147,14 @@ phase: arenas
   ok   each bowl is filled with glowing coals: 28
   ok   every brazier casts a warm OmniLight3D: 4
   ok   every brazier smoulders with ember particles: 4
+  ok   no brazier or body mesh stretches past 3.2 m (worst 0.00 m in none)
   ok   the wall carries pilasters (14) and a cornice
   ok   every spectator is a body with a head, not a bare capsule
-  ok   shield board is anchored in front of the chest: (-0.22791, 1.11993, -0.135326)
+  ok   shield board is anchored in front of the chest: (-0.200471, 1.11997, -0.150928)
   ok   rig has knee pivots (left/right shin)
   ok   cape is built from 4 overlapping segments: 4
   ok   crest is built from overlapping arc segments: 7
-  ok   combat idle lowers the hips: 0.85625785589218
+  ok   combat idle lowers the hips: 0.85613322257996
   ok   block blend pulls the shield arm across the chest
   ok   windup winds the weapon arm back: (21.21219, -54.19219, 23.76125)
   ok   enemies spawned (colosseum)
@@ -298,8 +313,10 @@ phase: save
   ok   laurels are readable from the cfg
   ok   upgrade levels are readable from the cfg
   ok   settings are readable from the cfg
-=== checks: 266 failures: 1 ===
-FAILED: barracks draws a plate on every card (4 on LudusMenu.gd)
+=== checks: 277 failures: 3 ===
+FAILED: weapon is mounted on RightForearm
+FAILED: shield is mounted on LeftForearm
+FAILED: the shield faces the enemy, convex side out (dot -0.51)
 SMOKE TEST FAILED
 WARNING: 11 RIDs of type "CanvasItem" were leaked.
      at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2679)
@@ -308,5 +325,3 @@ ERROR: 2 RID allocations of type 'PN18TextServerAdvanced22ShapedTextDataAdvanced
 ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
 WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
      at: cleanup (core/object/object.cpp:2378)
-ERROR: 6 resources still in use at exit (run with --verbose for details).
-   at: clear (core/io/resource.cpp:614)
