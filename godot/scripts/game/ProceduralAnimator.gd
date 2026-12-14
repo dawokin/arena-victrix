@@ -416,7 +416,11 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 			+ Vector3(0.0, 1.12 + 0.05 * _block - crouch_drop * 1.6, 0.0) \
 			+ ahead * (0.25 + 0.09 * _block) \
 			+ side * (0.02 - 0.02 * _block)
-		var basis: Basis = Basis(Vector3.UP, deg_to_rad(_shield_yaw)) \
+		# `yaw_now + _shield_yaw`: the old code rotated the board by the local
+		# yaw alone, i.e. it faced world +Z instead of the fighter's forward —
+		# with the stance's -132° facing that left the scutum 120° off, hanging
+		# sideways behind the shoulder.
+		var basis: Basis = Basis(Vector3.UP, yaw_now + deg_to_rad(_shield_yaw)) \
 			* Basis(Vector3.RIGHT, deg_to_rad(-3.0))
 		_shield.global_transform = Transform3D(basis, centre)
 
