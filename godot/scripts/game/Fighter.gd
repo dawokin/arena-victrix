@@ -237,12 +237,14 @@ func _update_trail(delta: float) -> void:
 		_build_trail()
 	if trail_mi == null or weapon_node == null:
 		return
-	var swinging := (state == "strike" and state_t < 0.18) or (state == "windup" and state_t > attack_windup * 0.55)
+	# only the blow itself leaves a smear: during the wind-up the blade is held
+	# still, and a trail there read as a solid pink wedge hanging off the sword
+	var swinging := state == "strike" and state_t < 0.14
 	var i = 0
 	while i < _trail.size():
 		var pt: Array = _trail[i]
 		pt[2] = float(pt[2]) + delta
-		if float(pt[2]) > 0.16:
+		if float(pt[2]) > 0.12:
 			_trail.remove_at(i)
 		else:
 			i += 1
@@ -281,18 +283,19 @@ func _rebuild_trail() -> void:
 	im.clear_surfaces()
 	if _trail.size() < 2:
 		return
-	var base_col: Color = Color("f7d78a") if is_player else Color("ff8a6a")
+	var base_col: Color = Color("f7d78a") if is_player else Color("ffb08a")
 	if is_ally:
 		base_col = Color("9fd8ff")
 	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	var i = 0
 	while i < _trail.size():
 		var pt: Array = _trail[i]
-		var fade: float = clampf(1.0 - float(pt[2]) / 0.16, 0.0, 1.0)
-		var c := Color(base_col.r, base_col.g, base_col.b, 0.30 * fade)
-		im.surface_set_color(Color(base_col.r, base_col.g, base_col.b, 0.02 * fade))
+		var fade: float = clampf(1.0 - float(pt[2]) / 0.12, 0.0, 1.0)
+		# a soft haze, not a painted triangle: transparent at the hilt, faint at
+		# the blade, and gone within a tenth of a second
+		im.surface_set_color(Color(base_col.r, base_col.g, base_col.b, 0.0))
 		im.surface_add_vertex(pt[0])
-		im.surface_set_color(c)
+		im.surface_set_color(Color(base_col.r, base_col.g, base_col.b, 0.16 * fade))
 		im.surface_add_vertex(pt[1])
 		i += 1
 	im.surface_end()

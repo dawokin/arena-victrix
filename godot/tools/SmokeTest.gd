@@ -791,6 +791,26 @@ func _run() -> void:
 				"SSAO hugs the contact shadows (r 0.8, intensity 1.4)")
 			_check(sand_mat != null and not sand_mat.shader.code.contains("EMISSION"),
 				"the sand is lit, not emissive")
+			_check(arena.sun != null and arena.sun.light_color.is_equal_approx(Color("ffdfa8"))
+				and absf(arena.sun.rotation_degrees.x + 55.0) < 1.0,
+				"the sun is a warm #ffdfa8 key dropped 55° onto the sand")
+			_check(env_now != null and env_now.ambient_light_color.is_equal_approx(Color("6c7a89"))
+				and env_now.ambient_light_energy >= 0.30,
+				"a cold #6c7a89 sky fill keeps the shadows blue instead of black")
+			var mats: Array = arena.player.flash_mats
+			var metal_ok := 0
+			var matte_ok := 0
+			for mm in mats:
+				var std := mm as StandardMaterial3D
+				if std == null:
+					continue
+				if std.metallic >= 0.8:
+					if absf(std.roughness - 0.32) < 0.06:
+						metal_ok += 1
+				elif std.roughness >= 0.77:
+					matte_ok += 1
+			_check(metal_ok > 0 and matte_ok > 0,
+				"bronze is metal (0.85 / 0.32), skin and cloth stay matte (%d / %d)" % [metal_ok, matte_ok])
 			_check(sand_mat != null and sand_mat.shader.code.contains("NORMAL_MAP")
 				and sand_mat.get_shader_parameter("normal_tex") is NoiseTexture2D
 				and sand_mat.shader.code.contains("ROUGHNESS = 0.92"),
