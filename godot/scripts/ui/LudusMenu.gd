@@ -19,7 +19,7 @@ func _ready() -> void:
 		Save.set_setting("lang", Loc.lang, false)
 	Music.set_ducked(false)
 	Music.apply_volumes()
-	Music.play_state(Music.State.MENU)
+	Music.play_state(Music.state_name(Music.State.MENU))
 	_build()
 
 

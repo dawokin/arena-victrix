@@ -187,7 +187,7 @@ func _run() -> void:
 		boot_steps += 1
 	_check(_screen() != null, "lobby screen was created (%s)" % _screen_name())
 	# меню-тема: LudusMenu._ready() запускает MusicManager.State.MENU зациклено
-	_check(Music.state_name(Music.State.MENU) == "MENU", "MusicManager.State.MENU maps to the MENU state")
+	_check(Music.state_name(int(Music.State.MENU)) == "MENU", "MusicManager.State.MENU maps to the MENU state")
 	_check(Music.current_state() == "MENU", "the lobby starts the menu theme (state " + Music.current_state() + ")")
 	var menu_stream = Music.debug_active_player().stream
 	if menu_stream is AudioStreamOggVorbis:
