@@ -127,6 +127,47 @@ func _dump_slivers(stage: Node, tag: String) -> void:
 				[tag, str(inst.get_path()), str(r), str(gt.origin), str(bb.size)])
 
 
+## TEMP: the longest triangle edge in every mesh under the colosseum/rigs. A
+## merged crowd or stand mesh that swallowed a stray vertex shows up here as a
+## multi-metre edge, which is exactly the shape of the flying red sliver.
+func _dump_stretch(stage: Node, tag: String) -> void:
+	var rows: Array = []
+	for mi in stage.find_children("*", "MeshInstance3D", true, false):
+		var inst: MeshInstance3D = mi
+		if inst.mesh == null or not (inst.mesh is ArrayMesh):
+			continue
+		var arrs: Array = (inst.mesh as ArrayMesh).surface_get_arrays(0)
+		if arrs.size() == 0:
+			continue
+		var verts: PackedVector3Array = arrs[Mesh.ARRAY_VERTEX]
+		var idx: PackedInt32Array = arrs[Mesh.ARRAY_INDEX] if arrs[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		var tri: int = idx.size() / 3 if idx.size() > 0 else verts.size() / 3
+		var worst := 0.0
+		var worst_pair := ""
+		var t := 0
+		while t < tri:
+			var ia: int = idx[t * 3] if idx.size() > 0 else t * 3
+			var ib: int = idx[t * 3 + 1] if idx.size() > 0 else t * 3 + 1
+			var ic: int = idx[t * 3 + 2] if idx.size() > 0 else t * 3 + 2
+			if ia >= verts.size() or ib >= verts.size() or ic >= verts.size():
+				t += 1
+				continue
+			var va: Vector3 = verts[ia]
+			var vb: Vector3 = verts[ib]
+			var vc: Vector3 = verts[ic]
+			for pair in [[va, vb], [vb, vc], [va, vc]]:
+				var dd: float = (pair[0] as Vector3).distance_to(pair[1] as Vector3)
+				if dd > worst:
+					worst = dd
+					worst_pair = "%s -> %s" % [str(pair[0]), str(pair[1])]
+			t += 1
+		if worst > 2.5:
+			rows.append("%s edge=%.2f %s" % [str(inst.get_path()), worst, worst_pair])
+	rows.sort()
+	for r in rows:
+		print("STRETCH[%s] %s" % [tag, r])
+
+
 ## TEMP: which mesh owns a given pixel, and which meshes are flat red boards?
 func _probe(stage: Node, pixels: Array, tag: String) -> void:
 	var cam := get_viewport().get_camera_3d()
@@ -264,6 +305,7 @@ func _run() -> void:
 		await RenderingServer.frame_post_draw
 		_dump_slivers(arena, "06")
 		_probe(arena, [Vector2(770.0, 158.0), Vector2(1000.0, 158.0), Vector2(1100.0, 470.0)], "06")
+		_dump_stretch(arena, "06")
 		_dump_red(arena, "06")
 		await _shot("06-rig")
 		cam.queue_free()

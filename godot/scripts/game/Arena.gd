@@ -310,7 +310,7 @@ func _animate_fires(delta: float) -> void:
 		var base_y = float(d["base"])
 		node.position.y = base_y + sin(t * 3.0 + seed_v) * 0.07
 		var s = 1.0 + sin(t * 7.0 + seed_v * 2.0) * 0.12
-		node.scale = Vector3(s, 1.0 + sin(t * 5.0 + seed_v) * 0.18, s)
+		node.scale = Vector3(s, 1.0 + sin(t * 5.0 + seed_v) * 0.10, s)
 	for l in lights:
 		var ld: Dictionary = l
 		var light: OmniLight3D = ld["node"]

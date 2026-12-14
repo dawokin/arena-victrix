@@ -416,17 +416,20 @@ static func _embers(node: Node3D) -> void:
 	var particles := GPUParticles3D.new()
 	particles.name = "Embers"
 	particles.amount = 16
-	particles.lifetime = 1.6
+	# A slow, wide cloud of sparks. With the old 1.55 m/s lift over 1.6 s the
+	# column reached 2.5 m and the top-down camera smeared it into a long
+	# orange wedge; 0.75 m/s over 1.1 s keeps it inside the bowl's silhouette.
+	particles.lifetime = 1.1
 	particles.position = Vector3(0, 1.06, 0)
-	particles.visibility_aabb = AABB(Vector3(-1.2, -0.6, -1.2), Vector3(2.4, 3.4, 2.4))
+	particles.visibility_aabb = AABB(Vector3(-1.2, -0.6, -1.2), Vector3(2.4, 2.0, 2.4))
 	var proc := ParticleProcessMaterial.new()
 	proc.direction = Vector3(0, 1, 0)
-	proc.spread = 26.0
-	proc.initial_velocity_min = 0.55
-	proc.initial_velocity_max = 1.55
-	proc.gravity = Vector3(0, -0.30, 0)
-	proc.scale_min = 0.55
-	proc.scale_max = 1.25
+	proc.spread = 40.0
+	proc.initial_velocity_min = 0.30
+	proc.initial_velocity_max = 0.75
+	proc.gravity = Vector3(0, -0.55, 0)
+	proc.scale_min = 0.45
+	proc.scale_max = 0.95
 	proc.color = Color(1.0, 0.62, 0.20, 1.0)
 	var ramp := Gradient.new()
 	ramp.set_color(0, Color(1.0, 0.82, 0.42, 1.0))
@@ -530,17 +533,20 @@ static func _brazier(root: Node3D, index: int, base: Vector3,
 		flames.append({"node": ci, "base": ci.position.y, "seed": randf() * 12.0})
 		coal += 1
 
-	# ---- flame tongues, licked upwards by Arena._animate_fires
+	# ---- flame tongues, licked upwards by Arena._animate_fires.
+	# Squat blobs: a tall thin emissive sphere projects as a long radial streak
+	# from the top-down camera, which read as a stretched orange triangle
+	# hanging off the bowl instead of a flame.
 	var tongue := 0
 	while tongue < 2:
 		var ta: float = randf() * TAU
 		var flame := SphereMesh.new()
-		flame.radius = randf_range(0.13, 0.18)
-		flame.height = randf_range(0.42, 0.60)
+		flame.radius = randf_range(0.19, 0.23)
+		flame.height = randf_range(0.24, 0.32)
 		flame.radial_segments = 12
 		flame.rings = 6
-		var fi := _add(flame, emissive(Color("ff7a22"), 0.55),
-			Vector3(cos(ta) * 0.14, 1.24, sin(ta) * 0.14), node)
+		var fi := _add(flame, emissive(Color("ff7a22"), 0.42),
+			Vector3(cos(ta) * 0.09, 1.13, sin(ta) * 0.09), node)
 		fi.name = "Flame" + str(tongue)
 		fi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		flames.append({"node": fi, "base": fi.position.y, "seed": randf() * 10.0})
