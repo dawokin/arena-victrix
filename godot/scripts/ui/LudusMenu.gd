@@ -416,6 +416,7 @@ func _build_campaign() -> Control:
 	v.add_child(Ui.stretch(false, true))
 	v.add_child(_gold_rule(0.5))
 	v.add_child(_build_detail())
+	v.add_child(Ui.stretch(false, true))
 	v.add_child(_build_mechanics())
 	return panel
 
@@ -630,17 +631,62 @@ func _build_detail() -> Control:
 	head.add_child(Ui.badge(Loc.tf("menu.goal", [Waves.roman(goal)]), Color("2a1e0e"), Ui.GOLD))
 	v.add_child(head)
 	v.add_child(Ui.wrapped(Loc.l(loc["description"]), 11, Ui.MUTED))
-	v.add_child(Ui.wrapped(Loc.l(loc["gimmick"]), 11, Color("c9b48a")))
+
+	v.add_child(_gimmick_chip(Loc.l(loc["gimmick"]), accent))
 
 	var side = VBoxContainer.new()
-	side.add_theme_constant_override("separation", 4)
+	side.add_theme_constant_override("separation", 5)
 	side.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var diff = int(round((float(loc["difficulty"]) - 1.0) * 100.0))
-	if diff > 0:
-		side.add_child(Ui.badge(Loc.tf("menu.enemies", [diff]), Color("2a1e0e"), Color("fbbf24")))
-	side.add_child(Ui.badge(Loc.tf("menu.laurels", [goal * 4]), Color("2a1e0e"), Ui.GOLD_DIM))
+	side.add_child(Ui.badge(Loc.tf("menu.laurels", [int(loc.get("conquest_laurels", goal * 4))]), Color("2a1e0e"), Ui.GOLD_DIM))
+	var rank := clampi(1 + int(round((float(loc["difficulty"]) - 1.0) * 5.0)), 1, 3)
+	var diff_row = HBoxContainer.new()
+	diff_row.add_theme_constant_override("separation", 5)
+	diff_row.add_child(_diff_pips(rank, accent))
+	var diff_caption = Ui.label(Loc.t("menu.difficulty").to_upper(), 9, Ui.MUTED)
+	diff_caption.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	diff_row.add_child(diff_caption)
+	side.add_child(diff_row)
 	row.add_child(side)
 	return card
+
+
+## Difficulty as three diamonds: filled up to the arena's rank.
+func _diff_pips(rank: int, accent: Color) -> Control:
+	var row = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 3)
+	for i in 3:
+		var pip = ColorRect.new()
+		pip.color = accent if i < rank else Color(0.28, 0.24, 0.19, 0.9)
+		pip.custom_minimum_size = Vector2(7, 7)
+		pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var holder = Control.new()
+		holder.custom_minimum_size = Vector2(9, 9)
+		holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		pip.anchor_left = 0.0
+		pip.anchor_top = 0.0
+		pip.offset_right = 7
+		pip.offset_bottom = 7
+		pip.pivot_offset = Vector2(3.5, 3.5)
+		pip.rotation = deg_to_rad(45.0)
+		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.add_child(pip)
+		row.add_child(holder)
+	return row
+
+
+## The arena signature rule, set in a tinted chip with a gold edge.
+func _gimmick_chip(text: String, accent: Color) -> Control:
+	var chip = PanelContainer.new()
+	var s = Ui.sb(Color(accent.r, accent.g, accent.b, 0.10), Color(accent.r, accent.g, accent.b, 0.55), 1, 4)
+	s.content_margin_left = 8
+	s.content_margin_right = 8
+	s.content_margin_top = 3
+	s.content_margin_bottom = 3
+	chip.add_theme_stylebox_override("panel", s)
+	chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var l = Ui.wrapped(text, 11, Color("c9b48a"))
+	chip.add_child(l)
+	return chip
 
 
 func _build_mechanics() -> Control:

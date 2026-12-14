@@ -20,6 +20,7 @@ const STR := {
 	"menu.locked": ["ЗАКРЫТО", "LOCKED"],
 	"menu.locked.hint": ["Пройдите предыдущую арену", "Clear the previous arena"],
 	"menu.goal": ["ЦЕЛЬ · ВОЛНА %s", "GOAL · WAVE %s"],
+	"menu.difficulty": ["Сложность", "Difficulty"],
 	"menu.selected": ["ВЫБРАНО", "SELECTED"],
 	"menu.enemies": ["Враги −%s", "Foes −%s"],
 	"menu.laurels": ["Лавры −%s", "Laurels −%s"],
