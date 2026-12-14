@@ -127,6 +127,66 @@ func _dump_slivers(stage: Node, tag: String) -> void:
 				[tag, str(inst.get_path()), str(r), str(gt.origin), str(bb.size)])
 
 
+## TEMP: which mesh owns a given pixel, and which meshes are flat red boards?
+func _probe(stage: Node, pixels: Array, tag: String) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	for px in pixels:
+		var target: Vector2 = px
+		var hits: Array = []
+		for mi in stage.find_children("*", "MeshInstance3D", true, false):
+			var inst: MeshInstance3D = mi
+			if inst.mesh == null or not inst.is_visible_in_tree():
+				continue
+			var bb: AABB = inst.get_aabb()
+			var gt: Transform3D = inst.global_transform
+			var r := Rect2()
+			var first := true
+			var ok := true
+			for k in 8:
+				var w: Vector3 = gt * bb.get_endpoint(k)
+				if cam.is_position_behind(w):
+					ok = false
+					break
+				var p: Vector2 = cam.unproject_position(w)
+				if first:
+					r = Rect2(p, Vector2.ZERO)
+					first = false
+				else:
+					r = r.expand(p)
+			if not ok or first:
+				continue
+			if r.has_point(target):
+				hits.append("%s dist=%.1f aabb=%s" % [str(inst.get_path()),
+					cam.global_position.distance_to(gt.origin), str(bb.size)])
+		hits.sort()
+		print("PROBE[%s] %s -> %d hits" % [tag, str(target), hits.size()])
+		var shown := 0
+		for h in hits:
+			if shown >= 10:
+				break
+			print("   ", h)
+			shown += 1
+
+
+## TEMP: every tall/flat object whose albedo is red, so a stray board has a name.
+func _dump_red(stage: Node, tag: String) -> void:
+	for mi in stage.find_children("*", "MeshInstance3D", true, false):
+		var inst: MeshInstance3D = mi
+		if inst.mesh == null:
+			continue
+		var mo: Material = inst.material_override
+		if mo == null and inst.mesh.get_surface_count() > 0:
+			mo = inst.mesh.surface_get_material(0)
+		if not (mo is StandardMaterial3D):
+			continue
+		var c: Color = (mo as StandardMaterial3D).albedo_color
+		if c.r > 0.45 and c.g < 0.30 and c.b < 0.30 and inst.get_aabb().size.x > 0.6:
+			print("RED[%s] %s pos=%s aabb=%s col=%s" % [tag, str(inst.get_path()),
+				str(inst.global_position), str(inst.get_aabb().size), c.to_html(false)])
+
+
 func _run() -> void:
 	await _wait(1.2)
 	await _shot("01-lobby")
@@ -203,6 +263,8 @@ func _run() -> void:
 		await _wait(0.5)
 		await RenderingServer.frame_post_draw
 		_dump_slivers(arena, "06")
+		_probe(arena, [Vector2(770.0, 158.0), Vector2(1000.0, 158.0), Vector2(1100.0, 470.0)], "06")
+		_dump_red(arena, "06")
 		await _shot("06-rig")
 		cam.queue_free()
 		if arena.camera != null:
