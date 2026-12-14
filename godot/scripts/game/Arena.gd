@@ -122,9 +122,9 @@ func _build_world() -> void:
 	env.fog_density = float(env_def["fog_density"])
 	env.fog_sky_affect = 0.25
 	env.glow_enabled = bool(Save.get_setting("post_fx", true))
-	env.glow_intensity = 0.25
-	env.glow_bloom = 0.08
-	env.glow_hdr_threshold = 1.6
+	env.glow_intensity = 0.12
+	env.glow_bloom = 0.05
+	env.glow_hdr_threshold = 1.9
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 0.78
 	env.ssao_enabled = true
@@ -147,7 +147,7 @@ func _build_world() -> void:
 		sun.name = "Sun"
 		add_child(sun)
 	sun.light_color = Color("fff0d4")
-	sun.light_energy = clampf(float(env_def["sun_energy"]) * 0.4, 0.6, 0.95)
+	sun.light_energy = clampf(float(env_def["sun_energy"]) * 0.32, 0.55, 0.80)
 	sun.rotation_degrees = Vector3(-54, 38, 0)
 	sun.shadow_enabled = bool(Save.get_setting("shadows", true))
 	sun.directional_shadow_max_distance = 70.0

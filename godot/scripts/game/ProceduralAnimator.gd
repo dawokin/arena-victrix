@@ -400,18 +400,24 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 	# but the board is anchored in the CHEST frame: the scutum is a wall in front
 	# of the body, not a wing on the elbow, so it can never drift out to the flank.
 	if _shield != null and _shield.visible:
-		var target_yaw: float = 0.0 if blocking else 20.0
+		# The board hangs in the CHEST frame: square to the enemy (+Z of the
+		# model), centred on the sternum, canted 12° in towards the sword
+		# shoulder in guard and dead square — 0° — on block, where it also rises
+		# 5 cm and pushes out 9 cm. The mesh's own +Z is its convex face, so a
+		# positive yaw turns the face towards the fighter's left; -12° aims it at
+		# the opponent instead of down the flank.
+		var target_yaw: float = 0.0 if blocking else -12.0
 		_shield_yaw = lerpf(_shield_yaw, target_yaw, clampf(delta * 9.0, 0.0, 1.0))
 		var yaw_now: float = _model.global_rotation.y
 		var side: Vector3 = Vector3(cos(yaw_now), 0.0, -sin(yaw_now))   # the fighter's shield side
 		var ahead: Vector3 = Vector3(sin(yaw_now), 0.0, cos(yaw_now))
 		var crouch_drop: float = _crouch.value - IDLE_CROUCH
 		var centre: Vector3 = _model.global_position \
-			+ Vector3(0.0, 1.12 - crouch_drop * 1.6, 0.0) \
-			+ ahead * (0.26 + 0.08 * _block) \
-			+ side * (0.05 - 0.04 * _block)
+			+ Vector3(0.0, 1.12 + 0.05 * _block - crouch_drop * 1.6, 0.0) \
+			+ ahead * (0.25 + 0.09 * _block) \
+			+ side * (0.02 - 0.02 * _block)
 		var basis: Basis = Basis(Vector3.UP, deg_to_rad(_shield_yaw)) \
-			* Basis(Vector3.RIGHT, deg_to_rad(-6.0))
+			* Basis(Vector3.RIGHT, deg_to_rad(-3.0))
 		_shield.global_transform = Transform3D(basis, centre)
 
 

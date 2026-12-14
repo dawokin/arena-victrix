@@ -439,6 +439,13 @@ func _run() -> void:
 				var cverts: PackedVector3Array = (cuirass_mi.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 				_check(cverts.size() >= 300,
 					"the cuirass is a 16-sided multi-ring loft: %d vertices" % cverts.size())
+				var cnorms: PackedVector3Array = (cuirass_mi.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
+				var cap_verts := 0
+				for cnv in cnorms:
+					if absf(cnv.y) > 0.92:
+						cap_verts += 1
+				_check(cap_verts >= 32,
+					"the cuirass is capped top and bottom, so the neck is not a hole (%d cap normals)" % cap_verts)
 
 			# ---- curved shield and diamond-section blade
 			var shield_meshes: Array = []
@@ -508,6 +515,43 @@ func _run() -> void:
 					shield_rivets += 1
 			_check(shield_rivets >= 10, "the shield face is riveted (%d)" % shield_rivets)
 
+			# ---- grip frame: hilt straddles the fist, blade forward, shield square
+			var fwd_p: Vector3 = arena.player.forward()
+			var socket := arena.player.find_child("RightHandSocket", true, false) as Node3D
+			_check(socket != null and str(socket.get_parent().name) == "RightHand",
+				"the weapon socket is called RightHandSocket and is parented to the fist")
+			var left_socket := arena.player.find_child("LeftForearmSocket", true, false) as Node3D
+			_check(left_socket != null,
+				"the shield socket is called LeftForearmSocket")
+			var weapon_list: Array = []
+			_meshes_in(arena.player.weapon_node, weapon_list)
+			if socket != null and weapon_list.size() > 0:
+				var lo := Vector3(INF, INF, INF)
+				var hi := Vector3(-INF, -INF, -INF)
+				var into_socket: Transform3D = socket.global_transform.affine_inverse()
+				for wm in weapon_list:
+					var wmi3: MeshInstance3D = wm
+					var box3: AABB = wmi3.get_aabb()
+					for k3 in 8:
+						var p3: Vector3 = into_socket * (wmi3.global_transform * box3.get_endpoint(k3))
+						lo = Vector3(minf(lo.x, p3.x), minf(lo.y, p3.y), minf(lo.z, p3.z))
+						hi = Vector3(maxf(hi.x, p3.x), maxf(hi.y, p3.y), maxf(hi.z, p3.z))
+				_check(lo.y < -0.10 and hi.y > 0.60 and absf(lo.y) < 0.30 and absf(hi.x) < 0.40,
+					"the sword is held by the grip: hilt spans %.2f .. %.2f m around the fist" % [lo.y, hi.y])
+				var blade_dir: Vector3 = socket.global_transform.basis.y.normalized()
+				_check(blade_dir.dot(fwd_p) > 0.85 and blade_dir.y > 0.10 and blade_dir.y < 0.55,
+					"the blade points forward and 17° up (dot %.2f, rise %.2f)" % [blade_dir.dot(fwd_p), blade_dir.y])
+			var sh_node: Node3D = arena.player.shield_node
+			if sh_node != null and sh_node.visible:
+				var face_dir: Vector3 = sh_node.global_transform.basis.z.normalized()
+				var aside: Vector3 = Vector3(fwd_p.z, 0.0, -fwd_p.x)
+				var off: Vector3 = sh_node.global_position - arena.player.model.global_position
+				_check(face_dir.dot(fwd_p) > 0.90,
+					"the shield faces the enemy, convex side out (dot %.2f)" % face_dir.dot(fwd_p))
+				_check(off.dot(fwd_p) > 0.18 and absf(off.dot(aside)) < 0.10,
+					"the shield hangs in front of the torso centre (%.2f m ahead, %.2f m aside)" %
+					[off.dot(fwd_p), off.dot(aside)])
+
 			# ---- sand rings and bronze braziers
 			var sand := arena.get_node_or_null("Colosseum/Sand") as MeshInstance3D
 			var sand_mat := sand.material_override as ShaderMaterial if sand != null else null
@@ -518,6 +562,20 @@ func _run() -> void:
 			_check(sand != null and sand_mat != null
 				and not sand_mat.shader.code.contains("smoothstep(0.30, 0.80, big)"),
 				"the old blotchy mottle is gone from the sand shader")
+			var sand_a: Color = sand_mat.get_shader_parameter("sand_a") if sand_mat != null else Color.BLACK
+			_check(absf(sand_a.r - 0.784) < 0.02 and absf(sand_a.g - 0.588) < 0.02
+				and absf(sand_a.b - 0.329) < 0.02,
+				"the sand albedo is the warm ochre #c89654 (%s)" % sand_a.to_html(false))
+			var sun_now: float = arena.sun.light_energy if arena.sun != null else 9.0
+			var env_now: Environment = null
+			var we := arena.get_node_or_null("WorldEnvironment") as WorldEnvironment
+			if we != null:
+				env_now = we.environment
+			_check(sun_now <= 0.80 and env_now != null and env_now.glow_intensity <= 0.14,
+				"the sun and glow no longer blow the sand out (sun %.2f, glow %.2f)" %
+				[sun_now, env_now.glow_intensity if env_now != null else -1.0])
+			_check(sand_mat != null and not sand_mat.shader.code.contains("EMISSION"),
+				"the sand is lit, not emissive")
 			var braziers := 0
 			var bowls := 0
 			var lights_n := 0
@@ -550,6 +608,29 @@ func _run() -> void:
 			_check(coals >= 28, "each bowl is filled with glowing coals: %d" % coals)
 			_check(lights_n == 4, "every brazier casts a warm OmniLight3D: %d" % lights_n)
 			_check(embers_n == 4, "every brazier smoulders with ember particles: %d" % embers_n)
+
+			# ---- geometry hygiene: a generator must never leave a vertex behind
+			var scopes: Array = [arena.player.model]
+			for kid in arena.get_node("Colosseum").get_children():
+				if kid is Node3D and str(kid.name).begins_with("Brazier"):
+					scopes.append(kid)
+			var stray := 0.0
+			var stray_at := "none"
+			for scope in scopes:
+				var scanning: Node = scope
+				for flat in scanning.find_children("*", "MeshInstance3D", true, false):
+					var inst2: MeshInstance3D = flat
+					if inst2.mesh == null or inst2.mesh.get_surface_count() == 0:
+						continue
+					if not inst2.mesh.surface_get_arrays(0).has(Mesh.ARRAY_VERTEX):
+						continue
+					var verts2: PackedVector3Array = inst2.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+					for v2 in verts2:
+						if v2.length() > stray:
+							stray = v2.length()
+							stray_at = str(inst2.name)
+			_check(stray < 3.2,
+				"no brazier or body mesh stretches past 3.2 m (worst %.2f m in %s)" % [stray, stray_at])
 
 			# ---- wall order: pilasters, cornice and a crowd with heads
 			var colosseum_node := arena.get_node("Colosseum")

@@ -3,8 +3,9 @@ extends RefCounted
 ## Procedural mesh helpers shared by the arena, the telegraph and the fighters.
 ##
 ## Everything is built with `SurfaceTool` from explicit vertices, so there are
-## still no imported models. Godot treats **clockwise** triangles as front faces,
-## i.e. `(b - a) x (c - a)` must point *away* from the visible side. Two emit
+## still no imported models. Godot treats **clockwise** triangles as front faces
+## (see the "Winding order" note in the Godot 4 docs for `ArrayMesh`), i.e.
+## `(b - a) x (c - a)` must point *away* from the visible side. Two emit
 ## helpers enforce that once and for all:
 ##
 ##   `_tri_smooth`  — explicit per-vertex normals for surfaces of revolution
@@ -17,7 +18,9 @@ extends RefCounted
 ## bright rim.
 ##
 ## Shapes on offer:
-##   `lathe`        — surface of revolution from a (radius, height) profile
+##   `lathe`        — surface of revolution from a (radius, height) profile,
+##                    closed with `_cap` discs at both ends by default
+##   `loft`         — elliptical loft (torso, pelvis) with elliptical end caps
 ##   `lathe_arc`    — a curved sheet: cylinder segment (scutum, cuffs, sleeves)
 ##   `prism`        — a closed tube through a list of cross-sections (blades)
 ##   `arc_sector`   — flat fan on the ground plane (slash telegraph)
@@ -108,8 +111,9 @@ static func lathe(profile: Array, segments: int, col_low: Color, col_high: Color
 			var b: Vector3 = d1 * p0.x + UP * p0.y
 			var c: Vector3 = d1 * p1.x + UP * p1.y
 			var d: Vector3 = d0 * p1.x + UP * p1.y
-			_tri_smooth(st, a, b, c, n0, n1, n1, c0, c0, c1)
-			_tri_smooth(st, a, c, d, n0, n1, n0, c0, c1, c1)
+			# wound clockwise seen from outside: (c - a) x (b - a) points *out*
+			_tri_smooth(st, a, c, b, n0, n1, n1, c0, c1, c0)
+			_tri_smooth(st, a, d, c, n0, n0, n1, c0, c1, c1)
 			j += 1
 		i += 1
 
@@ -132,7 +136,10 @@ static func _cap(st: SurfaceTool, radius_v: float, y: float, segs: int,
 		var a1: float = TAU * float(j + 1) / float(segs)
 		var p0 := Vector3(cos(a0) * radius_v, y, sin(a0) * radius_v)
 		var p1 := Vector3(cos(a1) * radius_v, y, sin(a1) * radius_v)
-		_tri_smooth(st, centre, p0, p1, out, out, out, col, col, col)
+		if faces_up:
+			_tri_smooth(st, centre, p0, p1, out, out, out, col, col, col)
+		else:
+			_tri_smooth(st, centre, p1, p0, out, out, out, col, col, col)
 		j += 1
 
 
@@ -140,8 +147,13 @@ static func _cap(st: SurfaceTool, radius_v: float, y: float, segs: int,
 ## `Vector3(radius_x, y, radius_z)` ordered bottom to top; `bulge_front` and
 ## `bulge_back` push the +Z / -Z halves outward, which is what carves the
 ## V-shaped chest and the shoulder blades of the cuirass.
+##
+## `cap_bottom` / `cap_top` close the tube with elliptical fans. A torso is a
+## *closed* volume: without those discs the neck opening is a hole you can see
+## the sand through from the 60-degree camera.
 static func loft(profile: Array, segments: int, col_low: Color, col_high: Color,
-		bulge_front: float = 0.0, bulge_back: float = 0.0) -> ArrayMesh:
+		bulge_front: float = 0.0, bulge_back: float = 0.0,
+		cap_bottom: bool = true, cap_top: bool = true) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rows: int = profile.size()
@@ -162,6 +174,7 @@ static func loft(profile: Array, segments: int, col_low: Color, col_high: Color,
 		var p1: Vector3 = profile[i + 1]
 		var c0: Color = _mix(col_low, col_high, (p0.y - y_min) / span)
 		var c1: Color = _mix(col_low, col_high, (p1.y - y_min) / span)
+		# dR/dY of the wall, so the normals lean with the taper
 		var slope: float = (maxf(p0.x, p0.z) - maxf(p1.x, p1.z)) / maxf(0.0001, p1.y - p0.y)
 		var j := 0
 		while j < segs:
@@ -171,15 +184,40 @@ static func loft(profile: Array, segments: int, col_low: Color, col_high: Color,
 			var p01 := _ellipse_point(a1, p0, bulge_front, bulge_back)
 			var p11 := _ellipse_point(a1, p1, bulge_front, bulge_back)
 			var p10 := _ellipse_point(a0, p1, bulge_front, bulge_back)
-			var n00 := _ellipse_normal(a0, p0, slope)
-			var n01 := _ellipse_normal(a1, p0, slope)
-			var n11 := _ellipse_normal(a1, p1, slope)
-			var n10 := _ellipse_normal(a0, p1, slope)
-			_tri_smooth(st, p00, p01, p11, n00, n01, n11, c0, c0, c1)
-			_tri_smooth(st, p00, p11, p10, n00, n11, n10, c0, c1, c1)
+			var n00 := _ellipse_normal(a0, p0, slope, bulge_front, bulge_back)
+			var n01 := _ellipse_normal(a1, p0, slope, bulge_front, bulge_back)
+			var n11 := _ellipse_normal(a1, p1, slope, bulge_front, bulge_back)
+			var n10 := _ellipse_normal(a0, p1, slope, bulge_front, bulge_back)
+			# clockwise seen from outside, same rule as `lathe`
+			_tri_smooth(st, p00, p11, p01, n00, n11, n01, c0, c1, c0)
+			_tri_smooth(st, p00, p10, p11, n00, n10, n11, c0, c1, c1)
 			j += 1
 		i += 1
+
+	if cap_bottom:
+		_ellipse_cap(st, profile[0], bulge_front, bulge_back, segs, col_low, false)
+	if cap_top:
+		_ellipse_cap(st, profile[rows - 1], bulge_front, bulge_back, segs, col_high, true)
 	return st.commit()
+
+
+## Flat elliptical disc closing one end of a `loft`, fanned from the centre with
+## a single up/down normal so the cap shades as a flat lid.
+static func _ellipse_cap(st: SurfaceTool, row: Vector3, bulge_front: float,
+		bulge_back: float, segs: int, col: Color, faces_up: bool) -> void:
+	var centre := Vector3(0.0, row.y, 0.0)
+	var out: Vector3 = UP if faces_up else Vector3.DOWN
+	var j := 0
+	while j < segs:
+		var a0: float = TAU * float(j) / float(segs)
+		var a1: float = TAU * float(j + 1) / float(segs)
+		var p0 := _ellipse_point(a0, row, bulge_front, bulge_back)
+		var p1 := _ellipse_point(a1, row, bulge_front, bulge_back)
+		if faces_up:
+			_tri_smooth(st, centre, p0, p1, out, out, out, col, col, col)
+		else:
+			_tri_smooth(st, centre, p1, p0, out, out, out, col, col, col)
+		j += 1
 
 
 static func _ellipse_point(angle: float, row: Vector3, bulge_front: float,
@@ -193,14 +231,24 @@ static func _ellipse_point(angle: float, row: Vector3, bulge_front: float,
 	return Vector3(cos(angle) * row.x, row.y, s * row.z * grow)
 
 
-static func _ellipse_normal(angle: float, row: Vector3, slope: float) -> Vector3:
-	var s: float = sin(angle)
-	var grow: float = 1.0
-	if s > 0.0:
-		grow += 0.0
-	var rx: float = maxf(0.001, row.x)
-	var rz: float = maxf(0.001, row.z)
-	return Vector3(cos(angle) / rx, -slope, s / rz).normalized()
+## Wall normal of an elliptical loft. The row slope only gives the vertical
+## lean; the bulge changes the surface itself, so the tangent is taken
+## numerically from `_ellipse_point` and crossed with the vertical tangent. The
+## old version ignored the bulge entirely (a dead `grow` variable), which left
+## the chest lobes flat-shaded and lit from the wrong side.
+static func _ellipse_normal(angle: float, row: Vector3, slope: float,
+		bulge_front: float, bulge_back: float) -> Vector3:
+	var e := 0.02
+	var before := _ellipse_point(angle - e, row, bulge_front, bulge_back)
+	var after := _ellipse_point(angle + e, row, bulge_front, bulge_back)
+	var tangent_u := (after - before).normalized()
+	var radial := Vector3(cos(angle), 0.0, sin(angle))
+	# `slope` is -dR/dY, so the vertical tangent is UP + radial * -slope
+	var tangent_v := (Vector3.UP - radial * slope).normalized()
+	var n := tangent_u.cross(tangent_v).normalized()
+	if n.dot(radial) < 0.0:
+		n = -n
+	return n
 
 
 ## A curved sheet: a cylinder segment of `arc_deg` centred on -Z (straight

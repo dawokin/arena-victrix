@@ -1,7 +1,13 @@
 extends RefCounted
-## Weapons and shields for the gladiators, authored along +Y from the grip so a
-## single mount rotation (see CharacterRigBuilder.WEAPON_PITCH) points every
-## blade forward and 15° up in the fighter's own space.
+## Weapons and shields for the gladiators, authored in a grip frame:
+##
+##   * weapons — the grip's *middle* is the origin, the blade runs along +Y,
+##     the edges are on X and the flat of the blade on Z. `RightHandSocket`
+##     (see CharacterRigBuilder._socket_basis) aims +Y forward and 17° up.
+##   * shields — the grip is the origin, the convex face looks along +Z and the
+##     top edge is +Y. `LeftForearmSocket` aims +Z at the chest normal, and the
+##     animator anchors the board in the chest frame, so it stays in front of
+##     the torso instead of hanging off the elbow.
 ##
 ## Blades, spearheads and axe heads are 20–25% chunkier than a realistic scale:
 ## from a 60° top-down camera that reads as a clear metal glint instead of a
@@ -113,11 +119,13 @@ static func _guard(parent: Node3D, width: float, y: float, gold: Material) -> vo
 ## Four leather wraps, a quillon block and a lathe-turned pommel: the hilt reads
 ## as a hilt even in a 40-pixel silhouette.
 static func _grip(parent: Node3D, trim: Color) -> float:
-	_cyl(0.042, 0.2, mat(LEATHER, 0.9), Vector3(0, -0.06, 0), parent, 10)
+	# the cylinder is centred on the origin, so mesh (0,0,0) is the middle of the
+	# grip — exactly where the fist closes (RightHandSocket sits at the origin)
+	_cyl(0.042, 0.2, mat(LEATHER, 0.9), Vector3.ZERO, parent, 10)
 	var wrap_mat := mat(trim.darkened(0.20), 0.55, 0.45)
 	var wrap_i := 0
 	while wrap_i < 4:
-		var ry: float = -0.146 + float(wrap_i) * 0.046
+		var ry: float = -0.086 + float(wrap_i) * 0.046
 		var wrap := CylinderMesh.new()
 		wrap.top_radius = 0.0455
 		wrap.bottom_radius = 0.0455
@@ -126,14 +134,14 @@ static func _grip(parent: Node3D, trim: Color) -> float:
 		var wrap_mi := _part(wrap, wrap_mat, Vector3(0, ry, 0), parent)
 		wrap_mi.name = "GripWrap" + str(wrap_i)
 		wrap_i += 1
-	_box(Vector3(0.15, 0.045, 0.075), mat(GOLD, 0.35, 0.6), Vector3(0, 0.05, 0), parent)
+	_box(Vector3(0.15, 0.045, 0.075), mat(GOLD, 0.35, 0.6), Vector3(0, 0.105, 0), parent)
 	var pommel := MeshKit.lathe([
 		Vector2(0.020, -0.026), Vector2(0.050, -0.010), Vector2(0.052, 0.012),
 		Vector2(0.028, 0.028), Vector2(0.0, 0.032),
 	], 12, Color.WHITE, Color.WHITE)
-	var pom_mi := _part(pommel, mat(GOLD, 0.30, 0.70), Vector3(0, -0.196, 0), parent)
+	var pom_mi := _part(pommel, mat(GOLD, 0.30, 0.70), Vector3(0, -0.128, 0), parent)
 	pom_mi.name = "Pommel"
-	return 0.07
+	return 0.125
 
 
 ## A raised mid-rib down the middle of a blade: the fuller that turns a flat
@@ -276,9 +284,10 @@ static func build_weapon(kind: String, length_v: float, parent: Node3D, steel: S
 
 
 ## Shields are curved sheets, not boards: `scutum` is a cylinder segment that
-## wraps around the bearer (96°), `parma` is a shallow dome. Both get a metal
-## rim, a bronze umbo and a back grip, so the ragdoll and the rig read them as
-## real shields from the top-down camera.
+## wraps around the bearer (96°), `parma` is a shallow dome. Both are built in
+## one frame — **grip on the origin, convex face along +Z, top edge +Y** — with
+## the rim pulled back to z = 0, so the board always cradles the fist and never
+## ends up sideways behind the back.
 static func build_shield(style: String, parent: Node3D, cloth_col: Color) -> Node3D:
 	var node := Node3D.new()
 	node.name = "Shield"
@@ -290,84 +299,88 @@ static func build_shield(style: String, parent: Node3D, cloth_col: Color) -> Nod
 	var back := mat(Color("4a3826"), 0.9)
 
 	if style == "parma":
-		# round shield: a shallow dome, rim ring and central umbo
+		# round shield: a shallow dome that bulges along +Z, rim ring, umbo.
+		# `lathe` revolves around +Y, so a +90° pitch about X maps it to +Z.
 		var dome_profile := [
 			Vector2(0.34, 0.0), Vector2(0.315, 0.020), Vector2(0.24, 0.045),
 			Vector2(0.12, 0.062), Vector2(0.0, 0.070),
 		]
 		var dome := MeshKit.lathe(dome_profile, 28, cloth_col.darkened(0.25), cloth_col, false, true)
 		var dome_mi := _part(dome, face, Vector3.ZERO, node)
-		dome_mi.rotation.x = -PI * 0.5
+		dome_mi.rotation.x = PI * 0.5
 		var rim := TorusMesh.new()
 		rim.inner_radius = 0.325
 		rim.outer_radius = 0.365
 		rim.rings = 32
 		rim.ring_segments = 6
-		var rim_mi := _part(rim, gold, Vector3(0, 0, 0.01), node)
+		var rim_mi := _part(rim, gold, Vector3(0, 0, 0.004), node)
 		rim_mi.rotation.x = PI * 0.5
-		# leather facing bands + a ring of rivets around the rim
+		# leather facing bands + a ring of rivets, sitting on the dome shell
 		for band_a in [0.0, PI * 0.5, PI, PI * 1.5]:
 			var spoke := _box(Vector3(0.030, 0.310, 0.012), face,
-				Vector3(cos(float(band_a)) * 0.155, sin(float(band_a)) * 0.155, 0.040), node)
+				Vector3(cos(float(band_a)) * 0.155, sin(float(band_a)) * 0.155, 0.030), node)
 			spoke.rotation.z = float(band_a) - PI * 0.5
 			spoke.name = "ShieldSpoke"
-		_rivets(node, 16, 0.330, 0.020, 0.011, brass)
-		_sphere(0.085, brass, Vector3(0, 0, 0.075), node)
-		_sphere(0.040, gold, Vector3(0, 0, 0.115), node)
+		_rivets(node, 16, 0.330, 0.014, 0.011, brass)
+		_sphere(0.085, brass, Vector3(0, 0, 0.058), node)
+		_sphere(0.040, gold, Vector3(0, 0, 0.104), node)
 		var umbo_ring := TorusMesh.new()
 		umbo_ring.inner_radius = 0.082
 		umbo_ring.outer_radius = 0.098
 		umbo_ring.rings = 18
 		umbo_ring.ring_segments = 5
-		_part(umbo_ring, brass, Vector3(0, 0, 0.068), node)
+		_part(umbo_ring, brass, Vector3(0, 0, 0.052), node)
 	else:
-		# scutum: a 0.54 x 0.86 m curved sheet on a 0.36 m radius
+		# scutum: a 0.86 x 0.54 m curved sheet on a 0.36 m radius. `lathe_arc`
+		# bows towards -Z, so a PI yaw turns the convex side to +Z; `arc_z` then
+		# slides the shell forward until the rim plane sits on z = 0 and the apex
+		# on z = 0.12 — the board cradles the fist instead of hanging off it.
 		var radius_v := 0.36
+		var arc_z: float = 0.12 - radius_v
 		var sheet := MeshKit.lathe_arc(radius_v, 0.43, 96.0, 20,
 			cloth_col.darkened(0.30), cloth_col, 5)
-		var sheet_mi := _part(sheet, face, Vector3.ZERO, node)
-		# the sheet is authored bowing away from the bearer: turn it to face +Z
+		var sheet_mi := _part(sheet, face, Vector3(0, 0, arc_z), node)
 		sheet_mi.rotation.y = PI
 		# top and bottom rims follow the same curve
 		for band_y in [0.43, -0.43]:
 			var band := MeshKit.lathe_arc(radius_v + 0.008, 0.028, 96.0, 20,
 				GOLD.darkened(0.20), GOLD, 1)
-			var band_mi := _part(band, gold, Vector3(0, float(band_y), 0), node)
+			var band_mi := _part(band, gold, Vector3(0, float(band_y), arc_z), node)
 			band_mi.rotation.y = PI
-		# vertical spine of the legionary shield
+		# vertical spine of the legionary shield, standing 6 mm proud of the shell
 		var spine := MeshKit.lathe_arc(radius_v + 0.012, 0.40, 16.0, 8,
 			GOLD.darkened(0.30), GOLD, 2)
-		var spine_mi := _part(spine, gold, Vector3.ZERO, node)
+		var spine_mi := _part(spine, gold, Vector3(0, 0, arc_z - 0.006), node)
 		spine_mi.rotation.y = PI
-		# bronze wings + umbo in the middle
-		_sphere(0.105, brass, Vector3(0, 0, 0.055), node)
-		_sphere(0.048, gold, Vector3(0, 0, 0.135), node)
+		# bronze wings + umbo, both seated on the convex face
+		_sphere(0.105, brass, Vector3(0, 0, 0.108), node)
+		_sphere(0.048, gold, Vector3(0, 0, 0.182), node)
 		for wing in [-1.0, 1.0]:
 			var wing_mi := _box(Vector3(0.16, 0.05, 0.03), gold,
-				Vector3(0.13 * float(wing), 0, 0.10), node)
+				Vector3(0.13 * float(wing), 0, 0.095), node)
 			wing_mi.rotation.y = -0.22 * float(wing)
-		# painted emblem: three studs on the red field, above and below the boss
+		# painted emblem: four studs on the red field, above and below the boss
 		var stud_i := 0
 		while stud_i < 4:
 			var sy: float = 0.17 if stud_i < 2 else -0.17
 			var sx: float = 0.085 * (1.0 if stud_i % 2 == 0 else -1.0)
-			var stud_mi := _sphere(0.026, brass, Vector3(sx, sy, 0.028), node)
+			var stud_mi := _sphere(0.026, brass, Vector3(sx, sy, 0.106), node)
 			stud_mi.name = "Rivet" + str(stud_i)
 			stud_i += 1
 		# rivets down the spine and along both bands
 		var rv_i := 0
 		while rv_i < 6:
 			var ry2: float = -0.34 + float(rv_i) * 0.136
-			var rv_mi := _sphere(0.013, brass, Vector3(0, ry2, 0.020), node)
+			var rv_mi := _sphere(0.013, brass, Vector3(0, ry2, 0.126), node)
 			rv_mi.name = "Rivet" + str(rv_i + 4)
 			rv_i += 1
 		# leather edging on the curved sides
 		for edge in [-1.0, 1.0]:
 			var edge_mi := _part(MeshKit.lathe_arc(radius_v + 0.006, 0.40, 10.0, 6,
-				Color("3a2a1a"), Color("4a3520"), 3), back, Vector3.ZERO, node)
+				Color("3a2a1a"), Color("4a3520"), 3), back, Vector3(0, 0, arc_z), node)
 			edge_mi.rotation.y = PI + 0.72 * float(edge)
-		# grip on the back, where the fist closes around it
-		var grip := _cyl(0.032, 0.26, back, Vector3(0, 0.02, -0.09), node, 8)
+		# grip bar and hand grip on the back, straddling the origin of the fist
+		_box(Vector3(0.34, 0.11, 0.03), back, Vector3(0, 0.02, -0.014), node)
+		var grip := _cyl(0.032, 0.26, back, Vector3(0, 0.02, -0.040), node, 8)
 		grip.rotation.z = PI * 0.5
-		_box(Vector3(0.34, 0.11, 0.03), back, Vector3(0, 0.02, -0.055), node)
 	return node

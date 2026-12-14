@@ -94,6 +94,39 @@ func _report(stage: Node) -> void:
 		i += 1
 
 
+## TEMP diagnostic (round 12): the braziers show two long thin red slivers with
+## a black underside. Walk every mesh, project its box, and print the ones that
+## land as a thin horizontal sliver so the culprit has a name instead of a guess.
+func _dump_slivers(stage: Node, tag: String) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	for mi in stage.find_children("*", "MeshInstance3D", true, false):
+		var inst: MeshInstance3D = mi
+		if inst.mesh == null or not inst.is_visible_in_tree():
+			continue
+		var bb: AABB = inst.get_aabb()
+		if bb.size == Vector3.ZERO:
+			continue
+		var gt: Transform3D = inst.global_transform
+		var pts: Array[Vector2] = []
+		var behind := false
+		for k in 8:
+			var w: Vector3 = gt * bb.get_endpoint(k)
+			if cam.is_position_behind(w):
+				behind = true
+				break
+			pts.append(cam.unproject_position(w))
+		if behind or pts.size() != 8:
+			continue
+		var r := Rect2(pts[0], Vector2.ZERO)
+		for p in pts:
+			r = r.expand(p)
+		if r.size.x > 28.0 and r.size.y < 26.0:
+			print("SLIVER[%s] %s rect=%s world=%s size=%s" %
+				[tag, str(inst.get_path()), str(r), str(gt.origin), str(bb.size)])
+
+
 func _run() -> void:
 	await _wait(1.2)
 	await _shot("01-lobby")
@@ -168,6 +201,8 @@ func _run() -> void:
 		cam.look_at(ply.position + Vector3(0, 1.05, 0), Vector3.UP)
 		cam.current = true
 		await _wait(0.5)
+		await RenderingServer.frame_post_draw
+		_dump_slivers(arena, "06")
 		await _shot("06-rig")
 		cam.queue_free()
 		if arena.camera != null:

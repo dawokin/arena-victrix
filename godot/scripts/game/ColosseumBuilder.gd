@@ -7,8 +7,8 @@ extends RefCounted
 
 const CrowdScript = preload("res://scripts/game/Crowd.gd")
 
-const SAND := Color("cf9f62")
-const SAND_OUTER := Color("b3844f")
+const SAND := Color("c89654")
+const SAND_OUTER := Color("a87a44")
 const TRAVERTINE := Color("dfd3be")
 const TRAVERTINE_DARK := Color("c7b79c")
 const STONE := Color("4a423b")
@@ -126,8 +126,8 @@ const SAND_SHADER := """
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
-uniform vec4 sand_a : source_color = vec4(0.84, 0.66, 0.41, 1.0);
-uniform vec4 sand_b : source_color = vec4(0.72, 0.53, 0.31, 1.0);
+uniform vec4 sand_a : source_color = vec4(0.78, 0.59, 0.33, 1.0);
+uniform vec4 sand_b : source_color = vec4(0.66, 0.48, 0.27, 1.0);
 uniform vec4 ring_tint : source_color = vec4(0.55, 0.37, 0.18, 1.0);
 uniform float sand_radius = 20.0;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;

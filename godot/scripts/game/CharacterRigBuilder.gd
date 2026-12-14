@@ -8,8 +8,8 @@ extends RefCounted
 ##   Hips
 ##    ├ Pelvis  (belt, pteruges, hip joints)
 ##    ├ Torso   (V-shaped cuirass, pecs/abs relief, neck, galea, crest, cape)
-##    │   ├ RightArm → RightForearm → hand (+ WeaponMount)
-##    │   └ LeftArm  → LeftForearm  → hand (+ ShieldMount)
+##    │   ├ RightArm → RightForearm → hand (+ RightHandSocket → weapon)
+##    │   └ LeftArm  → LeftForearm  → hand (+ LeftForearmSocket → shield)
 ##    ├ LeftLeg  → LeftShin  → foot
 ##    └ RightLeg → RightShin → foot
 ##
@@ -29,10 +29,14 @@ const STANCE_LEFT_ARM := Vector3(0.0, -6.0, -9.0)
 const STANCE_LEFT_FORE := Vector3(-132.0, -16.0, 0.0)
 const BLOCK_LEFT_ARM := Vector3(-14.0, -4.0, -14.0)
 const BLOCK_LEFT_FORE := Vector3(-120.0, -8.0, 0.0)
-# The weapon mount pitches the blade to "forward + 14° up" once the idle
-# arm (-14° combined) is applied: 76 - (38 - 52) = 90.
-const WEAPON_PITCH := 90.0
-const WEAPON_YAW := 4.0
+# The sockets below are *derived* from the stance instead of being hand-tuned
+# Euler angles (the old `WEAPON_PITCH = 90` actually pointed the blade
+# backwards). `WEAPON_AIM` is where the blade's +Y should end up in the
+# fighter's own space: forward (+Z) lifted 17° and 5° towards the sword side.
+const WEAPON_AIM := Vector3(-0.09, 0.29, 0.95)
+const WEAPON_FLAT := Vector3(-1.0, 0.0, 0.0)     # blade flat faces the sword side
+const SHIELD_FACE := Vector3(0.18, 0.04, 1.0)    # scutum canted 10° off the chest
+const SHIELD_UP := Vector3(0.0, 1.0, 0.0)
 
 # ---- proportions ---------------------------------------------------------
 const HIP_Y := 0.92          # hip joint height
@@ -340,6 +344,35 @@ static func contact_shadow(radius_v: float, parent: Node3D) -> MeshInstance3D:
 	return mi
 
 
+## Rotation for a hand socket, derived from the resting stance.
+##
+## `arm_deg` / `fore_deg` are the same constants the animator poses the arm
+## with, so the chain arm * fore is the forearm's basis in the fighter's own
+## space (forward = +Z, up = +Y). Inverting it turns the two "where should this
+## end up" vectors into the socket's local rotation:
+##
+##   * `aim_up`   — where the socket's local +Y should point (blade axis / shield
+##                  top edge)
+##   * `aim_face` — where the socket's local +Z should point (blade flat normal
+##                  / shield convex face)
+##
+## No magic Euler angles: change the stance and the grips follow.
+static func _socket_basis(arm_deg: Vector3, fore_deg: Vector3,
+		aim_up: Vector3, aim_face: Vector3) -> Basis:
+	var fore := Basis.from_euler(_deg_to_rad_vec(arm_deg)) \
+		* Basis.from_euler(_deg_to_rad_vec(fore_deg))
+	var inv := fore.inverse()
+	var y_axis: Vector3 = (inv * aim_up).normalized()
+	var z_axis: Vector3 = inv * aim_face
+	z_axis = (z_axis - y_axis * y_axis.dot(z_axis)).normalized()
+	var x_axis: Vector3 = y_axis.cross(z_axis).normalized()
+	return Basis(x_axis, y_axis, z_axis)
+
+
+static func _deg_to_rad_vec(v: Vector3) -> Vector3:
+	return Vector3(deg_to_rad(v.x), deg_to_rad(v.y), deg_to_rad(v.z))
+
+
 # =============================================================== build ====
 
 ## Builds a full gladiator. `cfg` carries the palette and the class flags.
@@ -530,27 +563,38 @@ static func build(cfg: Dictionary) -> Dictionary:
 	var delt_l := _joint(0.108, skin, Vector3(0.02, 0.005, 0), left_arm)
 	delt_r.scale = Vector3(1.0, 0.95, 1.0)
 	delt_l.scale = Vector3(1.0, 0.95, 1.0)
-	var pauldron_r := _sphere(0.155, pauldron_col, Vector3(-0.045, 0.045, 0), right_arm, 0.5)
-	pauldron_r.scale = Vector3(1.30, 0.52, 1.28)
+	# The plate hugs the deltoid ball (radius 0.108 at +0.005): a 0.125 cap
+	# scaled 1.14 / 0.58 / 1.10 reaches 0.141 across, seats its underside at
+	# -0.024 — inside the ball — and its inner edge at 0.11 from the shoulder
+	# pivot, so there is no air between pauldron, joint and cuirass.
+	var pauldron_r := _sphere(0.125, pauldron_col, Vector3(-0.012, 0.048, 0), right_arm, 0.5)
+	pauldron_r.scale = Vector3(1.14, 0.58, 1.10)
 	pauldron_r.name = "PauldronR"
-	var pauldron_l := _sphere(0.155, pauldron_col, Vector3(0.045, 0.045, 0), left_arm, 0.5)
-	pauldron_l.scale = Vector3(1.30, 0.52, 1.28)
+	var pauldron_l := _sphere(0.125, pauldron_col, Vector3(0.012, 0.048, 0), left_arm, 0.5)
+	pauldron_l.scale = Vector3(1.14, 0.58, 1.10)
 	pauldron_l.name = "PauldronL"
 	# a second, smaller plate gives the shoulder a layered silhouette from above
-	var cap_r := _sphere(0.115, pauldron_col.darkened(0.12), Vector3(-0.06, 0.085, 0), right_arm, 0.55)
-	cap_r.scale = Vector3(1.2, 0.34, 1.15)
-	var cap_l := _sphere(0.115, pauldron_col.darkened(0.12), Vector3(0.06, 0.085, 0), left_arm, 0.55)
-	cap_l.scale = Vector3(1.2, 0.34, 1.15)
+	var cap_r := _sphere(0.095, pauldron_col.darkened(0.12), Vector3(-0.018, 0.076, 0), right_arm, 0.55)
+	cap_r.scale = Vector3(1.05, 0.40, 1.02)
+	var cap_l := _sphere(0.095, pauldron_col.darkened(0.12), Vector3(0.018, 0.076, 0), left_arm, 0.55)
+	cap_l.scale = Vector3(1.05, 0.40, 1.02)
 
 	# rim + rivets on the shoulder plates so they read as hammered bronze
-	var pauldron_rim_r := _ring(0.176, 0.012, pauldron_col.lightened(0.22),
-		Vector3(-0.045, -0.004, 0), right_arm, 0.6)
+	var pauldron_rim_r := _ring(0.140, 0.011, pauldron_col.lightened(0.22),
+		Vector3(-0.012, 0.012, 0), right_arm, 0.6)
 	pauldron_rim_r.name = "PauldronRimR"
-	pauldron_rim_r.scale = Vector3(1.26, 1.0, 1.20)
-	var pauldron_rim_l := _ring(0.176, 0.012, pauldron_col.lightened(0.22),
-		Vector3(0.045, -0.004, 0), left_arm, 0.6)
+	pauldron_rim_r.scale = Vector3(1.12, 1.0, 1.08)
+	var pauldron_rim_l := _ring(0.140, 0.011, pauldron_col.lightened(0.22),
+		Vector3(0.012, 0.012, 0), left_arm, 0.6)
 	pauldron_rim_l.name = "PauldronRimL"
-	pauldron_rim_l.scale = Vector3(1.26, 1.0, 1.20)
+	pauldron_rim_l.scale = Vector3(1.12, 1.0, 1.08)
+
+	# shoulder sleeve: a leather hoop on top of each upper arm, so the joint
+	# reads as pauldron over sleeve over deltoid with no slit at any rotation
+	var sleeve_r := _ring(0.096, 0.014, tunic.darkened(0.30), Vector3(0, -0.014, 0), right_arm, 0.2)
+	sleeve_r.name = "SleeveR"
+	var sleeve_l := _ring(0.096, 0.014, tunic.darkened(0.30), Vector3(0, -0.014, 0), left_arm, 0.2)
+	sleeve_l.name = "SleeveL"
 
 	var arm_meta := [
 		[0.086, 0.000], [0.090, -0.090], [0.080, -0.220], [0.072, -0.300],
@@ -675,18 +719,22 @@ static func build(cfg: Dictionary) -> Dictionary:
 			s_idx += 1
 
 	# ====================================================== weapon / shield
-	# weapon: in the palm of the right hand, blade forward and 14° up
+	# Both sockets sit at the *centre of the fist* and are rotated by
+	# `_socket_basis`, which inverts the stance chain: the weapon mesh is
+	# authored along +Y with the grip centred on its origin, the shield mesh
+	# with its +Z (convex face) forward and its grip on the origin, so this is
+	# the only place the hand pose is converted into a grip pose.
 	var weapon_node := Node3D.new()
-	weapon_node.name = "WeaponMount"
-	weapon_node.position = Vector3(0, -0.35, 0.02)
-	weapon_node.rotation_degrees = Vector3(WEAPON_PITCH, WEAPON_YAW, 0)
-	right_fore.add_child(weapon_node)
+	weapon_node.name = "RightHandSocket"
+	hand_r.add_child(weapon_node)
+	weapon_node.basis = _socket_basis(STANCE_RIGHT_ARM, STANCE_RIGHT_FORE,
+		WEAPON_AIM, WEAPON_FLAT)
 
-	# shield: strapped to the outside of the left forearm
 	var shield_node := Node3D.new()
-	shield_node.name = "ShieldMount"
-	shield_node.position = Vector3(-0.05, -0.26, 0.06)
-	left_fore.add_child(shield_node)
+	shield_node.name = "LeftForearmSocket"
+	hand_l.add_child(shield_node)
+	shield_node.basis = _socket_basis(STANCE_LEFT_ARM, STANCE_LEFT_FORE,
+		SHIELD_UP, SHIELD_FACE)
 
 	# apply the resting stance
 	right_arm.rotation_degrees = STANCE_RIGHT_ARM
