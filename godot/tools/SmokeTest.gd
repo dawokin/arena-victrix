@@ -1082,6 +1082,32 @@ func _run() -> void:
 				"the sector is real geometry: %d vertices" % tel.telegraph.vertex_count)
 			_check(absf(tel.zone.position.y - AttackTelegraph.GROUND_Y) < 0.001,
 				"the tell lies on the sand at y = 0.03")
+			# the tell has to be painted where the fighter swings: the rig keeps
+			# its yaw on `model`, so a tell parked under the root must follow it
+			foe.yaw = 0.0
+			tel.telegraph._sync_facing()
+			_check(tel.telegraph.rotation.y == 0.0,
+				"the tell copies the fighter's yaw (0 rad at start)")
+			var tell_mesh: Array = (tel.zone.mesh as ArrayMesh).surface_get_arrays(0)
+			var tell_verts: PackedVector3Array = tell_mesh[Mesh.ARRAY_VERTEX]
+			var tell_centre := Vector3.ZERO
+			for v in tell_verts:
+				tell_centre += v
+			tell_centre /= float(maxi(1, tell_verts.size()))
+			var tell_world: Vector3 = tel.telegraph.global_transform * (tel.zone.transform * tell_centre)
+			var tell_flat := Vector3(tell_world.x - foe.global_position.x, 0.0,
+				tell_world.z - foe.global_position.z).normalized()
+			_check(tell_flat.dot(foe.forward()) > 0.85,
+				"the painted fan sits in front of the fighter (dot %.2f)" % tell_flat.dot(foe.forward()))
+			foe.yaw = PI * 0.5
+			tel.telegraph._sync_facing()
+			var tell_world_2: Vector3 = tel.telegraph.global_transform * (tel.zone.transform * tell_centre)
+			var tell_flat_2 := Vector3(tell_world_2.x - foe.global_position.x, 0.0,
+				tell_world_2.z - foe.global_position.z).normalized()
+			_check(tell_flat_2.dot(foe.forward()) > 0.85,
+				"a quarter turn moves the fan a quarter turn (dot %.2f)" % tell_flat_2.dot(foe.forward()))
+			foe.yaw = 0.0
+			tel.telegraph._sync_facing()
 			var zone_mat: StandardMaterial3D = tel.zone.material_override as StandardMaterial3D
 			_check(zone_mat != null
 				and zone_mat.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED

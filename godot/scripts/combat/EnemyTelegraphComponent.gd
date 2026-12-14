@@ -166,6 +166,7 @@ func _process(delta: float) -> void:
 	if attack == null:
 		set_process(false)
 		return
+	_sync_glint()
 	elapsed += delta
 	_pulse += delta * 6.0
 	match state:
@@ -238,8 +239,17 @@ func _push_zone(progress: float) -> void:
 
 func _glint_visible(value: bool) -> void:
 	if glint != null:
+		_sync_glint()
 		glint.visible = value
 		_glint_pulse(0.0)
+
+
+## The glint hangs over the weapon *behind* the fighter's shoulder, so its
+## offset has to follow the facing — otherwise it drifts to world -Z.
+func _sync_glint() -> void:
+	if glint == null or caster == null or not ("yaw" in caster):
+		return
+	glint.position = Basis(Vector3.UP, float(caster.get("yaw"))) * Vector3(0.0, 1.35, -0.55)
 
 
 func _glint_pulse(t: float) -> void:

@@ -26,6 +26,10 @@ const RIM_ALPHA := 0.85
 const FADE_TIME := 0.15
 ## The rig faces +Z (`Fighter.forward()`), the meshes are authored towards -Z.
 const MESH_YAW := PI
+## How many parents to climb while looking for the node that carries `yaw`.
+## In practice it is the fighter root (the player's tell) or one level further
+## (`EnemyTelegraphComponent` owns the enemy's tell).
+const FACING_SEARCH_DEPTH := 4
 
 enum Kind { ARC, WEDGE, RING }
 
@@ -42,10 +46,39 @@ var vertex_count: int = 0
 
 var _mat: StandardMaterial3D = null
 var _tween: Tween = null
+## The node that owns the facing. `Fighter` keeps its yaw on the root and bakes
+## it into `model.rotation.y`, so a tell parked under the root would stay glued
+## to world +Z no matter where the fighter turned. Found on the first frame.
+var _facing: Node3D = null
 
 
 func _ready() -> void:
 	_ensure()
+	_sync_facing()
+
+
+func _process(_delta: float) -> void:
+	_sync_facing()
+
+
+## Turns the fan with the fighter: the tell has to sit where the blow will land.
+func _sync_facing() -> void:
+	if _facing == null:
+		_facing = _find_facing()
+	if _facing == null:
+		return
+	rotation.y = float(_facing.get("yaw"))
+
+
+func _find_facing() -> Node3D:
+	var node: Node = get_parent()
+	var depth := 0
+	while node != null and depth < FACING_SEARCH_DEPTH:
+		if "yaw" in node:
+			return node as Node3D
+		node = node.get_parent()
+		depth += 1
+	return null
 
 
 func _ensure() -> void:
@@ -109,6 +142,7 @@ func show_wedge(reach: float, spread: float, color: Color) -> void:
 ## Rebuilds the mesh for the current `kind` in `color`.
 func rebuild(color: Color) -> void:
 	_ensure()
+	_sync_facing()
 	var fill := Color(color.r, color.g, color.b, FILL_ALPHA)
 	var rim := Color(
 		minf(1.0, color.r * 1.25 + 0.10),
@@ -137,6 +171,7 @@ func rebuild(color: Color) -> void:
 ## Called at the start of the wind-up: the tell appears, faint at first.
 func windup() -> void:
 	_ensure()
+	_sync_facing()
 	_kill_tween()
 	active = true
 	zone.visible = true
