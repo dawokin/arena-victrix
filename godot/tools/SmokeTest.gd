@@ -401,15 +401,11 @@ func _run() -> void:
 		if str(loc_id) == "colosseum":
 			var wr = arena.player.weapon_node
 			var shd = arena.player.shield_node
-			_check(wr != null and wr.get_parent() != null
-				and str(wr.get_parent().name) == "RightHandSocket"
-				and wr.get_parent().get_parent() != null
-				and str(wr.get_parent().get_parent().name) == "RightHand",
+			_check(wr != null and str(wr.name) == "RightHandSocket" and wr.get_parent() != null
+				and str(wr.get_parent().name) == "RightHand",
 				"weapon is mounted on RightHandSocket inside the right fist")
-			_check(shd != null and shd.get_parent() != null
-				and str(shd.get_parent().name) == "LeftForearmSocket"
-				and shd.get_parent().get_parent() != null
-				and str(shd.get_parent().get_parent().name) == "LeftHand",
+			_check(shd != null and str(shd.name) == "LeftForearmSocket" and shd.get_parent() != null
+				and str(shd.get_parent().name) == "LeftHand",
 				"shield is mounted on LeftForearmSocket inside the left fist")
 			if wr != null:
 				var blade: Vector3 = (wr.global_transform.basis * Vector3(0, 1, 0)).normalized()
