@@ -1,6 +1,2 @@
-  FAIL weapon is mounted on RightHandSocket inside the right fist
-  FAIL shield is mounted on LeftForearmSocket inside the left fist
-=== checks: 277 failures: 2 ===
-FAILED: weapon is mounted on RightHandSocket inside the right fist
-FAILED: shield is mounted on LeftForearmSocket inside the left fist
-SMOKE TEST FAILED
+=== checks: 277 failures: 0 ===
+SMOKE TEST PASSED
