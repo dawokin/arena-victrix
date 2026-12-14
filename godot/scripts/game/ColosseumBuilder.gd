@@ -237,6 +237,7 @@ static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary
 
 	# ----------------------------------------------------------------- wall
 	var wall_r: float = sand_r + 0.6
+	root.set_meta("wall_r", wall_r)
 	var segments := 56
 	var s_i := 0
 	while s_i < segments:
@@ -330,7 +331,11 @@ static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary
 		tier_tops.append({"radius": outer_r, "inner": inner_r, "y": top_y})
 		k += 1
 
-	# banners on the inner faces of the stands
+	# Banners hanging on the INNER face of the wall. `wall_r + 0.1` buried them
+	# inside the 0.8 m thick wall panels; only their edge stuck out, which is
+	# what read as a long thin red sliver flying past the braziers. Hang them
+	# 6 cm in front of the inner face instead.
+	var banner_r: float = wall_r - 0.46
 	var banner_angles := [PI * 0.25, PI * 0.75, PI * 1.25, PI * 1.75]
 	var b_i := 0
 	for ba in banner_angles:
@@ -338,13 +343,15 @@ static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary
 		var bm := BoxMesh.new()
 		bm.size = Vector3(0.9, 1.5, 0.06)
 		var bcol := BANNER_RED if b_i % 2 == 0 else BANNER_GOLD
-		var banner := _add(bm, mat(bcol, 0.85), Vector3(cos(ang2) * (wall_r + 0.1), 2.2, sin(ang2) * (wall_r + 0.1)), root)
+		var banner := _add(bm, mat(bcol, 0.85), Vector3(cos(ang2) * banner_r, 2.2, sin(ang2) * banner_r), root)
 		banner.rotation.y = -ang2 + PI * 0.5
+		banner.name = "Banner" + str(b_i)
 		var trim_mesh := BoxMesh.new()
 		trim_mesh.size = Vector3(0.98, 0.12, 0.08)
 		var trim_mi := _add(trim_mesh, mat(BANNER_GOLD if b_i % 2 == 0 else BANNER_RED, 0.5, 0.4),
-			Vector3(cos(ang2) * (wall_r + 0.1), 2.95, sin(ang2) * (wall_r + 0.1)), root)
+			Vector3(cos(ang2) * banner_r, 2.95, sin(ang2) * banner_r), root)
 		trim_mi.rotation.y = -ang2 + PI * 0.5
+		trim_mi.name = "BannerTrim" + str(b_i)
 		# fringe along the hem: three little tassels
 		var tas_i := 0
 		while tas_i < 3:
@@ -355,8 +362,9 @@ static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary
 			tassel.radial_segments = 8
 			tassel.rings = 3
 			var off := Vector3(cos(ang2 + PI * 0.5) * tx, 0, sin(ang2 + PI * 0.5) * tx)
-			_add(tassel, mat(BANNER_GOLD, 0.6, 0.3),
-				Vector3(cos(ang2) * (wall_r + 0.1), 1.42, sin(ang2) * (wall_r + 0.1)) + off, root)
+			var tas_mi := _add(tassel, mat(BANNER_GOLD, 0.6, 0.3),
+				Vector3(cos(ang2) * banner_r, 1.42, sin(ang2) * banner_r) + off, root)
+			tas_mi.name = "BannerTassel" + str(b_i) + "_" + str(tas_i)
 			tas_i += 1
 		b_i += 1
 

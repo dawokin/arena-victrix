@@ -640,6 +640,17 @@ func _run() -> void:
 			var pilasters_n: int = pilaster_list.size()
 			_check(pilasters_n >= 12 and colosseum_node.find_child("Cornice", true, false) != null,
 				"the wall carries pilasters (%d) and a cornice" % pilasters_n)
+			var wall_r_meta: float = float(colosseum_node.get_meta("wall_r", 20.0))
+			var banner_list: Array = colosseum_node.find_children("Banner*", "MeshInstance3D", true, false)
+			var banners_inside := 0
+			for bl in banner_list:
+				var bmi: MeshInstance3D = bl
+				var brad: float = Vector2(bmi.global_position.x, bmi.global_position.z).length()
+				if brad > 1.0 and brad < wall_r_meta - 0.35:
+					banners_inside += 1
+			_check(banner_list.size() >= 8 and banners_inside == banner_list.size(),
+				"banners hang on the inner wall face, not sunk into it (%d/%d)" %
+				[banners_inside, banner_list.size()])
 			var crowd_ok := false
 			var crowd_node := colosseum_node.get_node_or_null("Crowd") as MultiMeshInstance3D
 			if crowd_node != null and crowd_node.multimesh != null and crowd_node.multimesh.mesh != null:
