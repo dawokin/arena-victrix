@@ -94,6 +94,39 @@ func _report(stage: Node) -> void:
 		i += 1
 
 
+## TEMP bisect: hide one group at a time and shoot, so a local image diff names
+## whoever paints the flying red sliver.
+func _bisect(arena: Node, group: String) -> void:
+	var hidden: Array = []
+	var col: Node = arena.get_node_or_null("Colosseum")
+	if col == null:
+		return
+	if group == "crowd":
+		for n in col.find_children("*", "MultiMeshInstance3D", true, false):
+			var mm: MultiMeshInstance3D = n
+			if mm.visible:
+				mm.visible = false
+				hidden.append(mm)
+	elif group == "banners":
+		for n in col.find_children("Banner*", "MeshInstance3D", true, false):
+			var b: MeshInstance3D = n
+			if b.visible:
+				b.visible = false
+				hidden.append(b)
+	elif group == "colosseum":
+		for n in col.get_children():
+			var c: Node3D = n as Node3D
+			if c != null and str(c.name) != "Sand" and c.visible:
+				c.visible = false
+				hidden.append(c)
+	print("BISECT ", group, " hid ", hidden.size())
+	await _wait(0.25)
+	await _shot("06v-" + group)
+	for h in hidden:
+		var back: Node3D = h
+		back.visible = true
+
+
 func _run() -> void:
 	await _wait(1.2)
 	await _shot("01-lobby")
@@ -169,6 +202,9 @@ func _run() -> void:
 		cam.current = true
 		await _wait(0.5)
 		await _shot("06-rig")
+		await _bisect(arena, "crowd")
+		await _bisect(arena, "banners")
+		await _bisect(arena, "colosseum")
 		cam.queue_free()
 		if arena.camera != null:
 			arena.camera.make_current()
