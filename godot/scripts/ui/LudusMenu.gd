@@ -74,13 +74,18 @@ func _build() -> void:
 	var middle = HBoxContainer.new()
 	middle.add_theme_constant_override("separation", 14)
 	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var view_h := get_viewport_rect().size.y
+	middle.custom_minimum_size = Vector2(0, maxf(320.0, view_h - 396.0))
 	col.add_child(middle)
 	middle.add_child(_build_campaign())
 	var rail = VBoxContainer.new()
 	rail.add_theme_constant_override("separation", 10)
 	rail.custom_minimum_size = Vector2(RAIL_WIDTH, 0)
+	rail.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	middle.add_child(rail)
-	rail.add_child(_build_chronicle())
+	var chronicle = _build_chronicle()
+	chronicle.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rail.add_child(chronicle)
 	rail.add_child(_build_bonuses())
 	rail.add_child(_build_settings())
 	# the call to action is nailed to the bottom edge: the lobby scrolls above it
@@ -660,8 +665,19 @@ func _build_mechanics() -> Control:
 		strip.custom_minimum_size = Vector2(0, 2)
 		v.add_child(strip)
 		var head = HBoxContainer.new()
-		head.add_theme_constant_override("separation", 5)
-		head.add_child(Art.picture(Art.icon(str(arr[3])), Vector2(20, 20)))
+		head.add_theme_constant_override("separation", 6)
+		var plate = PanelContainer.new()
+		var ps = Ui.sb(Color(0.16, 0.125, 0.075, 0.95), accent_c.darkened(0.35), 1, 4)
+		ps.content_margin_left = 2
+		ps.content_margin_right = 2
+		ps.content_margin_top = 2
+		ps.content_margin_bottom = 2
+		plate.add_theme_stylebox_override("panel", ps)
+		plate.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var pic = Art.picture(Art.icon(str(arr[3])), Vector2(20, 20))
+		pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		plate.add_child(pic)
+		head.add_child(plate)
 		head.add_child(Ui.label(str(arr[0]), 12, accent_c))
 		v.add_child(head)
 		v.add_child(Ui.wrapped(str(arr[1]), 10, Ui.MUTED))
