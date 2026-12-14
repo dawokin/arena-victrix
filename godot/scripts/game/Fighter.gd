@@ -426,10 +426,15 @@ func die() -> void:
 		arc_health.visible = false
 	if arc_stamina != null:
 		arc_stamina.visible = false
-	Sfx.play("death", -3.0, randf_range(0.9, 1.1))
+	SFXManager.play_at("hit_backstab", position + Vector3(0, 1.0, 0), -3.0, 0.94)
 	died.emit(self)
 	if arena != null and arena.has_method("on_fighter_died"):
 		arena.on_fighter_died(self)
+
+
+## Оружие, которым боец бьёт: по нему выбирается звук попадания.
+func sound_weapon_id() -> String:
+	return weapon_kind
 
 
 func is_alive() -> bool:

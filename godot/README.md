@@ -63,12 +63,12 @@ godot --headless --path godot -- --smoke   # SMOKE TEST PASSED, exit 0
 
 ```
 godot/
-├── project.godot            # 1600×900, Forward+, автозагрузки Save/Loc/Sfx/Music/App
+├── project.godot            # 1600×900, Forward+, автозагрузки Save/Loc/SFXManager/Music/App
 ├── export_presets.cfg       # Linux/X11, embed_pck (один файл на выходе)
 ├── scenes/Boot.tscn         # точка входа
 ├── scenes/ArenaMain.tscn    # арена-сцена: WorldEnvironment + солнце + камера (FOV 42)
 ├── scripts/
-│   ├── core/                # Boot, SaveManager (user://save_data.cfg), Loc (RU/EN), Sfx, Music (тематический
+│   ├── core/                # Boot, SaveManager (user://save_data.cfg), Loc (RU/EN), SFXManager, Music (тематический
 │   │                        # директор: скан папки, кроссфейд 1.25 с, шины Music/SFX),
 │   │                        # App (роутер экранов)
 │   ├── data/                # Upgrades, Locations, Enemies, Arsenal, Waves, Boons, Contracts

@@ -72,6 +72,7 @@ func _build() -> void:
 		if filter != "all" and str(def["category"]) != filter:
 			continue
 		grid.add_child(_build_upgrade(def))
+	SFXManager.hook_buttons(self, -12.0)
 
 
 func _build_background() -> void:
@@ -297,17 +298,18 @@ func _category_label(cat: String) -> String:
 func _on_card_input(event: InputEvent, id: String) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if Save.buy(id):
+			# покупка улучшения (звук экономики уже дал SaveManager)
 			_build()
 		else:
-			Sfx.play("deny", -6.0)
+			SFXManager.play_ui("shield_block", -6.0, 0.9)
 
 
 func _on_filter(key: String) -> void:
 	filter = key
-	Sfx.play("click", -10.0)
+	SFXManager.play_ui("ui_economy", -10.0, 1.1)
 	_build()
 
 
 func _on_back() -> void:
-	Sfx.play("click", -8.0)
+	SFXManager.play_ui("ui_economy", -8.0)
 	App.show_lobby()

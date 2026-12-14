@@ -23,6 +23,9 @@ const JINGLE_DB := -4.0
 const SILENT_DB := -60.0
 const DUCK_DB := -9.0
 
+## Перечисление для тех, кто предпочитает `MusicManager.State.MENU` строкам.
+enum State { MENU, LUDUS, INTERMISSION, SHOP, COMBAT, BOSS, VICTORY, DEFEAT, STINGER }
+
 const MENU := "MENU"
 const LUDUS := "LUDUS"
 const INTERMISSION := "INTERMISSION"
@@ -195,11 +198,39 @@ func _ensure_buses() -> void:
 
 func apply_volumes() -> void:
 	var mv: float = clampf(_music_volume / 100.0, 0.0, 1.0)
-	var sv: float = clampf(_sfx_volume / 100.0, 0.0, 1.0)
 	if _music_bus >= 0:
 		AudioServer.set_bus_volume_db(_music_bus, -80.0 if mv <= 0.001 else linear_to_db(mv))
-	if _sfx_bus >= 0:
+	# шиной SFX владеет SFXManager: он читает тот же ползунок «Звуки»
+	var sfx := get_node_or_null("/root/SFXManager")
+	if sfx != null and sfx.has_method("apply_volume"):
+		sfx.apply_volume()
+	elif _sfx_bus >= 0:
+		var sv: float = clampf(_sfx_volume / 100.0, 0.0, 1.0)
 		AudioServer.set_bus_volume_db(_sfx_bus, -80.0 if sv <= 0.001 else linear_to_db(sv))
+
+
+## Имя состояния по значению enum State (для отчётов и тестов).
+func state_name(state: int) -> String:
+	match state:
+		State.MENU:
+			return MENU
+		State.LUDUS:
+			return LUDUS
+		State.INTERMISSION:
+			return INTERMISSION
+		State.SHOP:
+			return SHOP
+		State.COMBAT:
+			return COMBAT
+		State.BOSS:
+			return BOSS
+		State.VICTORY:
+			return VICTORY
+		State.DEFEAT:
+			return DEFEAT
+		State.STINGER:
+			return STINGER
+	return MENU
 
 
 func set_music_volume(value: float, persist: bool = false) -> void:

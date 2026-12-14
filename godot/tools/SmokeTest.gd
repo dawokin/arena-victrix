@@ -186,6 +186,20 @@ func _run() -> void:
 		await _wait(0.1)
 		boot_steps += 1
 	_check(_screen() != null, "lobby screen was created (%s)" % _screen_name())
+	# меню-тема: LudusMenu._ready() запускает MusicManager.State.MENU зациклено
+	_check(Music.state_name(Music.State.MENU) == "MENU", "MusicManager.State.MENU maps to the MENU state")
+	_check(Music.current_state() == "MENU", "the lobby starts the menu theme (state " + Music.current_state() + ")")
+	var menu_stream = Music.debug_active_player().stream
+	if menu_stream is AudioStreamOggVorbis:
+		_check((menu_stream as AudioStreamOggVorbis).loop, "the menu theme loops seamlessly")
+	elif menu_stream is AudioStreamWAV:
+		_check((menu_stream as AudioStreamWAV).loop_mode != AudioStreamWAV.LOOP_DISABLED, "the menu theme loops seamlessly")
+	var menu_bus := AudioServer.get_bus_index("Music")
+	var want_menu_db := linear_to_db(clampf(float(Save.get_setting("music_volume", 70)) / 100.0, 0.001, 1.0))
+	_check(absf(AudioServer.get_bus_volume_db(menu_bus) - want_menu_db) < 0.6,
+		"Music bus follows the saved music slider: %.2f dB" % AudioServer.get_bus_volume_db(menu_bus))
+	Music.unlock_audio()
+	_check(Music.has_method("unlock_audio"), "web AudioContext unlock is exposed on the first click")
 	var lobby := _screen()
 	var lobby_art: Array = _art_pictures(lobby) if lobby != null else []
 	_check(lobby_art.size() >= LocationsData.LIST.size(),
@@ -370,6 +384,181 @@ func _run() -> void:
 	_check(wav_combat.loop_mode == AudioStreamWAV.LOOP_DISABLED, "jingles do not loop")
 	Music.override_catalog({})
 	Music.scan_library()
+
+	# --- SFX: 13 сухих сэмплов, пул 6 UI + 8 позиционных, таблицы оружия
+	print("phase: sfx")
+	var sfx_dir := "res://assets/audio/sfx"
+	var ui_pool: Array[AudioStreamPlayer] = SFXManager.debug_ui_pool()
+	var world_pool: Array[AudioStreamPlayer3D] = SFXManager.debug_world_pool()
+	_check(SFXManager != null, "SFXManager autoload is registered in Project Settings")
+	_check(ui_pool.size() == 6, "6 flat AudioStreamPlayer voices for the UI (%d)" % ui_pool.size())
+	_check(world_pool.size() == 8, "8 AudioStreamPlayer3D voices for the arena (%d)" % world_pool.size())
+	var total_voices := ui_pool.size() + world_pool.size()
+	_check(total_voices >= 12 and total_voices <= 16, "the pool stays inside 12-16 voices (%d)" % total_voices)
+	var pool_bus_ok := true
+	for p in ui_pool:
+		if str(p.bus) != "SFX":
+			pool_bus_ok = false
+	for w in world_pool:
+		if str(w.bus) != "SFX":
+			pool_bus_ok = false
+	_check(pool_bus_ok, "every voice routes to the SFX bus")
+	var sfx_bus := AudioServer.get_bus_index("SFX")
+	_check(sfx_bus >= 0, "the SFX bus exists")
+	_check(sfx_bus >= 0 and AudioServer.get_bus_send(sfx_bus) == "Master", "the SFX bus sends into Master")
+	var world_parent_ok := true
+	for w in world_pool:
+		if not (w.get_parent() is Node3D):
+			world_parent_ok = false
+	_check(world_parent_ok, "the 3D voices live under a Node3D world root")
+
+	# --- папка: ровно 13 сухих .ogg, без slices/ и дублей
+	var disk_raw: Array = []
+	for f in DirAccess.get_files_at(sfx_dir):
+		if str(f).to_lower().ends_with(".ogg"):
+			disk_raw.append(str(f))
+	disk_raw.sort()
+	_check(disk_raw.size() == 13, "exactly 13 dry .ogg samples in res://assets/audio/sfx (%d)" % disk_raw.size())
+	var sub_dirs: Array = []
+	for d in DirAccess.get_directories_at(sfx_dir):
+		sub_dirs.append(str(d))
+	_check(sub_dirs.is_empty(), "no slices/ or temp folders next to the samples: %s" % str(sub_dirs))
+	var expected: Array = []
+	for id in SFXManager.TRACKS:
+		expected.append(str(id) + ".ogg")
+	expected.sort()
+	_check(disk_raw == expected, "the folder holds exactly the 13 registered tracks")
+
+	# --- 13 потоков в словаре, ни один не зациклен
+	var streams: Dictionary = SFXManager.debug_streams()
+	_check(streams.size() == 13, "13 AudioStreams are preloaded into the dictionary (%d)" % streams.size())
+	var ogg_ok := true
+	var loop_ok := true
+	for id in streams.keys():
+		var st = streams[id]
+		if not (st is AudioStreamOggVorbis):
+			ogg_ok = false
+		elif (st as AudioStreamOggVorbis).loop:
+			loop_ok = false
+	_check(ogg_ok, "every sample is a plain AudioStreamOggVorbis (no slicing)")
+	_check(loop_ok, "no sample loops at runtime (loop=false on all 13 streams)")
+
+	# --- .import: loop=false у всех 13
+	var import_ok := 0
+	var import_bad: Array = []
+	for f in disk_raw:
+		var imp := "%s/%s.import" % [sfx_dir, str(f)]
+		if not FileAccess.file_exists(imp):
+			import_bad.append(str(f) + ":no-import")
+			continue
+		var has_false := false
+		var has_true := false
+		for line in FileAccess.get_file_as_string(imp).split("\n"):
+			if str(line).begins_with("loop="):
+				if str(line).ends_with("false"):
+					has_false = true
+				if str(line).ends_with("true"):
+					has_true = true
+		if has_false and not has_true:
+			import_ok += 1
+		else:
+			import_bad.append(str(f))
+	_check(import_ok == 13, "all 13 .ogg.import files carry loop=false (%d/13, bad: %s)" % [import_ok, str(import_bad)])
+
+	# --- оружие -> звук замаха
+	var swing_map := {
+		"gladius": "swing_light", "falcata": "swing_light", "hasta": "swing_light",
+		"trident": "swing_light", "labrys": "swing_heavy", "mace": "swing_heavy",
+	}
+	var swing_ok := true
+	var swing_bad: Array = []
+	for w in swing_map.keys():
+		if SFXManager.swing_sound(str(w)) != str(swing_map[w]):
+			swing_ok = false
+			swing_bad.append(str(w))
+	_check(swing_ok, "gladius/falcata/hasta/trident swing light, labrys/mace swing heavy %s" % str(swing_bad))
+	_check(SFXManager.swing_for_player("gladius", 3) == "swing_heavy", "the third hit of the chain lands heavy")
+
+	# --- оружие атакующего -> звук попадания
+	var hit_map := {
+		"gladius": "hit_slash", "falcata": "hit_slash", "labrys": "hit_slash",
+		"hasta": "hit_pierce", "trident": "hit_pierce",
+		"mace": "hit_blunt", "cestus": "hit_blunt",
+	}
+	var hit_ok := true
+	var hit_bad: Array = []
+	for w in hit_map.keys():
+		if SFXManager.hit_sound(str(w)) != str(hit_map[w]):
+			hit_ok = false
+			hit_bad.append(str(w))
+	_check(hit_ok, "slash/pierce/blunt follow the attacker's weapon %s" % str(hit_bad))
+	_check(SFXManager.hit_sound("trident") == "hit_pierce", "a trident wound is a pierce hit")
+
+	# --- ползунок «Звуки» владеет шиной SFX
+	var saved_vol := float(Save.get_setting("volume", 80))
+	Save.set_setting("volume", 40.0, false)
+	SFXManager.apply_volume()
+	_check(absf(SFXManager.bus_volume_db() - linear_to_db(0.4)) < 0.3,
+		"the SFX bus follows the sound slider (%.2f dB at 40)" % SFXManager.bus_volume_db())
+	_check(absf(SFXManager.volume_percent() - 40.0) < 0.01, "volume_percent() reads SaveManager")
+	Save.set_setting("volume", saved_vol, false)
+	SFXManager.apply_volume()
+
+	# --- позиционный голос: точка удара и рандом высоты тона
+	for w in world_pool:
+		w.stop()
+	var impact := Vector3(4.0, 1.0, -7.0)
+	SFXManager.play_at("hit_slash", impact, -2.0)
+	var placed: AudioStreamPlayer3D = null
+	for w in world_pool:
+		if w.playing and w.global_position.distance_to(impact) < 0.01:
+			placed = w
+	_check(placed != null, "a positional hit is placed at the impact point (4, 1, -7)")
+	if placed != null:
+		_check(placed.pitch_scale >= 0.939 and placed.pitch_scale <= 1.061,
+			"the voice is pitch-randomised inside 0.94-1.06 (%.3f)" % placed.pitch_scale)
+		_check(str(placed.stream.resource_path).ends_with("hit_slash.ogg"), "the positional voice carries hit_slash")
+
+	# --- клик по кнопке меню
+	for p in ui_pool:
+		p.stop()
+	var probe := Button.new()
+	add_child(probe)
+	var hooked := SFXManager.hook_buttons(probe, -12.0)
+	_check(hooked == 1, "hook_buttons() wires the menu click onto a button (%d)" % hooked)
+	probe.pressed.emit()
+	await _frames(1)
+	var click_voice: AudioStreamPlayer = null
+	for p in ui_pool:
+		if p.playing:
+			click_voice = p
+	_check(click_voice != null, "pressing a button plays the economy click")
+	if click_voice != null:
+		_check(str(click_voice.stream.resource_path).ends_with("ui_economy.ogg"), "the click is ui_economy")
+	probe.queue_free()
+
+	# --- неизвестный id не ломает микшер
+	for p in ui_pool:
+		p.stop()
+	for w in world_pool:
+		w.stop()
+	SFXManager.play_ui("no_such_sound", -20.0)
+	var silence := true
+	for p in ui_pool:
+		if p.playing:
+			silence = false
+	_check(silence, "an unknown sound id is ignored instead of crashing")
+
+	# --- карта триггеров покрывает все 13 сэмплов
+	var covered: Array = SFXManager.trigger_sounds()
+	covered.sort()
+	var library: Array = SFXManager.sound_ids()
+	library.sort()
+	_check(covered == library, "the trigger map covers all 13 sounds")
+	_check(SFXManager.TRIGGERS.size() >= 30, "the trigger catalogue lists every wiring point (%d)" % SFXManager.TRIGGERS.size())
+	print("SFX triggers:")
+	for row in SFXManager.report_lines():
+		print("  " + str(row))
 
 	# --- every arena builds and plays
 	print("phase: arenas")

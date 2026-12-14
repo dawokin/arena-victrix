@@ -66,7 +66,7 @@ func _start_wave(n: int) -> void:
 	state = "fight"
 	spawn_timer = 0.45
 	arena.banner(Loc.tf("wave.set", [Waves.roman(n), Waves.title(n)]))
-	Sfx.play("horn", -4.0, 1.0)
+	SFXManager.play_at("crowd_cheer", Vector3.ZERO, -6.0, 1.0)
 	arena.on_wave_started(n)
 
 
@@ -94,7 +94,8 @@ func _clear_wave() -> void:
 	timer = PREP_TIME
 	wave = cleared + 1
 	arena.banner(Loc.t("wave.clear") + "\n" + Loc.tf("wave.bonus", [12 + cleared * 4]))
-	Sfx.play("coin", -6.0, 1.0)
+	# денарии за зачищенную волну
+	SFXManager.play_ui("ui_economy", -6.0, 1.06)
 	if not arena.level_up_pending:
 		arena.run.add_laurels_bonus(12 + cleared * 4)
 

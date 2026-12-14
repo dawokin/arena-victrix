@@ -194,11 +194,13 @@ func can_buy(id: String) -> bool:
 
 func buy(id: String) -> bool:
 	if not can_buy(id):
-		Sfx.play("deny")
+		# отказ в покупке: глухой удар по щиту
+		SFXManager.play_ui("shield_block", -6.0, 0.92)
 		return false
 	laurels -= cost_of(id)
 	levels[id] = level_of(id) + 1
-	Sfx.play("coin")
+	# покупка усиления в казарме: звонкая экономика
+	SFXManager.play_ui("ui_economy", -4.0, 1.04)
 	save_game()
 	return true
 
@@ -207,6 +209,9 @@ func add_laurels(amount: int) -> void:
 	var gain = maxi(0, amount)
 	laurels += gain
 	total_laurels += gain
+	if gain > 0:
+		# получение лавров
+		SFXManager.play_ui("ui_economy", -8.0, 1.08)
 
 
 func total_invested() -> int:

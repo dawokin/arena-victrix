@@ -47,6 +47,7 @@ var _cam_base: Vector3 = CAMERA_OFFSET
 var shake_amount: float = 0.0
 var input_locked: bool = false
 var ended: bool = false
+var _crowd_roar_t: float = 0.0
 var level_up_pending: bool = false
 var player_dead: bool = false
 var death_timer: float = 0.0
@@ -215,6 +216,7 @@ func _spawn_player() -> void:
 
 
 func _process(delta: float) -> void:
+	_crowd_roar_t = maxf(0.0, _crowd_roar_t - delta)
 	elapsed += delta
 	if run != null:
 		run.elapsed = elapsed
@@ -276,7 +278,7 @@ func _update_hazards(delta: float) -> void:
 					d3.y = 0.0
 					if d3.length() < rad + float(f.radius):
 						f.take_damage(float(hz.get("dps", 20.0)) * 0.5, center, null, {"ignore_block": true})
-						Sfx.play("brazier_burn", -5.0)
+						SFXManager.play_at("brazier_burn", center, -5.0, 1.04)
 				if randf() < 0.5:
 					fx.dust(center + Vector3(randf_range(-0.5, 0.5), 1.0, randf_range(-0.5, 0.5)))
 		i += 1
@@ -552,13 +554,14 @@ func on_wave_started(wave: int) -> void:
 		fx.ring(Vector3.ZERO, radius_limit * 0.9, Color("f0b64b"))
 	if not _boss_alive():
 		Music.play_state("COMBAT", {"loc": str(run.loc_id)})
-	Sfx.play("horn", -10.0, 1.02)
+	SFXManager.play_at("crowd_cheer", Vector3.ZERO, -10.0, 1.02)
 
 
 func on_wave_cleared(cleared: int) -> void:
 	if crowd != null:
 		crowd.set_excite(1.0)
-	Sfx.play("crowd_cheer", -4.0)
+	SFXManager.play_at("crowd_cheer", Vector3.ZERO, -4.0, 1.0)
+	_crowd_roar_t = 6.0
 	Music.play_state("INTERMISSION", {"loc": str(run.loc_id)})
 	if training_mode:
 		return
@@ -582,7 +585,10 @@ func finish_run(conquered: bool) -> void:
 	if hud != null:
 		hud.show_end(conquered)
 	if conquered:
-		Sfx.play("levelup", -2.0, 0.9)
+		SFXManager.play_ui("ui_economy", -2.0, 0.9)
+	if run != null and run.contract_done():
+		# контракт толпы выполнен — трибуны ликуют
+		SFXManager.play_at("crowd_cheer", Vector3.ZERO, -2.0, 0.96)
 	var timer = get_tree().create_timer(2.2)
 	timer.timeout.connect(_finish_now.bind(conquered))
 
@@ -603,13 +609,17 @@ func on_fighter_died(f) -> void:
 		player_dead = true
 		input_locked = true
 		shake(0.9)
-		Sfx.set_crowd(0.2)
+		SFXManager.set_crowd(0.2)
 		return
 	if str(f.faction) == "enemy":
 		var arch: Dictionary = Enemies.get_arch(str(f.arch_id))
 		var leveled: bool = run.on_kill(int(arch["denarii"]), int(arch["xp"]), bool(f.is_boss))
 		if crowd != null:
 			crowd.set_excite(1.0)
+			# рост одобрения толпы: рёв не чаще раза в 6 секунд
+			if _crowd_roar_t <= 0.0:
+				_crowd_roar_t = 6.0
+				SFXManager.play_at("crowd_cheer", f.position, -8.0, 1.05)
 		if fx != null:
 			fx.blood(f.position + Vector3(0, 1.0, 0), Vector3.UP, 10)
 			fx.ring(f.position, 1.1, Color("c02020"))
@@ -742,7 +752,7 @@ func shield_burst(centre: Vector3, radius: float, dmg: float, stun: float, sourc
 	fx_ring(centre, radius, Color("ff6a1a"))
 	fx_ring(centre, radius * 0.6, Color("ffb347"))
 	fx_shake(0.6)
-	Sfx.play("hit", -2.0, 0.6)
+	SFXManager.play_at("hit_blunt", centre, -2.0, 0.6)
 	for f in fighters:
 		if f == null or not is_instance_valid(f) or f == source:
 			continue

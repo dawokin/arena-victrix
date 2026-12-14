@@ -55,6 +55,17 @@ jobs:
           { cat /tmp/music-imports.log; echo; echo "loop flags per .import:"; cat /tmp/music-flags.log; } > .ci/music-imports.txt
           /tmp/godot-bin --headless --path godot --import 2>&1 | tail -3
 
+      - name: Force loop=false on the dry SFX
+        run: |
+          set -o pipefail
+          timeout 60 python3 godot/tools/fix_sfx_imports.py godot | tee /tmp/sfx-imports.log
+          echo "--- sfx loop flags ---"
+          grep -H "^loop=" godot/assets/audio/sfx/*.ogg.import | sed 's#godot/assets/audio/sfx/##' | sort | tee /tmp/sfx-flags.log
+          mkdir -p .ci
+          { cat /tmp/sfx-imports.log; echo; echo "loop flags per .import:"; cat /tmp/sfx-flags.log; } > .ci/sfx-imports.txt
+          test "$(grep -h '^loop=' godot/assets/audio/sfx/*.ogg.import | sort -u)" = "loop=false"
+          /tmp/godot-bin --headless --path godot --import 2>&1 | tail -3
+
       - name: Headless smoke test
         run: |
           set -o pipefail
@@ -75,6 +86,7 @@ jobs:
           if [ -f /tmp/smoke.log ]; then
             { grep -E "=== checks|SMOKE TEST|^  FAIL|^FAILED" /tmp/smoke.log || echo "no summary lines"; } > .ci/smoke-summary.txt
             { echo "soundtrack mapping (file -> state -> biome -> length -> loop)"; sed -n '/soundtrack mapping/,/phase: arenas/p' /tmp/smoke.log | grep -E " -> " || echo "no tracks found"; } > .ci/music-mapping.txt
+            { echo "SFX triggers (event / sound / owner / space / level)"; sed -n '/SFX triggers/,/^  ok /p' /tmp/smoke.log | grep -E "dB" || echo "no triggers found"; } > .ci/sfx-triggers.txt
             if ! grep -q "SMOKE TEST PASSED" /tmp/smoke.log; then
               cp /tmp/smoke.log .ci/smoke-log.txt
             fi
@@ -150,6 +162,7 @@ jobs:
           mkdir -p godot/build
           /tmp/godot-bin --headless --path godot --import 2>&1 | tail -5
           timeout 60 python3 godot/tools/fix_music_imports.py godot | tail -4
+          timeout 60 python3 godot/tools/fix_sfx_imports.py godot | tail -3
           /tmp/godot-bin --headless --path godot --import 2>&1 | tail -3
           /tmp/godot-bin --headless --path godot --export-release "Linux" "build/ArenaVictrix.x86_64" 2>&1 | tee /tmp/export.log
           ls -la godot/build

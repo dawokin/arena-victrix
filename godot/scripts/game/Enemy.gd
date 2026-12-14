@@ -187,7 +187,8 @@ func begin_attack() -> void:
 	_set_state("windup")
 	state_t = 0.0
 	if not ranged:
-		Sfx.play("swing_heavy" if is_boss else "swing_light", -16.0)
+		# тяжёлое оружие боссов (greatsword/mace) звучит тяжело, остальное — легко
+		SFXManager.weapon_swing_at(weapon_kind, position, -9.0 if is_boss else -10.0, 1.0, 3 if is_boss else 0)
 
 
 func _setup_combat_components() -> void:
@@ -205,7 +206,7 @@ func _setup_combat_components() -> void:
 
 func execute_telegraph_attack() -> void:
 	if not ranged:
-		Sfx.play("swing_heavy" if is_boss else "swing_light", -16.0)
+		SFXManager.weapon_swing_at(weapon_kind, position, -9.0 if is_boss else -10.0, 1.0, 3 if is_boss else 0)
 	_on_strike()
 
 
@@ -249,7 +250,7 @@ func _on_strike() -> void:
 		var to: Vector3 = target.position - position
 		to.y = 0.0
 		arena.spawn_projectile(position + Vector3(0, 1.3, 0), to.normalized(), dmg, self, Color("e6d5a8"))
-		Sfx.play("hit_pierce", -8.0)
+		SFXManager.play_at("hit_pierce", position + Vector3(0, 1.3, 0), -6.0, 1.06)
 		return
 	if in_arc(target, attack_arc, attack_range):
 		var knock = 3.0 if not is_boss else 7.0
@@ -268,6 +269,8 @@ func take_damage(amount: float, from_pos: Vector3, attacker = null, opts: Dictio
 	var res: Dictionary = super.take_damage(amount, from_pos, attacker, opts)
 	var landed: float = float(res.get("damage", 0.0))
 	var blocked: bool = bool(res.get("blocked", false))
+	if blocked:
+		SFXManager.play_at("shield_block", position + Vector3(0, 1.1, 0), -4.0, 0.96)
 	if landed > 0.0 and not blocked:
 		if heat != null:
 			heat.apply_damage_heat(landed)

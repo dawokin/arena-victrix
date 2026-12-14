@@ -19,7 +19,7 @@ func _ready() -> void:
 		Save.set_setting("lang", Loc.lang, false)
 	Music.set_ducked(false)
 	Music.apply_volumes()
-	Music.play_state(Music.MENU)
+	Music.play_state(Music.State.MENU)
 	_build()
 
 
@@ -65,6 +65,8 @@ func _build() -> void:
 	right.add_child(_build_bonuses())
 	right.add_child(_build_settings())
 	col.add_child(_build_footer())
+	# все кнопки лобби кликают одним и тем же ui_economy (дубли глушит дебаунс)
+	SFXManager.hook_buttons(self, -12.0)
 
 
 func _build_background() -> void:
@@ -181,7 +183,7 @@ func _mode_card(key: String, title: String, desc: String, enabled: bool, badge: 
 
 func _on_mode_input(event: InputEvent, key: String) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		Sfx.play("click", -10.0)
+		SFXManager.play_ui("ui_economy", -10.0)
 		mode = key
 		_build()
 
@@ -433,7 +435,7 @@ func _build_footer() -> Control:
 
 func _on_arena_input(event: InputEvent, id: String) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		Sfx.play("click", -10.0)
+		SFXManager.play_ui("ui_economy", -10.0)
 		selected_loc = id
 		_build()
 
@@ -456,7 +458,7 @@ func _volume_row(label_key: String, value: float, is_music: bool) -> HBoxContain
 			Music.set_music_volume(v2, false)
 		else:
 			Music.set_sfx_volume(v2, false)
-			Sfx.apply_volume())
+			SFXManager.apply_volume())
 	row.add_child(slider)
 	row.add_child(val)
 	return row
@@ -464,30 +466,30 @@ func _volume_row(label_key: String, value: float, is_music: bool) -> HBoxContain
 
 func _on_volume(value: float) -> void:
 	Save.set_setting("volume", value, false)
-	Sfx.apply_volume()
+	SFXManager.apply_volume()
 
 
 func _on_toggle(key: String) -> void:
 	var current = bool(Save.get_setting(key, true))
 	Save.set_setting(key, not current)
-	Sfx.play("click", -8.0)
+	SFXManager.play_ui("ui_economy", -8.0)
 	_refresh_toggles()
 
 
 func _set_lang(code: String) -> void:
 	Loc.set_lang(code)
-	Sfx.play("click", -8.0)
+	SFXManager.play_ui("ui_economy", -8.0)
 	_build()
 
 
 func _open_barracks() -> void:
-	Sfx.play("click", -8.0)
+	SFXManager.play_ui("ui_economy", -8.0)
 	App.show_barracks()
 
 
 func _start() -> void:
-	Sfx.play("click", -6.0)
+	SFXManager.play_ui("ui_economy", -6.0)
 	if not Locations.is_unlocked(selected_loc):
-		Sfx.play("deny", -6.0)
+		SFXManager.play_ui("shield_block", -6.0, 0.92)
 		return
 	App.start_run(selected_loc, mode == "training")

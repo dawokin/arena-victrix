@@ -76,7 +76,7 @@ python3 godot/tools/fix_music_imports.py godot
 ## 3. `MusicManager.gd` — автозагрузка
 
 `project.godot` → `[autoload]` → `Music="*res://scripts/core/MusicManager.gd"`
-(после `Sfx`, до `App`).
+(после `SFXManager`, до `App`).
 
 * **Два `AudioStreamPlayer` на шине `Music`** + третий для стингеров. Смена
   состояния = `Tween`-кроссфейд **1.25 с** (EASE_IN_OUT): уходящий уводится в
@@ -84,7 +84,7 @@ python3 godot/tools/fix_music_imports.py godot
   (фанфары).
 * Шины: `Music` и `SFX` (в `default_bus_layout.tres`), обе идут в `Master`;
   если файл раскладки потеряется, `MusicManager` создаёт шины в рантайме.
-  Пулы `Sfx.gd` переведены на шину `SFX`, поэтому ползунок «Звуки» управляет
+  Пулы `SFXManager.gd` держат шину `SFX`, поэтому ползунок «Звуки» управляет
   только эффектами, а «Музыка» — только музыкой.
 * **Громкости сохраняются**: `music_volume` (0–100, по умолчанию 70) и
   `volume` (0–100, по умолчанию 80, ключ оставлен ради совместимости сохранений)

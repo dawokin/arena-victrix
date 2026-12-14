@@ -14,6 +14,7 @@ func _ready() -> void:
 	var won := bool(result.get("conquered", false))
 	Music.play_state("VICTORY" if won else "DEFEAT", {"force": true})
 	_build()
+	SFXManager.hook_buttons(self, -12.0)
 
 
 func _build() -> void:
@@ -118,15 +119,15 @@ func _best_time() -> String:
 
 
 func _retry() -> void:
-	Sfx.play("click", -8.0)
+	SFXManager.play_ui("ui_economy", -8.0)
 	App.start_run(str(result.get("loc_id", "colosseum")), bool(result.get("training", false)))
 
 
 func _to_barracks() -> void:
-	Sfx.play("click", -8.0)
+	SFXManager.play_ui("ui_economy", -8.0)
 	App.show_barracks()
 
 
 func _to_menu() -> void:
-	Sfx.play("click", -8.0)
+	SFXManager.play_ui("ui_economy", -8.0)
 	App.show_lobby()

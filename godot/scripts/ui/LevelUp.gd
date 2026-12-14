@@ -97,7 +97,7 @@ func _on_card_input(event: InputEvent, id: String) -> void:
 
 
 func _pick(id: String) -> void:
-	Sfx.play("levelup", -6.0, 1.0)
+	SFXManager.play_ui("ui_economy", -6.0, 1.0)
 	if arena != null:
 		if arena.run != null:
 			arena.run.apply_boon(id)

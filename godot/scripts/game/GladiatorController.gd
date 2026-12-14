@@ -194,8 +194,9 @@ func _try_attack() -> void:
 	_set_state("windup")
 	state_t = 0.0
 	var wid := str(w.get("id", "gladius"))
-	var heavy := wid in ["war_hammer", "great_falx", "mace", "labrys", "axe"] or combo == 3
-	Sfx.play("swing_heavy" if heavy else "swing_light", -6.0)
+	# лёгкие/средние (гладиус, фальката, хаста, тризубец) — swing_light,
+	# тяжёлые (лабрис, булава) и третий удар серии — swing_heavy
+	SFXManager.weapon_swing_at(wid, position, -2.0 if combo == 3 else -4.0, 1.0, combo)
 
 
 func _on_strike() -> void:
@@ -227,8 +228,7 @@ func _on_strike() -> void:
 		swing_tell.strike()
 	if not hit_any:
 		var wid := str(w.get("id", "gladius"))
-		var heavy := wid in ["war_hammer", "great_falx", "mace", "labrys", "axe"] or combo == 3
-		Sfx.play("swing_heavy" if heavy else "swing_light", -12.0, 1.1)
+		SFXManager.weapon_swing_at(wid, position, -10.0, 1.08, combo)
 	if combo == 3:
 		arena.fx_ring(position, reach * 0.9, Color("f0b64b"))
 
@@ -252,19 +252,19 @@ func _hit_enemy(e, base_dmg: float, knock: float, stun_time: float) -> void:
 		arena.fx_tag(e.position + Vector3(0, 2.5, 0), Loc.t("combat.crit"), Color("fbbf24"))
 	var res: Dictionary = e.take_damage(dmg, position, self, {"knock": knock, "stun": stun_time})
 	var dealt = float(res.get("damage", 0.0))
+	var impact: Vector3 = e.position + Vector3(0, 1.1, 0)
 	if bool(res.get("blocked", false)):
-		Sfx.play("shield_block", -4.0)
+		SFXManager.play_at("shield_block", impact, -4.0, 0.94)
 		arena.fx_parry(e.position + Vector3(0, 1.2, 0))
 	elif back:
-		Sfx.play("hit_backstab", -1.0)
+		SFXManager.play_at("hit_backstab", impact, -1.0, 0.96)
+	elif crit:
+		SFXManager.play_at("hit_backstab", impact, -3.0, 1.08)
 	else:
 		var wid := str(run.weapon().get("id", "gladius")) if run != null else "gladius"
-		if wid in ["hasta", "trident", "spear", "pike"]:
-			Sfx.play("hit_pierce", -2.0)
-		elif wid in ["war_hammer", "mace", "hammer"]:
-			Sfx.play("hit_blunt", -2.0)
-		else:
-			Sfx.play("hit_slash", -2.0)
+		# режущее (гладиус, фальката, лабрис) / колющее (хаста, тризубец) /
+		# дробящее (булава, цестус) — таблица живёт в SFXManager
+		SFXManager.weapon_hit_at(wid, impact, -2.0)
 	if dealt > 0.0:
 		add_fury(dealt * 0.55 * run.rage_mult)
 		if run.lifesteal > 0.0 or leech_t > 0.0:
@@ -293,6 +293,7 @@ func _try_dash(move: Vector3) -> void:
 	knock_vel += dir * 15.0
 	desired_vel = Vector3.ZERO
 	arena.fx_dust(position)
+	SFXManager.play_at("berserk_dash", position, -6.0, 1.12)
 
 
 func _try_special() -> void:
@@ -301,7 +302,7 @@ func _try_special() -> void:
 	if shield != null and shield.is_charged() and arena != null:
 		shield.consume_charge()
 		arena.fire_shield(self, forward(), 26.0 * run.dmg_mult)
-		Sfx.play("swing", -4.0, 0.7)
+		SFXManager.play_at("swing_heavy", position, -4.0, 0.7)
 		return
 	if special_cd > 0.0:
 		return
@@ -328,7 +329,7 @@ func _try_special() -> void:
 	combo = 0
 	arena.fx_ring(position, reach * 0.8, Color("ffd98a"))
 	arena.fx_shake(0.25)
-	Sfx.play("boom", -8.0, 1.3)
+	SFXManager.play_at("brazier_burn", position, -8.0, 1.3)
 
 
 func _try_ability(slot: int) -> void:
@@ -349,14 +350,14 @@ func _try_ability(slot: int) -> void:
 			arena.damage_area(position, float(ab["radius"]), dmg, self, float(ab["knock"]), 0.0)
 			arena.fx_ring(position, float(ab["radius"]), Color("ffd98a"))
 			arena.fx_shake(0.35)
-			Sfx.play("brazier_burn", -6.0, 1.1)
+			SFXManager.play_at("brazier_burn", position, -6.0, 1.1)
 		"buff":
 			arena.damage_area(position, float(ab["radius"]), dmg, self, float(ab["knock"]), 0.3)
 			add_fury(40.0)
 			arena.add_buff(6.0, 1.3, 1.25)
 			arena.fx_ring(position, float(ab["radius"]), Color("ff8a5a"))
 			arena.banner(Loc.t("hud.crowd.roar"))
-			Sfx.play("crowd_cheer", -4.0, 1.0)
+			SFXManager.play_at("crowd_cheer", position, -4.0, 1.0)
 		"leap":
 			var target_pos: Vector3 = arena.clamp_position(aim_point, radius + 0.2)
 			var dist = position.distance_to(target_pos)
@@ -367,7 +368,7 @@ func _try_ability(slot: int) -> void:
 			arena.damage_area(position, float(ab["radius"]), dmg, self, float(ab["knock"]), float(ab["stun"]))
 			arena.fx_ring(position, float(ab["radius"]), Color("ffb066"))
 			arena.fx_shake(0.6)
-			Sfx.play("hit_blunt", -2.0, 0.9)
+			SFXManager.play_at("hit_blunt", position, -2.0, 0.9)
 		"proj":
 			var count = int(ab["count"])
 			var to = aim_point - position
@@ -379,29 +380,29 @@ func _try_ability(slot: int) -> void:
 				var dir = base_dir.rotated(Vector3.UP, spread)
 				arena.spawn_projectile(position + Vector3(0, 1.2, 0), dir, dmg, self, Color("d8c9a8"))
 				i += 1
-			Sfx.play("hit_pierce", -4.0, 0.95)
+			SFXManager.play_at("hit_pierce", position, -4.0, 0.95)
 		"guard":
 			guard_t = float(ab["duration"])
 			arena.fx_ring(position, 1.6, Color("6ea8fe"))
-			Sfx.play("shield_block", -4.0, 0.9)
+			SFXManager.play_at("shield_block", position, -4.0, 0.9)
 		"heal":
 			heal(max_hp * float(ab["heal"]))
 			leech_t = float(ab["duration"])
 			arena.fx_ring(position, 1.4, Color("7fd07f"))
-			Sfx.play("ui_economy", -8.0, 1.1)
+			SFXManager.play_ui("ui_economy", -8.0, 1.1)
 		"cone":
 			for e in arena.hostiles_of(self):
 				if e != null and is_instance_valid(e) and in_arc(e, float(ab["arc"]), float(ab["range"])):
 					_hit_enemy(e, dmg, 3.0, float(ab["stun"]))
 					e.slow(3.0, 0.6)
 			arena.fx_ring(position, float(ab["range"]) * 0.7, Color("d6c08a"))
-			Sfx.play("net_grapple", -2.0, 1.0)
+			SFXManager.play_at("net_grapple", position, -2.0, 1.0)
 		"bomb":
 			arena.explode(aim_point, float(ab["radius"]), dmg, self, float(ab["burn"]))
-			Sfx.play("brazier_burn", -2.0, 0.95)
+			SFXManager.play_at("brazier_burn", aim_point, -2.0, 0.95)
 		"summon":
 			arena.summon_allies(int(ab["count"]), float(ab["duration"]), run.ally_power)
-			Sfx.play("crowd_cheer", -6.0, 1.05)
+			SFXManager.play_at("crowd_cheer", position, -6.0, 1.05)
 		_:
 			pass
 	arena.fx_shake(0.2)
@@ -415,7 +416,7 @@ func _try_berserk() -> void:
 	arena.fx_ring(position, 3.0, Color("e0553f"))
 	arena.fx_shake(0.5)
 	arena.banner(Loc.t("hud.berserk"))
-	Sfx.play("berserk_dash", -2.0, 1.0)
+	SFXManager.play_at("berserk_dash", position, -2.0, 0.92)
 
 
 func _try_shove() -> void:
@@ -425,6 +426,7 @@ func _try_shove() -> void:
 	var reach = 2.4
 	var dir = forward()
 	var pushed = false
+	SFXManager.play_at("net_grapple", position + dir * 1.1, -8.0, 1.12)
 	for e in arena.hostiles_of(self):
 		if e == null or not is_instance_valid(e):
 			continue
@@ -439,7 +441,7 @@ func _try_shove() -> void:
 				e.take_damage(14.0 * run.dmg_mult, e.position + dir, self, {"ignore_block": true})
 				arena.fx_tag(e.position + Vector3(0, 2.4, 0), "СТЕНА", Color("f0b64b"))
 	if pushed:
-		Sfx.play("hit", -6.0, 0.8)
+		SFXManager.play_at("net_grapple", position + dir * 1.2, -3.0, 0.9)
 		arena.fx_dust(position + dir * 1.2)
 
 
@@ -471,7 +473,7 @@ func _check_parry(attacker) -> bool:
 	arena.fx_ring(position + forward() * 0.8, 1.5, Color("00ffcc"))
 	arena.fx_tag(position + Vector3(0, 2.6, 0), Loc.t("combat.parry"), Color("00ffcc"))
 	arena.fx_shake(0.3)
-	Sfx.play("parry_perfect", -2.0, 1.0)
+	SFXManager.play_at("parry_perfect", position + forward() * 0.8, -2.0, 1.0)
 	add_fury(12.0)
 	return true
 
@@ -483,6 +485,15 @@ func block_reduction() -> float:
 	return clampf(base, 0.0, 0.9)
 
 
+## Оружие атакующего для выбора звука попадания (враг хранит weapon_kind).
+func _attacker_weapon(attacker) -> String:
+	if attacker != null and is_instance_valid(attacker) and attacker.has_method("sound_weapon_id"):
+		var kind := str(attacker.sound_weapon_id())
+		if not kind.is_empty():
+			return kind
+	return "mace"
+
+
 func take_damage(amount: float, from_pos: Vector3, attacker = null, opts: Dictionary = {}) -> Dictionary:
 	if guard_t > 0.0:
 		amount *= 0.4
@@ -492,7 +503,13 @@ func take_damage(amount: float, from_pos: Vector3, attacker = null, opts: Dictio
 			run.on_player_hit()
 		arena.fx_shake(0.35)
 		hurt_flash_t = 0.35
-		Sfx.play("hurt", -4.0, randf_range(0.9, 1.1))
+		if bool(res.get("blocked", false)):
+			# щит игрока: скутум глухой, парма звонче
+			var wid := str(run.weapon().get("id", "gladius")) if run != null else "gladius"
+			var parma := wid in ["hasta", "trident", "bow"]
+			SFXManager.play_at("shield_block", position, -3.0, 1.04 if parma else 0.92)
+		else:
+			SFXManager.weapon_hit_at(_attacker_weapon(attacker), position, -4.0)
 	return res
 
 
@@ -510,7 +527,7 @@ func die() -> void:
 		arena.fx_ring(position, 5.5, Color("ffd98a"))
 		arena.fx_shake(0.8)
 		arena.banner("ФЕНИКС")
-		Sfx.play("levelup", 0.0, 0.9)
+		SFXManager.play_at("ui_economy", position, -1.0, 0.88)
 		return
 	super.die()
 

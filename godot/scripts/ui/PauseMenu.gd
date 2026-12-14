@@ -51,6 +51,7 @@ func _ready() -> void:
 	v.add_child(_build_contract())
 	v.add_child(_build_footer())
 	v.add_child(_build_buttons())
+	SFXManager.hook_buttons(self, -12.0)
 	_refresh_stats()
 
 
@@ -249,7 +250,7 @@ func _label_for(key: String) -> String:
 
 func _on_volume(value: float) -> void:
 	Music.set_sfx_volume(value, false)
-	Sfx.apply_volume()
+	SFXManager.apply_volume()
 
 
 func _on_toggle(key: String) -> void:
@@ -258,12 +259,12 @@ func _on_toggle(key: String) -> void:
 	_refresh_toggles()
 	if arena != null:
 		arena.apply_settings()
-	Sfx.play("click", -8.0)
+	SFXManager.play_ui("ui_economy", -8.0)
 
 
 func _set_lang(code: String) -> void:
 	Loc.set_lang(code)
-	Sfx.play("click", -8.0)
+	SFXManager.play_ui("ui_economy", -8.0)
 	_rebuild()
 
 
@@ -287,14 +288,14 @@ func _toggle_fullscreen() -> void:
 
 
 func _on_resume() -> void:
-	Sfx.play("click", -8.0)
+	SFXManager.play_ui("ui_economy", -8.0)
 	Music.set_ducked(false)
 	if arena != null:
 		arena.resume()
 
 
 func _on_menu() -> void:
-	Sfx.play("click", -8.0)
+	SFXManager.play_ui("ui_economy", -8.0)
 	Music.set_ducked(false)
 	get_tree().paused = false
 	if arena != null:
