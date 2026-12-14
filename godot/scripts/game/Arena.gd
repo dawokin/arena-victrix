@@ -32,7 +32,7 @@ var radius_limit: float = 18.5
 ## gladiator reads in volume, the frame keeps the lower stands and the braziers
 ## in shot, and the horizon never enters the picture.
 const CAMERA_ANGLE_DEG := 54.0
-const CAMERA_HEIGHT := 24.0
+const CAMERA_HEIGHT := 27.0
 const CAMERA_FOV := 40.0
 const CAMERA_TAN := 1.3763878139587426   # tan(54°)
 ## Horizontal pull-back derived from the angle so the tilt never drifts:
@@ -41,6 +41,9 @@ const CAMERA_OFFSET := Vector3(0.0, CAMERA_HEIGHT, CAMERA_HEIGHT / CAMERA_TAN)
 ## The rig never rotates: the tilt is baked into the transform once. It follows
 ## the player along the ground and leans a couple of metres towards the aim, so
 ## the fight always has air ahead of the blade.
+## The view is biased a couple of metres up-field, so the far rim of the sand and
+## the base of the lower stands stay inside the frame behind the fighters.
+const CAMERA_FORWARD_BIAS := 1.8
 const CAMERA_FOLLOW := 0.42
 const CAMERA_FOLLOW_CLAMP := 6.5
 const CAMERA_LEAD := 0.55
@@ -121,7 +124,7 @@ func _build_world() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_sky_contribution = 0.0
 	env.ambient_light_color = Color("6c7a89")
-	env.ambient_light_energy = 0.35
+	env.ambient_light_energy = 0.55
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.fog_enabled = true
 	env.fog_light_color = Color(str(env_def["fog"]))
@@ -138,8 +141,8 @@ func _build_world() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	# the sun is a real 1.35 now, so the exposure pulls it back instead of the
 	# light energy being faked down to 0.6
-	env.tonemap_exposure = 0.62
-	env.tonemap_white = 6.0
+	env.tonemap_exposure = 0.95
+	env.tonemap_white = 4.2
 	env.ssao_enabled = post_on
 	# tight, gentle SSAO: a big radius on the flat sand crawls while the camera pans
 	env.ssao_radius = 0.8
@@ -312,6 +315,7 @@ func _update_camera(delta: float) -> void:
 		if lead.length() > CAMERA_LEAD_MAX:
 			lead = lead.normalized() * CAMERA_LEAD_MAX
 		focus += lead * CAMERA_LEAD
+	focus.z -= CAMERA_FORWARD_BIAS
 	focus.y = 0.0
 	focus.x = clampf(focus.x, -CAMERA_FOLLOW_CLAMP, CAMERA_FOLLOW_CLAMP)
 	focus.z = clampf(focus.z, -CAMERA_FOLLOW_CLAMP, CAMERA_FOLLOW_CLAMP)

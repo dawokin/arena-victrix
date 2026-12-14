@@ -195,8 +195,8 @@ void fragment() {
 	SPECULAR = 0.14;
 	// micro-relief: the noise normal map is sampled in world space, so the grain
 	// stays put while the camera glides across the sand
-	NORMAL_MAP = texture(normal_tex, p * 0.26).rgb * 2.0 - 1.0;
-	NORMAL_MAP_DEPTH = 0.55;
+	NORMAL_MAP = texture(normal_tex, p * 0.09).rgb * 2.0 - 1.0;
+	NORMAL_MAP_DEPTH = 0.22;
 }
 """
 
