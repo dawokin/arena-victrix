@@ -91,7 +91,15 @@ func _build_left_panel() -> PanelContainer:
 	var v = Ui.vbox(6)
 	p.add_child(v)
 
-	wave_label = Ui.label("ВОЛНА I", 20, Ui.GOLD)
+	var accent = Ui.accent_strip(Ui.GOLD)
+	accent.custom_minimum_size = Vector2(0, 3)
+	v.add_child(accent)
+	wave_label = Ui.label("ВОЛНА I", 22, Ui.GOLD)
+	if Ui.font_bold() != null:
+		wave_label.add_theme_font_override("font", Ui.font_bold())
+	wave_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
+	wave_label.add_theme_constant_override("shadow_offset_y", 2)
+	wave_label.add_theme_constant_override("shadow_outline_size", 4)
 	v.add_child(wave_label)
 	status_label = Ui.label("", 11, Ui.MUTED)
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -117,21 +125,42 @@ func _build_left_panel() -> PanelContainer:
 	xp_bar = Ui.bar(Ui.GOLD, 6)
 	v.add_child(xp_bar)
 
+	# purse: two coins chips, then the laurels preview on its own quiet line
 	var money_row = Ui.hbox(6)
-	var coin: TextureRect = Art.icon_picture("denarii", 18)
+	var coin_chip = _purse_chip()
+	var coin_row := coin_chip.get_child(0) as HBoxContainer
+	var coin: TextureRect = Art.icon_picture("denarii", 16)
 	if coin.texture != null:
-		money_row.add_child(coin)
-	money_label = Ui.label("0", 15, Color("fbbf24"))
-	money_row.add_child(money_label)
-	allies_label = Ui.label("", 12, Ui.MUTED)
-	money_row.add_child(allies_label)
+		coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		coin_row.add_child(coin)
+	money_label = Ui.label("0", 13, Color("fbbf24"))
+	money_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	coin_row.add_child(money_label)
+	money_row.add_child(coin_chip)
+
+	var ally_chip = _purse_chip()
+	var ally_row := ally_chip.get_child(0) as HBoxContainer
+	var allies_icon: TextureRect = Art.icon_picture("allies", 16)
+	if allies_icon.texture != null:
+		allies_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ally_row.add_child(allies_icon)
+	allies_label = Ui.label("", 11, Ui.MUTED)
+	allies_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ally_row.add_child(allies_label)
+	money_row.add_child(ally_chip)
 	money_row.add_child(Ui.stretch(true, false))
-	var wreath: TextureRect = Art.icon_picture("laurels", 16)
-	if wreath.texture != null:
-		money_row.add_child(wreath)
-	laurels_label = Ui.label("", 11, Ui.GOLD_DIM)
-	money_row.add_child(laurels_label)
 	v.add_child(money_row)
+
+	var laurel_row = Ui.hbox(5)
+	laurel_row.add_child(Ui.stretch(true, false))
+	var wreath: TextureRect = Art.icon_picture("laurels", 14)
+	if wreath.texture != null:
+		wreath.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		laurel_row.add_child(wreath)
+	laurels_label = Ui.label("", 10, Ui.GOLD_DIM)
+	laurels_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	laurel_row.add_child(laurels_label)
+	v.add_child(laurel_row)
 
 	v.add_child(Ui.hline())
 	fury_label = Ui.label("ЯРОСТЬ [F]  0 / 100", 11, Ui.MUTED)
@@ -159,6 +188,21 @@ func _build_left_panel() -> PanelContainer:
 	abilities_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(abilities_label)
 	return p
+
+
+func _purse_chip() -> PanelContainer:
+	var chip = PanelContainer.new()
+	var s = Ui.sb(Color(0.09, 0.075, 0.055, 0.85), Color(0.42, 0.32, 0.16, 0.65), 1, 4)
+	s.content_margin_left = 7
+	s.content_margin_right = 7
+	s.content_margin_top = 2
+	s.content_margin_bottom = 2
+	chip.add_theme_stylebox_override("panel", s)
+	chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var row = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 5)
+	chip.add_child(row)
+	return chip
 
 
 func _build_right_panel() -> PanelContainer:

@@ -22,8 +22,8 @@ const STR := {
 	"menu.goal": ["ЦЕЛЬ · ВОЛНА %s", "GOAL · WAVE %s"],
 	"menu.difficulty": ["Сложность", "Difficulty"],
 	"menu.selected": ["ВЫБРАНО", "SELECTED"],
-	"menu.enemies": ["Враги −%s", "Foes −%s"],
-	"menu.laurels": ["Лавры −%s", "Laurels −%s"],
+	"menu.enemies": ["ВРАГИ · %s", "FOES · %s"],
+	"menu.laurels": ["ЛАВРЫ · %s", "LAURELS · %s"],
 	"menu.chronicle": ["ЛЕТОПИСЬ КОЛИЗЕЯ", "CHRONICLE OF THE COLOSSEUM"],
 	"menu.chronicle.empty": [
 		"Записей пока нет. Первый забег начнёт летопись.",

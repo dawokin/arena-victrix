@@ -75,7 +75,7 @@ func _build() -> void:
 	middle.add_theme_constant_override("separation", 14)
 	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var view_h := get_viewport_rect().size.y
-	middle.custom_minimum_size = Vector2(0, maxf(320.0, view_h - 400.0))
+	middle.custom_minimum_size = Vector2(0, maxf(320.0, view_h - 432.0))
 	col.add_child(middle)
 	middle.add_child(_build_campaign())
 	var rail = VBoxContainer.new()
