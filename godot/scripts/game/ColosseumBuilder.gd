@@ -146,7 +146,7 @@ uniform vec4 sand_b : source_color = vec4(0.66, 0.48, 0.27, 1.0);
 uniform vec4 ring_tint : source_color = vec4(0.55, 0.37, 0.18, 1.0);
 uniform float sand_radius = 20.0;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
-uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D normal_tex : filter_linear_mipmap, repeat_enable;
 
 varying vec3 v_world;
 

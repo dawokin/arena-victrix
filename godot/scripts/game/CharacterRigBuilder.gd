@@ -804,9 +804,12 @@ static func _polish_materials() -> void:
 			continue
 		# a low specular kills the wet-plastic highlight the sun used to stamp on
 		# shoulders and chests; the metal flag below restores it only for metal
-		m.specular = 0.22
-		var declared_metal := m.metallic > 0.2
-		var toned_metal := i < _base.size() and _base[i] != Color.WHITE and _is_metal_tone(_base[i])
+		m.metallic_specular = 0.22
+		var declared_metal: bool = m.metallic > 0.2
+		var toned_metal: bool = false
+		if i < _base.size():
+			var base_col: Color = _base[i]
+			toned_metal = base_col != Color.WHITE and _is_metal_tone(base_col)
 		if declared_metal or toned_metal:
 			m.metallic = 0.85
 			m.roughness = 0.32

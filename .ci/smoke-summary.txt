@@ -1,21 +1,2 @@
-  FAIL compiles: res://scripts/game/CharacterRigBuilder.gd
-  FAIL all 48 scripts compile
-  FAIL weapon is mounted on RightHandSocket inside the right fist
-  FAIL shield is mounted on LeftForearmSocket inside the left fist
-  FAIL fighter has a contact shadow on the sand
-  FAIL player has floor health/stamina arcs
-  FAIL the body is lofted: cuirass, pelvis, cingulum, limbs and joint guards are all present
-  FAIL cuirass normals face outward (0.00)
-  FAIL thigh is a smooth tapered loft, not a capsule
-  FAIL the scutum is a curved sheet (bows 0.00 m), not a flat board
-  FAIL the blade has a diamond section (thin in Z) with guard and point
-  FAIL the galea has a dome, comb, mask, eye slits, cheek guards and neck guard (10 missing)
-  FAIL the helmet rim is studded with rivets (0)
-  FAIL the cuirass wears a collar, buckles, flank plates and a hem (8 missing)
-  FAIL the sword arm is banded with a four-hoop manica (0)
-  FAIL both feet have sandal straps (0) and toes (0)
-  FAIL both hands have a thumb and knuckles
-  FAIL the hilt has 0 leather wraps, a turned pommel and a blade fuller
-  FAIL the shield face is riveted (0)
-  FAIL the weapon socket is called RightHandSocket and is parented to the fist
-  FAIL the shield socket is called LeftForearmSocket
+=== checks: 316 failures: 0 ===
+SMOKE TEST PASSED
