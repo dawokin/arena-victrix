@@ -75,7 +75,7 @@ func _build() -> void:
 	middle.add_theme_constant_override("separation", 14)
 	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var view_h := get_viewport_rect().size.y
-	middle.custom_minimum_size = Vector2(0, maxf(320.0, view_h - 396.0))
+	middle.custom_minimum_size = Vector2(0, maxf(320.0, view_h - 400.0))
 	col.add_child(middle)
 	middle.add_child(_build_campaign())
 	var rail = VBoxContainer.new()
@@ -83,9 +83,7 @@ func _build() -> void:
 	rail.custom_minimum_size = Vector2(RAIL_WIDTH, 0)
 	rail.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	middle.add_child(rail)
-	var chronicle = _build_chronicle()
-	chronicle.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	rail.add_child(chronicle)
+	rail.add_child(_build_chronicle())
 	rail.add_child(_build_bonuses())
 	rail.add_child(_build_settings())
 	# the call to action is nailed to the bottom edge: the lobby scrolls above it
@@ -415,8 +413,9 @@ func _build_campaign() -> Control:
 			continue
 		cards.add_child(_arena_card(loc))
 
-	v.add_child(_build_detail())
 	v.add_child(Ui.stretch(false, true))
+	v.add_child(_gold_rule(0.5))
+	v.add_child(_build_detail())
 	v.add_child(_build_mechanics())
 	return panel
 
