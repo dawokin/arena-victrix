@@ -26,8 +26,8 @@ WARNING: DoF blur is only available when using the Forward+ or Mobile renderers.
 telegraph shot: arc verts=408 progress=0.95 wedge verts=147 kind=1
   shot user://shots/08-telegraph.png 1600x900 err=0
 REPORT meshes=1264
-REPORT camera pos=(0.011618, 33.0, 7.872957) rot_deg=(-75.0, 0.0, 0.0) fov=42.0
-REPORT player pos=(0.062542, 0.0, -2.8606) scale=(1.0, 1.0, 1.0) visible=true
+REPORT camera pos=(0.149739, 33.0, 7.89992) rot_deg=(-75.0, 0.0, 0.0) fov=42.0
+REPORT player pos=(0.413761, 0.0, -2.696215) scale=(1.0, 1.0, 1.0) visible=true
 REPORT player mesh count=206
    player mesh TelegraphSector local_size=(5.947414, 0.00001, 3.103297) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.03, 0.0)
    player mesh PlayerRing local_size=(1.6, 0.14, 1.6) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.045, 0.0)
@@ -247,13 +247,17 @@ REPORT run wave=1 training=false loc={ "id": "colosseum", "order": 0, "name": { 
    biggest @MeshInstance3D@926 vol=65 gpos=(-28.46741, 2.5, 14.94085) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
   shot user://shots/04-pause.png 1600x900 err=0
   shot user://shots/06-rig.png 1600x900 err=0
-  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(2.954771, 0.151102, -2.583805) victim_pos=(1.755322, 0.0, -1.265948)
+BISECT crowd hid 1
+  shot user://shots/06v-crowd.png 1600x900 err=0
+BISECT banners hid 20
+  shot user://shots/06v-banners.png 1600x900 err=0
+BISECT colosseum hid 441
+  shot user://shots/06v-colosseum.png 1600x900 err=0
+  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(-2.962387, 0.165762, 0.584539) victim_pos=(-1.364217, 0.0, 0.803702)
   shot user://shots/07-ragdoll.png 1600x900 err=0
   shot user://shots/05-overhead.png 1600x900 err=0
-=== shots: 8 ===
+=== shots: 11 ===
 WARNING: 2 RIDs of type "CanvasItem" were leaked.
      at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2679)
 WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
      at: cleanup (core/object/object.cpp:2378)
-ERROR: 2 resources still in use at exit (run with --verbose for details).
-   at: clear (core/io/resource.cpp:614)
