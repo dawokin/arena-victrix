@@ -103,13 +103,13 @@ phase: arenas
   ok   hud exists (colosseum)
   ok   wave director exists (colosseum)
   ok   hazards built (colosseum)
-  FAIL weapon is mounted on RightForearm
-ERROR: SMOKE FAIL: weapon is mounted on RightForearm
+  FAIL weapon is mounted on RightHandSocket inside the right fist
+ERROR: SMOKE FAIL: weapon is mounted on RightHandSocket inside the right fist
    at: push_error (core/variant/variant_utility.cpp:1098)
-  FAIL shield is mounted on LeftForearm
-ERROR: SMOKE FAIL: shield is mounted on LeftForearm
+  FAIL shield is mounted on LeftForearmSocket inside the left fist
+ERROR: SMOKE FAIL: shield is mounted on LeftForearmSocket inside the left fist
    at: push_error (core/variant/variant_utility.cpp:1098)
-  ok   blade points along the fighter's facing and slightly up: (-0.526281, 0.303054, -0.794473) vs (-0.74408, 0.0, -0.66809)
+  ok   blade points along the fighter's facing and slightly up: (-0.526761, 0.303172, -0.794109) vs (-0.744072, 0.0, -0.668099)
   ok   fighter has a contact shadow on the sand
   ok   player has floor health/stamina arcs
   ok   the body is lofted: cuirass, pelvis, cingulum, limbs and joint guards are all present
@@ -131,9 +131,7 @@ ERROR: SMOKE FAIL: shield is mounted on LeftForearm
   ok   the shield socket is called LeftForearmSocket
   ok   the sword is held by the grip: hilt spans -0.15 .. 1.09 m around the fist
   ok   the blade points forward and 17° up (dot 0.92, rise 0.30)
-  FAIL the shield faces the enemy, convex side out (dot -0.51)
-ERROR: SMOKE FAIL: the shield faces the enemy, convex side out (dot -0.51)
-   at: push_error (core/variant/variant_utility.cpp:1098)
+  ok   the shield faces the enemy, convex side out (dot 0.98)
   ok   the shield hangs in front of the torso centre (0.25 m ahead, 0.02 m aside)
   ok   the sand shader paints anti-aliased concentric rings
   ok   the old blotchy mottle is gone from the sand shader
@@ -150,11 +148,11 @@ ERROR: SMOKE FAIL: the shield faces the enemy, convex side out (dot -0.51)
   ok   no brazier or body mesh stretches past 3.2 m (worst 0.00 m in none)
   ok   the wall carries pilasters (14) and a cornice
   ok   every spectator is a body with a head, not a bare capsule
-  ok   shield board is anchored in front of the chest: (-0.200471, 1.11997, -0.150928)
+  ok   shield board is anchored in front of the chest: (-0.200545, 1.119967, -0.150846)
   ok   rig has knee pivots (left/right shin)
   ok   cape is built from 4 overlapping segments: 4
   ok   crest is built from overlapping arc segments: 7
-  ok   combat idle lowers the hips: 0.85613322257996
+  ok   combat idle lowers the hips: 0.85606771707535
   ok   block blend pulls the shield arm across the chest
   ok   windup winds the weapon arm back: (21.21219, -54.19219, 23.76125)
   ok   enemies spawned (colosseum)
@@ -313,10 +311,9 @@ phase: save
   ok   laurels are readable from the cfg
   ok   upgrade levels are readable from the cfg
   ok   settings are readable from the cfg
-=== checks: 277 failures: 3 ===
-FAILED: weapon is mounted on RightForearm
-FAILED: shield is mounted on LeftForearm
-FAILED: the shield faces the enemy, convex side out (dot -0.51)
+=== checks: 277 failures: 2 ===
+FAILED: weapon is mounted on RightHandSocket inside the right fist
+FAILED: shield is mounted on LeftForearmSocket inside the left fist
 SMOKE TEST FAILED
 WARNING: 11 RIDs of type "CanvasItem" were leaked.
      at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2679)
@@ -325,3 +322,5 @@ ERROR: 2 RID allocations of type 'PN18TextServerAdvanced22ShapedTextDataAdvanced
 ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
 WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
      at: cleanup (core/object/object.cpp:2378)
+ERROR: 6 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
