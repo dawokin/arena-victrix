@@ -204,18 +204,27 @@ func _run() -> void:
 	var lobby_art: Array = _art_pictures(lobby) if lobby != null else []
 	_check(lobby_art.size() >= LocationsData.LIST.size(),
 		"lobby draws an artwork for every arena (%d)" % lobby_art.size())
-	# every preview shows the clean illustration, never squashed
-	var covered := 0
+	# every arena artwork shows the whole picture: the plate keeps the sheet
+	# ratio (303:138) at runtime, so nothing is cropped and no bars appear
 	var previews := 0
+	var exact := 0
+	var worst := 0.0
 	for node in lobby_art:
 		var rect := node as TextureRect
-		if rect.texture is AtlasTexture and str((rect.texture as AtlasTexture).atlas.resource_path).ends_with("menu_ui.png"):
-			previews += 1
-			if rect.expand_mode == TextureRect.EXPAND_IGNORE_SIZE \
-				and rect.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_COVERED:
-				covered += 1
-	_check(previews >= 4 and covered == previews,
-		"every arena artwork uses EXPAND_IGNORE_SIZE + KEEP_ASPECT_COVERED (%d/%d)" % [covered, previews])
+		if not (rect.texture is AtlasTexture):
+			continue
+		if not str((rect.texture as AtlasTexture).atlas.resource_path).ends_with("menu_ui.png"):
+			continue
+		previews += 1
+		if rect.size.y < 8.0:
+			continue
+		var ratio_err := absf(rect.size.x / rect.size.y - 303.0 / 138.0)
+		worst = maxf(worst, ratio_err)
+		if ratio_err < 0.05 and rect.stretch_mode != TextureRect.STRETCH_KEEP_ASPECT_COVERED:
+			exact += 1
+	_check(previews >= 3 and exact == previews,
+		"every arena artwork keeps its 303:138 sheet ratio, nothing is cropped (%d/%d, worst %.3f)"
+		% [exact, previews, worst])
 	# the four mode cards sit in one row and expand equally
 	var mode_cards := 0
 	var aligned := 0
