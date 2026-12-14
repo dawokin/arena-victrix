@@ -93,10 +93,12 @@ godot/
 ├── assets/fonts/            # Inter 400/600, Latin+Cyrillic, OFL
 ├── assets/audio/music/      # 19 треков (.ogg) — папка сканируется при старте
 ├── tools/fix_music_imports.py   # loop=true для тем, loop=false для фанфар
+├── tools/fix_sfx_imports.py     # loop=false для всех 13 сухих эффектов
 ├── tools/slice_ui_atlases.py    # нарезка листов UI-арта в AtlasTexture
 └── docs/
     ├── VERIFICATION.ru.md   # подробная инструкция по проверке на Linux
     ├── MUSIC.ru.md          # таблица «трек → состояние», триггеры, громкости
+    ├── AUDIO.ru.md          # 13 SFX, пул 6 UI + 8 3D, карта триггеров по файлам
     ├── PARITY.ru.md         # план приведения к оригиналу: тема, имена, сохранение, камера
     ├── COMBAT.ru.md         # телеграфы атак, нагрев брони, щит, токены (схема нод + код)
     ├── VISUAL.ru.md         # песок, жаровни, меш-телеграф, тела и щиты: что и как сделано
