@@ -22,7 +22,7 @@ const MAX_LIVE := 8        # oldest corpse is dropped beyond this
 ## ending up with a limb bent the wrong way.
 const JOINT_LIMITS := {
 	"PelvisChest": [30.0, 20.0],
-	"ChestHead": [40.0, 30.0],
+	"ChestHead": [20.0, 12.0],   # the neck barely gives: the head must not pop off
 	"ChestArmL": [74.0, 40.0],
 	"ChestArmR": [74.0, 40.0],
 	"ArmLForeL": [68.0, 6.0],
@@ -37,7 +37,7 @@ const JOINT_LIMITS := {
 ## reads as a pile of separate capsules instead of a body.
 const JOINT_BALL := {
 	"PelvisChest": 0.104,
-	"ChestHead": 0.082,
+	"ChestHead": 0.094,
 	"ChestArmL": 0.082,
 	"ChestArmR": 0.082,
 	"ArmLForeL": 0.064,

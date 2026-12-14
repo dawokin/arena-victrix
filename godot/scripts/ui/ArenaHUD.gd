@@ -66,7 +66,9 @@ func _build_layout() -> void:
 	margin.add_theme_constant_override("margin_left", 22)
 	margin.add_theme_constant_override("margin_right", 22)
 	margin.add_theme_constant_override("margin_top", 18)
-	margin.add_theme_constant_override("margin_bottom", 16)
+	# the bar floats 10 px off the bottom edge so the sand under the fighters
+	# stays in view
+	margin.add_theme_constant_override("margin_bottom", 10)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(margin)
 	var col = VBoxContainer.new()
@@ -241,14 +243,28 @@ func _build_right_panel() -> PanelContainer:
 	return p
 
 
+## Side of one ability square. Compact on purpose: the old 84 x 104 cards ate
+## the bottom third of the arena and hid enemies walking in from below.
+const SLOT_SIDE := 72
+const SLOT_ICON := 44
+
+
 func _build_bottom_bar() -> Control:
 	var center = HBoxContainer.new()
 	center.add_theme_constant_override("separation", 14)
 	center.alignment = BoxContainer.ALIGNMENT_CENTER
-	var panel = Ui.panel(10)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var panel = Ui.panel(6)
 	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	# translucent: the sand and the shadow of a charging brute read through it
+	var bar_style = Ui.sb(Color(0.055, 0.045, 0.032, 0.72), Color(0.44, 0.34, 0.17, 0.7), 1, 8)
+	bar_style.content_margin_left = 8
+	bar_style.content_margin_right = 8
+	bar_style.content_margin_top = 6
+	bar_style.content_margin_bottom = 6
+	panel.add_theme_stylebox_override("panel", bar_style)
 	center.add_child(panel)
-	var row = Ui.hbox(8)
+	var row = Ui.hbox(6)
 	panel.add_child(row)
 	slot_labels.clear()
 	var specs = [
@@ -264,23 +280,54 @@ func _build_bottom_bar() -> Control:
 	for spec in specs:
 		var arr: Array = spec
 		var accent_c: Color = arr[2]
-		var slot = Ui.card(6, Ui.LINE)
-		slot.custom_minimum_size = Vector2(84, 104)
-		var sv = Ui.vbox(2)
-		slot.add_child(sv)
-		# the sliced ability icon leads the slot, the key and the cooldown follow
-		var glyph: TextureRect = Art.icon_picture(str(arr[3]), 46)
-		if glyph.texture != null:
-			sv.add_child(glyph)
-		var key_l = Ui.label(str(arr[0]), 10, accent_c)
-		sv.add_child(key_l)
-		var name_l = Ui.label(str(arr[1]), 9, Ui.TEXT)
-		name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		sv.add_child(name_l)
-		var cd_l = Ui.label("", 10, Ui.GOLD)
-		sv.add_child(cd_l)
+		var key_text := str(arr[0])
+		var title := str(arr[1])
+		var slot := Ui.card(4, Ui.LINE)
+		slot.custom_minimum_size = Vector2(SLOT_SIDE, SLOT_SIDE)
+		slot.size_flags_vertical = Control.SIZE_SHRINK_END
+		slot.mouse_filter = Control.MOUSE_FILTER_STOP
+		slot.tooltip_text = "%s — %s" % [key_text, title]
+		var slot_style = Ui.sb(Color(0.055, 0.045, 0.032, 0.72),
+			Color(accent_c.r * 0.6, accent_c.g * 0.6, accent_c.b * 0.6, 0.8), 1, 6)
+		slot_style.content_margin_left = 4
+		slot_style.content_margin_right = 4
+		slot_style.content_margin_top = 3
+		slot_style.content_margin_bottom = 3
+		slot.add_theme_stylebox_override("panel", slot_style)
 		row.add_child(slot)
-		slot_labels.append({"key": str(arr[0]), "name": name_l, "cd": cd_l, "panel": slot})
+
+		var holder := Control.new()
+		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot.add_child(holder)
+		# the glyph keeps its own square and is never squashed by a text label
+		var centre := CenterContainer.new()
+		centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.add_child(centre)
+		var glyph: TextureRect = Art.icon_picture(str(arr[3]), SLOT_ICON)
+		centre.add_child(glyph)
+
+		# the hot key lives in the top-left corner, small and out of the way
+		var key_l = Ui.label(key_text, 9, accent_c)
+		key_l.position = Vector2(5, 1)
+		key_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.add_child(key_l)
+
+		# cooldown / status along the bottom edge of the square
+		var cd_l = Ui.label("", 10, Ui.GOLD)
+		cd_l.anchor_left = 0.0
+		cd_l.anchor_right = 1.0
+		cd_l.anchor_top = 1.0
+		cd_l.anchor_bottom = 1.0
+		cd_l.offset_top = -17.0
+		cd_l.offset_bottom = -2.0
+		cd_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cd_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.add_child(cd_l)
+
+		slot_labels.append({
+			"key": key_text, "title": title, "cd": cd_l, "panel": slot, "glyph": glyph,
+		})
 	return center
 
 
@@ -482,44 +529,60 @@ func _update_contract(run) -> void:
 	contract_box.add_child(Ui.label(reward, 10, Color("fbbf24")))
 
 
+## Drives the eight squares: cooldown in the corner strip, a dimmed glyph while
+## the ability is on cooldown, and the tooltip carries the long description that
+## used to sit inside the card.
 func _update_slots(run, player, _director) -> void:
 	var i = 0
 	while i < slot_labels.size():
 		var s: Dictionary = slot_labels[i]
 		var cd_l: Label = s["cd"]
+		var glyph: TextureRect = s["glyph"]
 		var key = str(s["key"])
+		var title = str(s["title"])
 		var text = ""
+		var ready := true
 		if player != null and is_instance_valid(player):
 			if key == "Q":
-				text = "%.1f" % float(player.special_cd) if float(player.special_cd) > 0.0 else Loc.t("hud.ready")
+				ready = float(player.special_cd) <= 0.0
+				text = "%.1f" % float(player.special_cd) if not ready else Loc.t("hud.ready")
 			elif key == "E":
-				var name_e = "-"
 				if run.abilities.size() > 0:
-					name_e = Arsenal.ability_name(str(run.abilities[0]))
-					cd_l.text = "%.1f" % float(player.ability_cd[0]) if float(player.ability_cd[0]) > 0.0 else Loc.t("hud.ready")
+					title = Arsenal.ability_name(str(run.abilities[0]))
+					ready = float(player.ability_cd[0]) <= 0.0
+					text = "%.1f" % float(player.ability_cd[0]) if not ready else Loc.t("hud.ready")
 				else:
-					cd_l.text = Loc.t("hud.locked")
-				s["name"].text = name_e
+					ready = false
+					text = Loc.t("hud.locked")
 			elif key == "R":
-				var name_r = "-"
 				if run.abilities.size() > 1:
-					name_r = Arsenal.ability_name(str(run.abilities[1]))
-					cd_l.text = "%.1f" % float(player.ability_cd[1]) if float(player.ability_cd[1]) > 0.0 else Loc.t("hud.ready")
+					title = Arsenal.ability_name(str(run.abilities[1]))
+					ready = float(player.ability_cd[1]) <= 0.0
+					text = "%.1f" % float(player.ability_cd[1]) if not ready else Loc.t("hud.ready")
 				else:
-					cd_l.text = Loc.t("hud.locked")
-				s["name"].text = name_r
+					ready = false
+					text = Loc.t("hud.locked")
 			elif key == "SHIFT":
-				text = "%.1f" % float(player.dash_cd) if float(player.dash_cd) > 0.0 else Loc.t("hud.ready")
+				ready = float(player.dash_cd) <= 0.0
+				text = "%.1f" % float(player.dash_cd) if not ready else Loc.t("hud.ready")
 			elif key == "G":
-				text = "%.1f" % float(player.shove_cd) if float(player.shove_cd) > 0.0 else Loc.t("hud.ready")
+				ready = float(player.shove_cd) <= 0.0
+				text = "%.1f" % float(player.shove_cd) if not ready else Loc.t("hud.ready")
 			elif key == "F":
 				text = "%d%%" % int(float(player.fury))
-			elif key == "RMB":
-				text = ""
+				ready = float(player.fury) >= 100.0
 			elif key == "LMB":
-				text = "%.2f" % float(player.attack_timer) if float(player.attack_timer) > 0.0 else Loc.t("hud.ready")
-		if text != "":
-			cd_l.text = text
+				ready = float(player.attack_timer) <= 0.0
+				text = "%.2f" % float(player.attack_timer) if not ready else Loc.t("hud.ready")
+		if text == "":
+			text = Loc.t("hud.ready")
+		cd_l.text = text
+		cd_l.modulate = Color(1, 1, 1, 1.0) if ready else Color(1, 0.78, 0.52, 1.0)
+		# a cooling ability reads as grey until it is back
+		glyph.modulate = Color(1, 1, 1, 1.0) if ready else Color(0.62, 0.58, 0.52, 0.9)
+		var panel: PanelContainer = s["panel"]
+		panel.tooltip_text = "%s — %s%s" % [key, title, "" if ready else "  ·  " + text]
+		s["title"] = title
 		i += 1
 
 

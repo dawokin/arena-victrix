@@ -91,6 +91,12 @@ var weapon_kind: String = "sword"
 var ragdoll: Node3D = null
 var _palette: Dictionary = {}
 var _death_dir: Vector3 = Vector3.ZERO
+## Sword trail: the last few blade positions, drawn as one ribbon in world space.
+## `top_level` keeps it out of the rig transform, so the smear stays where the
+## blade actually swept instead of spinning with the arm.
+var trail_mi: MeshInstance3D = null
+var _trail: Array = []
+const TRAIL_POINTS := 8
 
 
 func setup(cfg: Dictionary) -> void:
@@ -201,6 +207,7 @@ func _move(delta: float) -> void:
 func _animate(delta: float) -> void:
 	if model == null:
 		return
+	_update_trail(delta)
 	if animator == null:
 		animator = Animator.new(rig, weapon_kind, is_player, is_ally)
 	animator.update(delta, {
@@ -221,6 +228,74 @@ func _animate(delta: float) -> void:
 		_set_weapon_glow(Color("6bff9c") if parryable else Color("ff5a4a"), 0.9)
 	else:
 		_set_weapon_glow(Color("000000"), 0.0)
+
+
+## A thin smear that follows the blade through the swing: it appears as the arm
+## comes down, lives for a fraction of a second and fades point by point.
+func _update_trail(delta: float) -> void:
+	if trail_mi == null:
+		_build_trail()
+	if trail_mi == null or weapon_node == null:
+		return
+	var swinging := (state == "strike" and state_t < 0.18) or (state == "windup" and state_t > attack_windup * 0.55)
+	var i = 0
+	while i < _trail.size():
+		var pt: Array = _trail[i]
+		pt[2] = float(pt[2]) + delta
+		if float(pt[2]) > 0.16:
+			_trail.remove_at(i)
+		else:
+			i += 1
+	if swinging:
+		var xf: Transform3D = weapon_node.global_transform
+		var blade: float = 0.9
+		_trail.append([xf * Vector3(0.0, blade * 0.25, 0.0), xf * Vector3(0.0, blade, 0.0), 0.0])
+		while _trail.size() > TRAIL_POINTS:
+			_trail.remove_at(0)
+	_rebuild_trail()
+	trail_mi.visible = _trail.size() >= 2
+
+
+func _build_trail() -> void:
+	trail_mi = MeshInstance3D.new()
+	trail_mi.name = "SwordTrail"
+	trail_mi.top_level = true
+	trail_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	trail_mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	trail_mi.mesh = ImmediateMesh.new()
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.vertex_color_use_as_albedo = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.albedo_color = Color(1, 1, 1, 1)
+	trail_mi.material_override = mat
+	trail_mi.visible = false
+	add_child(trail_mi)
+
+
+func _rebuild_trail() -> void:
+	if trail_mi == null:
+		return
+	var im: ImmediateMesh = trail_mi.mesh
+	im.clear_surfaces()
+	if _trail.size() < 2:
+		return
+	var base_col: Color = Color("f7d78a") if is_player else Color("ff8a6a")
+	if is_ally:
+		base_col = Color("9fd8ff")
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	var i = 0
+	while i < _trail.size():
+		var pt: Array = _trail[i]
+		var fade: float = clampf(1.0 - float(pt[2]) / 0.16, 0.0, 1.0)
+		var c := Color(base_col.r, base_col.g, base_col.b, 0.30 * fade)
+		im.surface_set_color(Color(base_col.r, base_col.g, base_col.b, 0.02 * fade))
+		im.surface_add_vertex(pt[0])
+		im.surface_set_color(c)
+		im.surface_add_vertex(pt[1])
+		i += 1
+	im.surface_end()
 
 
 func notify_hit_reaction(blocked: bool, strength: float = 1.0) -> void:

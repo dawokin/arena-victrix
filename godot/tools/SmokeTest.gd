@@ -586,8 +586,15 @@ func _run() -> void:
 			# origin (the rig follows the player, so those differ)
 			var look_dir: Vector3 = -arena.camera.global_transform.basis.z
 			var pitch := rad_to_deg(asin(clampf(-look_dir.y, -1.0, 1.0)))
-			_check(absf(pitch - 75.0) < 2.0, "camera looks down ~75° (%.1f°)" % pitch)
+			_check(absf(pitch - 54.0) < 2.0, "camera tilts into the sand at ~54° (%.1f°)" % pitch)
+			_check(arena.camera.fov >= 38.0 and arena.camera.fov <= 42.0,
+				"the lens sits in the 38-42° band (%.1f°)" % arena.camera.fov)
 			_check(arena.camera.attributes is CameraAttributesPractical, "camera has depth of field")
+			var cam_attrs := arena.camera.attributes as CameraAttributesPractical
+			_check(cam_attrs.dof_blur_far_enabled
+				and absf(cam_attrs.dof_blur_far_distance - 28.0) < 0.6
+				and absf(cam_attrs.dof_blur_far_transition - 9.0) < 0.6,
+				"far DOF softens the upper tiers from 28 m (+9 m transition)")
 		_check(arena.hud != null, "hud exists (" + str(loc_id) + ")")
 		_check(arena.director != null, "wave director exists (" + str(loc_id) + ")")
 		_check(arena.hazards.size() > 0, "hazards built (" + str(loc_id) + ")")
@@ -771,11 +778,23 @@ func _run() -> void:
 			var we := arena.get_node_or_null("WorldEnvironment") as WorldEnvironment
 			if we != null:
 				env_now = we.environment
-			_check(sun_now <= 0.80 and env_now != null and env_now.glow_intensity <= 0.14,
-				"the sun and glow no longer blow the sand out (sun %.2f, glow %.2f)" %
-				[sun_now, env_now.glow_intensity if env_now != null else -1.0])
+			_check(sun_now <= 1.4 and sun_now >= 1.0,
+				"the key light is a real warm sun (%.2f)" % sun_now)
+			_check(env_now != null and env_now.glow_intensity <= 0.40
+				and env_now.glow_hdr_threshold >= 1.0
+				and env_now.tonemap_mode == Environment.TONE_MAPPER_ACES,
+				"glow only catches fire and sparks (intensity %.2f, threshold %.1f, ACES)" % [
+					env_now.glow_intensity if env_now != null else -1.0,
+					env_now.glow_hdr_threshold if env_now != null else -1.0])
+			_check(env_now != null and absf(env_now.ssao_radius - 0.8) < 0.05
+				and absf(env_now.ssao_intensity - 1.4) < 0.05,
+				"SSAO hugs the contact shadows (r 0.8, intensity 1.4)")
 			_check(sand_mat != null and not sand_mat.shader.code.contains("EMISSION"),
 				"the sand is lit, not emissive")
+			_check(sand_mat != null and sand_mat.shader.code.contains("NORMAL_MAP")
+				and sand_mat.get_shader_parameter("normal_tex") is NoiseTexture2D
+				and sand_mat.shader.code.contains("ROUGHNESS = 0.92"),
+				"the sand is a rough (0.92) PBR surface with a noise normal map")
 			var braziers := 0
 			var bowls := 0
 			var lights_n := 0
@@ -1200,6 +1219,12 @@ func _run() -> void:
 
 		# --- player stands out, health bars are honest
 		_check(ta.player.get_node_or_null("PlayerRing") != null, "player has a gold ground ring")
+		_check(ta.player.get_node_or_null("SwordTrail") != null,
+			"the blade carries a world-space smear")
+		if ta.fx != null and ta.fx.has_method("blood_decal"):
+			var before: int = ta.fx.decals.size()
+			ta.fx_blood(ta.player.position + Vector3(0.6, 0.0, 0.4), Vector3.RIGHT)
+			_check(ta.fx.decals.size() > before, "a hit paints blood on the sand")
 		_check(ta.player.get_node_or_null("PlayerChevron") != null, "player has a floating chevron")
 		var cam_basis: Basis = ta.camera.global_transform.basis
 		var cam_pos: Vector3 = ta.camera.position
@@ -1271,6 +1296,23 @@ func _run() -> void:
 	if training != null:
 		var hud_art: Array = _art_pictures(training)
 		_check(hud_art.size() >= 6, "the HUD draws an icon on every bound ability slot (%d)" % hud_art.size())
+		if training.hud != null:
+			var slots: Array = training.hud.slot_labels
+			var compact := slots.size() == 8
+			var gloss := false
+			var tooltips := true
+			for s in slots:
+				var slot: PanelContainer = s["panel"]
+				if slot.custom_minimum_size.x < 64.0 or slot.custom_minimum_size.y < 64.0:
+					compact = false
+				var box := slot.get_theme_stylebox("panel") as StyleBoxFlat
+				if box != null and absf(box.bg_color.a - 0.72) < 0.03:
+					gloss = true
+				if not str(slot.tooltip_text).contains("—"):
+					tooltips = false
+			_check(compact, "eight compact 72 px ability squares, no tall cards")
+			_check(gloss, "the ability bar is translucent (alpha 0.72): the sand reads through")
+			_check(tooltips, "the long ability text moved into a hover tooltip")
 
 	# --- save round trip
 	print("phase: save")

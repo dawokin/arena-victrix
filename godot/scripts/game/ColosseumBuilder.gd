@@ -7,8 +7,8 @@ extends RefCounted
 
 const CrowdScript = preload("res://scripts/game/Crowd.gd")
 
-const SAND := Color("c89654")
-const SAND_OUTER := Color("a87a44")
+const SAND := Color("c69653")
+const SAND_OUTER := Color("a5783f")
 const TRAVERTINE := Color("dfd3be")
 const TRAVERTINE_DARK := Color("c7b79c")
 const STONE := Color("4a423b")
@@ -116,6 +116,21 @@ static func _sand_material(sand_r: float) -> ShaderMaterial:
 	tex.seamless = true
 	tex.generate_mipmaps = true
 	sm.set_shader_parameter("noise_tex", tex)
+	# the same noise, read as a tangent-space normal map: raked sand catches the
+	# low sun instead of reading as a flat painted disc
+	var bump_noise := FastNoiseLite.new()
+	bump_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	bump_noise.frequency = 0.085
+	bump_noise.fractal_octaves = 2
+	var normal_tex := NoiseTexture2D.new()
+	normal_tex.noise = bump_noise
+	normal_tex.width = 512
+	normal_tex.height = 512
+	normal_tex.seamless = true
+	normal_tex.as_normal_map = true
+	normal_tex.bump_strength = 6.0
+	normal_tex.generate_mipmaps = true
+	sm.set_shader_parameter("normal_tex", normal_tex)
 	sm.set_shader_parameter("sand_a", SAND)
 	sm.set_shader_parameter("sand_b", SAND_OUTER)
 	sm.set_shader_parameter("sand_radius", sand_r)
@@ -131,6 +146,7 @@ uniform vec4 sand_b : source_color = vec4(0.66, 0.48, 0.27, 1.0);
 uniform vec4 ring_tint : source_color = vec4(0.55, 0.37, 0.18, 1.0);
 uniform float sand_radius = 20.0;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_enable;
 
 varying vec3 v_world;
 
@@ -175,8 +191,12 @@ void fragment() {
 	col *= mix(1.05, 0.55, smoothstep(0.60, 1.0, r / sand_radius));
 
 	ALBEDO = col;
-	ROUGHNESS = 0.96;
-	SPECULAR = 0.16;
+	ROUGHNESS = 0.92;
+	SPECULAR = 0.14;
+	// micro-relief: the noise normal map is sampled in world space, so the grain
+	// stays put while the camera glides across the sand
+	NORMAL_MAP = texture(normal_tex, p * 0.26).rgb * 2.0 - 1.0;
+	NORMAL_MAP_DEPTH = 0.55;
 }
 """
 

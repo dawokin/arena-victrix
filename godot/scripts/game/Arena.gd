@@ -28,20 +28,24 @@ var crowd = null
 var flames: Array = []
 var lights: Array = []
 var radius_limit: float = 18.5
-## Camera: steep, top-down view of the original (≈75° above the sand) with a
-## warm ochre grade and a soft depth-of-field falloff towards the stands.
-const CAMERA_ANGLE_DEG := 75.0
-const CAMERA_HEIGHT := 33.0
-const CAMERA_FOV := 42.0
+## Camera: the classic 3/4 view — the lens sits 54° above the sand, so the
+## gladiator reads in volume, the frame keeps the lower stands and the braziers
+## in shot, and the horizon never enters the picture.
+const CAMERA_ANGLE_DEG := 54.0
+const CAMERA_HEIGHT := 24.0
+const CAMERA_FOV := 40.0
+const CAMERA_TAN := 1.3763878139587426   # tan(54°)
 ## Horizontal pull-back derived from the angle so the tilt never drifts:
-## distance = height / tan(angle)  →  33 / tan(75°) ≈ 8.84 m.
-const CAMERA_OFFSET := Vector3(0.0, CAMERA_HEIGHT, CAMERA_HEIGHT / 3.7320508075688772)
+## distance = height / tan(angle)  →  24 / tan(54°) ≈ 17.44 m.
+const CAMERA_OFFSET := Vector3(0.0, CAMERA_HEIGHT, CAMERA_HEIGHT / CAMERA_TAN)
 ## The rig never rotates: the tilt is baked into the transform once. It follows
-## the player along the ground only, slowly and inside a small dead zone, so the
-## frame reads as a static top-down shot instead of a swinging camera.
-const CAMERA_FOLLOW := 0.35
-const CAMERA_FOLLOW_CLAMP := 5.5
-const CAMERA_LERP := 1.8
+## the player along the ground and leans a couple of metres towards the aim, so
+## the fight always has air ahead of the blade.
+const CAMERA_FOLLOW := 0.42
+const CAMERA_FOLLOW_CLAMP := 6.5
+const CAMERA_LEAD := 0.55
+const CAMERA_LEAD_MAX := 3.4
+const CAMERA_LERP := 2.6
 
 var _cam_base: Vector3 = CAMERA_OFFSET
 var shake_amount: float = 0.0
@@ -113,26 +117,34 @@ func _build_world() -> void:
 		env = Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_sky_contribution = 0.5
-	env.ambient_light_color = Color(str(env_def["sun_color"])).lerp(Color(str(env_def["ground"])), 0.45)
-	env.ambient_light_energy = 0.38
+	# cold sky fill against the warm sun: keeps bronze from turning into mustard
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_sky_contribution = 0.0
+	env.ambient_light_color = Color("6c7a89")
+	env.ambient_light_energy = 0.35
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.fog_enabled = true
 	env.fog_light_color = Color(str(env_def["fog"]))
 	env.fog_density = float(env_def["fog_density"])
 	env.fog_sky_affect = 0.25
-	env.glow_enabled = bool(Save.get_setting("post_fx", true))
-	env.glow_intensity = 0.12
-	env.glow_bloom = 0.05
-	env.glow_hdr_threshold = 1.9
+	var post_on := bool(Save.get_setting("post_fx", true))
+	# glow only for fire, sparks and steel: a high threshold means the sand and
+	# the stone never bloom, which is what turned the floor acid yellow
+	env.glow_enabled = post_on
+	env.glow_intensity = 0.35
+	env.glow_bloom = 0.08
+	env.glow_hdr_threshold = 1.1
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.78
-	env.ssao_enabled = true
+	# the sun is a real 1.35 now, so the exposure pulls it back instead of the
+	# light energy being faked down to 0.6
+	env.tonemap_exposure = 0.62
+	env.tonemap_white = 6.0
+	env.ssao_enabled = post_on
 	# tight, gentle SSAO: a big radius on the flat sand crawls while the camera pans
-	env.ssao_radius = 1.0
-	env.ssao_intensity = 1.15
-	env.ssao_power = 1.6
+	env.ssao_radius = 0.8
+	env.ssao_intensity = 1.4
+	env.ssao_power = 2.0
 	# warm ochre grade for the sand: lift saturation and contrast a hair, keep
 	# the tonemapped highlights creamy instead of grey
 	env.adjustment_enabled = true
@@ -147,12 +159,17 @@ func _build_world() -> void:
 		sun = DirectionalLight3D.new()
 		sun.name = "Sun"
 		add_child(sun)
-	sun.light_color = Color("fff0d4")
-	sun.light_energy = clampf(float(env_def["sun_energy"]) * 0.32, 0.55, 0.80)
-	sun.rotation_degrees = Vector3(-54, 38, 0)
+	sun.light_color = Color("ffdfa8")
+	# a late-afternoon key: warm, strong, and dropped 55° onto the sand
+	sun.light_energy = 1.35
+	sun.rotation_degrees = Vector3(-55, 38, 0)
 	sun.shadow_enabled = bool(Save.get_setting("shadows", true))
 	sun.directional_shadow_max_distance = 70.0
-	sun.shadow_blur = 1.4
+	sun.shadow_blur = 2.0
+	# soft shadows: a 2° sun disc feathers the edge instead of cutting it
+	sun.light_angular_distance = 2.0
+	sun.shadow_bias = 0.04
+	sun.shadow_normal_bias = 1.6
 
 	# ---- fill: a soft bounce from the camera side, so armour and faces keep
 	# their detail instead of collapsing into a silhouette against the sun
@@ -161,8 +178,8 @@ func _build_world() -> void:
 		fill = DirectionalLight3D.new()
 		fill.name = "Fill"
 		add_child(fill)
-	fill.light_color = Color("ffdcb8")
-	fill.light_energy = 0.22
+	fill.light_color = Color("b8cfe0")
+	fill.light_energy = 0.28
 	fill.rotation_degrees = Vector3(-32, -18, 0)
 	fill.shadow_enabled = false
 	fill.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
@@ -188,13 +205,12 @@ func _build_world() -> void:
 ## foreground soften — the "lens" look of the original top-down frame.
 func _apply_dof(cam: Camera3D) -> void:
 	var attrs := CameraAttributesPractical.new()
+	# the fighting floor stays crisp; the upper tiers and the far rim soften
 	attrs.dof_blur_far_enabled = true
-	attrs.dof_blur_far_distance = 46.0
-	attrs.dof_blur_far_transition = 24.0
-	attrs.dof_blur_near_enabled = true
-	attrs.dof_blur_near_distance = 26.0
-	attrs.dof_blur_near_transition = 12.0
-	attrs.dof_blur_amount = 0.055
+	attrs.dof_blur_far_distance = 28.0
+	attrs.dof_blur_far_transition = 9.0
+	attrs.dof_blur_near_enabled = false
+	attrs.dof_blur_amount = 0.06
 	cam.attributes = attrs
 
 
@@ -290,6 +306,12 @@ func _update_camera(delta: float) -> void:
 	var focus := Vector3.ZERO
 	if player != null and is_instance_valid(player):
 		focus = player.position * CAMERA_FOLLOW
+		# lean towards the cursor: the blade always has sand in front of it
+		var lead: Vector3 = mouse_point - player.position
+		lead.y = 0.0
+		if lead.length() > CAMERA_LEAD_MAX:
+			lead = lead.normalized() * CAMERA_LEAD_MAX
+		focus += lead * CAMERA_LEAD
 	focus.y = 0.0
 	focus.x = clampf(focus.x, -CAMERA_FOLLOW_CLAMP, CAMERA_FOLLOW_CLAMP)
 	focus.z = clampf(focus.z, -CAMERA_FOLLOW_CLAMP, CAMERA_FOLLOW_CLAMP)
@@ -641,6 +663,7 @@ func on_fighter_damaged(f, dmg: float, from_pos: Vector3, res: Dictionary) -> vo
 		var dir: Vector3 = f.position - from_pos
 		dir.y = 0.0
 		fx.blood(f.position + Vector3(0, 1.1, 0), dir.normalized(), 4)
+		fx.blood_decal(f.position, randf_range(0.35, 0.7))
 	if bool(f.is_player):
 		shake(0.3)
 
@@ -779,6 +802,7 @@ func fx_dust(pos: Vector3) -> void:
 func fx_blood(pos: Vector3, dir: Vector3) -> void:
 	if fx != null and show_blood:
 		fx.blood(pos, dir, 5)
+		fx.blood_decal(pos, randf_range(0.32, 0.6))
 
 
 func fx_boom(pos: Vector3, radius_v: float) -> void:

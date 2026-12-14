@@ -736,6 +736,8 @@ static func build(cfg: Dictionary) -> Dictionary:
 	shield_node.basis = _socket_basis(STANCE_LEFT_ARM, STANCE_LEFT_FORE,
 		SHIELD_UP, SHIELD_FACE)
 
+	_polish_materials()
+
 	# apply the resting stance
 	right_arm.rotation_degrees = STANCE_RIGHT_ARM
 	right_fore.rotation_degrees = STANCE_RIGHT_FORE
@@ -781,7 +783,40 @@ static func build(cfg: Dictionary) -> Dictionary:
 	}
 
 
-# ============================================================ sub-builds ==
+## Skin and cloth are matte (roughness 0.78, no metallic sheen); bronze, steel
+## and gold get the physical response they are supposed to have. Called once per
+## rig, right before the parts are handed to the fighter.
+const METAL_TONES := [Color("c08a3e"), Color("8a5f28"), Color("98a3b3"), Color("e0b44a")]
+
+static func _is_metal_tone(c: Color) -> bool:
+	for tone in METAL_TONES:
+		if absf(c.r - tone.r) < 0.13 and absf(c.g - tone.g) < 0.13 and absf(c.b - tone.b) < 0.13:
+			return true
+	return false
+
+
+static func _polish_materials() -> void:
+	var i = 0
+	while i < _mats.size():
+		var m: StandardMaterial3D = _mats[i]
+		if m == null:
+			i += 1
+			continue
+		# a low specular kills the wet-plastic highlight the sun used to stamp on
+		# shoulders and chests; the metal flag below restores it only for metal
+		m.specular = 0.22
+		var declared_metal := m.metallic > 0.2
+		var toned_metal := i < _base.size() and _base[i] != Color.WHITE and _is_metal_tone(_base[i])
+		if declared_metal or toned_metal:
+			m.metallic = 0.85
+			m.roughness = 0.32
+		else:
+			m.metallic = 0.0
+			m.roughness = maxf(m.roughness, 0.78)
+		i += 1
+
+
+# ============================================================ sub-builds ====
 
 static func _build_leg(node_name: String, side: float, hips: Node3D, skin: Color, tunic: Color) -> Node3D:
 	var leg := Node3D.new()

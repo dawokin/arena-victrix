@@ -361,8 +361,10 @@ func _mode_card(key: String, title: String, desc: String, enabled: bool, badge: 
 	var d = Ui.wrapped(desc, 11, Ui.MUTED)
 	d.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(d)
-	var tag = Ui.label(Loc.t("mode." + key + ".tag").to_upper(), 9, Ui.GOLD_DIM if enabled else Color("6a5a44"))
-	v.add_child(tag)
+	# the summary line lives in the tooltip: three stacked captions pushed the
+	# description into the card border
+	card.tooltip_text = "%s — %s" % [title, Loc.t("mode." + key + ".tag")]
+	d.custom_minimum_size = Vector2(0, 30)
 	return card
 
 

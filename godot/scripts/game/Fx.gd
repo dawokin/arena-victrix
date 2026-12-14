@@ -6,9 +6,15 @@ const MAX_ITEMS := 320
 
 var items: Array = []
 var enabled: bool = true
+## Blood decals are not pooled with `items`: they lie on the sand for a while
+## instead of fading in a fraction of a second.
+const MAX_DECALS := 40
+const DECAL_LIFE := 16.0
+var decals: Array = []
 
 
 func _process(delta: float) -> void:
+	_tick_decals(delta)
 	var i = items.size() - 1
 	while i >= 0:
 		var it: Dictionary = items[i]
@@ -45,6 +51,57 @@ func _process(delta: float) -> void:
 		if life <= 0.0:
 			node.queue_free()
 			items.remove_at(i)
+		i -= 1
+
+
+## A dark splat painted on the sand. Cheap by design: one flat quad with the
+## soft-dot alpha ramp, no decal projector and no extra pass over the floor.
+func blood_decal(pos: Vector3, reach: float = 0.55) -> void:
+	if not enabled:
+		return
+	var quad = QuadMesh.new()
+	quad.size = Vector2(reach * 2.0, reach * 2.0)
+	var mi = MeshInstance3D.new()
+	mi.mesh = quad
+	var mat = StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.albedo_color = Color(0.34, 0.05, 0.04, 0.55)
+	mat.albedo_texture = soft_dot()
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.rotation_degrees = Vector3(-90.0, randf() * 360.0, 0.0)
+	mi.position = Vector3(
+		pos.x + randf_range(-0.35, 0.35),
+		0.014 + randf() * 0.004,
+		pos.z + randf_range(-0.35, 0.35))
+	add_child(mi)
+	decals.append({"node": mi, "life": DECAL_LIFE, "mat": mat})
+	while decals.size() > MAX_DECALS:
+		var old: Dictionary = decals.pop_front()
+		var old_node = old.get("node", null)
+		if old_node != null and is_instance_valid(old_node):
+			old_node.queue_free()
+
+
+func _tick_decals(delta: float) -> void:
+	var i = decals.size() - 1
+	while i >= 0:
+		var d: Dictionary = decals[i]
+		var node = d.get("node", null)
+		if node == null or not is_instance_valid(node):
+			decals.remove_at(i)
+			i -= 1
+			continue
+		d["life"] = float(d["life"]) - delta
+		if float(d["life"]) <= 0.0:
+			node.queue_free()
+			decals.remove_at(i)
+		elif float(d["life"]) < 3.0:
+			var mat: StandardMaterial3D = d.get("mat", null)
+			if mat != null:
+				mat.albedo_color = Color(0.34, 0.05, 0.04, 0.55 * clampf(float(d["life"]) / 3.0, 0.0, 1.0))
 		i -= 1
 
 
