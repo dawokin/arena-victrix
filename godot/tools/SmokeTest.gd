@@ -550,11 +550,11 @@ func _run() -> void:
 	_check(silence, "an unknown sound id is ignored instead of crashing")
 
 	# --- карта триггеров покрывает все 13 сэмплов
-	var covered: Array = SFXManager.trigger_sounds()
-	covered.sort()
+	var mapped: Array = SFXManager.trigger_sounds()
+	mapped.sort()
 	var library: Array = SFXManager.sound_ids()
 	library.sort()
-	_check(covered == library, "the trigger map covers all 13 sounds")
+	_check(mapped == library, "the trigger map covers all 13 sounds")
 	_check(SFXManager.TRIGGERS.size() >= 30, "the trigger catalogue lists every wiring point (%d)" % SFXManager.TRIGGERS.size())
 	print("SFX triggers:")
 	for row in SFXManager.report_lines():
