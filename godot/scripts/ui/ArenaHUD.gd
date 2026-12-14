@@ -129,10 +129,6 @@ func _build_left_panel() -> PanelContainer:
 	var money_row = Ui.hbox(6)
 	var coin_chip = _purse_chip()
 	var coin_row := coin_chip.get_child(0) as HBoxContainer
-	var coin: TextureRect = Art.icon_picture("denarii", 16)
-	if coin.texture != null:
-		coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		coin_row.add_child(coin)
 	money_label = Ui.label("0", 13, Color("fbbf24"))
 	money_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	coin_row.add_child(money_label)
@@ -140,10 +136,6 @@ func _build_left_panel() -> PanelContainer:
 
 	var ally_chip = _purse_chip()
 	var ally_row := ally_chip.get_child(0) as HBoxContainer
-	var allies_icon: TextureRect = Art.icon_picture("allies", 16)
-	if allies_icon.texture != null:
-		allies_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		ally_row.add_child(allies_icon)
 	allies_label = Ui.label("", 11, Ui.MUTED)
 	allies_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	ally_row.add_child(allies_label)
@@ -153,10 +145,6 @@ func _build_left_panel() -> PanelContainer:
 
 	var laurel_row = Ui.hbox(5)
 	laurel_row.add_child(Ui.stretch(true, false))
-	var wreath: TextureRect = Art.icon_picture("laurels", 14)
-	if wreath.texture != null:
-		wreath.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		laurel_row.add_child(wreath)
 	laurels_label = Ui.label("", 10, Ui.GOLD_DIM)
 	laurels_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	laurel_row.add_child(laurels_label)

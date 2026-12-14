@@ -307,6 +307,11 @@ static func bar(color: Color, height: int = 8) -> ProgressBar:
 	fill.content_margin_top = 0
 	fill.content_margin_bottom = 0
 	b.add_theme_stylebox_override("fill", fill)
+	# a visible track, so an empty bar still reads as a bar
+	var track = sb(Color(0.06, 0.05, 0.04, 0.9), Color(color.r, color.g, color.b, 0.28), 1, 3)
+	track.content_margin_top = 0
+	track.content_margin_bottom = 0
+	b.add_theme_stylebox_override("background", track)
 	return b
 
 
