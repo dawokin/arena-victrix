@@ -59,7 +59,12 @@ func _build() -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	margin.add_child(scroll)
+	var shell = VBoxContainer.new()
+	shell.add_theme_constant_override("separation", 8)
+	shell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	shell.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	margin.add_child(shell)
+	shell.add_child(scroll)
 	var col = VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 10)
@@ -78,7 +83,8 @@ func _build() -> void:
 	rail.add_child(_build_chronicle())
 	rail.add_child(_build_bonuses())
 	rail.add_child(_build_settings())
-	col.add_child(_build_footer())
+	# the call to action is nailed to the bottom edge: the lobby scrolls above it
+	shell.add_child(_build_footer())
 	# all lobby buttons click the same ui_economy cue (duplicates are debounced)
 	SFXManager.hook_buttons(self, -12.0)
 
@@ -235,17 +241,24 @@ func _build_header() -> Control:
 	lang.add_child(ru)
 	tools.add_child(lang)
 
-	var laurel = HBoxContainer.new()
-	laurel.add_theme_constant_override("separation", 6)
-	laurel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var coin = Art.picture(Art.icon("laurels"), Vector2(24, 24))
-	coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	laurel.add_child(coin)
-	laurel.add_child(Ui.label(str(Save.laurels), 18, Ui.GOLD))
-	var laurel_bg = Ui.panel(10)
-	laurel_bg.add_child(laurel)
-	laurel_bg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	tools.add_child(laurel_bg)
+	var purse = HBoxContainer.new()
+	purse.add_theme_constant_override("separation", 7)
+	purse.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var purse_caption = Ui.label(Loc.t("menu.laurels_short"), 9, Ui.GOLD_DIM)
+	purse_caption.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	purse.add_child(purse_caption)
+	var purse_value = Ui.label(str(Save.laurels), 19, Ui.GOLD)
+	if Ui.font_bold() != null:
+		purse_value.add_theme_font_override("font", Ui.font_bold())
+	purse.add_child(purse_value)
+	var purse_bg = Ui.panel(10)
+	var ps = purse_bg.get_theme_stylebox("panel") as StyleBoxFlat
+	if ps != null:
+		ps.border_color = Ui.LINE.darkened(0.15)
+		ps.set_border_width_all(1)
+	purse_bg.add_child(purse)
+	purse_bg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tools.add_child(purse_bg)
 
 	var barracks = Ui.button(Loc.t("menu.barracks"), 13, true)
 	barracks.custom_minimum_size = Vector2(168, 44)
@@ -324,8 +337,8 @@ func _mode_card(key: String, title: String, desc: String, enabled: bool, badge: 
 	v.add_child(strip)
 
 	var head = HBoxContainer.new()
-	head.add_theme_constant_override("separation", 9)
-	var medallion = _medallion(icon_name, 46, Ui.GOLD if enabled else Color("6a5a44"))
+	head.add_theme_constant_override("separation", 10)
+	var medallion = _medallion(icon_name, 56, Ui.GOLD if enabled else Color("6a5a44"))
 	medallion.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(medallion)
 	var titles = VBoxContainer.new()
@@ -345,13 +358,15 @@ func _mode_card(key: String, title: String, desc: String, enabled: bool, badge: 
 	var d = Ui.wrapped(desc, 11, Ui.MUTED)
 	d.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(d)
+	var tag = Ui.label(Loc.t("mode." + key + ".tag").to_upper(), 9, Ui.GOLD_DIM if enabled else Color("6a5a44"))
+	v.add_child(tag)
 	return card
 
 
 ## A round icon plate: the sliced ability art inside a gold ring.
 func _medallion(icon_name: String, side: int, accent: Color) -> Control:
 	var holder = PanelContainer.new()
-	var s = Ui.sb(Color(0.09, 0.07, 0.05, 0.9), accent.darkened(0.25), 1, side / 2)
+	var s = Ui.sb(Color(0.16, 0.125, 0.075, 0.95), accent.darkened(0.10), 1, side / 2)
 	s.content_margin_left = 3
 	s.content_margin_right = 3
 	s.content_margin_top = 3
@@ -360,7 +375,7 @@ func _medallion(icon_name: String, side: int, accent: Color) -> Control:
 	holder.custom_minimum_size = Vector2(side, side)
 	holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var pic = Art.picture(Art.icon(icon_name), Vector2(side - 6, side - 6))
+	var pic = Art.picture(Art.icon(icon_name), Vector2(side - 8, side - 8))
 	pic.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pic.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	holder.add_child(pic)
@@ -396,6 +411,7 @@ func _build_campaign() -> Control:
 		cards.add_child(_arena_card(loc))
 
 	v.add_child(_build_detail())
+	v.add_child(Ui.stretch(false, true))
 	v.add_child(_build_mechanics())
 	return panel
 
@@ -616,7 +632,8 @@ func _build_detail() -> Control:
 	side.add_theme_constant_override("separation", 4)
 	side.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var diff = int(round((float(loc["difficulty"]) - 1.0) * 100.0))
-	side.add_child(Ui.badge(Loc.tf("menu.enemies", [maxi(diff, 0)]), Color("2a1e0e"), Color("fbbf24")))
+	if diff > 0:
+		side.add_child(Ui.badge(Loc.tf("menu.enemies", [diff]), Color("2a1e0e"), Color("fbbf24")))
 	side.add_child(Ui.badge(Loc.tf("menu.laurels", [goal * 4]), Color("2a1e0e"), Ui.GOLD_DIM))
 	row.add_child(side)
 	return card
@@ -664,19 +681,21 @@ func _build_chronicle() -> Control:
 	head.add_child(Ui.stretch(true, false))
 	head.add_child(Ui.badge("%d/%d" % [Save.conquered_count(), Locations.LIST.size()], Color("241d15"), Ui.MUTED))
 	v.add_child(head)
-	if Save.runs == 0:
-		v.add_child(Ui.wrapped(Loc.t("menu.chronicle.empty"), 11, Ui.MUTED))
-		return panel
 
+	# the tile grid stays in place even with no runs: the rail never collapses
+	var empty := Save.runs == 0
+	var dash := "—"
 	var grid = GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 8)
 	v.add_child(grid)
-	grid.add_child(_stat_tile(Loc.t("barracks.runs"), str(Save.runs), Ui.GOLD))
-	grid.add_child(_stat_tile(Loc.t("barracks.best_wave"), Waves.roman(maxi(1, Save.best_wave)), Color("fbbf24")))
-	grid.add_child(_stat_tile(Loc.t("barracks.best_kills"), str(Save.best_kills), Color("f472b6")))
-	grid.add_child(_stat_tile(Loc.t("barracks.bosses"), str(Save.bosses), Ui.RED))
+	grid.add_child(_stat_tile(Loc.t("barracks.runs"), dash if empty else str(Save.runs), Ui.GOLD))
+	grid.add_child(_stat_tile(Loc.t("barracks.best_wave"), dash if empty else Waves.roman(maxi(1, Save.best_wave)), Color("fbbf24")))
+	grid.add_child(_stat_tile(Loc.t("barracks.best_kills"), dash if empty else str(Save.best_kills), Color("f472b6")))
+	grid.add_child(_stat_tile(Loc.t("barracks.bosses"), dash if empty else str(Save.bosses), Ui.RED))
+	if empty:
+		v.add_child(Ui.wrapped(Loc.t("menu.chronicle.empty"), 11, Ui.MUTED))
 	return panel
 
 
@@ -796,8 +815,20 @@ func _refresh_toggles() -> void:
 # -------------------------------------------------------------------- footer
 
 func _build_footer() -> Control:
+	var band = PanelContainer.new()
+	var bs = Ui.sb(Color(0.075, 0.062, 0.046, 0.94), Color(0.45, 0.33, 0.14, 0.55), 1, 4)
+	bs.content_margin_left = 12
+	bs.content_margin_right = 12
+	bs.content_margin_top = 8
+	bs.content_margin_bottom = 8
+	bs.border_width_top = 1
+	bs.border_width_bottom = 0
+	bs.border_width_left = 0
+	bs.border_width_right = 0
+	band.add_theme_stylebox_override("panel", bs)
 	var box = VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
+	band.add_child(box)
 
 	var loc = Locations.get_loc(selected_loc)
 	var summary = HBoxContainer.new()
@@ -820,7 +851,7 @@ func _build_footer() -> Control:
 	var hints = Ui.wrapped(Loc.t("menu.hints"), 11, Ui.MUTED)
 	hints.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(hints)
-	return box
+	return band
 
 
 # ------------------------------------------------------------------ handlers
