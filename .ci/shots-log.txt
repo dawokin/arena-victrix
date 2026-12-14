@@ -26,8 +26,8 @@ WARNING: DoF blur is only available when using the Forward+ or Mobile renderers.
 telegraph shot: arc verts=408 progress=0.95 wedge verts=147 kind=1
   shot user://shots/08-telegraph.png 1600x900 err=0
 REPORT meshes=1264
-REPORT camera pos=(-0.071042, 33.0, 8.071709) rot_deg=(-75.0, 0.0, 0.0) fov=42.0
-REPORT player pos=(-0.225797, 0.0, -2.203997) scale=(1.0, 1.0, 1.0) visible=true
+REPORT camera pos=(-0.172304, 33.0, 7.979349) rot_deg=(-75.0, 0.0, 0.0) fov=42.0
+REPORT player pos=(-0.582931, 0.0, -2.430928) scale=(1.0, 1.0, 1.0) visible=true
 REPORT player mesh count=206
    player mesh TelegraphSector local_size=(5.947414, 0.00001, 3.103297) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.03, 0.0)
    player mesh PlayerRing local_size=(1.6, 0.14, 1.6) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.045, 0.0)
@@ -231,7 +231,7 @@ REPORT player mesh count=206
    player mesh CapeFold3_1 local_size=(0.03, 0.2668, 0.02) scale=(1.0, 1.0, 1.0) pos=(0.1079, -0.1334, 0.012)
    player mesh CapeHem local_size=(0.555, 0.035, 0.03) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.27, 0.02)
    player mesh @MeshInstance3D@1359 local_size=(1.334, 0.005, 1.334) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.015, 0.0)
-   player mesh @MeshInstance3D@1360 local_size=(1.829853, 0.00001, 1.829631) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.02, 0.0)
+   player mesh @MeshInstance3D@1360 local_size=(1.828844, 0.00001, 1.829377) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.02, 0.0)
    player mesh @MeshInstance3D@1361 local_size=(0.110019, 0.00001, 0.006754) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.02, 0.0)
    player mesh @MeshInstance3D@1362 local_size=(1.44, 0.086603, 1.44) scale=(1.0, 0.6, 1.0) pos=(0.0, 0.05, 0.0)
    player mesh HealthPlate local_size=(1.15, 0.17, 0.0) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.0)
@@ -247,7 +247,7 @@ REPORT run wave=1 training=false loc={ "id": "colosseum", "order": 0, "name": { 
    biggest @MeshInstance3D@1053 vol=65 gpos=(-28.46741, 2.5, 14.94085) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
   shot user://shots/04-pause.png 1600x900 err=0
   shot user://shots/06-rig.png 1600x900 err=0
-  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(-0.27211, 0.111569, -3.833859) victim_pos=(0.331423, 0.0, -2.193739)
+  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(2.641755, 0.227217, -2.510702) victim_pos=(1.913478, 0.0, -0.882759)
   shot user://shots/07-ragdoll.png 1600x900 err=0
   shot user://shots/05-overhead.png 1600x900 err=0
 === shots: 8 ===
