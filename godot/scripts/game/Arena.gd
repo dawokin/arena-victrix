@@ -308,6 +308,8 @@ func _update_hazards(delta: float) -> void:
 			for f in fighters:
 				if f == null or not is_instance_valid(f) or not f.is_alive():
 					continue
+				if float(f.spawn_grace) > 0.0:
+					continue   # just spawned: no hazard damage for a moment
 				var d: Vector3 = f.position - center
 				d.y = 0.0
 				var need = rad + float(f.radius)
@@ -333,6 +335,8 @@ func _update_hazards(delta: float) -> void:
 				for f in fighters:
 					if f == null or not is_instance_valid(f) or not f.is_alive():
 						continue
+					if float(f.spawn_grace) > 0.0:
+						continue   # the brazier does not burn a fresh spawn
 					var d3: Vector3 = f.position - center
 					d3.y = 0.0
 					if d3.length() < rad + float(f.radius):
@@ -561,7 +565,7 @@ func spawn_enemy(type_id: String, elite: bool, trait_key: String, side: String) 
 	# a fighter that materialises inside a hazard must not lose health on the
 	# first frame: the tell and the bar both start from a full pool
 	e.hp = e.max_hp
-	e.invuln_t = maxf(float(e.invuln_t), 0.45)
+	e.spawn_grace = 0.6
 	e.refresh_health_bar()
 	e.face_towards(Vector3.ZERO)
 	fighters.append(e)

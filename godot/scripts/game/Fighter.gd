@@ -81,6 +81,9 @@ var bar_width: float = 1.25
 var ring_node: Node3D
 var flash_mats: Array = []
 var flash_t: float = 0.0
+## Seconds of hazard immunity after a spawn: a fighter that materialises next to
+## a brazier keeps a full pool, but a deliberate blow still lands.
+var spawn_grace: float = 0.0
 ## Colour of the hit flash and of the body recoil. Set by `hit_flash()`: white-hot
 ## for a crit or a parry, orange-red for an ordinary blow.
 var flash_color: Color = Color(1.0, 0.35, 0.25)
@@ -162,6 +165,8 @@ func _tick_timers(delta: float) -> void:
 		_apply_bleed(delta)
 	if berserk_t > 0.0:
 		berserk_t = maxf(0.0, berserk_t - delta)
+	if spawn_grace > 0.0:
+		spawn_grace = maxf(0.0, spawn_grace - delta)
 	if flash_t > 0.0:
 		flash_t = maxf(0.0, flash_t - delta)
 		if flash_t <= 0.0:

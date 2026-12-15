@@ -1,14 +1,1 @@
-  FAIL killing an enemy counts (colosseum)
-  FAIL death spawns a physics ragdoll (colosseum)
-  FAIL killing an enemy counts (carthage)
-  FAIL death spawns a physics ragdoll (carthage)
-  FAIL killing an enemy counts (germania)
-  FAIL death spawns a physics ragdoll (germania)
-=== checks: 325 failures: 6 ===
-FAILED: killing an enemy counts (colosseum)
-FAILED: death spawns a physics ragdoll (colosseum)
-FAILED: killing an enemy counts (carthage)
-FAILED: death spawns a physics ragdoll (carthage)
-FAILED: killing an enemy counts (germania)
-FAILED: death spawns a physics ragdoll (germania)
-SMOKE TEST FAILED
+no summary lines

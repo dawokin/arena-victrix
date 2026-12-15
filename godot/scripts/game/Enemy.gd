@@ -81,7 +81,7 @@ func configure(arch: Dictionary, wave: int, loc: Dictionary, side: String, elite
 	# every wave / elite / trait modifier is already folded into the cfg hp;
 	# from here the fighter starts at a full pool and the bar is told about it
 	hp = max_hp
-	invuln_t = 0.45
+	spawn_grace = 0.6
 	refresh_health_bar()
 	arch_id = str(arch["id"])
 	home = position

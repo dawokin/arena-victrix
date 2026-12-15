@@ -1117,7 +1117,7 @@ func _run() -> void:
 				if foe.bar_mat != null else -1.0
 			_check(absf(bar_fill - 1.0) < 0.001,
 				"and its health bar is painted 100%% full (%.2f)" % bar_fill)
-			_check(foe.invuln_t > 0.0, "a spawn grace keeps hazards off the new fighter")
+			_check(foe.spawn_grace > 0.0, "a spawn grace keeps hazards off the new fighter")
 			var tel: EnemyTelegraphComponent = foe.telegraph
 			var data: AttackData = AttackPresets.light(0.6, 10.0)
 			var started: bool = tel.begin(data)

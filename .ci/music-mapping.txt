@@ -1,20 +1,2 @@
 soundtrack mapping (file -> state -> biome -> length -> loop)
-  Arena Defeat Stinger.ogg                             -> DEFEAT                     62.8 s  one-shot
-  Arena Victory Fanfare.ogg                            -> VICTORY                    61.9 s  one-shot
-  Arena Victrix Boss.ogg                               -> BOSS                      164.6 s  loop
-  Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg  -> COMBAT                    179.4 s  loop
-  Arena Victrix Combat.ogg                             -> COMBAT                    182.1 s  loop
-  Arena Victrix Prelude.ogg                            -> MENU                      180.9 s  loop
-  Barbarian Warlord Boss.ogg                           -> BOSS          germania    177.0 s  loop
-  Boss Intro Stinger.ogg                               -> STINGER                    56.2 s  one-shot
-  Desert Warlord Boss.ogg                              -> BOSS          carthage    109.8 s  loop
-  Exotic Beast Hunt.ogg                                -> COMBAT        carthage    181.9 s  loop
-  Final Colossus Boss.ogg                              -> BOSS          colosseum   171.0 s  loop
-  Imperial Palace Duel.ogg                             -> COMBAT        colosseum   181.0 s  loop
-  Noble Roman Hero.ogg                                 -> MENU          colosseum   177.3 s  loop
-  Nocturnal Ancient Ruins.ogg                          -> INTERMISSION              122.0 s  loop
-  Nordic Frost Boss.ogg                                -> BOSS          frost       171.9 s  loop
-  Roman Catacombs.ogg                                  -> INTERMISSION  colosseum   169.2 s  loop
-  Roman Naval Battle.ogg                               -> COMBAT        colosseum   172.6 s  loop
-  Tavern Mud-Pit Brawl.ogg                             -> COMBAT                    181.4 s  loop
-  Training Courtyard.ogg                               -> LUDUS                     161.7 s  loop
+no tracks found
