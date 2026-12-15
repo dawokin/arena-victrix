@@ -1,10 +1,425 @@
 Godot Engine v4.4.stable.official.4c311cbee - https://godotengine.org
 
-SCRIPT ERROR: Parse Error: Cannot infer the type of "before_parts" variable because the value doesn't have a set type.
-          at: GDScript::reload (res://tools/SmokeTest.gd:1255)
-SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
-          at: GDScript::reload (res://scripts/core/Boot.gd:0)
-ERROR: Failed to load script "res://scripts/core/Boot.gd" with error "Compilation failed".
-   at: load (modules/gdscript/gdscript.cpp:3022)
-SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'.
-          at: _ready (res://scripts/core/Boot.gd:15)
+=== Arena Victrix smoke test ===
+  ok   all 48 scripts compile
+  ok   bundled UI font loads
+  ok   font covers Latin
+  ok   font covers Cyrillic
+  ok   theme uses the bundled font
+  ok   App.host is bound to the boot scene
+  ok   lobby screen was created (LudusMenu.gd)
+  ok   MusicManager.State.MENU maps to the MENU state
+  ok   the lobby starts the menu theme (state MENU)
+  ok   the menu theme loops seamlessly
+  ok   Music bus follows the saved music slider: -3.10 dB
+  ok   web AudioContext unlock is exposed on the first click
+  ok   lobby draws an artwork for every arena (11)
+  ok   every arena artwork keeps its 303:138 sheet ratio, nothing is cropped (3/3, worst 0.007)
+  ok   the four mode cards share one row and expand equally (4/4)
+  ok   barracks screen was created (BarracksUI.gd)
+  ok   barracks draws a plate on every card (17 on BarracksUI.gd)
+  ok   barracks purchase succeeds with laurels
+  ok   upgrade level increased
+  ok   laurels were spent
+phase: parity
+  ok   ArenaTheme.tres exists
+  ok   theme loads from the resource
+  ok   panel stylebox comes from the theme
+  ok   panel is #1c1712 @ 0.92
+  ok   frame is #8c672e
+  ok   frame is 1px
+  ok   palette frame colour
+  ok   palette accent colour
+  ok   palette text colour
+  ok   palette background colour
+  ok   button text is warm cream
+  ok   label text is warm cream
+  ok   start button is #e5a93c
+  ok   start button has dark text
+  ok   reference file name: LudusMenu.gd
+  ok   reference file name: BarracksUI.gd
+  ok   reference file name: ArenaHUD.gd
+  ok   reference file name: GladiatorController.gd
+  ok   reference file name: SaveManager.gd
+  ok   save lives in user://save_data.cfg
+phase: music
+  ok   Music bus exists
+  ok   SFX bus exists
+  ok   two crossfading players
+  ok   both players route to the Music bus
+  ok   name mapping: menu
+  ok   name mapping: ludus
+  ok   name mapping: combat
+  ok   name mapping: boss
+  ok   name mapping: intermission
+  ok   name mapping: shop
+  ok   name mapping: victory
+  ok   name mapping: defeat
+  ok   biome keyword: colosseum
+  ok   biome keyword: desert
+  ok   music folder scan returns a library
+  music library states: ["DEFEAT", "VICTORY", "BOSS", "COMBAT", "MENU", "INTERMISSION", "LUDUS", "SHOP"]
+  ok   the soundtrack covers MENU
+  ok   the soundtrack covers LUDUS
+  ok   the soundtrack covers COMBAT
+  ok   the soundtrack covers BOSS
+  ok   the soundtrack covers INTERMISSION
+  ok   the soundtrack covers VICTORY
+  ok   the soundtrack covers DEFEAT
+  --- soundtrack mapping ---
+  Arena Defeat Stinger.ogg                             -> DEFEAT                     62.8 s  one-shot
+  Arena Victory Fanfare.ogg                            -> VICTORY                    61.9 s  one-shot
+  Arena Victrix Boss.ogg                               -> BOSS                      164.6 s  loop
+  Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg  -> COMBAT                    179.4 s  loop
+  Arena Victrix Combat.ogg                             -> COMBAT                    182.1 s  loop
+  Arena Victrix Prelude.ogg                            -> MENU                      180.9 s  loop
+  Barbarian Warlord Boss.ogg                           -> BOSS          germania    177.0 s  loop
+  Boss Intro Stinger.ogg                               -> STINGER                    56.2 s  one-shot
+  Desert Warlord Boss.ogg                              -> BOSS          carthage    109.8 s  loop
+  Exotic Beast Hunt.ogg                                -> COMBAT        carthage    181.9 s  loop
+  Final Colossus Boss.ogg                              -> BOSS          colosseum   171.0 s  loop
+  Imperial Palace Duel.ogg                             -> COMBAT        colosseum   181.0 s  loop
+  Noble Roman Hero.ogg                                 -> MENU          colosseum   177.3 s  loop
+  Nocturnal Ancient Ruins.ogg                          -> INTERMISSION              122.0 s  loop
+  Nordic Frost Boss.ogg                                -> BOSS          frost       171.9 s  loop
+  Roman Catacombs.ogg                                  -> INTERMISSION  colosseum   169.2 s  loop
+  Roman Naval Battle.ogg                               -> COMBAT        colosseum   172.6 s  loop
+  Tavern Mud-Pit Brawl.ogg                             -> COMBAT                    181.4 s  loop
+  Training Courtyard.ogg                               -> LUDUS                     161.7 s  loop
+  ok   every soundtrack file decodes: 19
+  ok   beds vs one-shots: 16/3
+  ok   the boss intro stinger is picked up
+  ok   combat rotation avoids repeats over 8 pulls
+  ok   music volume is stored in the save
+  ok   play_state switches the active state
+  ok   the incoming track is playing
+  ok   boss/combat switch takes effect
+  ok   crossfade swaps the active player
+  ok   the crossfaded track plays
+  ok   the outgoing track faded out: -60.0
+  ok   beds are forced to loop
+  ok   jingles do not loop
+phase: sfx
+  ok   SFXManager autoload is registered in Project Settings
+  ok   6 flat AudioStreamPlayer voices for the UI (6)
+  ok   8 AudioStreamPlayer3D voices for the arena (8)
+  ok   the pool stays inside 12-16 voices (14)
+  ok   every voice routes to the SFX bus
+  ok   the SFX bus exists
+  ok   the SFX bus sends into Master
+  ok   the 3D voices live under a Node3D world root
+  ok   exactly 13 dry .ogg samples in res://assets/audio/sfx (13)
+  ok   no slices/ or temp folders next to the samples: []
+  ok   the folder holds exactly the 13 registered tracks
+  ok   13 AudioStreams are preloaded into the dictionary (13)
+  ok   every sample is a plain AudioStreamOggVorbis (no slicing)
+  ok   no sample loops at runtime (loop=false on all 13 streams)
+  ok   all 13 .ogg.import files carry loop=false (13/13, bad: [])
+  ok   gladius/falcata/hasta/trident swing light, labrys/mace swing heavy []
+  ok   the third hit of the chain lands heavy
+  ok   slash/pierce/blunt follow the attacker's weapon []
+  ok   a trident wound is a pierce hit
+  ok   the SFX bus follows the sound slider (-7.96 dB at 40)
+  ok   volume_percent() reads SaveManager
+  ok   a positional hit is placed at the impact point (4, 1, -7)
+  ok   the voice is pitch-randomised inside 0.94-1.06 (1.008)
+  ok   the positional voice carries hit_slash
+  ok   hook_buttons() wires the menu click onto a button (1)
+  ok   pressing a button plays the economy click
+  ok   the click is ui_economy
+  ok   an unknown sound id is ignored instead of crashing
+  ok   the trigger map covers all 13 sounds
+  ok   the trigger catalogue lists every wiring point (35)
+SFX triggers:
+  attack_light             swing_light    GladiatorController    3d    -4.0 dB
+  attack_heavy             swing_heavy    GladiatorController    3d    -2.0 dB
+  attack_combo_finisher    swing_heavy    GladiatorController    3d    -2.0 dB
+  attack_miss              swing_light    GladiatorController    3d   -10.0 dB
+  hit_slash                hit_slash      GladiatorController    3d    -2.0 dB
+  hit_pierce               hit_pierce     GladiatorController    3d    -2.0 dB
+  hit_blunt                hit_blunt      GladiatorController    3d    -2.0 dB
+  hit_backstab             hit_backstab   GladiatorController    3d    -1.0 dB
+  hit_crit                 hit_backstab   GladiatorController    3d    -3.0 dB
+  block_absorbed           shield_block   GladiatorController    3d    -4.0 dB
+  block_absorbed           shield_block   Enemy                  3d    -4.0 dB
+  parry_perfect            parry_perfect  GladiatorController    3d    -2.0 dB
+  shove_grab               net_grapple    GladiatorController    3d    -3.0 dB
+  net_throw                net_grapple    GladiatorController    3d    -2.0 dB
+  dash                     berserk_dash   GladiatorController    3d    -6.0 dB
+  berserk                  berserk_dash   GladiatorController    3d    -2.0 dB
+  player_hurt              hit_blunt      GladiatorController    3d    -4.0 dB
+  fighter_died             hit_backstab   Fighter                3d    -3.0 dB
+  enemy_swing_light        swing_light    Enemy                  3d   -10.0 dB
+  enemy_swing_heavy        swing_heavy    Enemy                  3d    -9.0 dB
+  enemy_hit                hit_pierce     Enemy                  3d    -6.0 dB
+  enemy_ranged_shot        hit_pierce     Enemy                  3d    -6.0 dB
+  brazier_burn             brazier_burn   Arena                  3d    -5.0 dB
+  brazier_burn             brazier_burn   GladiatorController    3d    -6.0 dB
+  wave_started             crowd_cheer    Arena                  3d   -10.0 dB
+  wave_cleared             crowd_cheer    Arena                  3d    -4.0 dB
+  boss_wave                crowd_cheer    WaveDirector           3d    -4.0 dB
+  crowd_contract_approval  crowd_cheer    GladiatorController    3d    -6.0 dB
+  run_conquered            ui_economy     Arena                  2d    -2.0 dB
+  laurels_gained           ui_economy     SaveManager            2d    -8.0 dB
+  denarii_gained           ui_economy     WaveDirector           2d   -10.0 dB
+  upgrade_purchase         ui_economy     BarracksUI             2d    -4.0 dB
+  purchase_denied          shield_block   SaveManager            2d    -6.0 dB
+  menu_click               ui_economy     SFXManager.hook_buttons 2d   -12.0 dB
+  phoenix_revive           ui_economy     GladiatorController    3d    -1.0 dB
+phase: arenas
+  ok   run screen created for colosseum
+  ok   player spawned (colosseum)
+  ok   camera exists (colosseum)
+  ok   camera tilts into the sand at ~54° (54.0°)
+  ok   the lens sits in the 38-42° band (42.0°)
+  ok   camera has depth of field
+  ok   far DOF softens the upper tiers from 28 m (+9 m transition)
+  ok   hud exists (colosseum)
+  ok   wave director exists (colosseum)
+  ok   hazards built (colosseum)
+  ok   weapon is mounted on RightHandSocket inside the right fist
+  ok   shield is mounted on LeftForearmSocket inside the left fist
+  ok   blade points along the fighter's facing and slightly up: (-0.394211, 0.302552, -0.86779) vs (-0.626011, 0.0, -0.779814)
+  ok   fighter has a contact shadow on the sand
+  ok   player has floor health/stamina arcs
+  ok   the body is lofted: cuirass, pelvis, cingulum, limbs and joint guards are all present
+  ok   cuirass normals face outward (1.00)
+  ok   thigh is a smooth tapered loft, not a capsule
+  ok   the cuirass is a 16-sided multi-ring loft: 480 vertices
+  ok   the cuirass is capped top and bottom, so the neck is not a hole (96 cap normals)
+  ok   the scutum is a curved sheet (bows 0.55 m), not a flat board
+  ok   the blade has a diamond section (thin in Z) with guard and point
+  ok   the galea has a dome, comb, mask, eye slits, cheek guards and neck guard (0 missing)
+  ok   the helmet rim is studded with rivets (10)
+  ok   the cuirass wears a collar, buckles, flank plates and a hem (0 missing)
+  ok   the sword arm is banded with a four-hoop manica (4)
+  ok   both feet have sandal straps (6) and toes (6)
+  ok   both hands have a thumb and knuckles
+  ok   the hilt has 4 leather wraps, a turned pommel and a blade fuller
+  ok   the shield face is riveted (10)
+  ok   the weapon socket is called RightHandSocket and is parented to the fist
+  ok   the shield socket is called LeftForearmSocket
+  ok   the sword is held by the grip: hilt spans -0.15 .. 1.09 m around the fist
+  ok   the blade points forward and 17° up (dot 0.92, rise 0.30)
+  ok   the shield faces the enemy, convex side out (dot 0.98)
+  ok   the shield hangs in front of the torso centre (0.25 m ahead, 0.02 m aside)
+  ok   the sand shader paints anti-aliased concentric rings
+  ok   the old blotchy mottle is gone from the sand shader
+  ok   the sand albedo is the warm ochre #c89654 (c69653)
+  ok   the key light is a real warm sun (1.35)
+  ok   glow only catches fire and sparks (intensity 0.35, threshold 1.1, ACES)
+  ok   SSAO hugs the contact shadows (r 0.8, intensity 1.4)
+  ok   the sand is lit, not emissive
+  ok   the sun is a warm #ffdfa8 key dropped 55° onto the sand
+  ok   a cold #6c7a89 sky fill keeps the shadows blue instead of black
+  ok   bronze is metal (0.85 / 0.32), skin and cloth stay matte (103 / 60)
+  ok   the sand is a rough (0.92) PBR surface with a noise normal map
+  ok   four braziers on the diagonals: 4
+  ok   every brazier is a round bronze bowl: 4
+  ok   each bowl stands on a three-legged tripod: 12 legs
+  ok   ten rim spikes on every brazier: 40
+  ok   each bowl is filled with glowing coals: 28
+  ok   every brazier casts a warm OmniLight3D: 4
+  ok   every brazier smoulders with ember particles: 4
+  ok   no brazier or body mesh stretches past 3.2 m (worst 0.00 m in none)
+  ok   the wall carries pilasters (14) and a cornice
+  ok   banners hang on the inner wall face, not sunk into it (20/20)
+  ok   every spectator is a body with a head, not a bare capsule
+  ok   shield board is anchored in front of the chest: (-0.173895, 1.119957, -0.180992)
+  ok   rig has knee pivots (left/right shin)
+  ok   cape is built from 4 overlapping segments: 4
+  ok   crest is built from overlapping arc segments: 7
+  ok   combat idle lowers the hips: 0.8560009598732
+  ok   block blend pulls the shield arm across the chest
+  ok   windup winds the weapon arm back: (21.21219, -54.19219, 23.76125)
+  ok   enemies spawned (colosseum)
+  ok   hostiles_of returns targets (colosseum)
+  FAIL killing an enemy counts (colosseum)
+ERROR: SMOKE FAIL: killing an enemy counts (colosseum)
+   at: push_error (core/variant/variant_utility.cpp:1098)
+  FAIL death spawns a physics ragdoll (colosseum)
+ERROR: SMOKE FAIL: death spawns a physics ragdoll (colosseum)
+   at: push_error (core/variant/variant_utility.cpp:1098)
+  ok   berserk activates (colosseum)
+  ok   every ability executed without error (colosseum)
+  ok   rally summons allies (colosseum)
+  ok   boons change stats (colosseum)
+  ok   xp levels the gladiator (colosseum)
+  .. fire colosseum hp after standing in it: 99995.6 / 100000.0
+  ok   fire hazard burns the player (colosseum)
+  ok   wave director starts a wave (colosseum)
+  ok   wave deploys enemies (colosseum)
+  ok   wave is still running after deploy (colosseum)
+  ok   no solid mesh covers the arena (colosseum, found 0)
+  ok   pause pauses the tree (colosseum)
+  ok   resume unpauses the tree (colosseum)
+  ok   run screen created for carthage
+  ok   player spawned (carthage)
+  ok   camera exists (carthage)
+  ok   camera tilts into the sand at ~54° (54.0°)
+  ok   the lens sits in the 38-42° band (42.0°)
+  ok   camera has depth of field
+  ok   far DOF softens the upper tiers from 28 m (+9 m transition)
+  ok   hud exists (carthage)
+  ok   wave director exists (carthage)
+  ok   hazards built (carthage)
+  ok   enemies spawned (carthage)
+  ok   hostiles_of returns targets (carthage)
+  FAIL killing an enemy counts (carthage)
+ERROR: SMOKE FAIL: killing an enemy counts (carthage)
+   at: push_error (core/variant/variant_utility.cpp:1098)
+  FAIL death spawns a physics ragdoll (carthage)
+ERROR: SMOKE FAIL: death spawns a physics ragdoll (carthage)
+   at: push_error (core/variant/variant_utility.cpp:1098)
+  ok   berserk activates (carthage)
+  ok   every ability executed without error (carthage)
+  ok   rally summons allies (carthage)
+  ok   boons change stats (carthage)
+  ok   xp levels the gladiator (carthage)
+  ok   no fire hazard in carthage (slow/solid only)
+  ok   wave director starts a wave (carthage)
+  ok   wave deploys enemies (carthage)
+  ok   wave is still running after deploy (carthage)
+  ok   no solid mesh covers the arena (carthage, found 0)
+  ok   pause pauses the tree (carthage)
+  ok   resume unpauses the tree (carthage)
+  ok   run screen created for germania
+  ok   player spawned (germania)
+  ok   camera exists (germania)
+  ok   camera tilts into the sand at ~54° (54.0°)
+  ok   the lens sits in the 38-42° band (42.0°)
+  ok   camera has depth of field
+  ok   far DOF softens the upper tiers from 28 m (+9 m transition)
+  ok   hud exists (germania)
+  ok   wave director exists (germania)
+  ok   hazards built (germania)
+  ok   enemies spawned (germania)
+  ok   hostiles_of returns targets (germania)
+  FAIL killing an enemy counts (germania)
+ERROR: SMOKE FAIL: killing an enemy counts (germania)
+   at: push_error (core/variant/variant_utility.cpp:1098)
+  FAIL death spawns a physics ragdoll (germania)
+ERROR: SMOKE FAIL: death spawns a physics ragdoll (germania)
+   at: push_error (core/variant/variant_utility.cpp:1098)
+  ok   berserk activates (germania)
+  ok   every ability executed without error (germania)
+  ok   rally summons allies (germania)
+  ok   boons change stats (germania)
+  ok   xp levels the gladiator (germania)
+  .. fire germania hp after standing in it: 99994.8 / 100000.0
+  ok   fire hazard burns the player (germania)
+  ok   wave director starts a wave (germania)
+  ok   wave deploys enemies (germania)
+  ok   wave is still running after deploy (germania)
+  ok   no solid mesh covers the arena (germania, found 0)
+  ok   pause pauses the tree (germania)
+  ok   resume unpauses the tree (germania)
+phase: telegraph
+  ok   arena for the telegraph phase
+  ok   light attack is parryable turquoise #00FFCC
+  ok   heavy attack is unparryable crimson #FF2A00
+  ok   boss slam is a wide circle
+  ok   parry window opens in the last stretch of the wind-up
+  ok   token pool caps concurrent wind-ups at 3
+  ok   a fourth attack is refused
+  ok   released token can be taken again
+  ok   telegraph test enemy spawned
+  ok   enemy carries telegraph + armour heat
+  ok   a fresh fighter spawns at a full pool (52 / 52)
+  ok   and its health bar is painted 100% full (1.00)
+  ok   a spawn grace keeps hazards off the new fighter
+  ok   telegraph begins with a token
+  ok   enemy holds an attack token while winding up
+  ok   ground telegraph zone is shown
+  ok   a slashing attack paints an arc sector
+  ok   the sector is real geometry: 408 vertices
+  ok   the tell lies on the sand at y = 0.03
+  ok   the tell copies the fighter's yaw (0 rad at start)
+  ok   the painted fan sits in front of the fighter (dot 1.00)
+  ok   a quarter turn moves the fan a quarter turn (dot 1.00)
+  ok   the tell is an unshaded alpha material driven by vertex colours
+  ok   the fill is a soft 0.15-0.25 alpha: 0.20
+  ok   the outer lip is a bright thin band: 0.85
+  ok   state WINDUP while winding up
+  ok   zone fill progress grows: 0.50
+  ok   the tell brightens as the blow gets closer
+  ok   a thrust paints a narrow spike instead of a fan
+  ok   a slam paints a full ring
+  ok   direction locks before the blow
+  ok   blow lands in the active window
+  ok   recovery returns the token
+  ok   parry lands inside the window
+  ok   a parry staggers the attacker
+  ok   stagger releases the token
+  ok   unparryable attack refuses the parry
+  ok   player has a shield component
+  ok   pressing block opens the parry window
+  ok   parryable hit is parried
+  ok   a parry charges the counter
+  ok   unparryable hit breaks the block
+  ok   armour heat accumulates
+  ok   not overheated at 40
+  ok   armour overheats at 100
+  ok   overheated enemy has a warning ring
+  ok   shield impact vents the overheated armour
+  ok   damaged shield can be thrown
+  ok   armour overload AoE runs without errors
+ERROR: String formatting error: unsupported format character.
+   at: validated_evaluate (core/variant/variant_op.h:1017)
+  ok   a hit drops the clock to 8%: hitstop %.2f
+  ok   and the clock comes straight back to 1.0
+  ok   contact particles are one-shot GPU bursts (2)
+  ok   the FX layer survives a burst
+  ok   player has a gold ground ring
+  ok   the blade carries a world-space smear
+  ok   a hit paints blood on the sand
+  ok   player has a floating chevron
+  ok   camera never rotates (static view)
+  ok   camera only drifts slightly
+  ok   enemy health bar matches hp: 0.50 vs 0.50
+  ok   damaged enemy shows its bar
+phase: training
+  ok   training screen created
+  ok   training flag set
+  ok   training director active
+phase: ui_art
+  ok   16 ability icons resolve: 16
+  ok   15 barracks plates resolve: 15
+  ok   4 arena artworks resolve: 4
+  ok   9 HUD plates resolve: 9
+  ok   no sliced piece is missing: []
+  ok   res://assets/ui/icons/attack.tres is an AtlasTexture over the icon sheet
+  ok   the icon cell is exactly 256x256: (256.0, 256.0)
+  ok   the barracks cell is the measured 240x196 card face
+  ok   the arena artwork is cropped to the clean illustration, above the baked title: (303.0, 138.0)
+  ok   the 5x3 card sheet follows Upgrades.LIST row by row
+  ok   the arena artworks follow Locations.LIST
+  ok   the HUD draws an icon on every bound ability slot (6)
+  ok   eight compact 72 px ability squares, no tall cards
+  ok   the ability bar is translucent (alpha 0.72): the sand reads through
+  ok   the long ability text moved into a hover tooltip
+phase: save
+  ok   save file round trip keeps laurels
+  ok   save file exists on disk
+  ok   save parses as a ConfigFile
+  ok   save has progress/levels/settings sections
+  ok   laurels are readable from the cfg
+  ok   upgrade levels are readable from the cfg
+  ok   settings are readable from the cfg
+=== checks: 325 failures: 6 ===
+FAILED: killing an enemy counts (colosseum)
+FAILED: death spawns a physics ragdoll (colosseum)
+FAILED: killing an enemy counts (carthage)
+FAILED: death spawns a physics ragdoll (carthage)
+FAILED: killing an enemy counts (germania)
+FAILED: death spawns a physics ragdoll (germania)
+SMOKE TEST FAILED
+WARNING: 1 RID of type "CanvasItem" was leaked.
+     at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2677)
+ERROR: 5 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 2 RID allocations of type 'PN18TextServerAdvanced22ShapedTextDataAdvancedE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
