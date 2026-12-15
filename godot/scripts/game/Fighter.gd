@@ -81,6 +81,12 @@ var bar_width: float = 1.25
 var ring_node: Node3D
 var flash_mats: Array = []
 var flash_t: float = 0.0
+## Colour of the hit flash and of the body recoil. Set by `hit_flash()`: white-hot
+## for a crit or a parry, orange-red for an ordinary blow.
+var flash_color: Color = Color(1.0, 0.35, 0.25)
+var _flash_dur: float = 0.1
+var hit_lean: float = 0.0
+const FLASH_TIME := 0.1
 
 var _run_phase: float = 0.0
 var _base_colors: Array = []
@@ -160,6 +166,19 @@ func _tick_timers(delta: float) -> void:
 		flash_t = maxf(0.0, flash_t - delta)
 		if flash_t <= 0.0:
 			_clear_flash()
+		else:
+			# smooth decay instead of a hard cut back to the base colour
+			var k: float = clampf(flash_t / maxf(_flash_dur, 0.001), 0.0, 1.0)
+			var i_m = 0
+			while i_m < flash_mats.size():
+				var mat: StandardMaterial3D = flash_mats[i_m]
+				if i_m < _base_colors.size():
+					mat.albedo_color = (_base_colors[i_m] as Color).lerp(flash_color, k * 0.85)
+				i_m += 1
+	if hit_lean > 0.0:
+		hit_lean = maxf(0.0, hit_lean - delta * 3.6)
+		if model != null:
+			model.rotation.x = -hit_lean
 	if blocking:
 		block_time += delta
 	# state machine fallbacks (a telegraph component owns the wind-up instead)
@@ -400,8 +419,10 @@ func take_damage(amount: float, from_pos: Vector3, attacker = null, opts: Dictio
 	notify_hit_reaction(bool(res["blocked"]), clampf(dmg / 18.0, 0.45, 2.0))
 	if dir.length_squared() > 0.0001:
 		_death_dir = -dir.normalized()   # knock the corpse away from the blow
-	flash_t = 0.09
-	_apply_flash()
+	var hot: bool = bool(opts.get("crit", false)) or bool(opts.get("backstab", false))
+	hit_flash(Color(1.0, 0.95, 0.7) if hot else Color(1.0, 0.35, 0.25))
+	# the body gives way: a short backward recoil that settles on its own
+	hit_lean = clampf(dmg / 26.0, 0.30, 1.0) * 0.30
 	var knock = float(opts.get("knock", 0.0))
 	if knock > 0.0 and dir.length_squared() > 0.0001:
 		knock_vel += dir.normalized() * -knock
@@ -728,6 +749,13 @@ func _bar_tint() -> Color:
 	return Color("e0553f")
 
 
+## Re-asserts the bar after the spawn modifiers are applied: max_hp first, then
+## hp, then the UI. Called by the arena right after `configure`.
+func refresh_health_bar() -> void:
+	hp = clampf(hp, 0.0, max_hp)
+	_update_bar()
+
+
 ## Fill is a shader uniform, so it always matches hp / max_hp exactly: the old
 ## bar scaled a billboarded quad, whose basis is rewritten every frame, and the
 ## fill drifted away from the real value.
@@ -744,7 +772,16 @@ func _update_bar() -> void:
 func _apply_flash() -> void:
 	for i in flash_mats.size():
 		var mat: StandardMaterial3D = flash_mats[i]
-		mat.albedo_color = Color(1.0, 0.82, 0.72)
+		mat.albedo_color = flash_color
+
+
+## White-hot or orange-red hit flash with a smooth fade. `take_damage` picks the
+## colour; anything else (parry, execute) can call it directly.
+func hit_flash(color: Color, duration: float = FLASH_TIME) -> void:
+	flash_color = color
+	_flash_dur = maxf(0.02, duration)
+	flash_t = _flash_dur
+	_apply_flash()
 
 
 func _clear_flash() -> void:
@@ -755,5 +792,4 @@ func _clear_flash() -> void:
 
 
 func flash() -> void:
-	flash_t = 0.09
-	_apply_flash()
+	hit_flash(Color(1.0, 0.82, 0.72))

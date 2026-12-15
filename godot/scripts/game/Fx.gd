@@ -105,6 +105,89 @@ func _tick_decals(delta: float) -> void:
 		i -= 1
 
 
+## One-shot GPU sparks at the point of contact: bronze on bronze, with a hot
+## gold core. Freed as soon as the last particle dies.
+func sparks(pos: Vector3, dir: Vector3, color: Color = Color("ffd27a")) -> void:
+	if not enabled:
+		return
+	var p = GPUParticles3D.new()
+	p.name = "Sparks"
+	p.one_shot = true
+	p.amount = 16
+	p.lifetime = 0.34
+	p.explosiveness = 1.0
+	p.position = pos
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var pm = ParticleProcessMaterial.new()
+	pm.direction = dir.normalized() if dir.length_squared() > 0.001 else Vector3.UP
+	pm.spread = 78.0
+	pm.initial_velocity_min = 3.2
+	pm.initial_velocity_max = 8.0
+	pm.gravity = Vector3(0, -11.0, 0)
+	pm.scale_min = 0.4
+	pm.scale_max = 1.05
+	pm.color = color
+	pm.damping_min = 1.0
+	pm.damping_max = 3.0
+	p.process_material = pm
+	var quad = QuadMesh.new()
+	quad.size = Vector2(0.055, 0.055)
+	var mat = StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.vertex_color_use_as_albedo = true
+	mat.albedo_texture = soft_dot()
+	quad.material = mat
+	p.draw_pass_1 = quad
+	add_child(p)
+	p.emitting = true
+	p.finished.connect(func() -> void:
+		if is_instance_valid(p):
+			p.queue_free())
+
+
+## A short spray of blood droplets in the direction of the blow.
+func blood_burst(pos: Vector3, dir: Vector3) -> void:
+	if not enabled:
+		return
+	var p = GPUParticles3D.new()
+	p.name = "BloodBurst"
+	p.one_shot = true
+	p.amount = 18
+	p.lifetime = 0.42
+	p.explosiveness = 1.0
+	p.position = pos
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var pm = ParticleProcessMaterial.new()
+	pm.direction = dir.normalized() if dir.length_squared() > 0.001 else Vector3.UP
+	pm.spread = 46.0
+	pm.initial_velocity_min = 2.2
+	pm.initial_velocity_max = 5.6
+	pm.gravity = Vector3(0, -16.0, 0)
+	pm.scale_min = 0.5
+	pm.scale_max = 1.3
+	pm.color = Color(0.42, 0.06, 0.05)
+	p.process_material = pm
+	var quad = QuadMesh.new()
+	quad.size = Vector2(0.075, 0.075)
+	var mat = StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.vertex_color_use_as_albedo = true
+	mat.albedo_color = Color(0.42, 0.06, 0.05)
+	mat.albedo_texture = soft_dot()
+	quad.material = mat
+	p.draw_pass_1 = quad
+	add_child(p)
+	p.emitting = true
+	p.finished.connect(func() -> void:
+		if is_instance_valid(p):
+			p.queue_free())
+
+
 func _push(item: Dictionary) -> void:
 	if items.size() >= MAX_ITEMS:
 		return

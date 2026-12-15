@@ -243,10 +243,11 @@ func _build_right_panel() -> PanelContainer:
 	return p
 
 
-## Side of one ability square. Compact on purpose: the old 84 x 104 cards ate
-## the bottom third of the arena and hid enemies walking in from below.
-const SLOT_SIDE := 72
-const SLOT_ICON := 44
+## One ability square. Everything is layered on the same 64 x 64 rect — the
+## icon fills it, the cooldown shades it, the hot key sits in the corner — so no
+## text container can ever squeeze the artwork into a strip.
+const SLOT_SIDE := 64
+const SLOT_INSET := 4
 
 
 func _build_bottom_bar() -> Control:
@@ -278,57 +279,77 @@ func _build_bottom_bar() -> Control:
 		["G", Loc.t("hud.shove"), Color("c9986a"), "shove"],
 	]
 	for spec in specs:
-		var arr: Array = spec
-		var accent_c: Color = arr[2]
-		var key_text := str(arr[0])
-		var title := str(arr[1])
-		var slot := Ui.card(4, Ui.LINE)
-		slot.custom_minimum_size = Vector2(SLOT_SIDE, SLOT_SIDE)
-		slot.size_flags_vertical = Control.SIZE_SHRINK_END
-		slot.mouse_filter = Control.MOUSE_FILTER_STOP
-		slot.tooltip_text = "%s — %s" % [key_text, title]
-		var slot_style = Ui.sb(Color(0.055, 0.045, 0.032, 0.72),
-			Color(accent_c.r * 0.6, accent_c.g * 0.6, accent_c.b * 0.6, 0.8), 1, 6)
-		slot_style.content_margin_left = 4
-		slot_style.content_margin_right = 4
-		slot_style.content_margin_top = 3
-		slot_style.content_margin_bottom = 3
-		slot.add_theme_stylebox_override("panel", slot_style)
-		row.add_child(slot)
-
-		var holder := Control.new()
-		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		slot.add_child(holder)
-		# the glyph keeps its own square and is never squashed by a text label
-		var centre := CenterContainer.new()
-		centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		holder.add_child(centre)
-		var glyph: TextureRect = Art.icon_picture(str(arr[3]), SLOT_ICON)
-		centre.add_child(glyph)
-
-		# the hot key lives in the top-left corner, small and out of the way
-		var key_l = Ui.label(key_text, 9, accent_c)
-		key_l.position = Vector2(5, 1)
-		key_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		holder.add_child(key_l)
-
-		# cooldown / status along the bottom edge of the square
-		var cd_l = Ui.label("", 10, Ui.GOLD)
-		cd_l.anchor_left = 0.0
-		cd_l.anchor_right = 1.0
-		cd_l.anchor_top = 1.0
-		cd_l.anchor_bottom = 1.0
-		cd_l.offset_top = -17.0
-		cd_l.offset_bottom = -2.0
-		cd_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		cd_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		holder.add_child(cd_l)
-
-		slot_labels.append({
-			"key": key_text, "title": title, "cd": cd_l, "panel": slot, "glyph": glyph,
-		})
+		row.add_child(_ability_square(spec))
 	return center
+
+
+## A single layered square: panel, icon, cooldown shade, hot key.
+func _ability_square(spec: Array) -> Control:
+	var accent_c: Color = spec[2]
+	var key_text := str(spec[0])
+	var title := str(spec[1])
+	var slot = Control.new()
+	slot.custom_minimum_size = Vector2(SLOT_SIDE, SLOT_SIDE)
+	slot.size_flags_vertical = Control.SIZE_SHRINK_END
+	slot.mouse_filter = Control.MOUSE_FILTER_STOP
+	slot.tooltip_text = "%s — %s" % [key_text, title]
+
+	var bg = Panel.new()
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bg_style = Ui.sb(Color(0.055, 0.045, 0.032, 0.72),
+		Color(accent_c.r * 0.6, accent_c.g * 0.6, accent_c.b * 0.6, 0.8), 1, 6)
+	bg.add_theme_stylebox_override("panel", bg_style)
+	slot.add_child(bg)
+
+	# the artwork owns the whole square, inset by four pixels: never squeezed
+	var glyph: TextureRect = Art.icon_picture(str(spec[3]), SLOT_SIDE - SLOT_INSET * 2)
+	glyph.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	glyph.offset_left = SLOT_INSET
+	glyph.offset_top = SLOT_INSET
+	glyph.offset_right = -SLOT_INSET
+	glyph.offset_bottom = -SLOT_INSET
+	glyph.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	glyph.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	glyph.size_flags_horizontal = Control.SIZE_FILL
+	glyph.size_flags_vertical = Control.SIZE_FILL
+	slot.add_child(glyph)
+
+	# cooldown: a shade that drains from the top as the ability comes back
+	var shade := ColorRect.new()
+	shade.color = Color(0.02, 0.015, 0.01, 0.55)
+	shade.anchor_left = 0.0
+	shade.anchor_right = 1.0
+	shade.anchor_top = 1.0
+	shade.anchor_bottom = 1.0
+	shade.offset_left = 1.0
+	shade.offset_right = -1.0
+	shade.offset_top = 0.0
+	shade.offset_bottom = 0.0
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	slot.add_child(shade)
+
+	# the hot key: 10 px, dark outline, bottom-right corner, over the picture
+	var key_l = Ui.label(key_text, 10, Color(1.0, 0.94, 0.82))
+	key_l.add_theme_color_override("font_outline_color", Color(0.04, 0.03, 0.02, 0.95))
+	key_l.add_theme_constant_override("outline_size", 4)
+	key_l.anchor_left = 1.0
+	key_l.anchor_right = 1.0
+	key_l.anchor_top = 1.0
+	key_l.anchor_bottom = 1.0
+	key_l.offset_left = -40.0
+	key_l.offset_right = -4.0
+	key_l.offset_top = -18.0
+	key_l.offset_bottom = -1.0
+	key_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	key_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	slot.add_child(key_l)
+
+	slot_labels.append({
+		"key": key_text, "title": title, "cl": slot, "glyph": glyph,
+		"shade": shade, "peak": 0.0, "ready": true,
+	})
+	return slot
 
 
 func _build_banner() -> void:
@@ -529,60 +550,69 @@ func _update_contract(run) -> void:
 	contract_box.add_child(Ui.label(reward, 10, Color("fbbf24")))
 
 
-## Drives the eight squares: cooldown in the corner strip, a dimmed glyph while
-## the ability is on cooldown, and the tooltip carries the long description that
-## used to sit inside the card.
+## Drives the eight squares: the cooldown shade drains as the ability comes
+## back, the glyph greys out while it is unavailable, and the tooltip carries
+## the long description that used to be printed inside the card.
 func _update_slots(run, player, _director) -> void:
 	var i = 0
 	while i < slot_labels.size():
 		var s: Dictionary = slot_labels[i]
-		var cd_l: Label = s["cd"]
-		var glyph: TextureRect = s["glyph"]
 		var key = str(s["key"])
 		var title = str(s["title"])
 		var text = ""
 		var ready := true
+		var cd := 0.0
 		if player != null and is_instance_valid(player):
 			if key == "Q":
-				ready = float(player.special_cd) <= 0.0
-				text = "%.1f" % float(player.special_cd) if not ready else Loc.t("hud.ready")
+				cd = float(player.special_cd)
 			elif key == "E":
 				if run.abilities.size() > 0:
 					title = Arsenal.ability_name(str(run.abilities[0]))
-					ready = float(player.ability_cd[0]) <= 0.0
-					text = "%.1f" % float(player.ability_cd[0]) if not ready else Loc.t("hud.ready")
+					cd = float(player.ability_cd[0])
 				else:
 					ready = false
-					text = Loc.t("hud.locked")
 			elif key == "R":
 				if run.abilities.size() > 1:
 					title = Arsenal.ability_name(str(run.abilities[1]))
-					ready = float(player.ability_cd[1]) <= 0.0
-					text = "%.1f" % float(player.ability_cd[1]) if not ready else Loc.t("hud.ready")
+					cd = float(player.ability_cd[1])
 				else:
 					ready = false
-					text = Loc.t("hud.locked")
 			elif key == "SHIFT":
-				ready = float(player.dash_cd) <= 0.0
-				text = "%.1f" % float(player.dash_cd) if not ready else Loc.t("hud.ready")
+				cd = float(player.dash_cd)
 			elif key == "G":
-				ready = float(player.shove_cd) <= 0.0
-				text = "%.1f" % float(player.shove_cd) if not ready else Loc.t("hud.ready")
+				cd = float(player.shove_cd)
 			elif key == "F":
+				cd = 0.0
 				text = "%d%%" % int(float(player.fury))
 				ready = float(player.fury) >= 100.0
 			elif key == "LMB":
-				ready = float(player.attack_timer) <= 0.0
-				text = "%.2f" % float(player.attack_timer) if not ready else Loc.t("hud.ready")
+				cd = float(player.attack_timer)
+		if cd > 0.001:
+			ready = false
+		if not ready and text == "":
+			text = "%.1f" % cd if cd > 0.001 else Loc.t("hud.locked")
 		if text == "":
-			text = Loc.t("hud.ready")
-		cd_l.text = text
-		cd_l.modulate = Color(1, 1, 1, 1.0) if ready else Color(1, 0.78, 0.52, 1.0)
-		# a cooling ability reads as grey until it is back
-		glyph.modulate = Color(1, 1, 1, 1.0) if ready else Color(0.62, 0.58, 0.52, 0.9)
-		var panel: PanelContainer = s["panel"]
-		panel.tooltip_text = "%s — %s%s" % [key, title, "" if ready else "  ·  " + text]
+			text = Loc.t("hud.ready") if ready else ""
+		var glyph: TextureRect = s["glyph"]
+		var shade: ColorRect = s["shade"]
+		# the shade keeps the shape of the longest cooldown this slot has shown,
+		# so it drains smoothly instead of jumping when the timer restarts
+		var peak: float = maxf(float(s["peak"]), cd)
+		s["peak"] = peak
+		var frac := 0.0
+		if cd > 0.001 and peak > 0.001:
+			frac = clampf(cd / peak, 0.0, 1.0)
+		shade.offset_top = -SLOT_SIDE * frac
+		shade.visible = frac > 0.02
+		glyph.modulate = Color(1, 1, 1, 1) if ready else Color(0.58, 0.54, 0.48, 0.92)
+		var panel: Control = s["cl"]
+		var tip := "%s — %s" % [key, title]
+		if not ready and cd > 0.001:
+			tip += "  ·  %.1f" % cd
+		panel.tooltip_text = tip
 		s["title"] = title
+		s["ready"] = ready
+		s["cd_text"] = text
 		i += 1
 
 

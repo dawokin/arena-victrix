@@ -1109,6 +1109,15 @@ func _run() -> void:
 		if hostiles.size() >= 1:
 			var foe = hostiles[0]
 			_check(foe.telegraph != null and foe.heat != null, "enemy carries telegraph + armour heat")
+			# --- spawn: modifiers land on max_hp first, hp is then forced full,
+			# and only after that does the bar hear about it
+			_check(is_equal_approx(foe.hp, foe.max_hp) and foe.hp_fraction() >= 0.999,
+				"a fresh fighter spawns at a full pool (%0.0f / %0.0f)" % [foe.hp, foe.max_hp])
+			var bar_fill: float = float(foe.bar_mat.get_shader_parameter("fill")) \
+				if foe.bar_mat != null else -1.0
+			_check(absf(bar_fill - 1.0) < 0.001,
+				"and its health bar is painted 100%% full (%.2f)" % bar_fill)
+			_check(foe.invuln_t > 0.0, "a spawn grace keeps hazards off the new fighter")
 			var tel: EnemyTelegraphComponent = foe.telegraph
 			var data: AttackData = AttackPresets.light(0.6, 10.0)
 			var started: bool = tel.begin(data)
@@ -1237,6 +1246,22 @@ func _run() -> void:
 		ta.shield_burst(ta.player.position, 3.0, 5.0, 1.0, ta.player)
 		_check(true, "armour overload AoE runs without errors")
 
+		# --- impact: hitstop, trauma, contact particles
+		Engine.time_scale = 1.0
+		ta.hitstop(0.04)
+		_check(Engine.time_scale < 0.2, "a hit drops the clock to 8%: hitstop %.2f" % Engine.time_scale)
+		await ta.get_tree().create_timer(0.25).timeout
+		_check(Engine.time_scale == 1.0, "and the clock comes straight back to 1.0")
+		var before_parts := ta.fx.get_child_count()
+		ta.fx.sparks(ta.player.position + Vector3(0, 1.0, 0), Vector3.RIGHT)
+		ta.fx.blood_burst(ta.player.position + Vector3(0, 1.0, 0), Vector3.LEFT)
+		var bursts := 0
+		for child in ta.fx.get_children():
+			if child is GPUParticles3D:
+				bursts += 1
+		_check(bursts >= 2, "contact particles are one-shot GPU bursts (%d)" % bursts)
+		_check(ta.fx.get_child_count() >= before_parts, "the FX layer survives a burst")
+
 		# --- player stands out, health bars are honest
 		_check(ta.player.get_node_or_null("PlayerRing") != null, "player has a gold ground ring")
 		_check(ta.player.get_node_or_null("SwordTrail") != null,
@@ -1322,12 +1347,20 @@ func _run() -> void:
 			var gloss := false
 			var tooltips := true
 			for s in slots:
-				var slot: PanelContainer = s["panel"]
-				if slot.custom_minimum_size.x < 64.0 or slot.custom_minimum_size.y < 64.0:
+				var slot: Control = s["cl"]
+				if absf(slot.custom_minimum_size.x - 64.0) > 0.5 \
+						or absf(slot.custom_minimum_size.y - 64.0) > 0.5:
 					compact = false
-				var box := slot.get_theme_stylebox("panel") as StyleBoxFlat
+				var glyph: TextureRect = s["glyph"]
+				if glyph.stretch_mode != TextureRect.STRETCH_KEEP_ASPECT_CENTERED \
+						or glyph.expand_mode != TextureRect.EXPAND_IGNORE_SIZE:
+					compact = false
+				var bg := slot.get_child(0) as Panel
+				var box := bg.get_theme_stylebox("panel") as StyleBoxFlat if bg != null else null
 				if box != null and absf(box.bg_color.a - 0.72) < 0.03:
 					gloss = true
+				if not (s["shade"] is ColorRect):
+					compact = false
 				if not str(slot.tooltip_text).contains("—"):
 					tooltips = false
 			_check(compact, "eight compact 72 px ability squares, no tall cards")

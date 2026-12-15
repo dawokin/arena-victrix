@@ -250,9 +250,27 @@ func _hit_enemy(e, base_dmg: float, knock: float, stun_time: float) -> void:
 		arena.fx_tag(e.position + Vector3(0, 2.5, 0), Loc.t("combat.backstab"), Color("f472b6"))
 	elif crit:
 		arena.fx_tag(e.position + Vector3(0, 2.5, 0), Loc.t("combat.crit"), Color("fbbf24"))
-	var res: Dictionary = e.take_damage(dmg, position, self, {"knock": knock, "stun": stun_time})
+	var res: Dictionary = e.take_damage(dmg, position, self,
+		{"knock": knock, "stun": stun_time, "crit": crit, "backstab": back})
 	var dealt = float(res.get("damage", 0.0))
 	var impact: Vector3 = e.position + Vector3(0, 1.1, 0)
+	var hit_dir: Vector3 = impact - (position + Vector3(0, 1.1, 0))
+	hit_dir.y = 0.0
+	if hit_dir.length_squared() > 0.0001:
+		hit_dir = hit_dir.normalized()
+	else:
+		hit_dir = forward()
+	if dealt > 0.0:
+		# ---- impact: micro hitstop, camera trauma and a burst at the contact
+		var weapon_id := str(run.weapon().get("id", "gladius")) if run != null else "gladius"
+		var heavy: bool = crit or back or combo == 3 or weapon_id in ["labrys", "mace", "cestus"]
+		arena.hitstop(0.055 if heavy else 0.035)
+		arena.add_trauma(0.4 if heavy else 0.18)
+		e.hit_flash(Color(1.0, 0.95, 0.7) if (crit or back) else Color(1.0, 0.35, 0.25))
+		var blocked_hit: bool = bool(res.get("blocked", false))
+		arena.fx_sparks(impact, hit_dir, Color("cfe0ff") if blocked_hit else Color("ffd27a"))
+		if not blocked_hit:
+			arena.fx_blood_burst(impact, hit_dir)
 	if bool(res.get("blocked", false)):
 		SFXManager.play_at("shield_block", impact, -4.0, 0.94)
 		arena.fx_parry(e.position + Vector3(0, 1.2, 0))
@@ -470,6 +488,9 @@ func _check_parry(attacker) -> bool:
 	if attacker != null and attacker.has_method("take_damage"):
 		var counter = float(run.weapon()["damage"]) * run.dmg_mult * 0.8
 		attacker.take_damage(counter, position, self, {"ignore_block": true, "stun": 1.2})
+	arena.hitstop(0.055)
+	arena.add_trauma(0.4)
+	arena.fx_sparks(position + forward() * 1.0, forward(), Color("bfe9ff"))
 	arena.fx_ring(position + forward() * 0.8, 1.5, Color("00ffcc"))
 	arena.fx_tag(position + Vector3(0, 2.6, 0), Loc.t("combat.parry"), Color("00ffcc"))
 	arena.fx_shake(0.3)

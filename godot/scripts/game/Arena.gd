@@ -32,8 +32,8 @@ var radius_limit: float = 18.5
 ## gladiator reads in volume, the frame keeps the lower stands and the braziers
 ## in shot, and the horizon never enters the picture.
 const CAMERA_ANGLE_DEG := 54.0
-const CAMERA_HEIGHT := 27.0
-const CAMERA_FOV := 40.0
+const CAMERA_HEIGHT := 20.5
+const CAMERA_FOV := 42.0
 const CAMERA_TAN := 1.3763878139587426   # tan(54°)
 ## Horizontal pull-back derived from the angle so the tilt never drifts:
 ## distance = height / tan(angle)  →  24 / tan(54°) ≈ 17.44 m.
@@ -43,7 +43,7 @@ const CAMERA_OFFSET := Vector3(0.0, CAMERA_HEIGHT, CAMERA_HEIGHT / CAMERA_TAN)
 ## the fight always has air ahead of the blade.
 ## The view is biased a couple of metres up-field, so the far rim of the sand and
 ## the base of the lower stands stay inside the frame behind the fighters.
-const CAMERA_FORWARD_BIAS := 1.8
+const CAMERA_FORWARD_BIAS := 3.0
 const CAMERA_FOLLOW := 0.42
 const CAMERA_FOLLOW_CLAMP := 6.5
 const CAMERA_LEAD := 0.55
@@ -52,6 +52,13 @@ const CAMERA_LERP := 2.6
 
 var _cam_base: Vector3 = CAMERA_OFFSET
 var shake_amount: float = 0.0
+## Hitstop: a real-time deadline (ms). `Engine.time_scale` is dropped for a few
+## dozen milliseconds on a hit and restored the moment the clock passes it.
+var _hitstop_until: int = 0
+var _hitstop_active: bool = false
+## Camera lag behind a dash — the parallax that sells the burst of speed.
+var _cam_parallax: Vector3 = Vector3.ZERO
+var _cam_fov: float = CAMERA_FOV
 var input_locked: bool = false
 var ended: bool = false
 var _crowd_roar_t: float = 0.0
@@ -235,6 +242,7 @@ func _spawn_player() -> void:
 
 
 func _process(delta: float) -> void:
+	_tick_hitstop()
 	_crowd_roar_t = maxf(0.0, _crowd_roar_t - delta)
 	elapsed += delta
 	if run != null:
@@ -255,6 +263,38 @@ func _process(delta: float) -> void:
 			App.end_run(false)
 	if hud != null and crowd != null:
 		crowd.set_excite(float(run.crowd))
+
+
+## Micro-freeze on impact. The clock is read from `Time.get_ticks_msec()`, which
+## ignores `time_scale`, so the freeze always ends in real time.
+func hitstop(seconds: float) -> void:
+	if not bool(Save.get_setting("post_fx", true)):
+		return
+	var until: int = Time.get_ticks_msec() + int(maxf(0.0, seconds) * 1000.0)
+	if until > _hitstop_until:
+		_hitstop_until = until
+	if _hitstop_until > Time.get_ticks_msec():
+		Engine.time_scale = 0.08
+		_hitstop_active = true
+
+
+func _tick_hitstop() -> void:
+	if _hitstop_until > 0 and Time.get_ticks_msec() >= _hitstop_until:
+		_hitstop_until = 0
+		_hitstop_active = false
+		Engine.time_scale = 1.0
+
+
+## Camera trauma, gated by the «ТРЯСКА КАМЕРЫ ВКЛ» setting.
+func add_trauma(amount: float) -> void:
+	shake(amount)
+
+
+func _exit_tree() -> void:
+	# never leave the engine slowed down for the next screen
+	if _hitstop_active:
+		_hitstop_active = false
+		Engine.time_scale = 1.0
 
 
 func _update_hazards(delta: float) -> void:
@@ -319,11 +359,24 @@ func _update_camera(delta: float) -> void:
 	focus.y = 0.0
 	focus.x = clampf(focus.x, -CAMERA_FOLLOW_CLAMP, CAMERA_FOLLOW_CLAMP)
 	focus.z = clampf(focus.z, -CAMERA_FOLLOW_CLAMP, CAMERA_FOLLOW_CLAMP)
+	# dash parallax: the camera lags a little behind the burst of speed and
+	# glides back as soon as the gladiator settles
+	var rush := Vector3.ZERO
+	if player != null and is_instance_valid(player):
+		rush = Vector3(player.desired_vel.x + player.knock_vel.x, 0.0,
+			player.desired_vel.z + player.knock_vel.z)
+	var lag: Vector3 = -rush.limit_length(22.0) * 0.045
+	_cam_parallax = _cam_parallax.lerp(lag, clampf(delta * 6.0, 0.0, 1.0))
+	focus += _cam_parallax
 	var desired: Vector3 = CAMERA_OFFSET + focus
 	_cam_base = _cam_base.lerp(desired, clampf(delta * CAMERA_LERP, 0.0, 1.0))
 	var shake := Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0)) * shake_amount * 0.35
 	shake_amount = maxf(0.0, shake_amount - delta * 2.4)
 	camera.position = _cam_base + shake
+	# a two-degree lens punch on the dash adds speed without moving the horizon
+	var target_fov: float = CAMERA_FOV + clampf(rush.length() / 11.0, 0.0, 1.0) * 2.5
+	_cam_fov = lerpf(_cam_fov, target_fov, clampf(delta * 4.0, 0.0, 1.0))
+	camera.fov = _cam_fov
 	# rotation is intentionally left alone: the camera does not turn
 
 
@@ -505,6 +558,11 @@ func spawn_enemy(type_id: String, elite: bool, trait_key: String, side: String) 
 	var hp_scale = Waves.hp_scale(int(run.wave)) * diff
 	var dmg_scale = Waves.damage_scale(int(run.wave)) * diff
 	e.configure(arch, int(run.wave), run.loc, side, elite, trait_key, hp_scale, dmg_scale)
+	# a fighter that materialises inside a hazard must not lose health on the
+	# first frame: the tell and the bar both start from a full pool
+	e.hp = e.max_hp
+	e.invuln_t = maxf(float(e.invuln_t), 0.45)
+	e.refresh_health_bar()
 	e.face_towards(Vector3.ZERO)
 	fighters.append(e)
 	if _is_boss_type(type_id):
@@ -695,6 +753,9 @@ func close_level_up() -> void:
 func open_pause() -> void:
 	if paused_menu != null or ended:
 		return
+	# never freeze the pause screen behind a hitstop
+	_hitstop_until = 0
+	Engine.time_scale = 1.0
 	input_locked = true
 	paused_menu = PauseScript.new()
 	paused_menu.arena = self
@@ -801,6 +862,17 @@ func fx_parry(pos: Vector3) -> void:
 func fx_dust(pos: Vector3) -> void:
 	if fx != null:
 		fx.dust(pos)
+
+
+## Sparks and blood at the exact point of contact, as one-shot GPU particles.
+func fx_sparks(pos: Vector3, dir: Vector3, color: Color = Color("ffd27a")) -> void:
+	if fx != null:
+		fx.sparks(pos, dir, color)
+
+
+func fx_blood_burst(pos: Vector3, dir: Vector3) -> void:
+	if fx != null and show_blood:
+		fx.blood_burst(pos, dir)
 
 
 func fx_blood(pos: Vector3, dir: Vector3) -> void:

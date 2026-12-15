@@ -78,6 +78,11 @@ func configure(arch: Dictionary, wave: int, loc: Dictionary, side: String, elite
 		"yaw": randf() * TAU,
 	}
 	setup(cfg)
+	# every wave / elite / trait modifier is already folded into the cfg hp;
+	# from here the fighter starts at a full pool and the bar is told about it
+	hp = max_hp
+	invuln_t = 0.45
+	refresh_health_bar()
 	arch_id = str(arch["id"])
 	home = position
 	_setup_combat_components()
