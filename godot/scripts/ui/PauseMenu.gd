@@ -21,7 +21,7 @@ func _ready() -> void:
 	root.theme = Ui.theme()
 
 	var dim = ColorRect.new()
-	dim.color = Color(0.02, 0.015, 0.01, 0.74)
+	dim.color = Color(0.02, 0.015, 0.01, 0.62)
 	root.add_child(dim)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
