@@ -32,7 +32,7 @@ var radius_limit: float = 18.5
 ## gladiator reads in volume, the frame keeps the lower stands and the braziers
 ## in shot, and the horizon never enters the picture.
 const CAMERA_ANGLE_DEG := 54.0
-const CAMERA_HEIGHT := 20.5
+const CAMERA_HEIGHT := 15.0
 const CAMERA_FOV := 42.0
 const CAMERA_TAN := 1.3763878139587426   # tan(54°)
 ## Horizontal pull-back derived from the angle so the tilt never drifts:
@@ -43,8 +43,8 @@ const CAMERA_OFFSET := Vector3(0.0, CAMERA_HEIGHT, CAMERA_HEIGHT / CAMERA_TAN)
 ## the fight always has air ahead of the blade.
 ## The view is biased a couple of metres up-field, so the far rim of the sand and
 ## the base of the lower stands stay inside the frame behind the fighters.
-const CAMERA_FORWARD_BIAS := 3.0
-const CAMERA_FOLLOW := 0.42
+const CAMERA_FORWARD_BIAS := 1.2
+const CAMERA_FOLLOW := 0.65
 const CAMERA_FOLLOW_CLAMP := 6.5
 const CAMERA_LEAD := 0.55
 const CAMERA_LEAD_MAX := 3.4
