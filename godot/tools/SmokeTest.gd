@@ -1252,7 +1252,7 @@ func _run() -> void:
 		_check(Engine.time_scale < 0.2, "a hit drops the clock to 8%: hitstop %.2f" % Engine.time_scale)
 		await ta.get_tree().create_timer(0.25).timeout
 		_check(Engine.time_scale == 1.0, "and the clock comes straight back to 1.0")
-		var before_parts := ta.fx.get_child_count()
+		var before_parts: int = ta.fx.get_child_count()
 		ta.fx.sparks(ta.player.position + Vector3(0, 1.0, 0), Vector3.RIGHT)
 		ta.fx.blood_burst(ta.player.position + Vector3(0, 1.0, 0), Vector3.LEFT)
 		var bursts := 0
