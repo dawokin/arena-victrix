@@ -29,7 +29,7 @@ func _ready() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(center)
 	var panel = Ui.panel(22)
-	panel.custom_minimum_size = Vector2(660, 0)
+	panel.custom_minimum_size = Vector2(680, 0)
 	center.add_child(panel)
 	var v = Ui.vbox(10)
 	panel.add_child(v)
@@ -45,20 +45,21 @@ func _ready() -> void:
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	head.add_child(desc)
 	v.add_child(head)
-
+	v.add_child(_gold_rule())
 	v.add_child(_build_stats())
 	v.add_child(_build_settings())
 	v.add_child(_build_contract())
+	v.add_child(_gold_rule(0.7))
 	v.add_child(_build_footer())
 	v.add_child(_build_buttons())
 	SFXManager.hook_buttons(self, -12.0)
 	_refresh_stats()
 
 
+## Four stat tiles: the number is the hero of each cell, the caption sits above
+## it behind a hairline strip in the run accent.
 func _build_stats() -> Control:
-	var box = Ui.card(10)
 	var row = Ui.hbox(8)
-	box.add_child(row)
 	var specs = [
 		["wave", Loc.t("pause.wave")],
 		["time", Loc.t("pause.time")],
@@ -67,14 +68,59 @@ func _build_stats() -> Control:
 	]
 	for spec in specs:
 		var arr: Array = spec
+		var tile = Ui.card(9, Color(0.32, 0.25, 0.14, 0.75))
+		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var style = Ui.sb(Color(0.075, 0.062, 0.045, 0.92), Color(0.30, 0.24, 0.15, 0.9), 1, 6)
+		style.content_margin_left = 10
+		style.content_margin_right = 10
+		style.content_margin_top = 7
+		style.content_margin_bottom = 7
+		tile.add_theme_stylebox_override("panel", style)
 		var cell = Ui.vbox(1)
-		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cell.add_child(Ui.label(str(arr[1]), 10, Ui.MUTED))
-		var val = Ui.label("—", 18, Ui.GOLD)
+		tile.add_child(cell)
+		var cap = Ui.vbox(0)
+		cap.add_child(Ui.label(str(arr[1]).to_upper(), 9, Ui.MUTED))
+		var strip = ColorRect.new()
+		strip.color = Color(0.86, 0.64, 0.22, 0.55)
+		strip.custom_minimum_size = Vector2(18, 2)
+		cap.add_child(strip)
+		cell.add_child(cap)
+		var val = Ui.label("—", 22, Ui.GOLD)
 		cell.add_child(val)
 		stat_labels[str(arr[0])] = val
-		row.add_child(cell)
-	return box
+		row.add_child(tile)
+	return row
+
+
+## A hairline with a diamond in the middle: the same divider the lobby uses.
+func _gold_rule(strength: float = 1.0) -> Control:
+	var c = Control.new()
+	c.custom_minimum_size = Vector2(0, 10)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var line = ColorRect.new()
+	line.color = Color(0.72, 0.52, 0.20, 0.42 * strength)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.anchor_left = 0.0
+	line.anchor_right = 1.0
+	line.anchor_top = 0.5
+	line.anchor_bottom = 0.5
+	line.offset_bottom = 1.0
+	c.add_child(line)
+	var dia = ColorRect.new()
+	dia.color = Color(0.92, 0.72, 0.32, 0.75 * strength)
+	dia.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dia.anchor_left = 0.5
+	dia.anchor_right = 0.5
+	dia.anchor_top = 0.5
+	dia.anchor_bottom = 0.5
+	dia.offset_left = -3.0
+	dia.offset_right = 3.0
+	dia.offset_top = -3.0
+	dia.offset_bottom = 3.0
+	dia.pivot_offset = Vector2(3, 3)
+	dia.rotation_degrees = 45.0
+	c.add_child(dia)
+	return c
 
 
 func _build_settings() -> Control:
@@ -176,15 +222,21 @@ func _build_contract() -> Control:
 		var head = Ui.hbox(8)
 		head.add_child(Ui.label(Loc.l(c["name"]), 13, Ui.TEXT))
 		head.add_child(Ui.stretch(true, false))
-		head.add_child(Ui.label("%d/%d" % [mini(progress, goal), goal], 12, Ui.GOLD))
+		head.add_child(Ui.badge("%d/%d" % [mini(progress, goal), goal],
+			Color(0.16, 0.12, 0.07, 0.95), Ui.GOLD, 10))
 		v.add_child(head)
 		var desc = Ui.wrapped(Loc.l(c["desc"]), 11, Ui.MUTED)
 		v.add_child(desc)
+		var m = Ui.bar(Ui.GOLD, 5)
+		m.max_value = float(maxi(goal, 1))
+		m.value = float(mini(progress, goal))
+		v.add_child(m)
 	return box
 
 
 func _build_footer() -> Control:
 	var row = Ui.hbox(8)
+	row.custom_minimum_size = Vector2(0, 16)
 	row.add_child(Ui.label("ЛКМ — атака · ПКМ — блок · Q — спецудар · G — толчок", 11, Ui.MUTED))
 	row.add_child(Ui.stretch(true, false))
 	var rec = ""
