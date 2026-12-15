@@ -26,8 +26,8 @@ WARNING: DoF blur is only available when using the Forward+ or Mobile renderers.
 telegraph shot: arc verts=408 progress=0.95 wedge verts=147 kind=1
   shot user://shots/08-telegraph.png 1600x900 err=0
 REPORT meshes=1272
-REPORT camera pos=(-0.136624, 20.5, 9.14194) rot_deg=(-54.0, 0.0, 0.0) fov=42.0005416870117
-REPORT player pos=(0.754789, 0.0, -2.232711) scale=(1.0, 1.0, 1.0) visible=true
+REPORT camera pos=(0.021379, 15.0, 7.847813) rot_deg=(-54.0, 0.0, 0.0) fov=42.0002136230469
+REPORT player pos=(0.130303, 0.0, -1.555266) scale=(1.0, 1.0, 1.0) visible=true
 REPORT player mesh count=207
    player mesh TelegraphSector local_size=(5.947414, 0.00001, 3.103297) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.03, 0.0)
    player mesh PlayerRing local_size=(1.6, 0.14, 1.6) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.045, 0.0)
@@ -248,7 +248,11 @@ REPORT run wave=1 training=false loc={ "id": "colosseum", "order": 0, "name": { 
    biggest @MeshInstance3D@1078 vol=65 gpos=(-18.26328, 2.5, 26.45893) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
   shot user://shots/04-pause.png 1600x900 err=0
   shot user://shots/06-rig.png 1600x900 err=0
-  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(2.052216, 0.162417, -2.688425) victim_pos=(1.371359, 0.0, -1.228162)
+  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(1.569624, 0.160049, -2.397764) victim_pos=(0.836617, 0.0, -0.958297)
   shot user://shots/07-ragdoll.png 1600x900 err=0
   shot user://shots/05-overhead.png 1600x900 err=0
 === shots: 8 ===
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
