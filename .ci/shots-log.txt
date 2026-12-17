@@ -23,11 +23,12 @@ WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using th
 WARNING: DoF blur is only available when using the Forward+ or Mobile renderers.
      at: camera_attributes_set_dof_blur (servers/rendering/storage/camera_attributes_storage.cpp:70)
   shot user://shots/03-arena.png 1600x900 err=0
-telegraph shot: parry arc verts=408 progress=0.92 wedge verts=147 kind=1
+telegraph shot: parry arc verts=408 progress=0.92 wedge verts=147 kind=1 trail points=1
   shot user://shots/08-telegraph.png 1600x900 err=0
-REPORT meshes=1293
-REPORT camera pos=(-0.375488, 16.5, 13.3485) rot_deg=(-54.0, 0.0, 0.0) fov=42.1736755371094
-REPORT player pos=(-0.387813, 0.0, -1.796525) scale=(1.0, 1.0, 1.0) visible=true
+  shot user://shots/08-telegraph.png 1600x900 err=0
+REPORT meshes=1297
+REPORT camera pos=(-0.060351, 16.5, 12.84) rot_deg=(-54.0, 0.0, 0.0) fov=42.0079498291016
+REPORT player pos=(-0.067678, 0.0, -2.197244) scale=(1.0, 1.0, 1.0) visible=true
 REPORT player mesh count=206
    player mesh PlayerRing local_size=(1.6, 0.14, 1.6) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.045, 0.0)
    player mesh PlayerChevron local_size=(0.34, 0.22, 0.12) scale=(1.0, 1.0, 1.0) pos=(0.0, 2.72, 0.0)
@@ -230,7 +231,7 @@ REPORT player mesh count=206
    player mesh CapeFold3_1 local_size=(0.03, 0.2668, 0.02) scale=(1.0, 1.0, 1.0) pos=(0.1079, -0.1334, 0.012)
    player mesh CapeHem local_size=(0.555, 0.035, 0.03) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.27, 0.02)
    player mesh @MeshInstance3D@1389 local_size=(1.334, 0.005, 1.334) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.015, 0.0)
-   player mesh @MeshInstance3D@1390 local_size=(1.829197, 0.00001, 1.828616) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.02, 0.0)
+   player mesh @MeshInstance3D@1390 local_size=(1.828844, 0.00001, 1.829377) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.02, 0.0)
    player mesh @MeshInstance3D@1391 local_size=(0.110019, 0.00001, 0.006754) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.02, 0.0)
    player mesh @MeshInstance3D@1392 local_size=(1.44, 0.086603, 1.44) scale=(1.0, 0.6, 1.0) pos=(0.0, 0.05, 0.0)
    player mesh HealthPlate local_size=(1.15, 0.17, 0.0) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.0)
@@ -247,11 +248,7 @@ REPORT run wave=1 training=false loc={ "id": "colosseum", "order": 0, "name": { 
    biggest @MeshInstance3D@1083 vol=65 gpos=(-28.46741, 2.5, 14.94085) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
   shot user://shots/04-pause.png 1600x900 err=0
   shot user://shots/06-rig.png 1600x900 err=0
-  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(2.177159, 0.27782, 2.186435) victim_pos=(0.985245, 0.0, 1.00923)
+  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(0.687696, 0.155664, 3.775203) victim_pos=(-0.112482, 0.0, 2.513732)
   shot user://shots/07-ragdoll.png 1600x900 err=0
   shot user://shots/05-overhead.png 1600x900 err=0
-=== shots: 8 ===
-WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
-     at: cleanup (core/object/object.cpp:2378)
-ERROR: 2 resources still in use at exit (run with --verbose for details).
-   at: clear (core/io/resource.cpp:614)
+=== shots: 9 ===
