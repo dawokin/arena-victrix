@@ -31,6 +31,9 @@ const IMPULSE_MAX := 5.5
 ## A body that stays this slow for this long is frozen for good.
 const SETTLE_SPEED := 0.30
 const SETTLE_TIME := 2.5
+## The colour of the fallen fighter's board. `spawn()` fills it from the
+## palette; `_add_body()` (a static helper) reads it when it builds the shield.
+static var _shield_tint: Color = Color("b3121a")
 
 ## Cone-twist limits per joint, in degrees: `[swing, twist]`. A shoulder may
 ## swing wide but must not twist the forearm through the elbow; a knee only
@@ -81,6 +84,7 @@ static func spawn(parent: Node3D, rig: Dictionary, impulse: Vector3, palette: Di
 	var cloth_dark: Color = palette.get("cloth_dark", Color("3b2a1c"))
 	var bronze: Color = palette.get("metal", Color("c08a3e"))
 	var skin: Color = palette.get("skin", Color("c9986a"))
+	_shield_tint = palette.get("shield", Color("b3121a"))
 
 	# ---- torso chain ------------------------------------------------------
 	# The visible body is a lofted torso and pelvis with a belt and a skirt of
@@ -277,7 +281,7 @@ static func _add_body(root: Node3D, reg: Dictionary, body_name: String, pivot,
 		# Round 23: the board kept the fighter's own paint. The mesh colours live
 		# in vertex attributes, so it needs the vertex-colour material — the old
 		# white override is exactly why every enemy's shield went white on death.
-		var shield_col: Color = palette.get("shield", Color("b3121a"))
+		var shield_col: Color = _shield_tint
 		board.mesh = MeshKit.lathe_arc(0.34, 0.30, 84.0, 12,
 			shield_col.darkened(0.32), shield_col, 3)
 		board.material_override = _vc_mat(0.70)

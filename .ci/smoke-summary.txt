@@ -1,20 +1,2 @@
-  FAIL compiles: res://scripts/game/Ragdoll.gd
-  FAIL all 48 scripts compile
-  FAIL killing an enemy counts (colosseum)
-  FAIL death spawns a physics ragdoll (colosseum)
-  FAIL killing an enemy counts (carthage)
-  FAIL death spawns a physics ragdoll (carthage)
-  FAIL killing an enemy counts (germania)
-  FAIL death spawns a physics ragdoll (germania)
-  FAIL the kill spawns a corpse
-=== checks: 389 failures: 9 ===
-FAILED: script failed to compile: res://scripts/game/Ragdoll.gd
-FAILED: all 48 scripts compile
-FAILED: killing an enemy counts (colosseum)
-FAILED: death spawns a physics ragdoll (colosseum)
-FAILED: killing an enemy counts (carthage)
-FAILED: death spawns a physics ragdoll (carthage)
-FAILED: killing an enemy counts (germania)
-FAILED: death spawns a physics ragdoll (germania)
-FAILED: the kill spawns a corpse
-SMOKE TEST FAILED
+=== checks: 407 failures: 0 ===
+SMOKE TEST PASSED
