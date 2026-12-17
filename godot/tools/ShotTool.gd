@@ -158,7 +158,18 @@ func _run() -> void:
 		ply.trail_tint = Color("7dffa8")
 		ply._set_state("strike")
 		ply.state_t = 0.0
-		await _wait(0.09)
+		# headless runs at a handful of frames per second, so a real-time sweep
+		# would sample the blade once: step the arm by hand to build the fan
+		var arm_basis: Basis = Basis.IDENTITY
+		if ply.weapon_node != null:
+			arm_basis = ply.weapon_node.basis
+		var step := 0
+		while step < 8:
+			ply._update_trail(0.006)
+			if ply.weapon_node != null:
+				ply.weapon_node.rotate_y(deg_to_rad(-10.0))
+			step += 1
+		await _frames(1)
 		print("telegraph shot: parry arc verts=", mine.vertex_count,
 			" progress=", mine.progress,
 			" wedge verts=", thrust.vertex_count, " kind=", thrust.kind,
@@ -166,8 +177,11 @@ func _run() -> void:
 		await _shot("08-telegraph")
 		mine.hide_zone()
 		thrust.queue_free()
+		if ply.weapon_node != null:
+			ply.weapon_node.basis = arm_basis
+		ply._trail.clear()
+		ply._set_state("idle")
 		ply.trail_tint = Color(0, 0, 0, 0)
-		await _shot("08-telegraph")
 
 	var stage = App.host.get_child(0) if App.host != null and App.host.get_child_count() > 0 else null
 	if stage != null:
