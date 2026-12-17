@@ -648,3 +648,10 @@ static func _ease_in_out_cubic(x: float) -> float:
 static func _ease_out_cubic(x: float) -> float:
 	var f := 1.0 - clampf(x, 0.0, 1.0)
 	return 1.0 - f * f * f
+
+
+## The strike's curve: 90 % of the arc in the first half of the explode window,
+## which is what makes the blow look instantaneous rather than pushed.
+static func _ease_out_quint(x: float) -> float:
+	var f := 1.0 - clampf(x, 0.0, 1.0)
+	return 1.0 - f * f * f * f * f
