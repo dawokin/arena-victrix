@@ -25,9 +25,9 @@ WARNING: DoF blur is only available when using the Forward+ or Mobile renderers.
   shot user://shots/03-arena.png 1600x900 err=0
 telegraph shot: arc verts=408 progress=0.95 wedge verts=147 kind=1
   shot user://shots/08-telegraph.png 1600x900 err=0
-REPORT meshes=1285
-REPORT camera pos=(-0.042713, 16.5, 6.842622) rot_deg=(-54.0, 0.0, 0.0) fov=42.000244140625
-REPORT player pos=(-0.631028, 0.0, -2.21136) scale=(1.0, 1.0, 1.0) visible=true
+REPORT meshes=1286
+REPORT camera pos=(-0.030062, 16.5, 6.827299) rot_deg=(-54.0, 0.0, 0.0) fov=42.0007667541504
+REPORT player pos=(-0.419001, 0.0, -2.479506) scale=(1.0, 1.0, 1.0) visible=true
 REPORT player mesh count=207
    player mesh TelegraphSector local_size=(5.947414, 0.00001, 3.103297) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.03, 0.0)
    player mesh PlayerRing local_size=(1.6, 0.14, 1.6) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.045, 0.0)
@@ -248,7 +248,7 @@ REPORT run wave=1 training=false loc={ "id": "colosseum", "order": 0, "name": { 
    biggest @MeshInstance3D@1083 vol=65 gpos=(-28.46741, 2.5, 14.94085) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
   shot user://shots/04-pause.png 1600x900 err=0
   shot user://shots/06-rig.png 1600x900 err=0
-  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(0.630159, 0.129339, -2.696811) victim_pos=(0.549189, 0.0, -1.271562)
+  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(0.057751, 0.132934, -2.993289) victim_pos=(-0.133617, 0.0, -1.585129)
   shot user://shots/07-ragdoll.png 1600x900 err=0
   shot user://shots/05-overhead.png 1600x900 err=0
 === shots: 8 ===
