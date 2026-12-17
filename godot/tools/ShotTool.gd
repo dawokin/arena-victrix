@@ -169,7 +169,7 @@ func _run() -> void:
 			if ply.weapon_node != null:
 				ply.weapon_node.rotate_y(deg_to_rad(-10.0))
 			step += 1
-		await _frames(1)
+		await _wait(0.03)
 		print("telegraph shot: parry arc verts=", mine.vertex_count,
 			" progress=", mine.progress,
 			" wedge verts=", thrust.vertex_count, " kind=", thrust.kind,
