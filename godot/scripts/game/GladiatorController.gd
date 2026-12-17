@@ -224,9 +224,10 @@ func _try_attack() -> void:
 		combo = 1
 	combo_timer = 1.1
 	# heavy steel has to be felt: a longer wind-up, then the whole mass lands
-	var heavy_kind := _weapon_kind() == "greatsword" or _weapon_kind() == "mace"
+	var kind_now := _weapon_kind(str(w["id"]))
+	var heavy_kind: bool = kind_now == "greatsword" or kind_now == "mace"
 	attack_windup = clampf(float(w["cooldown"]) * (0.30 if heavy_kind else 0.22), 0.06, 0.24)
-	var speed := run.attack_speed_mult
+	var speed: float = float(run.attack_speed_mult)
 	if berserk_t > 0.0:
 		speed *= 1.25
 	attack_recover = maxf(0.07, float(w["cooldown"]) * 0.55 / speed)
