@@ -325,7 +325,7 @@ func _hit_enemy(e, base_dmg: float, knock: float, stun_time: float) -> void:
 		# ---- impact: micro hitstop, camera trauma and a burst at the contact
 		var weapon_id := str(run.weapon().get("id", "gladius")) if run != null else "gladius"
 		var heavy: bool = crit or back or combo == 3 or weapon_id in ["labrys", "mace", "cestus"]
-		arena.hitstop(0.055 if heavy else 0.035)
+		arena.hitstop(0.065 if heavy else 0.035)
 		arena.add_trauma(0.4 if heavy else 0.18)
 		e.hit_flash(Color(1.0, 0.95, 0.7) if (crit or back) else Color(1.0, 0.35, 0.25))
 		var blocked_hit: bool = bool(res.get("blocked", false))
@@ -735,11 +735,11 @@ func _check_parry(attacker) -> bool:
 	if attacker != null and attacker.has_method("take_damage"):
 		var counter = float(run.weapon()["damage"]) * run.dmg_mult * 0.8
 		attacker.take_damage(counter, position, self, {"ignore_block": true, "stun": 1.2})
-	arena.hitstop(0.055)
+	arena.hitstop(0.065)
 	arena.add_trauma(0.4)
-	arena.fx_sparks(position + forward() * 1.0, forward(), Color("bfe9ff"))
-	arena.fx_ring(position + forward() * 0.8, 1.5, Color("00ffcc"))
-	arena.fx_tag(position + Vector3(0, 2.6, 0), Loc.t("combat.parry"), Color("00ffcc"))
+	arena.fx_sparks(position + forward() * 1.0, forward(), Color("9be07a"))
+	arena.fx_ring(position + forward() * 0.8, 1.7, Color("1cff85"))
+	arena.fx_tag(position + Vector3(0, 2.6, 0), Loc.t("combat.parry"), Color("1cff85"))
 	arena.fx_shake(0.3)
 	SFXManager.play_at("parry_perfect", position + forward() * 0.8, -2.0, 1.0)
 	# the perfect block is a weapon: a shockwave stuns the ring around you,

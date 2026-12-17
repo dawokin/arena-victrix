@@ -172,7 +172,12 @@ func embers(pos: Vector3) -> void:
 		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 		mat.albedo_texture = soft_dot()
+		# two embers and one soft grey wisp of smoke above the coals
+		var smoke := i == 2
 		var warm := Color(1.0, 0.58 + randf() * 0.2, 0.22, 0.85)
+		if smoke:
+			quad.size = Vector2(0.5, 0.5)
+			warm = Color(0.42, 0.36, 0.31, 0.35)
 		mat.albedo_color = warm
 		mi.material_override = mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
