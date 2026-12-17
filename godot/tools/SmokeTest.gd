@@ -1488,8 +1488,9 @@ func _run() -> void:
 			_check(player.berserk_t > 0.0, "fury at full triggers berserk")
 			await _frames(20)
 			_check(hc._grade > 0.15, "berserk drains the colour out of the arena (%.2f)" % hc._grade)
-			_check(hc.env.adjustment_saturation < 1.05,
-				"the berserk grade desaturates toward crimson (%.2f)" % hc.env.adjustment_saturation)
+			var grade_env: Environment = hc.world_env.environment
+			_check(grade_env.adjustment_saturation < 1.05,
+				"the berserk grade desaturates toward crimson (%.2f)" % grade_env.adjustment_saturation)
 			_check(hc.camera.fov > 43.5,
 				"berserk widens the frame by four degrees (%.2f)" % hc.camera.fov)
 			player.berserk_t = 0.0

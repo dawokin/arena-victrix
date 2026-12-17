@@ -445,16 +445,19 @@ func _update_camera(delta: float) -> void:
 ## sand goes blood-warm and the fires burn hotter. Everything eases back in a
 ## second when the fury runs out.
 func _tick_grade(delta: float) -> void:
-	if env == null or not env.adjustment_enabled:
+	if world_env == null or world_env.environment == null:
+		return
+	var sky_env: Environment = world_env.environment
+	if not sky_env.adjustment_enabled:
 		return
 	var want: float = 0.0
 	if player != null and is_instance_valid(player) and player.berserk_t > 0.0:
 		want = 1.0
 	_grade = move_toward(_grade, want, delta * 2.4)
-	env.adjustment_saturation = lerpf(1.05, 0.80, _grade)
-	env.adjustment_contrast = lerpf(1.06, 1.16, _grade)
-	env.adjustment_brightness = lerpf(1.0, 1.04, _grade)
-	env.glow_intensity = lerpf(0.35, 0.52, _grade)
+	sky_env.adjustment_saturation = lerpf(1.05, 0.80, _grade)
+	sky_env.adjustment_contrast = lerpf(1.06, 1.16, _grade)
+	sky_env.adjustment_brightness = lerpf(1.0, 1.04, _grade)
+	sky_env.glow_intensity = lerpf(0.35, 0.52, _grade)
 	if sun != null:
 		sun.light_color = Color("ffdfa8").lerp(Color("ff9a5c"), _grade)
 
