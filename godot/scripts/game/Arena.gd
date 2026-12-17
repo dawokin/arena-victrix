@@ -81,6 +81,13 @@ var _ember_t: float = 0.0
 var input_locked: bool = false
 var ended: bool = false
 var _crowd_roar_t: float = 0.0
+## Round 23: a kill chain. Consecutive kills inside STREAK_WINDOW keep building
+## a streak that pays fury, gold sparks and a crowd roar — the "one more wave"
+## pull of a horde game instead of a polite duel.
+const STREAK_WINDOW := 2.5
+
+var streak: int = 0
+var streak_t: float = 0.0
 var level_up_pending: bool = false
 var player_dead: bool = false
 var death_timer: float = 0.0
@@ -267,6 +274,10 @@ func _spawn_player() -> void:
 func _process(delta: float) -> void:
 	_tick_hitstop()
 	_crowd_roar_t = maxf(0.0, _crowd_roar_t - delta)
+	if streak_t > 0.0:
+		streak_t = maxf(0.0, streak_t - delta)
+		if streak_t <= 0.0:
+			streak = 0
 	elapsed += delta
 	if run != null:
 		run.elapsed = elapsed
@@ -931,8 +942,32 @@ func on_fighter_died(f) -> void:
 		if fx != null:
 			fx.blood(f.position + Vector3(0, 1.0, 0), Vector3.UP, 10)
 			fx.ring(f.position, 1.1, Color("c02020"))
+		_grant_streak(f)
 		if leveled:
 			offer_level_up()
+
+
+## Kill chain: fury for every link (berserk comes roaring back), a gold burst
+## that grows with the streak, and a crowd roar every fifth kill.
+func _grant_streak(f) -> void:
+	if streak_t > 0.0:
+		streak += 1
+	else:
+		streak = 1
+	streak_t = STREAK_WINDOW
+	var alive_player = player != null and is_instance_valid(player) and player.is_alive()
+	if alive_player:
+		player.add_fury(3.0 + minf(6.0, float(streak) * 0.5))
+	if fx != null:
+		fx.sparks(f.position + Vector3(0, 0.9, 0), Vector3.UP, Color("ffcf5a"))
+		fx.ring(f.position, 0.9 + minf(1.2, float(streak) * 0.12), Color("f0b437"))
+	if streak > 0 and streak % 5 == 0:
+		SFXManager.play_at("crowd_cheer", f.position, -4.0, 1.12)
+		if alive_player:
+			player.add_fury(10.0)
+		if crowd != null:
+			crowd.set_excite(1.0)
+		banner(Loc.tf("hud.killstreak", [str(streak)]))
 
 
 func on_fighter_damaged(f, dmg: float, from_pos: Vector3, res: Dictionary) -> void:

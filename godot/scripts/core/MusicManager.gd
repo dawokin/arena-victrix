@@ -109,7 +109,10 @@ var _players: Array[AudioStreamPlayer] = []
 var _stinger_player: AudioStreamPlayer = null
 var _stingers: Array = []
 var _active: int = 0
-var _volume_tween: Tween = null
+## One tween per player. The old single `_volume_tween` was killed by the very
+## next call, so starting a track and then fading the outgoing one cancelled the
+## incoming fade and left the new bed stuck at -60 dB: audible silence.
+var _volume_tweens: Dictionary = {}
 
 var _library: Dictionary = {}        # state -> {"*": [paths], loc -> [paths]}
 var _last_track: Dictionary = {}     # state -> path of the previously played track
@@ -142,19 +145,23 @@ func _ready() -> void:
 	_stinger_player.volume_db = SILENT_DB
 	_stinger_player.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_stinger_player)
-	_music_volume = float(Save.get_setting("music_volume", 70))
-	_sfx_volume = float(Save.get_setting("volume", 80))
+	_music_volume = sanitise_volume(Save.get_setting("music_volume", 70))
+	_sfx_volume = sanitise_volume(Save.get_setting("volume", 80))
 	apply_volumes()
 	scan_library()
 	if OS.has_feature("web"):
 		_unlocked = false
-	# the lobby is the first screen, so start there; combat/menu states take over
-	call_deferred("play_state", MENU, {"silent_ok": true})
+	# the lobby is the first screen, so start there; combat/menu states take over.
+	# `force` so a boot that lands on the very same state still gets a bed.
+	call_deferred("play_state", MENU, {"silent_ok": true, "force": true})
+	var guard := get_tree().create_timer(FADE + 1.0)
+	guard.timeout.connect(ensure_audible)
 
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton or event is InputEventKey or event is InputEventScreenTouch:
 		unlock_audio()
+		ensure_audible()
 
 
 func _notification(what: int) -> void:
@@ -516,16 +523,43 @@ static func set_loop(stream: AudioStream, loop: bool) -> void:
 
 
 func _tween_volume(player: AudioStreamPlayer, target_db: float, seconds: float) -> void:
-	if _volume_tween != null and _volume_tween.is_valid():
-		_volume_tween.kill()
-	_volume_tween = create_tween()
-	_volume_tween.set_parallel(true)
-	_volume_tween.set_ease(Tween.EASE_IN_OUT)
-	_volume_tween.tween_property(player, "volume_db", target_db, seconds)
-	_volume_tween.set_process_mode(Tween.TWEEN_PROCESS_IDLE)
-	for other in _players:
-		if other != player and other.playing and other.volume_db > SILENT_DB + 1.0:
-			_volume_tween.tween_property(other, "volume_db", SILENT_DB, seconds)
+	if player == null:
+		return
+	var previous: Tween = _volume_tweens.get(player, null)
+	if previous != null and previous.is_valid():
+		previous.kill()
+	var tw := create_tween()
+	tw.set_ease(Tween.EASE_IN_OUT)
+	tw.set_process_mode(Tween.TWEEN_PROCESS_IDLE)
+	tw.tween_property(player, "volume_db", target_db, seconds)
+	_volume_tweens[player] = tw
+
+
+## A bed that should be audible but is not (a stalled tween, a paused tree, an
+## old save with the slider at 0.7 %) is restarted instead of staying silent.
+func ensure_audible() -> bool:
+	if _state == "" or _music_volume <= 0.5:
+		return false
+	if _players.is_empty():
+		return false
+	var p: AudioStreamPlayer = _players[_active]
+	if p.stream == null:
+		return false
+	if p.playing and p.volume_db > SILENT_DB + 6.0:
+		return false
+	if not p.playing:
+		p.play()
+	p.volume_db = JINGLE_DB if JINGLES.has(_state) else BED_DB
+	return true
+
+
+## Older saves kept the slider as a 0..1 fraction; 0.7 read as 0.7 % and the
+## whole soundtrack was inaudible. Anything in (0, 1] is treated as a fraction.
+static func sanitise_volume(raw: Variant) -> float:
+	var v := float(raw)
+	if v > 0.0 and v <= 1.001:
+		v *= 100.0
+	return clampf(v, 0.0, 100.0)
 
 
 ## Short one-shot cue over the bed (boss entrance). Never loops, and it does

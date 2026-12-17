@@ -14,10 +14,10 @@
   {
    "sheet": "ability_icons.png",
    "region": [
-    10,
-    10,
-    236,
-    202
+    0,
+    0,
+    256,
+    256
    ],
    "png": "assets/ui/icons/art/attack.png",
    "tres": "assets/ui/icons/art/attack.tres"
@@ -36,10 +36,10 @@
   {
    "sheet": "ability_icons.png",
    "region": [
-    266,
-    10,
-    236,
-    202
+    256,
+    0,
+    256,
+    256
    ],
    "png": "assets/ui/icons/art/block.png",
    "tres": "assets/ui/icons/art/block.tres"
@@ -58,10 +58,10 @@
   {
    "sheet": "ability_icons.png",
    "region": [
-    522,
-    10,
-    236,
-    202
+    512,
+    0,
+    256,
+    256
    ],
    "png": "assets/ui/icons/art/dash.png",
    "tres": "assets/ui/icons/art/dash.tres"
@@ -80,10 +80,10 @@
   {
    "sheet": "ability_icons.png",
    "region": [
-    778,
-    10,
-    236,
-    202
+    768,
+    0,
+    256,
+    256
    ],
    "png": "assets/ui/icons/art/special.png",
    "tres": "assets/ui/icons/art/special.tres"
@@ -102,10 +102,10 @@
   {
    "sheet": "ability_icons.png",
    "region": [
-    10,
-    266,
-    236,
-    195
+    0,
+    256,
+    256,
+    256
    ],
    "png": "assets/ui/icons/art/shove.png",
    "tres": "assets/ui/icons/art/shove.tres"
@@ -124,10 +124,10 @@
   {
    "sheet": "ability_icons.png",
    "region": [
-    266,
-    266,
-    236,
-    196
+    256,
+    256,
+    256,
+    256
    ],
    "png": "assets/ui/icons/art/berserk.png",
    "tres": "assets/ui/icons/art/berserk.tres"
@@ -146,10 +146,10 @@
   {
    "sheet": "ability_icons.png",
    "region": [
-    522,
-    266,
-    236,
-    195
+    512,
+    256,
+    256,
+    256
    ],
    "png": "assets/ui/icons/art/throw.png",
    "tres": "assets/ui/icons/art/throw.tres"
@@ -168,10 +168,10 @@
   {
    "sheet": "ability_icons.png",
    "region": [
-    778,
-    266,
-    236,
-    195
+    768,
+    256,
+    256,
+    256
    ],
    "png": "assets/ui/icons/art/counterattack.png",
    "tres": "assets/ui/icons/art/counterattack.tres"
@@ -190,10 +190,10 @@
   {
    "sheet": "ability_icons.png",
    "region": [
-    10,
-    522,
-    236,
-    186
+    0,
+    512,
+    256,
+    256
    ],
    "png": "assets/ui/icons/art/backstab.png",
    "tres": "assets/ui/icons/art/backstab.tres"
@@ -212,10 +212,10 @@
   {
    "sheet": "ability_icons.png",
    "region": [
-    266,
-    522,
-    236,
-    188
+    256,
+    512,
+    256,
+    256
    ],
    "png": "assets/ui/icons/art/net.png",
    "tres": "assets/ui/icons/art/net.tres"
@@ -234,10 +234,10 @@
   {
    "sheet": "ability_icons.png",
    "region": [
-    522,
-    522,
-    236,
-    188
+    512,
+    512,
+    256,
+    256
    ],
    "png": "assets/ui/icons/art/rage_jump.png",
    "tres": "assets/ui/icons/art/rage_jump.tres"
@@ -256,10 +256,10 @@
   {
    "sheet": "ability_icons.png",
    "region": [
-    778,
-    522,
-    236,
-    187
+    768,
+    512,
+    256,
+    256
    ],
    "png": "assets/ui/icons/art/stamina.png",
    "tres": "assets/ui/icons/art/stamina.tres"
@@ -278,10 +278,10 @@
   {
    "sheet": "ability_icons.png",
    "region": [
-    10,
-    778,
-    236,
-    179
+    0,
+    768,
+    256,
+    256
    ],
    "png": "assets/ui/icons/art/laurels.png",
    "tres": "assets/ui/icons/art/laurels.tres"
@@ -300,10 +300,10 @@
   {
    "sheet": "ability_icons.png",
    "region": [
-    266,
-    778,
-    236,
-    180
+    256,
+    768,
+    256,
+    256
    ],
    "png": "assets/ui/icons/art/denarii.png",
    "tres": "assets/ui/icons/art/denarii.tres"
@@ -322,10 +322,10 @@
   {
    "sheet": "ability_icons.png",
    "region": [
-    522,
-    778,
-    236,
-    180
+    512,
+    768,
+    256,
+    256
    ],
    "png": "assets/ui/icons/art/allies.png",
    "tres": "assets/ui/icons/art/allies.tres"
@@ -344,10 +344,10 @@
   {
    "sheet": "ability_icons.png",
    "region": [
-    778,
-    778,
-    236,
-    179
+    768,
+    768,
+    256,
+    256
    ],
    "png": "assets/ui/icons/art/revive.png",
    "tres": "assets/ui/icons/art/revive.tres"

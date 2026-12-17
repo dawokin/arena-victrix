@@ -78,10 +78,13 @@ static func affixes(wave: int) -> Array:
 	return pool
 
 
+## Round 23: a horde, not a queue. Every wave fields one more pair of bodies
+## than the old `3 + wave`, and the cap rose from 15 to 20, so the sand is
+## crowded by wave 6 and stays that way.
 static func total_enemies(wave: int) -> int:
 	if wave <= 1:
-		return 3
-	return mini(3 + wave, 15)
+		return 5
+	return mini(4 + wave, 20)
 
 
 ## Round 20: a squad has roles, not just a head count.

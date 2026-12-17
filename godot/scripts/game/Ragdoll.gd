@@ -264,7 +264,9 @@ static func _add_body(root: Node3D, reg: Dictionary, body_name: String, pivot,
 		blade.name = "Blade"
 		blade.mesh = MeshKit.diamond_blade(0.70, 0.055, 0.016,
 			Color("b9c6d8"), Color("e6eef8"))
-		blade.material_override = _mat(Color.WHITE, 0.3, 0.8)
+		# the blade carries its steel in VERTEX colours: a flat white override was
+		# what turned every dropped sword into a chalk stick
+		blade.material_override = _vc_mat(0.30, 0.85)
 		blade.position = Vector3(0, -0.28, 0.06)
 		blade.rotation_degrees = Vector3(0, 0, 90.0)
 		rb.add_child(blade)
@@ -272,9 +274,13 @@ static func _add_body(root: Node3D, reg: Dictionary, body_name: String, pivot,
 		# a curved scutum: an arc segment of a cylinder, not a flat red slab
 		var board := MeshInstance3D.new()
 		board.name = "Shield"
+		# Round 23: the board kept the fighter's own paint. The mesh colours live
+		# in vertex attributes, so it needs the vertex-colour material — the old
+		# white override is exactly why every enemy's shield went white on death.
+		var shield_col: Color = palette.get("shield", Color("b3121a"))
 		board.mesh = MeshKit.lathe_arc(0.34, 0.30, 84.0, 12,
-			Color("7d1017"), Color("b3121a"), 3)
-		board.material_override = _mat(Color.WHITE, 0.7)
+			shield_col.darkened(0.32), shield_col, 3)
+		board.material_override = _vc_mat(0.70)
 		board.position = Vector3(0, -0.18, 0.04)
 		board.rotation_degrees = Vector3(0, 0, 0)
 		rb.add_child(board)

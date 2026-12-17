@@ -164,8 +164,19 @@ class Slicer:
     # -- icon sheet ------------------------------------------------------
     @staticmethod
     def _art_box(cell: Image.Image) -> tuple[int, int, int, int]:
-        """Inner illustration of an icon cell: the gold frame and the caption
-        bar are dropped so the art can sit in a 40 px HUD slot."""
+        """Inner illustration of an icon cell.
+
+        Round 23: the shipped sheet is caption-free art painted edge to edge
+        (no gold frame, no caption bar), so the illustration IS the whole cell.
+        The old detector looked for the caption band and would now crop into
+        the picture itself.
+        """
+        return (0, 0, cell.width, cell.height)
+
+    @staticmethod
+    def _art_box_legacy(cell: Image.Image) -> tuple[int, int, int, int]:
+        """Previous caption-aware crop, kept for reference: the caption bar is
+        separated from the art by a run of dark rows followed by bright text."""
         grey = cell.convert("L")
         width, height = grey.size
         pixels = grey.load()

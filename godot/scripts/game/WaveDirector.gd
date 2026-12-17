@@ -7,11 +7,12 @@ const Waves = preload("res://scripts/data/Waves.gd")
 var arena = null
 var wave: int = 1
 var state: String = "prep"
-var timer: float = 3.5
+var timer: float = 2.0
 var spawn_queue: Array = []
 var spawn_timer: float = 0.0
 
-const PREP_TIME := 4.0
+## Round 23: 2.2 s between waves — enough to breathe, not enough to get bored.
+const PREP_TIME := 2.2
 const TRAINING_GOAL := 12
 
 
@@ -67,7 +68,7 @@ func _start_wave(n: int) -> void:
 	# the throwers last so their glowing steel arrives against a live crowd
 	spawn_queue.sort_custom(func(a, b): return _role_rank(a) < _role_rank(b))
 	state = "fight"
-	spawn_timer = 0.45
+	spawn_timer = 0.30
 	arena.banner(Loc.tf("wave.set", [Waves.roman(n), Waves.title(n)]))
 	SFXManager.play_at("crowd_cheer", Vector3.ZERO, -6.0, 1.0)
 	arena.on_wave_started(n)
@@ -78,7 +79,7 @@ func _tick_fight(delta: float) -> void:
 		# still deploying: never call the wave cleared while enemies are queued
 		spawn_timer -= delta
 		if spawn_timer <= 0.0:
-			spawn_timer = maxf(0.12, 0.40 - float(wave) * 0.012)
+			spawn_timer = maxf(0.09, 0.30 - float(wave) * 0.010)
 			var item: Dictionary = spawn_queue.pop_front()
 			arena.spawn_enemy(str(item["type"]), bool(item["elite"]), str(item["trait_key"]), "enemy")
 		return

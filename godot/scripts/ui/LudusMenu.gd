@@ -368,21 +368,27 @@ func _mode_card(key: String, title: String, desc: String, enabled: bool, badge: 
 	return card
 
 
-## A round icon plate: the sliced ability art inside a gold ring.
+## A round icon plate: the ability art masked into the gold ring.
+## Round 23: the plate CLIPS its child to the drawn circle, so a square icon can
+## no longer poke its corners out of a round frame.
 func _medallion(icon_name: String, side: int, accent: Color) -> Control:
 	var holder = PanelContainer.new()
-	var s = Ui.sb(Color(0.16, 0.125, 0.075, 0.95), accent.darkened(0.10), 1, side / 2)
-	s.content_margin_left = 3
-	s.content_margin_right = 3
-	s.content_margin_top = 3
-	s.content_margin_bottom = 3
+	var s = Ui.sb(Color(0.10, 0.075, 0.045, 1.0), accent, 2, side / 2)
+	s.content_margin_left = 4
+	s.content_margin_right = 4
+	s.content_margin_top = 4
+	s.content_margin_bottom = 4
+	s.shadow_color = Color(0, 0, 0, 0.55)
+	s.shadow_size = 3
 	holder.add_theme_stylebox_override("panel", s)
 	holder.custom_minimum_size = Vector2(side, side)
 	holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var pic = Art.picture(Art.icon(icon_name), Vector2(side - 8, side - 8))
+	holder.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	var pic = Art.picture(Art.icon(icon_name), Vector2(side - 8, side - 8), true)
 	pic.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pic.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pic.stretch_mode = TextureRect.STRETCH_SCALE
 	holder.add_child(pic)
 	return holder
 

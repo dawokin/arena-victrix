@@ -198,9 +198,30 @@ func _run() -> void:
 	elif menu_stream is AudioStreamWAV:
 		_check((menu_stream as AudioStreamWAV).loop_mode != AudioStreamWAV.LOOP_DISABLED, "the menu theme loops seamlessly")
 	var menu_bus := AudioServer.get_bus_index("Music")
-	var want_menu_db := linear_to_db(clampf(float(Save.get_setting("music_volume", 70)) / 100.0, 0.001, 1.0))
+	var want_menu_db := linear_to_db(clampf(Music.sanitise_volume(Save.get_setting("music_volume", 70)) / 100.0, 0.001, 1.0))
 	_check(absf(AudioServer.get_bus_volume_db(menu_bus) - want_menu_db) < 0.6,
 		"Music bus follows the saved music slider: %.2f dB" % AudioServer.get_bus_volume_db(menu_bus))
+	# --- round 23: the bed on screen is the bed you hear
+	_check(absf(Music.sanitise_volume(0.7) - 70.0) < 0.01,
+		"a legacy 0..1 volume slider is read as 70 %, not 0.7 %")
+	# the bed fades in over 1.25 s: give the crossfade time before judging it
+	await _wait(1.7)
+	var bed: AudioStreamPlayer = Music.debug_active_player()
+	var bed_db := bed.volume_db if bed != null else -80.0
+	_check(bed != null and bed.playing and bed_db > -20.0,
+		"the menu bed is actually audible (%.1f dB), not stuck at -60" % bed_db)
+	Music.play_state("COMBAT", {"force": true})
+	await _wait(1.7)
+	var next_bed: AudioStreamPlayer = Music.debug_active_player()
+	var next_db := next_bed.volume_db if next_bed != null else -80.0
+	_check(next_bed != null and next_db > -20.0,
+		"a crossfaded state fades in instead of being muted by the outgoing tween (%.1f dB)" % next_db)
+	if next_bed != null and next_bed.playing:
+		next_bed.volume_db = -60.0
+		Music.ensure_audible()
+		_check(next_bed.volume_db > -20.0, "a stalled silent bed is revived")
+	Music.play_state("MENU", {"force": true})
+	await _wait(0.2)
 	Music.unlock_audio()
 	_check(Music.has_method("unlock_audio"), "web AudioContext unlock is exposed on the first click")
 	var lobby := _screen()
@@ -758,9 +779,13 @@ func _run() -> void:
 				var off: Vector3 = sh_node.global_position - arena.player.model.global_position
 				_check(face_dir.dot(fwd_p) > 0.90,
 					"the shield faces the enemy, convex side out (dot %.2f)" % face_dir.dot(fwd_p))
-				_check(off.dot(fwd_p) > 0.18 and absf(off.dot(aside)) < 0.10,
-					"the shield hangs in front of the torso centre (%.2f m ahead, %.2f m aside)" %
+				_check(off.dot(fwd_p) > 0.18 and absf(off.dot(aside)) < 0.16,
+					"the shield hangs in front of the chest (%.2f m ahead, %.2f m aside)" %
 					[off.dot(fwd_p), off.dot(aside)])
+				# round 23: in guard the board sits to the FIGHTER'S RIGHT of the body
+				# centre line, so it stops hiding the cuirass; block brings it back
+				_check(off.dot(aside) < -0.04,
+					"the guard shield is offset right of the body centre (%.2f m)" % off.dot(aside))
 
 			# ---- sand rings and bronze braziers
 			var sand := arena.get_node_or_null("Colosseum/Sand") as MeshInstance3D
@@ -1392,6 +1417,10 @@ func _run() -> void:
 		_check(roles.has("sagittarius"), "wave 4 brings a glowing-steel thrower")
 		_check(comp_total == WavesData.total_enemies(4),
 			"role squads add up to the wave size (%d)" % comp_total)
+		# --- round 23: horde pacing
+		_check(WavesData.total_enemies(1) >= 5 and WavesData.total_enemies(20) >= 18,
+			"waves field a crowd, not a queue (wave 1: %d, wave 20: %d)" %
+			[WavesData.total_enemies(1), WavesData.total_enemies(20)])
 
 		# --- shield charge
 		hc.spawn_enemy("pit_fighter", false, "", "enemy")
@@ -1704,6 +1733,25 @@ func _run() -> void:
 						frozen += 1
 				_check(bodies.size() >= 11 and frozen == bodies.size(),
 					"a stopped corpse freezes solid (%d/%d)" % [frozen, bodies.size()])
+				# --- round 23: the dropped shield keeps the paint it died with
+				var board = doll.find_child("Shield", true, false)
+				var board_mat = board.material_override if board != null else null
+				var painted := false
+				if board_mat is StandardMaterial3D:
+					painted = (board_mat as StandardMaterial3D).vertex_color_use_as_albedo
+				_check(painted, "the corpse shield keeps its colour in vertex paint, not a white slab")
+				var shield_tint: Color = fallen._palette.get("shield", Color(1, 1, 1, 1))
+				_check(shield_tint.r > 0.2 and shield_tint != Color.WHITE,
+					"the fighter carries his shield colour into death (%s)" % shield_tint.to_html(false))
+				# --- round 23: the kill chain
+				_check(c22.streak >= 1 and c22.streak_t > 0.0, "a kill opens a streak window")
+				var fury_before: float = c22.player.fury
+				var chain := 0
+				while chain < 4:
+					c22._grant_streak(fallen)
+					chain += 1
+				_check(c22.streak >= 5, "five quick kills build a series of five (%d)" % c22.streak)
+				_check(c22.player.fury > fury_before, "every link of the chain pays fury")
 
 		# --- the three-phase blow
 		var ply22 = c22.player

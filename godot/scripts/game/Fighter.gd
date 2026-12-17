@@ -651,6 +651,13 @@ func _build_body(cfg: Dictionary) -> void:
 	flash_mats = rig["materials"]
 	_base_colors = rig["base_colors"]
 	_palette = rig.get("palette", {})
+	# The corpse rebuilds the shield from the palette, so the fighter's own board
+	# colour has to travel with it: a dead ally keeps a blue scutum, a dead enemy
+	# the regulation crimson instead of a white slab.
+	if is_ally:
+		_palette["shield"] = Color("1e3a8a")
+	else:
+		_palette["shield"] = WeaponMesh.SCUTUM_RED
 
 	# ---- weapon in the right palm
 	weapon_mat = StandardMaterial3D.new()

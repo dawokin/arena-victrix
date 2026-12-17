@@ -106,6 +106,14 @@ const FINISHERS := {
 
 ## The shield arm swings back as a counterweight while the sword arm crosses
 ## the body: the two arms are one mechanism, not two independent puppets.
+## Round 23: in guard the board no longer sits dead centre on the sternum —
+## it hangs 9 cm to the fighter's right of the body centre (screen-right from
+## the behind-the-back camera) and 2 cm further out, so the cuirass stays
+## readable; on block it squares up and slides back to the centre line.
+const SHIELD_ASIDE := -0.09
+const SHIELD_AHEAD_GUARD := 0.27
+const SHIELD_AHEAD_BLOCK := 0.08
+
 const SHIELD_COUNTER_ARM := Vector3(28.0, 16.0, -34.0)
 const SHIELD_COUNTER_FORE := Vector3(-104.0, -10.0, 0.0)
 
@@ -489,9 +497,9 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 		var ahead: Vector3 = Vector3(sin(yaw_now), 0.0, cos(yaw_now))
 		var crouch_drop: float = _crouch.value - IDLE_CROUCH
 		var centre: Vector3 = _model.global_position \
-			+ Vector3(0.0, 1.12 + 0.05 * _block - crouch_drop * 1.6, 0.0) \
-			+ ahead * (0.25 + 0.09 * _block) \
-			+ side * (0.02 - 0.02 * _block)
+			+ Vector3(0.0, 1.10 + 0.05 * _block - crouch_drop * 1.6, 0.0) \
+			+ ahead * (SHIELD_AHEAD_GUARD + SHIELD_AHEAD_BLOCK * _block) \
+			+ side * (SHIELD_ASIDE * (1.0 - _block))
 		# `yaw_now + _shield_yaw`: the old code rotated the board by the local
 		# yaw alone, i.e. it faced world +Z instead of the fighter's forward —
 		# with the stance's -132° facing that left the scutum 120° off, hanging
