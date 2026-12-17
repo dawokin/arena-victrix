@@ -9,6 +9,8 @@ var damage: float = 10.0
 var life: float = 2.4
 var hit_radius: float = 0.5
 var tint: Color = Color.WHITE
+var reflected: bool = false
+var _mat: StandardMaterial3D = null
 
 
 func setup(arena_ref, source_ref, origin: Vector3, direction: Vector3, dmg: float, color: Color, proj_speed: float = 24.0) -> void:
@@ -27,11 +29,33 @@ func setup(arena_ref, source_ref, origin: Vector3, direction: Vector3, dmg: floa
 	mat.albedo_color = color
 	mat.metallic = 0.6
 	mat.roughness = 0.4
+	# a thrown spear has to be readable in the air: it glows in its own colour
+	mat.emission_enabled = true
+	mat.emission = color
+	mat.emission_energy_multiplier = 2.0
 	mi.material_override = mat
+	_mat = mat
+	add_to_group("projectiles")
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	var look = origin + dir
 	look_at(look, Vector3.UP)
+
+
+## A perfect parry sends the missile home: new owner, reversed flight, double
+## the damage and an emerald trail so the return is unmistakable.
+func reflect(new_source) -> void:
+	source = new_source
+	dir = -dir
+	damage *= 2.0
+	reflected = true
+	life = maxf(life, 1.8)
+	tint = Color("5ef0c0")
+	if _mat != null:
+		_mat.albedo_color = tint
+		_mat.emission = tint
+		_mat.emission_energy_multiplier = 3.2
+	look_at(position + dir, Vector3.UP)
 
 
 func _process(delta: float) -> void:

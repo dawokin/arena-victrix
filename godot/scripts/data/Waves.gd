@@ -84,17 +84,16 @@ static func total_enemies(wave: int) -> int:
 	return mini(3 + wave, 15)
 
 
+## Round 20: a squad has roles, not just a head count.
+##   fodder   — light retiarii/pit fighters, the food for executions and shield
+##              charge scatter;
+##   heavies  — armoured murmillones that shrug off steel but crack to a green
+##              parry or a shoulder into a brazier;
+##   throwers — sagittarii whose glowing spears can be parried back at double
+##              damage.
+## Locations still bias the line-up, but never more than one slot in four.
 static func composition(wave: int, loc: Dictionary) -> Array:
 	var total = total_enemies(wave)
-	var pool: Array = ["pit_fighter"]
-	if wave >= 2:
-		pool.append("skirmisher")
-	if wave >= 3:
-		pool.append("murmillo")
-	if wave >= 5:
-		pool.append("retiarius")
-	if wave >= 6:
-		pool.append("sagittarius")
 	var bias: Array = []
 	if loc.has("bias"):
 		bias = loc["bias"]
@@ -102,10 +101,34 @@ static func composition(wave: int, loc: Dictionary) -> Array:
 	if is_boss(wave):
 		counts["champion"] = 1
 		total = maxi(2, total - 5)
+	var fodder_pool: Array = ["pit_fighter"]
+	if wave >= 2:
+		fodder_pool.append("skirmisher")
+	var heavy := 0
+	if wave >= 2:
+		heavy = maxi(1, int(round(float(total) * 0.2)))
+	var throwers := 0
+	if wave >= 4:
+		throwers = maxi(1, int(round(float(total) * 0.15)))
+	var fodder: int = maxi(1, int(ceil(float(total) * 0.5)))
+	if fodder + heavy + throwers > total:
+		fodder = maxi(1, total - heavy - throwers)
+	if heavy > 0:
+		counts["murmillo"] = int(counts.get("murmillo", 0)) + heavy
+	if throwers > 0:
+		counts["sagittarius"] = int(counts.get("sagittarius", 0)) + throwers
 	var i = 0
-	while i < total:
-		var t = str(pool[i % pool.size()])
-		if i % 4 == 3 and bias.size() > 0:
+	while i < fodder:
+		var t = str(fodder_pool[i % fodder_pool.size()])
+		counts[t] = int(counts.get(t, 0)) + 1
+		i += 1
+	var rest: int = maxi(0, total - fodder - heavy - throwers)
+	i = 0
+	while i < rest:
+		var t = str(fodder_pool[i % fodder_pool.size()])
+		if wave >= 5 and i % 2 == 0:
+			t = "retiarius"
+		if bias.size() > 0 and i % 4 == 3:
 			t = str(bias[i % bias.size()])
 		counts[t] = int(counts.get(t, 0)) + 1
 		i += 1

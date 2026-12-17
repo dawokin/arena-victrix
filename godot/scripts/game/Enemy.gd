@@ -22,6 +22,10 @@ var home: Vector3 = Vector3.ZERO
 var preferred_range: float = 2.0
 var block_skill: float = 0.0
 var _spawn_t: float = 0.0
+## Round 20: the Glory Strike marker — a pulsing gold/crimson diamond over any
+## foe that is broken enough to be executed.
+var exec_marker: MeshInstance3D = null
+var _exec_mat: StandardMaterial3D = null
 
 
 func configure(arch: Dictionary, wave: int, loc: Dictionary, side: String, elite_v: bool, trait_key: String, hp_scale: float, dmg_scale: float) -> void:
@@ -110,6 +114,7 @@ func _is_parryable() -> bool:
 
 
 func _think(delta: float) -> void:
+	_update_exec_marker(delta)
 	if _spawn_t > 0.0:
 		_spawn_t = maxf(0.0, _spawn_t - delta)
 		var k = clampf(1.0 - _spawn_t / 0.35, 0.0, 1.0)
@@ -176,6 +181,51 @@ func _think(delta: float) -> void:
 	desired_vel = move.normalized() * move_speed if move.length_squared() > 0.01 else Vector3.ZERO
 	if blocking:
 		desired_vel = Vector3.ZERO
+
+
+## Executable = hurt below a quarter or stunned by a parry. The marker is the
+## invitation the brief asks for: it has to read from across the sand.
+func _update_exec_marker(delta: float) -> void:
+	if is_player or not alive:
+		return
+	var hurt: bool = hp / maxf(1.0, max_hp) <= 0.25
+	var stunned: bool = stun_t >= 0.5
+	if not hurt and not stunned:
+		if exec_marker != null:
+			exec_marker.visible = false
+		return
+	if exec_marker == null:
+		_build_exec_marker()
+	if exec_marker == null:
+		return
+	exec_marker.visible = true
+	var t: float = float(Time.get_ticks_msec()) * 0.001
+	exec_marker.position.y = 2.78 + sin(t * 5.0) * 0.10
+	exec_marker.rotation.y += delta * 3.0
+	var s: float = 1.0 + sin(t * 7.0) * 0.14
+	exec_marker.scale = Vector3(s, s, s)
+	if _exec_mat != null:
+		_exec_mat.albedo_color = Color("ff3b2f") if hurt else Color("ffd166")
+
+
+func _build_exec_marker() -> void:
+	var mi := MeshInstance3D.new()
+	mi.name = "ExecMarker"
+	var prism := PrismMesh.new()
+	prism.size = Vector3(0.30, 0.34, 0.10)
+	mi.mesh = prism
+	_exec_mat = StandardMaterial3D.new()
+	_exec_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_exec_mat.albedo_color = Color("ffd166")
+	_exec_mat.emission_enabled = true
+	_exec_mat.emission = Color("ffb347")
+	_exec_mat.emission_energy_multiplier = 2.4
+	mi.material_override = _exec_mat
+	mi.position = Vector3(0, 2.78, 0)
+	mi.rotation_degrees = Vector3(180.0, 0.0, 0.0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	exec_marker = mi
 
 
 func begin_attack() -> void:

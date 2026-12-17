@@ -8,6 +8,7 @@ const Ui = preload("res://scripts/ui/Ui.gd")
 const Art = preload("res://scripts/ui/UiArt.gd")
 const UpgradesData = preload("res://scripts/data/Upgrades.gd")
 const LocationsData = preload("res://scripts/data/Locations.gd")
+const WavesData = preload("res://scripts/data/Waves.gd")
 
 var failures: Array = []
 var checks: int = 0
@@ -1074,7 +1075,7 @@ func _run() -> void:
 		var heavy: AttackData = AttackPresets.heavy()
 		var slam: AttackData = AttackPresets.slam()
 		_check(light.is_parryable() and light.color().is_equal_approx(AttackData.PARRYABLE_COLOR),
-			"light attack is parryable turquoise #00FFCC")
+			"light attack is parryable emerald #1CFF85")
 		_check(not heavy.is_parryable() and heavy.color().is_equal_approx(AttackData.UNPARRYABLE_COLOR),
 			"heavy attack is unparryable crimson #FF2A00")
 		_check(slam.shape_type == AttackData.ShapeType.CIRCLE and slam.shape_radius > 4.0,
@@ -1366,6 +1367,140 @@ func _run() -> void:
 			_check(compact, "eight compact 72 px ability squares, no tall cards")
 			_check(gloss, "the ability bar is translucent (alpha 0.72): the sand reads through")
 			_check(tooltips, "the long ability text moved into a hover tooltip")
+
+	# --- round 20: shield charge, parry shockwave, executions, weight
+	print("phase: heavy combat")
+	App.start_run("colosseum", false)
+	await _wait(0.6)
+	var hc = _screen()
+	_check(hc != null, "arena for the heavy-combat phase")
+	if hc != null:
+		var player = hc.player
+		# --- wave roles
+		var comp4: Array = WavesData.composition(4, {"bias": []})
+		var roles := {}
+		var comp_total := 0
+		for entry in comp4:
+			roles[str(entry["type"])] = true
+			comp_total += int(entry["count"])
+		_check(roles.has("pit_fighter") or roles.has("skirmisher"),
+			"a wave always fields light fodder")
+		_check(roles.has("murmillo"), "wave 4 brings an armoured murmillo")
+		_check(roles.has("sagittarius"), "wave 4 brings a glowing-steel thrower")
+		_check(comp_total == WavesData.total_enemies(4),
+			"role squads add up to the wave size (%d)" % comp_total)
+
+		# --- shield charge
+		hc.spawn_enemy("pit_fighter", false, "", "enemy")
+		await _frames(2)
+		var bash_victim = null
+		for e in hc.hostiles_of(player):
+			if bash_victim == null:
+				bash_victim = e
+		if bash_victim != null:
+			bash_victim.position = player.position + player.forward() * 1.5
+			bash_victim.stun_t = 0.0
+			var hp_before: float = bash_victim.hp
+			player._try_bash(Vector3.ZERO)
+			player._bash_tick(0.02)
+			_check(player.bash_cd > 0.0, "the shield charge starts a cooldown")
+			_check(bash_victim.hp < hp_before, "the charge hurts what it hits")
+			_check(bash_victim.knock_vel.length() > 8.0, "the charge throws the body")
+			_check(bash_victim.stun_t > 0.5, "the charge stuns its target")
+			player._set_state("idle")
+			player.knock_vel = Vector3.ZERO
+
+		# --- parry shockwave stuns the ring and sends steel home
+		var ring_victim = bash_victim
+		var proj_script = load("res://scripts/game/Projectile.gd")
+		var shot = proj_script.new()
+		hc.add_child(shot)
+		shot.setup(hc, ring_victim, player.position + Vector3(1.8, 1.0, 0.0), Vector3.LEFT, 9.0, Color.WHITE)
+		var caught: int = hc.parry_shockwave(player.position, 3.4, player)
+		_check(caught >= 1, "the parry shockwave catches what is close (%d)" % caught)
+		if ring_victim != null and is_instance_valid(ring_victim):
+			_check(ring_victim.stun_t >= 1.0, "the shockwave stuns for over a second")
+		_check(shot.reflected, "a thrown spear is reflected by the parry")
+		_check(absf(shot.damage - 18.0) < 0.01, "the reflected spear deals double damage (%.1f)" % shot.damage)
+		_check(shot.get_groups().has("projectiles"), "projectiles are registered for reflection")
+		shot.queue_free()
+
+		# --- empowered counter
+		var dummy = bash_victim
+		if dummy != null and is_instance_valid(dummy) and dummy.alive:
+			dummy.hp = dummy.max_hp
+			player.crit_chance = 0.0
+			player.backstab_mult = 1.0
+			dummy.position = player.position + player.forward() * 1.2
+			var plain_before: float = dummy.hp
+			player.counter_charge = 1.0
+			player._hit_enemy(dummy, 6.0, 2.0, 0.0)
+			var plain_dmg: float = plain_before - dummy.hp
+			dummy.hp = dummy.max_hp
+			player.counter_charge = 2.5
+			player.counter_t = 4.0
+			var charged_before: float = dummy.hp
+			player._hit_enemy(dummy, 6.0, 2.0, 0.0)
+			var charged_dmg: float = charged_before - dummy.hp
+			_check(plain_dmg > 0.0 and absf(charged_dmg / plain_dmg - 2.5) < 0.08,
+				"the parry counter hits for x2.5 (%.1f vs %.1f)" % [charged_dmg, plain_dmg])
+			_check(player.counter_charge < 1.5, "the counter is spent on the next blow")
+
+		# --- execution marker + glory strike
+		var marked = bash_victim
+		if marked != null and is_instance_valid(marked) and marked.alive:
+			marked.hp = marked.max_hp * 0.2
+			marked.position = player.position + player.forward() * 1.6
+			await _frames(2)
+			_check(marked.exec_marker != null and marked.exec_marker.visible,
+				"a broken enemy carries the execution marker")
+			_check(player.exec_target() != null, "the execution finds its target")
+			player.hp = player.max_hp * 0.5
+			var crowd_before: float = float(hc.run.crowd)
+			var hp_before_exec: float = player.hp
+			player._start_execution(marked)
+			marked.position = player.position + player.forward() * 1.4
+			player._execution_tick()
+			_check(not marked.alive, "the glory strike kills a broken foe")
+			_check(player.hp > hp_before_exec + player.max_hp * 0.10,
+				"the execution pays back health (%.0f -> %.0f)" % [hp_before_exec, player.hp])
+			_check(float(hc.run.crowd) > crowd_before, "the crowd approves of an execution")
+			player._set_state("idle")
+			player.knock_vel = Vector3.ZERO
+
+		# --- lens punch
+		var fov_before: float = hc.camera.fov
+		hc.fov_punch(2.5)
+		await _frames(1)
+		_check(hc.camera.fov < fov_before - 1.0,
+			"a heavy hit punches the lens wider (%.2f -> %.2f)" % [fov_before, hc.camera.fov])
+
+		# --- berserk grade and speed
+		await _wait(0.45)
+		for e in hc.hostiles_of(player):
+			if e != null and is_instance_valid(e):
+				e.position = Vector3(14.0, 0.0, 14.0)
+		await _frames(2)
+		if hc.player.exec_target() == null:
+			player.hp = player.max_hp
+			player.fury = 100.0
+			player._try_berserk()
+			_check(player.berserk_t > 0.0, "fury at full triggers berserk")
+			await _frames(20)
+			_check(hc._grade > 0.15, "berserk drains the colour out of the arena (%.2f)" % hc._grade)
+			_check(hc.env.adjustment_saturation < 1.05,
+				"the berserk grade desaturates toward crimson (%.2f)" % hc.env.adjustment_saturation)
+			_check(hc.camera.fov > 43.5,
+				"berserk widens the frame by four degrees (%.2f)" % hc.camera.fov)
+			player.berserk_t = 0.0
+
+		# --- battle traces
+		var scars_before: int = hc.fx.scars.size()
+		hc.fx_scar(player.position + Vector3(1.0, 0.0, 0.0), Vector3.RIGHT)
+		_check(hc.fx.scars.size() > scars_before, "heavy blows drag grooves in the sand")
+		var items_before: int = hc.fx.items.size()
+		hc.fx.embers(player.position + Vector3(0.0, 1.0, 0.0))
+		_check(hc.fx.items.size() > items_before, "braziers shed floating embers")
 
 	# --- save round trip
 	print("phase: save")

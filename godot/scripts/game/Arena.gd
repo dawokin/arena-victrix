@@ -59,6 +59,11 @@ var _hitstop_active: bool = false
 ## Camera lag behind a dash — the parallax that sells the burst of speed.
 var _cam_parallax: Vector3 = Vector3.ZERO
 var _cam_fov: float = CAMERA_FOV
+## Round 20: a short lens punch on the big hits, and the berserk grade.
+var _fov_punch: float = 0.0
+var _fov_punch_t: float = 0.0
+var _grade: float = 0.0
+var _ember_t: float = 0.0
 var input_locked: bool = false
 var ended: bool = false
 var _crowd_roar_t: float = 0.0
@@ -254,6 +259,8 @@ func _process(delta: float) -> void:
 			buff_as = 1.0
 	_update_hazards(delta)
 	_update_camera(delta)
+	_tick_grade(delta)
+	_tick_embers(delta)
 	_animate_fires(delta)
 	_separate()
 	if player_dead:
@@ -288,6 +295,50 @@ func _tick_hitstop() -> void:
 ## Camera trauma, gated by the «ТРЯСКА КАМЕРЫ ВКЛ» setting.
 func add_trauma(amount: float) -> void:
 	shake(amount)
+
+
+## Lens punch: the frame snaps 2.5 degrees wider for a beat, so a heavy hit has
+## a shape as well as a sound.
+func fov_punch(amount: float, duration: float = 0.15) -> void:
+	if not bool(Save.get_setting("post_fx", true)):
+		return
+	_fov_punch = maxf(_fov_punch, amount)
+	_fov_punch_t = maxf(_fov_punch_t, duration)
+
+
+## Perfect parry: a ring of sand blows outward, everyone close is stunned for
+## 1.2 s, and steel already in the air is sent home at double damage.
+func parry_shockwave(pos: Vector3, radius_v: float, source) -> int:
+	var caught = 0
+	for f in fighters:
+		if f == null or not is_instance_valid(f):
+			continue
+		if not f.is_alive() or f == source:
+			continue
+		if f.faction == "player":
+			continue
+		var d: float = Vector2(f.position.x - pos.x, f.position.z - pos.z).length()
+		if d > radius_v:
+			continue
+		f.stun(1.2)
+		f.knock_vel += (f.position - pos).normalized() * 5.0
+		caught += 1
+	for pj in get_tree().get_nodes_in_group("projectiles"):
+		if pj == null or not is_instance_valid(pj):
+			continue
+		if not pj.has_method("reflect"):
+			continue
+		if source != null and pj.source == source:
+			continue
+		var pd: float = Vector2(pj.position.x - pos.x, pj.position.z - pos.z).length()
+		if pd > radius_v + 0.6:
+			continue
+		pj.reflect(source)
+		caught += 1
+	fx_ring(pos, radius_v, Color("5ef0c0"))
+	fx_dust(pos)
+	add_trauma(0.35)
+	return caught
 
 
 func _exit_tree() -> void:
@@ -379,9 +430,55 @@ func _update_camera(delta: float) -> void:
 	camera.position = _cam_base + shake
 	# a two-degree lens punch on the dash adds speed without moving the horizon
 	var target_fov: float = CAMERA_FOV + clampf(rush.length() / 11.0, 0.0, 1.0) * 2.5
+	if player != null and is_instance_valid(player) and player.berserk_t > 0.0:
+		# berserk widens the frame: the world looks bigger and closer at once
+		target_fov += 4.0
 	_cam_fov = lerpf(_cam_fov, target_fov, clampf(delta * 4.0, 0.0, 1.0))
-	camera.fov = _cam_fov
+	_fov_punch_t = maxf(0.0, _fov_punch_t - delta)
+	if _fov_punch_t <= 0.0:
+		_fov_punch = lerpf(_fov_punch, 0.0, clampf(delta * 10.0, 0.0, 1.0))
+	camera.fov = _cam_fov - _fov_punch
 	# rotation is intentionally left alone: the camera does not turn
+
+
+## Berserk grade: the arena drains its colour toward hot crimson and gold, the
+## sand goes blood-warm and the fires burn hotter. Everything eases back in a
+## second when the fury runs out.
+func _tick_grade(delta: float) -> void:
+	if env == null or not env.adjustment_enabled:
+		return
+	var want: float = 0.0
+	if player != null and is_instance_valid(player) and player.berserk_t > 0.0:
+		want = 1.0
+	_grade = move_toward(_grade, want, delta * 2.4)
+	env.adjustment_saturation = lerpf(1.05, 0.80, _grade)
+	env.adjustment_contrast = lerpf(1.06, 1.16, _grade)
+	env.adjustment_brightness = lerpf(1.0, 1.04, _grade)
+	env.glow_intensity = lerpf(0.35, 0.52, _grade)
+	if sun != null:
+		sun.light_color = Color("ffdfa8").lerp(Color("ff9a5c"), _grade)
+
+
+## Smoke and floating embers over the braziers, always, but only for fires the
+## camera can actually see: a handful of motes every fifth of a second.
+func _tick_embers(delta: float) -> void:
+	if fx == null or not bool(Save.get_setting("post_fx", true)):
+		return
+	_ember_t -= delta
+	if _ember_t > 0.0:
+		return
+	_ember_t = 0.18
+	var eye: Vector3 = camera.position if camera != null else Vector3.ZERO
+	for h in hazards:
+		if h == null:
+			continue
+		if str(h.get("kind")) != "fire":
+			continue
+		var spot: Vector3 = h["pos"]
+		if spot.distance_to(eye) > 26.0:
+			continue
+		fx.embers(spot + Vector3(0, 1.0, 0))
+		return
 
 
 func _animate_fires(delta: float) -> void:
@@ -425,8 +522,31 @@ func _separate() -> void:
 					var push = d.normalized() * (need - dist) * 0.5
 					a.position -= push
 					b.position += push
+					# bowling: a body thrown hard enough takes the next one down
+					_bowl(a, b, d.normalized(), dist, need)
+					_bowl(b, a, -d.normalized(), dist, need)
 			j += 1
 		i += 1
+
+
+## A knocked-flying fighter that slams into another knocks it down too.
+func _bowl(mover, other, dir: Vector3, dist: float, need: float) -> void:
+	if mover == null or other == null:
+		return
+	if mover.invuln_t > 0.0 or other.invuln_t > 0.0:
+		return
+	if mover.knock_vel.length() < 9.0:
+		return
+	if mover.faction == other.faction:
+		return
+	if other.stun_t > 0.2:
+		return
+	if dist > need * 0.9:
+		return
+	var hit_dmg: float = 3.0 + mover.knock_vel.length() * 0.25
+	other.take_damage(hit_dmg, mover.position, mover, {"knock": 6.0, "stun": 0.8})
+	fx_dust(other.position)
+	fx_tag(other.position + Vector3(0, 2.4, 0), Loc.t("combat.bowling"), Color("cfe0ff"))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -872,6 +992,17 @@ func fx_dust(pos: Vector3) -> void:
 func fx_sparks(pos: Vector3, dir: Vector3, color: Color = Color("ffd27a")) -> void:
 	if fx != null:
 		fx.sparks(pos, dir, color)
+
+
+## A dragged groove in the sand: a shield charge, a body thrown, a heavy blow.
+func fx_scar(pos: Vector3, dir: Vector3) -> void:
+	if fx != null and show_blood:
+		fx.scar(pos, dir)
+
+
+func fx_brazier_embers(pos: Vector3) -> void:
+	if fx != null:
+		fx.embers(pos)
 
 
 func fx_blood_burst(pos: Vector3, dir: Vector3) -> void:

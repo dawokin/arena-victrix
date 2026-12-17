@@ -63,6 +63,9 @@ func _start_wave(n: int) -> void:
 			spawn_queue.append({"type": type_id, "elite": elite, "trait_key": trait_key})
 			i += 1
 	spawn_queue.shuffle()
+	# roles deploy in reading order: fodder first, then the armoured wall, and
+	# the throwers last so their glowing steel arrives against a live crowd
+	spawn_queue.sort_custom(func(a, b): return _role_rank(a) < _role_rank(b))
 	state = "fight"
 	spawn_timer = 0.45
 	arena.banner(Loc.tf("wave.set", [Waves.roman(n), Waves.title(n)]))
@@ -75,7 +78,7 @@ func _tick_fight(delta: float) -> void:
 		# still deploying: never call the wave cleared while enemies are queued
 		spawn_timer -= delta
 		if spawn_timer <= 0.0:
-			spawn_timer = maxf(0.14, 0.5 - float(wave) * 0.012)
+			spawn_timer = maxf(0.12, 0.40 - float(wave) * 0.012)
 			var item: Dictionary = spawn_queue.pop_front()
 			arena.spawn_enemy(str(item["type"]), bool(item["elite"]), str(item["trait_key"]), "enemy")
 		return
@@ -98,6 +101,16 @@ func _clear_wave() -> void:
 	SFXManager.play_ui("ui_economy", -6.0, 1.06)
 	if not arena.level_up_pending:
 		arena.run.add_laurels_bonus(12 + cleared * 4)
+
+
+## 0 = fodder, 1 = heavies, 2 = throwers.
+func _role_rank(item: Dictionary) -> int:
+	var t := str(item.get("type", ""))
+	if t == "sagittarius":
+		return 2
+	if t == "murmillo" or t == "champion":
+		return 1
+	return 0
 
 
 func _tick_training(delta: float) -> void:

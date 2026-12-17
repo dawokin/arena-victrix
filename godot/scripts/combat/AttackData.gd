@@ -8,8 +8,8 @@ extends Resource
 ## move can be parried at all.
 
 enum AttackType {
-	PARRYABLE,    ## turquoise #00FFCC — a perfect parry staggers the attacker
-	UNPARRYABLE,  ## crimson  #FF2A00 — must be dodged or interrupted by a shield charge
+	PARRYABLE,    ## emerald #1CFF85 — step in and parry it
+	UNPARRYABLE,  ## crimson #FF2A00 — a crush: dodge with Shift or take it on the shield charge
 }
 
 enum ShapeType {
@@ -18,8 +18,8 @@ enum ShapeType {
 	CIRCLE,  ## full circle around the attacker (slam)
 }
 
-## Turquoise and crimson from the brief, as linear-friendly floats.
-const PARRYABLE_COLOR := Color(0.0, 1.0, 0.8)
+## Emerald and crimson from the brief: reach for green, run from red.
+const PARRYABLE_COLOR := Color(0.11, 1.0, 0.52)
 const UNPARRYABLE_COLOR := Color(1.0, 0.165, 0.0)
 ## How far before the active window a parry still counts (seconds).
 const PARRY_GRACE := 0.15

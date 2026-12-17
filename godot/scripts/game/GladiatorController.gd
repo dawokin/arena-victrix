@@ -19,9 +19,30 @@ var leech_t: float = 0.0
 var hurt_flash_t: float = 0.0
 var _regen_acc: float = 0.0
 var _attack_pending: bool = false
+var bash_cd: float = 0.0
+var _bash_dir: Vector3 = Vector3.FORWARD
+var _bash_hits: Array = []
+## A perfect parry loads the next blow with a heavier counter (2.5x) for a
+## short window — the payoff for standing your ground instead of dodging.
+var counter_charge: float = 1.0
+var counter_t: float = 0.0
+var _exec_ref = null
+var _exec_done: bool = false
 ## The player's own ground tell: the same arc-sector mesh the enemies get, in
 ## warm gold, so a swing always shows where it will land.
 var swing_tell: AttackTelegraph = null
+
+## Round 20 — weight of arms.
+const BASH_TIME := 0.24
+const BASH_REACH := 2.2
+const BASH_COOLDOWN := 2.6
+const EXEC_HP := 0.25
+const EXEC_REACH := 3.2
+const EXEC_TIME := 0.32
+const EXEC_HEAL := 0.18
+const COUNTER_WINDOW := 4.0
+const COUNTER_MULT := 2.5
+const PARRY_RADIUS := 3.4
 
 
 func _ready() -> void:
@@ -113,6 +134,11 @@ func _think(delta: float) -> void:
 	dash_cd = maxf(0.0, dash_cd - delta)
 	special_cd = maxf(0.0, special_cd - delta)
 	shove_cd = maxf(0.0, shove_cd - delta)
+	bash_cd = maxf(0.0, bash_cd - delta)
+	if counter_t > 0.0:
+		counter_t = maxf(0.0, counter_t - delta)
+		if counter_t <= 0.0:
+			counter_charge = 1.0
 	guard_t = maxf(0.0, guard_t - delta)
 	leech_t = maxf(0.0, leech_t - delta)
 	combo_timer = maxf(0.0, combo_timer - delta)
@@ -151,10 +177,18 @@ func _think(delta: float) -> void:
 			else:
 				shield.stop_block()
 
-	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not blocking:
+	# shield up + dash = a shield charge instead of a dodge: standing your
+	# ground is the aggressive option in this arena.
+	if blocking and (Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_SPACE)):
+		_try_bash(move)
+	elif Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not blocking:
 		_try_attack()
-	if Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_SPACE):
+	if not blocking and (Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_SPACE)):
 		_try_dash(move)
+	if state == "bash":
+		_bash_tick(delta)
+	elif state == "execute":
+		_execution_tick()
 	if Input.is_key_pressed(KEY_Q):
 		_try_special()
 	if Input.is_key_pressed(KEY_E):
@@ -164,7 +198,10 @@ func _think(delta: float) -> void:
 	if Input.is_key_pressed(KEY_F):
 		_try_berserk()
 	if Input.is_key_pressed(KEY_G):
-		_try_shove()
+		if blocking:
+			_try_bash(move)
+		else:
+			_try_shove()
 
 	# regeneration from the barracks
 	if run.regen > 0.0 and hp < max_hp:
@@ -177,6 +214,8 @@ func _think(delta: float) -> void:
 func _try_attack() -> void:
 	if state == "windup" or state == "strike" or state == "recover" or state == "dash" or state == "stagger":
 		return
+	if state == "bash" or state == "execute":
+		return
 	if attack_timer > 0.0:
 		return
 	var w: Dictionary = run.weapon()
@@ -184,8 +223,13 @@ func _try_attack() -> void:
 	if combo > 3:
 		combo = 1
 	combo_timer = 1.1
-	attack_windup = clampf(float(w["cooldown"]) * 0.22, 0.05, 0.16)
-	attack_recover = maxf(0.08, float(w["cooldown"]) * 0.55 / run.attack_speed_mult)
+	# heavy steel has to be felt: a longer wind-up, then the whole mass lands
+	var heavy_kind := _weapon_kind() == "greatsword" or _weapon_kind() == "mace"
+	attack_windup = clampf(float(w["cooldown"]) * (0.30 if heavy_kind else 0.22), 0.06, 0.24)
+	var speed := run.attack_speed_mult
+	if berserk_t > 0.0:
+		speed *= 1.25
+	attack_recover = maxf(0.07, float(w["cooldown"]) * 0.55 / speed)
 	if swing_tell != null:
 		var arc_now: float = float(w["arc"]) * (1.25 if combo == 3 else 1.0)
 		var reach_now: float = float(w["range"]) + (0.2 if combo == 3 else 0.0)
@@ -216,6 +260,10 @@ func _on_strike() -> void:
 	var knock = float(w.get("shove", 4.0))
 	if combo == 3:
 		knock *= 1.6
+	var empowered := counter_charge > 1.0
+	if empowered:
+		dmg *= counter_charge
+		knock *= 1.4
 	var hit_any = false
 	for e in arena.hostiles_of(self):
 		if e == null or not is_instance_valid(e):
@@ -224,6 +272,11 @@ func _on_strike() -> void:
 			continue
 		_hit_enemy(e, dmg, knock, 0.0)
 		hit_any = true
+	if empowered and hit_any:
+		counter_charge = 1.0
+		counter_t = 0.0
+		arena.fx_ring(position + forward() * 1.2, 2.4, Color("9be07a"))
+		arena.fx_tag(position + Vector3(0, 2.9, 0), Loc.t("combat.counter"), Color("9be07a"))
 	if swing_tell != null:
 		swing_tell.strike()
 	if not hit_any:
@@ -253,6 +306,8 @@ func _hit_enemy(e, base_dmg: float, knock: float, stun_time: float) -> void:
 	var res: Dictionary = e.take_damage(dmg, position, self,
 		{"knock": knock, "stun": stun_time, "crit": crit, "backstab": back})
 	var dealt = float(res.get("damage", 0.0))
+	if crit or back:
+		arena.fx_scar(e.position, (e.position - position).normalized())
 	var impact: Vector3 = e.position + Vector3(0, 1.1, 0)
 	var hit_dir: Vector3 = impact - (position + Vector3(0, 1.1, 0))
 	hit_dir.y = 0.0
@@ -314,6 +369,179 @@ func _try_dash(move: Vector3) -> void:
 	SFXManager.play_at("berserk_dash", position, -6.0, 1.12)
 
 
+## Shield charge: shoulder-first, weight behind it. Scatters light troops,
+## cracks heavy blocks and drives anyone it touches into the braziers.
+func _try_bash(move: Vector3) -> void:
+	if bash_cd > 0.0 or state == "bash" or state == "execute" or state == "stagger":
+		return
+	if state == "windup" or state == "strike" or state == "recover" or state == "dash":
+		return
+	var dir = move
+	if dir.length_squared() < 0.01:
+		dir = forward()
+	_bash_dir = dir.normalized()
+	bash_cd = BASH_COOLDOWN * run.shove_cd_mult
+	_bash_hits = []
+	_set_state("bash")
+	state_t = 0.0
+	invuln_t = maxf(invuln_t, 0.30)
+	if shield != null:
+		shield.set_charging(true)
+	knock_vel += _bash_dir * 19.0
+	desired_vel = Vector3.ZERO
+	if arena != null:
+		arena.fx_dust(position)
+		arena.add_trauma(0.22)
+		arena.fx_ring(position, 1.4, Color("cfe0ff"))
+	SFXManager.play_at("shield_block", position + _bash_dir * 0.9, -2.0, 0.82)
+
+
+func _bash_tick(delta: float) -> void:
+	var hit_any := false
+	for e in arena.hostiles_of(self):
+		if e == null or not is_instance_valid(e):
+			continue
+		if _bash_hits.has(e):
+			continue
+		if not in_arc(e, 85.0, BASH_REACH):
+			continue
+		_bash_hits.append(e)
+		var heavy_body: bool = float(e.max_hp) >= 90.0 or bool(e.shield_capable)
+		var dmg: float = (17.0 if heavy_body else 13.0) * run.dmg_mult
+		var res: Dictionary = e.take_damage(dmg, position, self,
+			{"knock": 26.0 if heavy_body else 36.0, "stun": 1.2, "ignore_block": true, "bash": true})
+		if float(res.get("damage", 0.0)) <= 0.0:
+			continue
+		hit_any = true
+		run.throws += 1
+		arena.fx_sparks(e.position + Vector3(0, 1.1, 0), _bash_dir, Color("cfe0ff"))
+		arena.fx_dust(e.position)
+		arena.fx_scar(e.position, -_bash_dir)
+		_slam_into_brazier(e)
+	if hit_any:
+		arena.hitstop(0.05)
+		arena.add_trauma(0.40)
+		arena.fov_punch(2.0)
+		SFXManager.play_at("shield_block", position + _bash_dir * 1.1, -1.0, 0.7)
+	if state_t >= BASH_TIME:
+		if shield != null:
+			shield.set_charging(false)
+		_set_state("idle")
+		knock_vel *= 0.35
+
+
+## Braziers are weapons: a body driven into one bursts into sparks, and the
+## blast shoves everyone standing around it.
+func _slam_into_brazier(e) -> void:
+	if arena == null or not is_instance_valid(e):
+		return
+	for h in arena.hazards:
+		if h == null or not is_instance_valid(h):
+			continue
+		if str(h.get("kind")) != "fire":
+			continue
+		var spot: Vector3 = h["pos"]
+		if Vector2(e.position.x - spot.x, e.position.z - spot.z).length() > 2.6:
+			continue
+		e.take_damage(18.0 * run.dmg_mult, spot, self, {"ignore_block": true, "knock": 10.0})
+		arena.fx_sparks(spot + Vector3(0, 1.2, 0), _bash_dir, Color("ffb066"))
+		arena.fx_ring(spot, 2.6, Color("ff9a4d"))
+		arena.fx_tag(e.position + Vector3(0, 2.5, 0), Loc.t("combat.brazier"), Color("ff9a4d"))
+		arena.add_trauma(0.30)
+		SFXManager.play_at("brazier_burn", spot, -2.0, 0.9)
+		return
+
+
+## The nearest enemy worth finishing: badly hurt, or stunned by a parry.
+func exec_target():
+	if arena == null:
+		return null
+	var best = null
+	var best_d := 999.0
+	for e in arena.hostiles_of(self):
+		if e == null or not is_instance_valid(e):
+			continue
+		if not bool(e.alive):
+			continue
+		var hurt: bool = float(e.hp) / maxf(1.0, float(e.max_hp)) <= EXEC_HP
+		var stunned: bool = float(e.stun_t) >= 0.45
+		if not hurt and not stunned:
+			continue
+		var d: float = Vector2(e.position.x - position.x, e.position.z - position.z).length()
+		if d > EXEC_REACH:
+			continue
+		if d < best_d:
+			best_d = d
+			best = e
+	return best
+
+
+## Glory Strike: a short dash into the kill, paid back in health, fury and the
+## roar of the crowd.
+func _start_execution(target) -> void:
+	if target == null or not is_instance_valid(target):
+		return
+	_set_state("execute")
+	state_t = 0.0
+	_exec_ref = target
+	_exec_done = false
+	attack_timer = 0.0
+	var to_target: Vector3 = target.position - position
+	to_target.y = 0.0
+	if to_target.length_squared() > 0.0001:
+		knock_vel += to_target.normalized() * 11.0
+	invuln_t = maxf(invuln_t, 0.40)
+	if shield != null:
+		shield.set_charging(false)
+	if swing_tell != null:
+		swing_tell.hide_zone()
+	if arena != null:
+		arena.hitstop(0.065)
+		arena.add_trauma(0.45)
+		arena.fov_punch(2.5)
+	SFXManager.play_at("hit_backstab", position, -1.0, 0.88)
+
+
+func _execution_tick() -> void:
+	var target = _exec_ref
+	if not _exec_done and target != null and is_instance_valid(target):
+		var d: float = Vector2(target.position.x - position.x, target.position.z - position.z).length()
+		if d <= 2.4:
+			_land_execution(target)
+	elif not _exec_done and state_t >= EXEC_TIME * 0.6:
+		# the target died or slid away: keep the turn moving instead of stalling
+		_set_state("idle")
+		return
+	if state_t >= EXEC_TIME:
+		_exec_ref = null
+		_set_state("idle")
+		knock_vel *= 0.3
+
+
+func _land_execution(target) -> void:
+	_exec_done = true
+	if arena == null:
+		return
+	var dmg: float = maxf(70.0, float(target.hp) + 25.0)
+	target.take_damage(dmg, position, self, {"ignore_block": true, "knock": 8.0, "crit": true})
+	var heal_amt: float = max_hp * EXEC_HEAL
+	heal(heal_amt)
+	add_fury(35.0)
+	if run != null:
+		run.crowd = clampf(run.crowd + 0.10, 0.0, 1.0)
+	var spot: Vector3 = target.position + Vector3(0, 1.2, 0)
+	arena.fx_blood_burst(spot, _bash_dir)
+	arena.fx_scar(target.position, _bash_dir)
+	arena.fx_sparks(spot, _bash_dir, Color("ffd07a"))
+	arena.fx_ring(target.position, 2.2, Color("ffc85a"))
+	arena.fx_tag(spot + Vector3(0, 1.3, 0), Loc.t("combat.execution"), Color("ffd166"))
+	arena.hitstop(0.065)
+	arena.add_trauma(0.50)
+	arena.fov_punch(2.5)
+	SFXManager.play_at("hit_pierce", target.position, -1.0, 0.86)
+	SFXManager.play_at("crowd_cheer", target.position, -8.0, 1.05)
+
+
 func _try_special() -> void:
 	if run == null:
 		return
@@ -352,6 +580,11 @@ func _try_special() -> void:
 
 func _try_ability(slot: int) -> void:
 	if run == null or slot >= run.abilities.size():
+		return
+	# E next to a broken foe is a Glory Strike, not an ability
+	var marked = exec_target()
+	if marked != null:
+		_start_execution(marked)
 		return
 	if float(ability_cd[slot]) > 0.0:
 		return
@@ -427,6 +660,11 @@ func _try_ability(slot: int) -> void:
 
 
 func _try_berserk() -> void:
+	# F on a broken foe executes; otherwise it is the fury button
+	var marked = exec_target()
+	if marked != null:
+		_start_execution(marked)
+		return
 	if berserk_t > 0.0 or fury < 100.0:
 		return
 	fury = 0.0
@@ -434,7 +672,10 @@ func _try_berserk() -> void:
 	arena.fx_ring(position, 3.0, Color("e0553f"))
 	arena.fx_shake(0.5)
 	arena.banner(Loc.t("hud.berserk"))
+	arena.fov_punch(3.0, 0.22)
+	arena.fx_ring(position, 3.6, Color("ff7a3a"))
 	SFXManager.play_at("berserk_dash", position, -2.0, 0.92)
+	SFXManager.play_at("crowd_cheer", position, -5.0, 1.02)
 
 
 func _try_shove() -> void:
@@ -495,7 +736,16 @@ func _check_parry(attacker) -> bool:
 	arena.fx_tag(position + Vector3(0, 2.6, 0), Loc.t("combat.parry"), Color("00ffcc"))
 	arena.fx_shake(0.3)
 	SFXManager.play_at("parry_perfect", position + forward() * 0.8, -2.0, 1.0)
-	add_fury(12.0)
+	# the perfect block is a weapon: a shockwave stuns the ring around you,
+	# thrown steel comes back doubled, and the next blow is a counter.
+	arena.hitstop(0.07)
+	arena.add_trauma(0.55)
+	arena.fov_punch(2.5)
+	arena.parry_shockwave(position, PARRY_RADIUS, self)
+	counter_charge = COUNTER_MULT
+	counter_t = COUNTER_WINDOW
+	arena.fx_tag(position + Vector3(0, 3.1, 0), Loc.t("combat.counter_ready"), Color("9be07a"))
+	add_fury(18.0)
 	return true
 
 

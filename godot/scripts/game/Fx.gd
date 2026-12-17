@@ -11,10 +11,16 @@ var enabled: bool = true
 const MAX_DECALS := 40
 const DECAL_LIFE := 16.0
 var decals: Array = []
+## Round 20: battle traces that outlive the fight — drag grooves and dents in
+## the sand. Long-lived and capped, so a long wave still runs at frame rate.
+const MAX_SCARS := 26
+const SCAR_LIFE := 24.0
+var scars: Array = []
 
 
 func _process(delta: float) -> void:
 	_tick_decals(delta)
+	_tick_scars(delta)
 	var i = items.size() - 1
 	while i >= 0:
 		var it: Dictionary = items[i]
@@ -40,6 +46,13 @@ func _process(delta: float) -> void:
 				var c: Color = it["color"]
 				c.a = clampf(life / max_life, 0.0, 1.0) * 0.75
 				mat.albedo_color = c
+		elif kind == "ember":
+			node.position += it["vel"] * delta
+			var emat: StandardMaterial3D = it.get("mat", null)
+			if emat != null:
+				var ec: Color = it["color"]
+				ec.a = clampf(life / max_life, 0.0, 1.0)
+				emat.albedo_color = ec
 		elif kind == "quad":
 			node.position += it["vel"] * delta
 			it["vel"] = (it["vel"] as Vector3) + Vector3(0, -14.0 * delta, 0)
@@ -83,6 +96,95 @@ func blood_decal(pos: Vector3, reach: float = 0.55) -> void:
 		var old_node = old.get("node", null)
 		if old_node != null and is_instance_valid(old_node):
 			old_node.queue_free()
+
+
+## A long dark groove dragged through the sand: the trace a shield charge or a
+## body thrown across the floor leaves behind.
+func scar(pos: Vector3, dir: Vector3) -> void:
+	if not enabled:
+		return
+	var quad = QuadMesh.new()
+	quad.size = Vector2(randf_range(0.9, 1.5), randf_range(0.16, 0.26))
+	var mi = MeshInstance3D.new()
+	mi.mesh = quad
+	var mat = StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.albedo_color = Color(0.26, 0.18, 0.10, 0.5)
+	mat.albedo_texture = soft_dot()
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var flat := Vector3(dir.x, 0.0, dir.z)
+	if flat.length_squared() < 0.001:
+		flat = Vector3.FORWARD
+	flat = flat.normalized()
+	var yaw: float = atan2(-flat.z, flat.x)
+	var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -PI / 2.0)
+	var spot := Vector3(
+		pos.x + randf_range(-0.3, 0.3),
+		0.016 + randf() * 0.003,
+		pos.z + randf_range(-0.3, 0.3))
+	mi.transform = Transform3D(b, spot)
+	add_child(mi)
+	scars.append({"node": mi, "life": SCAR_LIFE, "mat": mat})
+	while scars.size() > MAX_SCARS:
+		var old: Dictionary = scars.pop_front()
+		var old_node = old.get("node", null)
+		if old_node != null and is_instance_valid(old_node):
+			old_node.queue_free()
+
+
+func _tick_scars(delta: float) -> void:
+	var i = scars.size() - 1
+	while i >= 0:
+		var d: Dictionary = scars[i]
+		var node = d.get("node", null)
+		if node == null or not is_instance_valid(node):
+			scars.remove_at(i)
+			i -= 1
+			continue
+		d["life"] = float(d["life"]) - delta
+		if float(d["life"]) <= 0.0:
+			node.queue_free()
+			scars.remove_at(i)
+		elif float(d["life"]) < 5.0:
+			var mat: StandardMaterial3D = d.get("mat", null)
+			if mat != null:
+				mat.albedo_color = Color(0.26, 0.18, 0.10, 0.5 * clampf(float(d["life"]) / 5.0, 0.0, 1.0))
+		i -= 1
+
+
+## Embers drifting up off a brazier: three motes per call so the fires breathe
+## without a real particle system on every brazier in the ring.
+func embers(pos: Vector3) -> void:
+	if not enabled:
+		return
+	var i = 0
+	while i < 3:
+		var quad = QuadMesh.new()
+		quad.size = Vector2(0.08, 0.08)
+		var mi := MeshInstance3D.new()
+		mi.mesh = quad
+		var mat = StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		mat.albedo_texture = soft_dot()
+		var warm := Color(1.0, 0.58 + randf() * 0.2, 0.22, 0.85)
+		mat.albedo_color = warm
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position = pos + Vector3(randf_range(-0.35, 0.35), randf_range(-0.2, 0.4), randf_range(-0.35, 0.35))
+		add_child(mi)
+		var life := 1.0 + randf() * 0.6
+		items.append({
+			"node": mi, "life": life, "max": life, "kind": "ember",
+			"vel": Vector3(randf_range(-0.25, 0.25), 0.85 + randf() * 0.45, randf_range(-0.25, 0.25)),
+			"color": warm, "mat": mat,
+		})
+		i += 1
 
 
 func _tick_decals(delta: float) -> void:
