@@ -1,2 +1,20 @@
-=== checks: 386 failures: 0 ===
-SMOKE TEST PASSED
+  FAIL compiles: res://scripts/game/ProceduralAnimator.gd
+  FAIL all 48 scripts compile
+  FAIL blade points along the fighter's facing and slightly up: (-0.090239, 0.290772, 0.952528) vs (-0.693412, 0.0, -0.720542)
+  FAIL the blade points forward and 17° up (dot -0.62, rise 0.29)
+  FAIL the shield faces the enemy, convex side out (dot -0.83)
+  FAIL the shield hangs in front of the torso centre (-0.25 m ahead, 0.05 m aside)
+  FAIL shield board is anchored in front of the chest: (0.141139, 1.295949, 0.216587)
+  FAIL combat idle lowers the hips: 0.9200000166893
+  FAIL the fighter owns a procedural animator
+=== checks: 396 failures: 9 ===
+FAILED: script failed to compile: res://scripts/game/ProceduralAnimator.gd
+FAILED: all 48 scripts compile
+FAILED: blade points along the fighter's facing and slightly up: (-0.090239, 0.290772, 0.952528) vs (-0.693412, 0.0, -0.720542)
+FAILED: the blade points forward and 17° up (dot -0.62, rise 0.29)
+FAILED: the shield faces the enemy, convex side out (dot -0.83)
+FAILED: the shield hangs in front of the torso centre (-0.25 m ahead, 0.05 m aside)
+FAILED: shield board is anchored in front of the chest: (0.141139, 1.295949, 0.216587)
+FAILED: combat idle lowers the hips: 0.9200000166893
+FAILED: the fighter owns a procedural animator
+SMOKE TEST FAILED
