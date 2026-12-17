@@ -1,3 +1,10 @@
-  FAIL compiles: res://scripts/game/GladiatorController.gd
-  FAIL all 48 scripts compile
-  FAIL player spawned (colosseum)
+  FAIL the parry counter hits for x2.5 (6.0 vs 6.0)
+  FAIL the counter is spent on the next blow
+  FAIL a heavy hit punches the lens wider (40.00 -> 39.50)
+  FAIL berserk widens the frame by four degrees (40.72)
+=== checks: 368 failures: 4 ===
+FAILED: the parry counter hits for x2.5 (6.0 vs 6.0)
+FAILED: the counter is spent on the next blow
+FAILED: a heavy hit punches the lens wider (40.00 -> 39.50)
+FAILED: berserk widens the frame by four degrees (40.72)
+SMOKE TEST FAILED
