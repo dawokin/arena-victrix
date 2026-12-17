@@ -1632,13 +1632,18 @@ func _run() -> void:
 			c22.spawn_enemy("pit_fighter", false, "", "enemy")
 			await _frames(2)
 			foes22 = c22.hostiles_of(c22.player)
+		# measured here, reported once at the end of the phase
+		var chest_speed := -1.0
+		var corpse_parts := 0
+		var hip_y := 0.0
+		var chest_yaw := 0.0
+		var coil := 0.0
+		var counter_gap := 0.0
 		if foes22.size() > 0:
 			var fallen = foes22[0]
 			fallen.take_damage(99999.0, fallen.position + Vector3(1, 0, 0), c22.player, {})
 			await _frames(2)
 			var doll = fallen.ragdoll
-			var chest_speed := -1.0
-			var corpse_parts := 0
 			_check(doll != null, "the kill spawns a corpse")
 			if doll != null:
 				var bodies: Dictionary = {}
@@ -1717,7 +1722,7 @@ func _run() -> void:
 			_check(ply22.attack_index == 2, "the second LMB is the reverse cut")
 			var w1: Dictionary = anim._attack_pose("windup", 0.13, 0.13, 0.2, 1)
 			var w2: Dictionary = anim._attack_pose("windup", 0.13, 0.13, 0.2, 2)
-			var coil: float = absf(float(w1["twist"]))
+			coil = absf(float(w1["twist"]))
 			_check(coil >= 0.61 and coil <= 0.90,
 				"anticipation coils the torso 35–50° (%.0f°)" % rad_to_deg(coil))
 			_check(float(w1["twist"]) * float(w2["twist"]) < 0.0,
@@ -1735,7 +1740,7 @@ func _run() -> void:
 			anim._arms(0.016, "strike",
 				{"shield": 1.0, "arm": Vector3(2, 44, -18), "fore": Vector3(-24, 8, 0)}, false, 0.0)
 			var la_counter: Vector3 = (ply22.rig["arm_l"] as Node3D).rotation_degrees
-			var counter_gap: float = la_guard.distance_to(la_counter)
+			counter_gap = la_guard.distance_to(la_counter)
 			_check(counter_gap > 12.0,
 				"the shield arm swings back as a counterweight (%.0f°)" % counter_gap)
 			# a whole wind-up through the real animator: hips sink, chest turns
@@ -1746,8 +1751,8 @@ func _run() -> void:
 				st22["state_t"] = 0.014 * float(step22)
 				anim.update(0.016, st22)
 				step22 += 1
-			var hip_y: float = (ply22.rig["hips"] as Node3D).position.y
-			var chest_yaw: float = (ply22.rig["torso"] as Node3D).rotation.y
+			hip_y = (ply22.rig["hips"] as Node3D).position.y
+			chest_yaw = (ply22.rig["torso"] as Node3D).rotation.y
 			_check(hip_y < RigData.HIP_Y - 0.04,
 				"the whole body sinks into the coil (hips %.2f m)" % hip_y)
 			_check(absf(chest_yaw) > 0.18,
