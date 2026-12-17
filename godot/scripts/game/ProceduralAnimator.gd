@@ -10,9 +10,13 @@ extends RefCounted
 ##   • Locomotion   — speed/turn aware, driven by forward_dot / right_dot, so
 ##                    running forward, strafing and backing off all cycle the
 ##                    legs differently (no moon-walk).
-##   • Attacks      — three phases (windup → strike → recovery) with the pelvis
-##                    and chest leading the motion; the pattern depends on the
-##                    weapon class (slash / chop / thrust).
+##   • Attacks      — a full-body three-phase blow: anticipation (torso coils
+##                    35–50°, weight sinks 8 cm, sword shoulder retreats),
+##                    an explosive 0.075 s strike that carries past the target,
+##                    and a follow-through pause before the guard returns.
+##                    The chain is three distinct blows (right-to-left cut,
+##                    reverse cut, overhead finisher) and every weapon class
+##                    keeps its own character (slash / chop / thrust).
 ##   • Secondary    — cape and crest are damped spring chains reacting to linear
 ##                    and angular velocity, plus hit and block recoil impulses.
 
@@ -28,6 +32,18 @@ const RUN_LEAN_MAX := 14.0       # degrees of forward lean at full speed
 const KNEE_FLEX_MAX := 1.13      # 65°
 const LUNGE_MAX := 0.13          # hips push into a strike (m)
 const STRIKE_TIME := 0.16        # matches Fighter's strike window
+## Inside that window the blow itself is explosive: the blade crosses the whole
+## arc in 75 ms and then coasts on its own inertia for the rest.
+const STRIKE_EXPLODE := 0.075
+## Inertia pause at the extreme of the swing before the guard comes back.
+const FOLLOW_HOLD := 0.05
+## Torso coil in the anticipation, in radians: 40° / 46° (the brief asks 35–50°).
+const COIL_SLASH := 0.70
+const COIL_HEAVY := 0.80
+## How far the blade carries past the contact pose, per weapon class.
+const FOLLOW_SLASH := 0.18
+const FOLLOW_HEAVY := 0.26
+const FOLLOW_THRUST := 0.06
 
 ## Per-weapon-class attack poses. `wind` is the anticipation, `hit` the contact
 ## frame; both are absolute local rotations of the arm pivots (degrees), plus
@@ -35,23 +51,63 @@ const STRIKE_TIME := 0.16        # matches Fighter's strike window
 const PATTERNS := {
 	"slash": {
 		"wind": {"arm": Vector3(20.0, -52.0, 22.0), "fore": Vector3(-86.0, -14.0, 8.0),
-			"twist": -0.46, "lean": -0.05, "lunge": -0.03},
+			"twist": -COIL_SLASH, "lean": -0.05, "lunge": -0.03,
+			"crouch": 0.08, "shift": -0.05, "shield": 0.35},
 		"hit": {"arm": Vector3(2.0, 44.0, -18.0), "fore": Vector3(-24.0, 8.0, 0.0),
-			"twist": 0.55, "lean": 0.13, "lunge": 0.10},
+			"twist": 0.62, "lean": 0.13, "lunge": 0.10,
+			"crouch": -0.03, "shift": 0.06, "shield": 1.0},
 	},
 	"chop": {
 		"wind": {"arm": Vector3(-104.0, -14.0, 12.0), "fore": Vector3(-52.0, 0.0, 0.0),
-			"twist": -0.26, "lean": -0.11, "lunge": -0.05},
+			"twist": -COIL_HEAVY, "lean": -0.11, "lunge": -0.05,
+			"crouch": 0.10, "shift": -0.06, "shield": 0.30},
 		"hit": {"arm": Vector3(48.0, 6.0, 6.0), "fore": Vector3(-18.0, 0.0, 0.0),
-			"twist": 0.30, "lean": 0.22, "lunge": 0.12},
+			"twist": 0.40, "lean": 0.22, "lunge": 0.12,
+			"crouch": -0.04, "shift": 0.07, "shield": 0.95},
 	},
 	"thrust": {
 		"wind": {"arm": Vector3(56.0, -18.0, 16.0), "fore": Vector3(-96.0, -6.0, 0.0),
-			"twist": -0.34, "lean": -0.04, "lunge": -0.06},
+			"twist": -0.52, "lean": -0.04, "lunge": -0.06,
+			"crouch": 0.07, "shift": -0.07, "shield": 0.45},
 		"hit": {"arm": Vector3(-62.0, 10.0, 4.0), "fore": Vector3(-6.0, 0.0, 0.0),
-			"twist": 0.34, "lean": 0.16, "lunge": 0.16},
+			"twist": 0.46, "lean": 0.16, "lunge": 0.16,
+			"crouch": -0.02, "shift": 0.10, "shield": 1.0},
 	},
 }
+
+## The finisher (third LMB) is its own blow, not a bigger first one: an
+## overhead smash for slashing and heavy steel, a full-body lunge for a spear.
+const FINISHERS := {
+	"slash": {
+		"wind": {"arm": Vector3(-118.0, -10.0, 6.0), "fore": Vector3(-44.0, 0.0, 0.0),
+			"twist": -0.60, "lean": -0.15, "lunge": -0.06,
+			"crouch": 0.12, "shift": -0.05, "shield": 0.25},
+		"hit": {"arm": Vector3(44.0, 2.0, 2.0), "fore": Vector3(-12.0, 0.0, 0.0),
+			"twist": 0.30, "lean": 0.34, "lunge": 0.20,
+			"crouch": -0.05, "shift": 0.09, "shield": 1.0},
+	},
+	"chop": {
+		"wind": {"arm": Vector3(-128.0, -8.0, 4.0), "fore": Vector3(-38.0, 0.0, 0.0),
+			"twist": -0.66, "lean": -0.18, "lunge": -0.07,
+			"crouch": 0.14, "shift": -0.06, "shield": 0.20},
+		"hit": {"arm": Vector3(56.0, 4.0, 4.0), "fore": Vector3(-10.0, 0.0, 0.0),
+			"twist": 0.34, "lean": 0.38, "lunge": 0.22,
+			"crouch": -0.06, "shift": 0.10, "shield": 1.0},
+	},
+	"thrust": {
+		"wind": {"arm": Vector3(64.0, -14.0, 12.0), "fore": Vector3(-104.0, -4.0, 0.0),
+			"twist": -0.58, "lean": -0.06, "lunge": -0.09,
+			"crouch": 0.09, "shift": -0.09, "shield": 0.30},
+		"hit": {"arm": Vector3(-70.0, 8.0, 2.0), "fore": Vector3(-2.0, 0.0, 0.0),
+			"twist": 0.50, "lean": 0.24, "lunge": 0.24,
+			"crouch": -0.05, "shift": 0.13, "shield": 1.0},
+	},
+}
+
+## The shield arm swings back as a counterweight while the sword arm crosses
+## the body: the two arms are one mechanism, not two independent puppets.
+const SHIELD_COUNTER_ARM := Vector3(28.0, 16.0, -34.0)
+const SHIELD_COUNTER_FORE := Vector3(-104.0, -10.0, 0.0)
 
 const THRUST_WEAPONS := ["hasta", "trident", "spear", "pike"]
 const CHOP_WEAPONS := ["mace", "greatsword", "labrys", "axe", "hammer"]
@@ -176,7 +232,9 @@ func _init(rig: Dictionary, p_weapon_kind: String, p_is_player: bool, p_is_ally:
 		i += 1
 
 
-func _pattern_for(kind: String) -> String:
+## Pure id → attack class mapping, shared with the controller so a spear's
+## timing and a spear's pose never disagree.
+static func _pattern_for(kind: String) -> String:
 	var k := kind.to_lower()
 	if k in THRUST_WEAPONS:
 		return "thrust"
@@ -241,16 +299,15 @@ func update(delta: float, s: Dictionary) -> void:
 	_last_yaw = yaw
 
 	# ---- base pose springs ----------------------------------------------
-	var attack := _attack_pose(state, state_t, float(s.get("windup", 0.6)), float(s.get("recover", 0.7)))
+	var combo := int(s.get("combo", 1))
+	var attack := _attack_pose(state, state_t, float(s.get("windup", 0.6)),
+		float(s.get("recover", 0.7)), combo)
 	var want_crouch := IDLE_CROUCH
 	if blocking:
 		want_crouch = IDLE_CROUCH + 0.035
-	if state == "windup":
-		want_crouch = IDLE_CROUCH + 0.015 + float(attack.get("crouch", 0.0))
-	elif state == "strike":
-		want_crouch = IDLE_CROUCH - 0.045 + float(attack.get("crouch", 0.0))
-	elif state == "recover":
-		want_crouch = IDLE_CROUCH + 0.01
+	if state == "windup" or state == "strike" or state == "recover":
+		# the pose table owns the weight: 8 cm down into the coil, up on contact
+		want_crouch = IDLE_CROUCH + float(attack.get("crouch", 0.0))
 	elif state == "dash":
 		want_crouch = IDLE_CROUCH + 0.05
 	elif state == "stagger":
@@ -298,19 +355,34 @@ func update(delta: float, s: Dictionary) -> void:
 	if _hips != null:
 		_hips.position.y = Rig.HIP_Y - _crouch.value - bob + br * 0.004
 		_hips.position.z = _lunge.value
-		_hips.position.x = sin(phase) * 0.012 * speed_norm
+		# a slow weight shift while standing still: the fighter is never a statue
+		_hips.position.x = sin(phase) * 0.012 * speed_norm + sin(t * 0.9) * 0.006 * (1.0 - speed_norm)
 	if _pelvis != null:
 		_pelvis.rotation.y = deg_to_rad(STANCE_PELVIS_YAW) * (1.0 - speed_norm * 0.5) + _twist.value * 0.35
 		_pelvis.rotation.z = -_ang_vel * 0.06
 
 	# ---- legs ------------------------------------------------------------
 	_locomotion(delta)
+	# the front foot steps into the blow: weight transfer the eye can read
+	if state == "strike":
+		var step: float = clampf(state_t / STRIKE_EXPLODE, 0.0, 1.0)
+		if _leg_l != null:
+			_leg_l.rotation.x -= 0.40 * step
+		if _leg_r != null:
+			_leg_r.rotation.x += 0.16 * step
+	elif state == "windup":
+		var sink: float = clampf(state_t / maxf(float(s.get("windup", 0.6)), 0.01), 0.0, 1.0)
+		if _leg_r != null:
+			_leg_r.rotation.x += 0.10 * sink
 
 	# ---- torso / head ----------------------------------------------------
 	if _torso != null:
 		_torso.rotation.x = _lean.value + _hit.value * 0.11
 		_torso.rotation.y = deg_to_rad(STANCE_CHEST_YAW) + _twist.value * 0.62 - _sway_counter(speed_norm)
-		_torso.rotation.z = _ang_vel * 0.10 + sin(t * 1.3) * 0.006
+		_torso.rotation.z = _ang_vel * 0.10 + sin(t * 1.3) * 0.006 + br * 0.004
+		# the sword shoulder retreats into the coil and drives through on contact
+		var sh: float = float(attack.get("shift", 0.0))
+		_torso.position = Vector3(sh, Rig.TORSO_Y + br * 0.004, -sh * 0.7)
 	if _head != null:
 		_head.rotation.x = -_lean.value * 0.55 + _hit.value * 0.30 + sin(t * 2.1) * 0.012
 		_head.rotation.y = -_twist.value * 0.35
@@ -385,10 +457,14 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 	if _fore_r != null:
 		_fore_r.rotation_degrees = fore_r_deg
 
-	# left arm = shield guard, blends into the block pose
+	# left arm = shield guard, blends into the block pose, and swings back as
+	# the counterweight of the sword arm during a blow
 	_block = move_toward(_block, 1.0 if blocking else 0.0, delta * 8.5)
+	var counter: float = clampf(float(attack.get("shield", 0.0)), 0.0, 1.0)
 	var la: Vector3 = Rig.STANCE_LEFT_ARM.lerp(Rig.BLOCK_LEFT_ARM, _block)
 	var lf: Vector3 = Rig.STANCE_LEFT_FORE.lerp(Rig.BLOCK_LEFT_FORE, _block)
+	la = la.lerp(SHIELD_COUNTER_ARM, counter)
+	lf = lf.lerp(SHIELD_COUNTER_FORE, counter)
 	la += Vector3(br * 0.7 - _block_kick.value * 3.0, _block_kick.value * 2.0, 0.0)
 	lf += Vector3(0.0, -_block_kick.value * 2.0, 0.0)
 	if _arm_l != null:
@@ -427,45 +503,98 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 
 # --------------------------------------------------------- attack patterns
 
-func _attack_pose(state: String, state_t: float, windup: float, recover: float) -> Dictionary:
-	var pat: Dictionary = PATTERNS.get(pattern, PATTERNS["slash"])
+func _attack_pose(state: String, state_t: float, windup: float, recover: float,
+		combo: int) -> Dictionary:
+	var pat: Dictionary = _pose_for(combo)
 	var wind: Dictionary = pat["wind"]
 	var hit: Dictionary = pat["hit"]
-	var out: Dictionary = {}
+	if combo == 2:
+		# the reverse cut: everything the first blow did, mirrored across the body
+		wind = _mirror_pose(wind)
+		hit = _mirror_pose(hit)
+	var follow: float = FOLLOW_SLASH
+	if pattern == "chop":
+		follow = FOLLOW_HEAVY
+	elif pattern == "thrust":
+		follow = FOLLOW_THRUST
+	if combo >= 3:
+		follow *= 1.15
+
 	var wa: Vector3 = wind["arm"]
 	var wf: Vector3 = wind["fore"]
 	var ha: Vector3 = hit["arm"]
 	var hf: Vector3 = hit["fore"]
+	# the extreme of the swing: the blade carries past the contact pose
+	var ea: Vector3 = ha + (ha - wa) * follow
+	var ef: Vector3 = hf + (hf - wf) * follow
+	var wt: float = float(wind["twist"])
+	var ht: float = float(hit["twist"])
+	var et: float = ht + (ht - wt) * follow
+	var out: Dictionary = {}
 
 	if state == "windup":
 		var k: float = clampf(state_t / maxf(windup, 0.01), 0.0, 1.0)
-		# anticipation: fast into the wind-up, a slow settle at the peak
-		var e: float = _ease_out_back(k, 1.35)
+		# anticipation: fast into the coil, a small settle at the peak
+		var e: float = _ease_out_back(k, 1.28)
 		out["arm"] = Rig.STANCE_RIGHT_ARM.lerp(wa, e)
 		out["fore"] = Rig.STANCE_RIGHT_FORE.lerp(wf, e)
-		out["twist"] = lerpf(0.0, float(wind["twist"]), _ease_in_out_cubic(k))
+		out["twist"] = lerpf(0.0, wt, _ease_in_out_cubic(k))
 		out["lean_deg"] = rad_to_deg(float(wind["lean"])) * k
 		out["lunge"] = float(wind["lunge"]) * k
-		out["crouch"] = 0.015 * k
+		out["crouch"] = float(wind.get("crouch", 0.08)) * _ease_out_cubic(k)
+		out["shift"] = float(wind.get("shift", -0.04)) * k
+		out["shield"] = float(wind.get("shield", 0.3)) * k
 	elif state == "strike":
-		var k2: float = clampf(state_t / STRIKE_TIME, 0.0, 1.0)
-		var e2: float = _ease_in_out_cubic(k2)
-		out["arm"] = wa.lerp(ha, e2)
-		out["fore"] = wf.lerp(hf, e2)
-		out["twist"] = lerpf(float(wind["twist"]), float(hit["twist"]), e2)
+		# two beats: 75 ms of explosion, then the weapon's own inertia
+		var k2: float = clampf(state_t / STRIKE_EXPLODE, 0.0, 1.0)
+		var e2: float = _ease_out_quint(k2)
+		var over: float = clampf((state_t - STRIKE_EXPLODE) / maxf(STRIKE_TIME - STRIKE_EXPLODE, 0.01), 0.0, 1.0)
+		over = _ease_out_cubic(over)
+		out["arm"] = wa.lerp(ha, e2).lerp(ea, over)
+		out["fore"] = wf.lerp(hf, e2).lerp(ef, over)
+		out["twist"] = lerpf(lerpf(wt, ht, e2), et, over)
 		out["lean_deg"] = lerpf(rad_to_deg(float(wind["lean"])), rad_to_deg(float(hit["lean"])), e2)
 		out["lunge"] = lerpf(float(wind["lunge"]), float(hit["lunge"]), e2)
-		out["crouch"] = -0.02 * e2
+		out["crouch"] = lerpf(float(wind.get("crouch", 0.08)), float(hit.get("crouch", -0.03)), e2)
+		out["shift"] = lerpf(float(wind.get("shift", -0.04)), float(hit.get("shift", 0.06)), e2)
+		out["shield"] = lerpf(float(wind.get("shield", 0.3)), float(hit.get("shield", 1.0)), e2)
 	elif state == "recover":
-		var k3: float = clampf(state_t / maxf(recover, 0.01), 0.0, 1.0)
-		# follow-through overshoots slightly, then settles back into the guard
+		# a short pause at the extreme (inertia), then the guard comes back
+		var k3: float = clampf((state_t - FOLLOW_HOLD) / maxf(recover - FOLLOW_HOLD, 0.01), 0.0, 1.0)
 		var e3: float = _ease_out_cubic(k3)
-		out["arm"] = ha.lerp(Rig.STANCE_RIGHT_ARM, e3)
-		out["fore"] = hf.lerp(Rig.STANCE_RIGHT_FORE, e3)
-		out["twist"] = lerpf(float(hit["twist"]), 0.0, e3)
+		out["arm"] = ea.lerp(Rig.STANCE_RIGHT_ARM, e3)
+		out["fore"] = ef.lerp(Rig.STANCE_RIGHT_FORE, e3)
+		out["twist"] = lerpf(et, 0.0, e3)
 		out["lean_deg"] = rad_to_deg(float(hit["lean"])) * (1.0 - e3)
 		out["lunge"] = float(hit["lunge"]) * (1.0 - e3)
-		out["crouch"] = -0.01 * (1.0 - e3)
+		out["crouch"] = float(hit.get("crouch", -0.03)) * (1.0 - e3)
+		out["shift"] = float(hit.get("shift", 0.06)) * (1.0 - e3)
+		out["shield"] = float(hit.get("shield", 1.0)) * (1.0 - e3)
+	return out
+
+
+## Which table entry drives the current blow: the chain's third hit is the
+## finisher, everything else follows the weapon class.
+func _pose_for(combo: int) -> Dictionary:
+	if combo >= 3:
+		return FINISHERS.get(pattern, FINISHERS["slash"])
+	return PATTERNS.get(pattern, PATTERNS["slash"])
+
+
+## Mirrors a pose across the body's centre line: the reverse cut is the same
+## mechanics thrown the other way, which is what makes the chain read.
+static func _mirror_pose(src: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	var a: Vector3 = src["arm"]
+	var f: Vector3 = src["fore"]
+	out["arm"] = Vector3(a.x, -a.y, -a.z)
+	out["fore"] = Vector3(f.x, -f.y, -f.z)
+	out["twist"] = -float(src["twist"])
+	out["lean"] = float(src.get("lean", 0.0))
+	out["lunge"] = float(src.get("lunge", 0.0))
+	out["crouch"] = float(src.get("crouch", 0.08))
+	out["shift"] = -float(src.get("shift", -0.04))
+	out["shield"] = float(src.get("shield", 0.3))
 	return out
 
 

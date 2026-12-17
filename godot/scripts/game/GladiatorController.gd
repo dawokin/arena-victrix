@@ -2,6 +2,7 @@ extends "res://scripts/game/Fighter.gd"
 ## The gladiator you control: mouse aim, three-hit chains, blocking with a parry
 ## window, dash, weapon special, drafted abilities, shove and berserk.
 
+const AnimScript = preload("res://scripts/game/ProceduralAnimator.gd")
 const Arsenal = preload("res://scripts/data/Arsenal.gd")
 
 var run = null
@@ -219,10 +220,16 @@ func _try_attack() -> void:
 	if combo > 3:
 		combo = 1
 	combo_timer = 1.1
+	attack_index = combo
 	# heavy steel has to be felt: a longer wind-up, then the whole mass lands
-	var kind_now := _weapon_kind(str(w["id"]))
-	var heavy_kind: bool = kind_now == "greatsword" or kind_now == "mace"
-	attack_windup = clampf(float(w["cooldown"]) * (0.30 if heavy_kind else 0.22), 0.06, 0.24)
+	# the swing's timing follows the swing's weight: a labrys heaves, a spear snaps
+	var cls_now := AnimScript._pattern_for(str(w["id"]))
+	var windup_factor := 0.22
+	if cls_now == "chop":
+		windup_factor = 0.30
+	elif cls_now == "thrust":
+		windup_factor = 0.17
+	attack_windup = clampf(float(w["cooldown"]) * windup_factor, 0.06, 0.24)
 	var speed: float = float(run.attack_speed_mult)
 	if berserk_t > 0.0:
 		speed *= 1.25

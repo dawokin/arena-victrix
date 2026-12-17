@@ -101,6 +101,9 @@ var _fade_t: float = 0.0
 var rig: Dictionary = {}
 var animator = null
 var weapon_kind: String = "sword"
+## Which blow of the three-hit chain is next (1..3). The animator turns it into
+## the right cut: right-to-left, the reverse, or the overhead finisher.
+var attack_index: int = 1
 var ragdoll: Node3D = null
 var _palette: Dictionary = {}
 var _death_dir: Vector3 = Vector3.ZERO
@@ -258,6 +261,7 @@ func _animate(delta: float) -> void:
 		"recover": attack_recover,
 		"berserk": berserk_t > 0.0,
 		"alive": alive,
+		"combo": attack_index,
 	})
 
 	if state == "windup":
@@ -548,7 +552,9 @@ func die() -> void:
 	# hand the body over to physics: the procedural model is hidden and eleven
 	# jointed rigid bodies take its place, inheriting the killing blow
 	if ragdoll == null and model != null and arena != null:
-		var push: Vector3 = _death_dir * 2.6 + Vector3(0.0, 1.3, 0.0)
+		# a soft shove, not a launch: the ragdoll clamps this to 2.0..5.5 and
+		# applies it to the chest alone, so the body topples instead of exploding
+		var push: Vector3 = _death_dir * 1.6 + Vector3(0.0, 0.5, 0.0)
 		ragdoll = RagdollScript.spawn(arena, rig, push, _palette)
 	model.visible = false
 	if shadow_disc != null:

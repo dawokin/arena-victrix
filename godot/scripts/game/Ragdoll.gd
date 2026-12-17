@@ -12,25 +12,41 @@ extends RefCounted
 ## Everything lives under one `Node3D` root; a timer frees it after a few
 ## seconds so a long run cannot accumulate corpses.
 
-const LAYER := 16          # 1 << 4: ragdolls only talk to each other and the floor
-const LIFE := 4.6          # seconds before the corpse is removed
-const MAX_LIVE := 8        # oldest corpse is dropped beyond this
+## Round 22: a corpse is its own physics world.
+##   • limbs live on layer 4 «Corpse» and mask ONLY layer 1 «Ground»,
+##     so they never collide with each other (that was the explosion),
+##     with living fighters, with braziers or with anything else;
+##   • the single floor plane the bodies can touch is this file's own
+##     `RagdollFloor`, which sits on layer 1.
+const CORPSE_LAYER := 8        # 1 << 3 → layer 4 «Corpse»
+const GROUND_LAYER := 1        # layer 1 «Ground»: the sand plane only
+const LIFE := 4.6              # seconds before the corpse is removed
+const MAX_LIVE := 8            # oldest corpse is dropped beyond this
+## Heavy, dead weight instead of rubber: 3.5 / 4.0 bleach the springiness out.
+const LIN_DAMP := 3.5
+const ANG_DAMP := 4.0
+## One soft, clamped impulse — to the chest only.
+const IMPULSE_MIN := 2.0
+const IMPULSE_MAX := 5.5
+## A body that stays this slow for this long is frozen for good.
+const SETTLE_SPEED := 0.30
+const SETTLE_TIME := 2.5
 
 ## Cone-twist limits per joint, in degrees: `[swing, twist]`. A shoulder may
 ## swing wide but must not twist the forearm through the elbow; a knee only
 ## folds backwards. Keeping them in one table is what stops a corpse from
 ## ending up with a limb bent the wrong way.
 const JOINT_LIMITS := {
-	"PelvisChest": [30.0, 20.0],
-	"ChestHead": [20.0, 12.0],   # the neck barely gives: the head must not pop off
-	"ChestArmL": [74.0, 40.0],
-	"ChestArmR": [74.0, 40.0],
-	"ArmLForeL": [68.0, 6.0],
-	"ArmRForeR": [68.0, 6.0],
-	"PelvisLegL": [48.0, 18.0],
-	"PelvisLegR": [48.0, 18.0],
-	"LegLShinL": [58.0, 4.0],
-	"LegRShinR": [58.0, 4.0],
+	"PelvisChest": [34.0, 22.0],
+	"ChestHead": [25.0, 20.0],   # neck: swing 25°, twist 20° — the head stays on
+	"ChestArmL": [62.0, 28.0],
+	"ChestArmR": [62.0, 28.0],
+	"ArmLForeL": [105.0, 4.0],   # elbow: a bend, not a swivel (hinge-like)
+	"ArmRForeR": [105.0, 4.0],
+	"PelvisLegL": [70.0, 20.0],
+	"PelvisLegR": [70.0, 20.0],
+	"LegLShinL": [100.0, 4.0],   # knee: folds 0..100°, never sideways
+	"LegRShinR": [100.0, 4.0],
 }
 
 ## Radius of the leather/skin ball that plugs every joint: without it a corpse
@@ -144,14 +160,34 @@ static func spawn(parent: Node3D, rig: Dictionary, impulse: Vector3, palette: Di
 	_join_limited(root, bodies, "LegL", "ShinL", rig.get("shin_l", null))
 	_join_limited(root, bodies, "LegR", "ShinR", rig.get("shin_r", null))
 
-	# ---- momentum: every body gets a share of the killing blow ------------
-	var push: Vector3 = impulse if impulse.length() > 0.01 else Vector3(0, 0.6, 0.2)
+	# ---- momentum: ONE clamped impulse, straight into the chest ----------
+	# A per-body impulse plus random torque was what turned corpses into
+	# fireworks. The whole mass now follows the chest, and the joints drag the
+	# rest along, which is how a body actually falls.
 	for key in bodies.keys():
-		var rb: RigidBody3D = bodies[key]
-		var share: float = rb.mass * 0.20
-		rb.apply_central_impulse(push * share)
-		rb.apply_torque_impulse(Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0),
-			randf_range(-1.0, 1.0)) * rb.mass * 0.18)
+		var zeroed: RigidBody3D = bodies[key]
+		if zeroed != null:
+			zeroed.linear_velocity = Vector3.ZERO
+			zeroed.angular_velocity = Vector3.ZERO
+	var push: Vector3 = impulse
+	if push.length() < 0.01:
+		push = Vector3(0.0, 0.35, 0.15)
+	var strength: float = clampf(push.length(), IMPULSE_MIN, IMPULSE_MAX)
+	var dir: Vector3 = push.normalized()
+	var chest_body: RigidBody3D = bodies.get("Chest", null)
+	if chest_body != null:
+		chest_body.apply_central_impulse(dir * strength * chest_body.mass * 0.55)
+		# a small twist so the torso rolls onto its shoulder instead of spinning
+		chest_body.apply_torque_impulse(Vector3(0.0, -strength * 0.05, strength * 0.03))
+
+	# ---- settle watchdog: freeze the corpse once it has stopped moving ----
+	var settle := Timer.new()
+	settle.name = "Settle"
+	settle.wait_time = 0.4
+	settle.one_shot = false
+	settle.autostart = true
+	settle.timeout.connect(func() -> void: _settle_step(root, bodies))
+	root.add_child(settle)
 
 	var timer := Timer.new()
 	timer.wait_time = LIFE
@@ -170,7 +206,7 @@ static func _ensure_floor(parent: Node3D) -> void:
 	var body := StaticBody3D.new()
 	body.name = "RagdollFloor"
 	body.position = Vector3(0, -0.5, 0)
-	body.collision_layer = LAYER
+	body.collision_layer = GROUND_LAYER
 	body.collision_mask = 0
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(140, 1, 140)
@@ -203,12 +239,12 @@ static func _add_body(root: Node3D, reg: Dictionary, body_name: String, pivot,
 	var rb := RigidBody3D.new()
 	rb.name = body_name
 	rb.mass = mass
-	rb.linear_damp = 0.75
-	rb.angular_damp = 1.35
+	rb.linear_damp = LIN_DAMP
+	rb.angular_damp = ANG_DAMP
 	rb.can_sleep = true
 	rb.continuous_cd = true
-	rb.collision_layer = LAYER
-	rb.collision_mask = LAYER
+	rb.collision_layer = CORPSE_LAYER
+	rb.collision_mask = GROUND_LAYER
 	var pm := PhysicsMaterial.new()
 	pm.friction = 0.9
 	pm.bounce = 0.02
@@ -258,6 +294,36 @@ static func _add_body(root: Node3D, reg: Dictionary, body_name: String, pivot,
 	reg[body_name] = rb
 
 
+## Watches the corpse and freezes it once it has been slow for SETTLE_TIME.
+## A frozen body keeps its exact final pose, costs nothing and can never twitch.
+static func _settle_step(root: Node3D, bodies: Dictionary) -> void:
+	if root == null or not is_instance_valid(root):
+		return
+	var fastest := 0.0
+	for key in bodies.keys():
+		var rb: RigidBody3D = bodies[key]
+		if rb == null or not is_instance_valid(rb) or rb.freeze:
+			continue
+		fastest = maxf(fastest, rb.linear_velocity.length() + rb.angular_velocity.length() * 0.30)
+	var still: float = float(root.get_meta("still", 0.0))
+	if fastest < SETTLE_SPEED:
+		still += 0.4
+	else:
+		still = 0.0
+	root.set_meta("still", still)
+	if still < SETTLE_TIME:
+		return
+	for key in bodies.keys():
+		var rb: RigidBody3D = bodies[key]
+		if rb == null or not is_instance_valid(rb):
+			continue
+		rb.linear_velocity = Vector3.ZERO
+		rb.angular_velocity = Vector3.ZERO
+		rb.freeze = true
+		rb.sleeping = true
+	root.set_meta("frozen", true)
+
+
 ## Joint limits come from `JOINT_LIMITS`, keyed by body pair.
 static func _join_limited(root: Node3D, bodies: Dictionary, a_name: String, b_name: String,
 		pivot) -> void:
@@ -278,10 +344,11 @@ static func _join(root: Node3D, bodies: Dictionary, a_name: String, b_name: Stri
 	joint.name = "J" + a_name + b_name
 	joint.swing_span = deg_to_rad(swing_deg)
 	joint.twist_span = deg_to_rad(twist_deg)
-	# a soft, slightly relaxed joint: bodies give way instead of snapping
+	# default bias / softness / relaxation: firm enough to hold a limb, soft
+	# enough that a fall never snaps a joint into a launch
 	joint.bias = 0.30
 	joint.softness = 0.90
-	joint.relaxation = 1.05
+	joint.relaxation = 1.0
 	joint.set_meta("swing_deg", swing_deg)
 	joint.set_meta("twist_deg", twist_deg)
 	root.add_child(joint)

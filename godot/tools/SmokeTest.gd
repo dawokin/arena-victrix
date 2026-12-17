@@ -9,6 +9,8 @@ const Art = preload("res://scripts/ui/UiArt.gd")
 const UpgradesData = preload("res://scripts/data/Upgrades.gd")
 const LocationsData = preload("res://scripts/data/Locations.gd")
 const WavesData = preload("res://scripts/data/Waves.gd")
+const RagdollData = preload("res://scripts/game/Ragdoll.gd")
+const RigData = preload("res://scripts/game/CharacterRigBuilder.gd")
 
 var failures: Array = []
 var checks: int = 0
@@ -967,7 +969,8 @@ func _run() -> void:
 						if float(cj.get_meta("twist_deg", 99.0)) <= 8.0:
 							tight_elbows += 1
 					if jn.contains("Shin"):
-						if float(cj.get_meta("swing_deg", 99.0)) <= 80.0:
+						if float(cj.get_meta("swing_deg", 999.0)) <= 110.0 \
+								and float(cj.get_meta("twist_deg", 999.0)) <= 8.0:
 							knees_forward += 1
 				_check(limited == jt, "every ragdoll joint carries an explicit limit (%d/%d)" % [limited, jt])
 				_check(tight_elbows == 2, "elbows twist at most 6-8 degrees")
@@ -1616,6 +1619,134 @@ func _run() -> void:
 			_check(absf(float(e0.hp) - hp0) < 0.01, "a fresh spawn shrugs off hazard damage")
 			e0.take_damage(12.0, e0.position + Vector3(1, 0, 0), ply, {"ignore_block": true})
 			_check(e0.hp < hp0, "but a deliberate blow still lands on it")
+
+	# --- round 22: corpse physics and the three-phase blow
+	print("phase: corpse and blades")
+	App.start_run("colosseum", false)
+	await _wait(0.7)
+	var c22 = _screen()
+	_check(c22 != null, "arena for the corpse/blade phase")
+	if c22 != null:
+		var foes22: Array = c22.hostiles_of(c22.player)
+		if foes22.size() == 0:
+			c22.spawn_enemy("pit_fighter", false, "", "enemy")
+			await _frames(2)
+			foes22 = c22.hostiles_of(c22.player)
+		if foes22.size() > 0:
+			var fallen = foes22[0]
+			fallen.take_damage(99999.0, fallen.position + Vector3(1, 0, 0), c22.player, {})
+			await _frames(2)
+			var doll = fallen.ragdoll
+			_check(doll != null, "the kill spawns a corpse")
+			if doll != null:
+				var bodies: Dictionary = {}
+				var corpse_layer := true
+				var ground_only := true
+				var damped := true
+				var chest: RigidBody3D = null
+				for ch in doll.get_children():
+					if not (ch is RigidBody3D):
+						continue
+					var rb := ch as RigidBody3D
+					bodies[str(rb.name)] = rb
+					if rb.collision_layer != RagdollData.CORPSE_LAYER:
+						corpse_layer = false
+					if rb.collision_mask != RagdollData.GROUND_LAYER:
+						ground_only = false
+					if absf(rb.linear_damp - 3.5) > 0.01 or absf(rb.angular_damp - 4.0) > 0.01:
+						damped = false
+					if str(rb.name) == "Chest":
+						chest = rb
+				_check(corpse_layer, "every corpse part lives on layer 4 «Corpse»")
+				_check(ground_only, "corpse parts mask only layer 1 «Ground»: no self-collision")
+				_check(damped, "corpse damping is 3.5 / 4.0, dead weight instead of rubber")
+				if chest != null:
+					_check(chest.linear_velocity.length() <= 3.2,
+						"one soft chest impulse, not a launch (%.2f m/s)" % chest.linear_velocity.length())
+				var neck_ok := false
+				var shoulders_ok := true
+				var hinges := 0
+				for ch in doll.get_children():
+					if not (ch is ConeTwistJoint3D):
+						continue
+					var cj := ch as ConeTwistJoint3D
+					var sw := float(cj.get_meta("swing_deg", 999.0))
+					var tw := float(cj.get_meta("twist_deg", 999.0))
+					var jn := str(cj.name)
+					if jn == "JChestHead":
+						neck_ok = absf(sw - 25.0) < 0.1 and absf(tw - 20.0) < 0.1
+					if jn == "JChestArmL" or jn == "JChestArmR":
+						if sw < 55.0 or sw > 75.0:
+							shoulders_ok = false
+					if jn == "JArmLForeL" or jn == "JArmRForeR" or jn == "JLegLShinL" or jn == "JLegRShinR":
+						if tw <= 8.0 and sw <= 110.0:
+							hinges += 1
+				_check(neck_ok, "the neck is clamped to 25° swing / 20° twist")
+				_check(shoulders_ok, "shoulders stay inside the 55–75° cone")
+				_check(hinges == 4, "elbows and knees are hinge-like (≤8° twist, ≤110° bend)")
+				var settle: Timer = doll.get_node_or_null("Settle")
+				_check(settle != null and absf(settle.wait_time - 0.4) < 0.01,
+					"the corpse carries a settle watchdog")
+				doll.set_meta("still", 9.0)
+				RagdollData._settle_step(doll, bodies)
+				var frozen := 0
+				for key in bodies.keys():
+					if (bodies[key] as RigidBody3D).freeze:
+						frozen += 1
+				_check(bodies.size() >= 11 and frozen == bodies.size(),
+					"a stopped corpse freezes solid (%d/%d)" % [frozen, bodies.size()])
+
+		# --- the three-phase blow
+		var ply22 = c22.player
+		await _frames(2)
+		_check(ply22.animator != null, "the fighter owns a procedural animator")
+		if ply22.animator != null:
+			var anim = ply22.animator
+			ply22._set_state("idle")
+			ply22.combo = 0
+			ply22.attack_timer = 0.0
+			ply22._try_attack()
+			_check(ply22.attack_index == 1, "the first LMB of a chain is the right-to-left cut")
+			ply22._set_state("idle")
+			ply22.attack_timer = 0.0
+			ply22._try_attack()
+			_check(ply22.attack_index == 2, "the second LMB is the reverse cut")
+			var w1: Dictionary = anim._attack_pose("windup", 0.13, 0.13, 0.2, 1)
+			var w2: Dictionary = anim._attack_pose("windup", 0.13, 0.13, 0.2, 2)
+			var coil: float = absf(float(w1["twist"]))
+			_check(coil >= 0.61 and coil <= 0.90,
+				"anticipation coils the torso 35–50° (%.0f°)" % rad_to_deg(coil))
+			_check(float(w1["twist"]) * float(w2["twist"]) < 0.0,
+				"the reverse cut coils the other way")
+			_check(float(w1["crouch"]) >= 0.07, "the wind-up sinks the weight 8 cm")
+			var fin: Dictionary = anim._attack_pose("strike", 0.16, 0.13, 0.2, 3)
+			var first: Dictionary = anim._attack_pose("strike", 0.16, 0.13, 0.2, 1)
+			_check(float(fin["lunge"]) > float(first["lunge"]) + 0.06 \
+					and float(fin["lean_deg"]) > 30.0,
+				"the third hit is a full-body finisher (lean %.0f°)" % float(fin["lean_deg"]))
+			# shield counterweight
+			anim._arms(0.016, "strike", {"shield": 0.0}, false, 0.0)
+			var la_guard: Vector3 = (ply22.rig["arm_l"] as Node3D).rotation_degrees
+			anim._arms(0.016, "strike",
+				{"shield": 1.0, "arm": Vector3(2, 44, -18), "fore": Vector3(-24, 8, 0)}, false, 0.0)
+			var la_counter: Vector3 = (ply22.rig["arm_l"] as Node3D).rotation_degrees
+			_check(la_guard.distance_to(la_counter) > 12.0,
+				"the shield arm swings back as a counterweight (%.0f°)" % la_guard.distance_to(la_counter))
+			# a whole wind-up through the real animator: hips sink, chest turns
+			var st22 := {"state": "windup", "state_t": 0.0, "yaw": 0.0, "vel": Vector3.ZERO,
+				"max_speed": 5.0, "windup": 0.14, "recover": 0.18, "combo": 1, "blocking": false}
+			var step22 := 0
+			while step22 < 10:
+				st22["state_t"] = 0.014 * float(step22)
+				anim.update(0.016, st22)
+				step22 += 1
+			var hip_y: float = (ply22.rig["hips"] as Node3D).position.y
+			var chest_yaw: float = (ply22.rig["torso"] as Node3D).rotation.y
+			_check(hip_y < RigData.HIP_Y - 0.04,
+				"the whole body sinks into the coil (hips %.2f m)" % hip_y)
+			_check(absf(chest_yaw) > 0.18,
+				"the chest turns with the swing (%.0f°)" % rad_to_deg(absf(chest_yaw)))
+			ply22._set_state("idle")
 
 	# --- save round trip
 	print("phase: save")
