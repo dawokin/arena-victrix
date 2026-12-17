@@ -211,6 +211,7 @@ const STR := {
 	"combat.execution": ["КАЗНЬ", "EXECUTION"],
 	"combat.brazier": ["В ЖАРОВНЮ", "INTO THE BRAZIER"],
 	"combat.bowling": ["СНОС", "BOWLED OVER"],
+	"combat.crush": ["СОКРУШАЮЩИЙ УДАР", "CRUSHING BLOW"],
 	"hint.training.bash": ["ПКМ + Shift — таран щитом: ломает блок и вбивает врагов в жаровни.", "RMB + Shift charges with the shield: it breaks guards and drives foes into the braziers."],
 	"wave.set": ["ВОЛНА %s · %s", "WAVE %s · %s"],
 	"wave.boss": ["ЧЕМПИОН АРЕНЫ", "CHAMPION OF THE ARENA"],

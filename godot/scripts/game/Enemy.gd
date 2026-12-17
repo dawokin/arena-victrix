@@ -312,6 +312,12 @@ func _on_strike() -> void:
 		var knock = 3.0 if not is_boss else 7.0
 		target.take_damage(dmg, position, self, {"knock": knock, "stun": 0.15 if not is_boss else 0.5})
 		if is_boss:
+			# the champion's blow staggers longer than a rank-and-file one; the
+			# frame itself stays still (camera shake is opt-in)
+			target.stun(0.55)
+			if arena != null:
+				arena.fx_tag(target.position + Vector3(0, 2.5, 0),
+					Loc.t("combat.crush"), Color("ff6a3d"))
 
 
 func buff_damage() -> float:
