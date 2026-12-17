@@ -1763,6 +1763,10 @@ func _run() -> void:
 					chain += 1
 				_check(c22.streak >= 5, "five quick kills build a series of five (%d)" % c22.streak)
 				_check(c22.player.fury > fury_before, "every link of the chain pays fury")
+				_check(c22.buff_t > 0.0 and c22.buff_damage_mult() > 1.0
+					and c22.buff_attack_speed() > 1.0,
+					"five links buy a frenzy: damage x%.2f, swing x%.2f" %
+					[c22.buff_damage_mult(), c22.buff_attack_speed()])
 
 		# --- the three-phase blow
 		var ply22 = c22.player

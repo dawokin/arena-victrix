@@ -252,6 +252,8 @@ func _on_strike() -> void:
 		arc = minf(360.0, arc * 1.25)
 		reach += 0.2
 	var dmg = float(w["damage"]) * run.dmg_mult
+	if arena != null and arena.has_method("buff_damage_mult"):
+		dmg *= float(arena.buff_damage_mult())
 	if combo == 3:
 		dmg *= 1.5
 	if berserk_t > 0.0:

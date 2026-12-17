@@ -213,7 +213,11 @@ func _tick_timers(delta: float) -> void:
 	elif state == "recover":
 		if state_t >= attack_recover:
 			_set_state("idle")
-			attack_timer = attack_cd
+			# a frenzy (kill streak, blessing) shortens the swing recovery
+			var speed_up: float = 1.0
+			if arena != null and arena.has_method("buff_attack_speed"):
+				speed_up = maxf(0.2, float(arena.buff_attack_speed()))
+			attack_timer = attack_cd / speed_up
 	elif state == "dash":
 		if state_t >= 0.22:
 			_set_state("idle")

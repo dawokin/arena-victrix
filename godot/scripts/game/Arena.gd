@@ -965,6 +965,9 @@ func _grant_streak(f) -> void:
 		SFXManager.play_at("crowd_cheer", f.position, -4.0, 1.12)
 		if alive_player:
 			player.add_fury(10.0)
+		# five links in a row buy a short frenzy: +15 % damage and swing speed.
+		# This is the Vampire-Survivors pull — the fight feeds the fighter.
+		add_buff(5.0, 1.15, 1.15)
 		if crowd != null:
 			crowd.set_excite(1.0)
 		banner(Loc.tf("hud.killstreak", [str(streak)]))
