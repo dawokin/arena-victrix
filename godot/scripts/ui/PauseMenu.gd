@@ -237,7 +237,7 @@ func _build_contract() -> Control:
 func _build_footer() -> Control:
 	var row = Ui.hbox(8)
 	row.custom_minimum_size = Vector2(0, 16)
-	row.add_child(Ui.label("ЛКМ — атака · ПКМ — блок · Q — спецудар · G — толчок", 11, Ui.MUTED))
+	row.add_child(Ui.label("ЛКМ — атака · ПКМ — блок · ПКМ+Shift — таран · Q — спецудар · G — толчок", 11, Ui.MUTED))
 	row.add_child(Ui.stretch(true, false))
 	var rec = ""
 	if Save.runs > 0:

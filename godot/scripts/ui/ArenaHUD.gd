@@ -216,16 +216,18 @@ func _build_right_panel() -> PanelContainer:
 
 	var lines = [
 		"ЛКМ — атака · ПКМ — блок",
+		"ПКМ + Shift — таран щитом",
 		"Shift — рывок · G — толчок",
 		"Q — спецудар · F — берсерк",
-		"E / R — способности · Esc — пауза",
+		"E / F у слабого — казнь · Esc — пауза",
 	]
 	if Loc.lang == "en":
 		lines = [
 			"LMB attack · RMB block",
+			"RMB + Shift — shield charge",
 			"Shift dash · G shove",
 			"Q special · F berserk",
-			"E / R abilities · Esc pause",
+			"E / F on a broken foe — execute · Esc pause",
 		]
 	for line in lines:
 		v.add_child(Ui.label(str(line), 11, Ui.MUTED))
@@ -624,8 +626,10 @@ func _update_hints(run) -> void:
 	var text = ""
 	if kills < 3:
 		text = Loc.t("hint.training.attack")
-	elif kills < 6:
+	elif kills < 5:
 		text = Loc.t("hint.training.block")
+	elif kills < 7:
+		text = Loc.t("hint.training.bash")
 	elif kills < 9:
 		text = Loc.t("hint.training.dash")
 	else:

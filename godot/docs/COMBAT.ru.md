@@ -43,7 +43,7 @@ GladiatorController : Fighter
 
 | Модуль | Файл | Что делает |
 |---|---|---|
-| `AttackData` | `scripts/combat/AttackData.gd` | `Resource`: тип (`PARRYABLE` `#00FFCC` / `UNPARRYABLE` `#FF2A00`), `windup_duration`, `lock_on_time`, `active_duration`, `recovery_duration`, `damage`, `stagger_damage`, `shape_type` (конус/полоса/круг) и размеры фигуры |
+| `AttackData` | `scripts/combat/AttackData.gd` | `Resource`: тип (`PARRYABLE` `#1CFF85` / `UNPARRYABLE` `#FF2A00`), `windup_duration`, `lock_on_time`, `active_duration`, `recovery_duration`, `damage`, `stagger_damage`, `shape_type` (конус/полоса/круг) и размеры фигуры |
 | `EnemyTelegraphComponent` | `scripts/combat/EnemyTelegraphComponent.gd` | FSM `IDLE → WINDUP → LOCKED_ON → ACTIVE → RECOVERY` / `STAGGERED`; красит зону на песке, пульсирует блик на оружии, держит токен, эмитит `telegraph_started`, `attack_locked`, `attack_executed`, `attack_recovered`, `parried` |
 | `ArmorHeatComponent` | `scripts/combat/ArmorHeatComponent.gd` | `current_heat` 0…100, остывание `cooling_rate`, нагрев от урона, `albedo`/`emission_energy_multiplier` брони, `is_overheated` + кольцо, `overload()` — AoE-взрыв |
 | `PlayerShieldComponent` | `scripts/combat/PlayerShieldComponent.gd` | блок, окно парирования `0.2 с`, разбор входящего удара (`parry`/`block`/`break`/`hit`), заряд контрудара на 4 с, `is_shield_charging` |
@@ -101,7 +101,7 @@ GladiatorController : Fighter
 
 ```
 phase: telegraph
-  ok  light attack is parryable turquoise #00FFCC
+  ok  light attack is parryable emerald #1CFF85
   ok  heavy attack is unparryable crimson #FF2A00
   ok  boss slam is a wide circle
   ok  parry window opens in the last stretch of the wind-up
