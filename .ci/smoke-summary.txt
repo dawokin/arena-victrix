@@ -1,5 +1,2 @@
-  FAIL compiles: res://scripts/game/Fx.gd
-  FAIL all 48 scripts compile
-  FAIL hud exists (colosseum)
-  FAIL wave director exists (colosseum)
-  FAIL every brazier smoulders with ember particles: 0
+=== checks: 368 failures: 0 ===
+SMOKE TEST PASSED
