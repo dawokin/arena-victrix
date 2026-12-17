@@ -1516,6 +1516,11 @@ func _run() -> void:
 		var ply = c21.player
 		var vp: Vector2 = c21.get_viewport().get_visible_rect().size
 		# --- the safe band: walk him to every edge and confirm he stays on screen
+		ply.position = Vector3(0, 0, 0)
+		await _wait(0.5)
+		var rest_y: float = c21.camera.unproject_position(ply.position + Vector3(0, 1.0, 0)).y / vp.y
+		_check(rest_y > 0.22 and rest_y < 0.50,
+			"the gladiator rests above the middle of the frame (%.2f of the height)" % rest_y)
 		var band_ok := true
 		var lowest := 1.0
 		var highest := 0.0
@@ -1528,7 +1533,7 @@ func _run() -> void:
 			var fx: float = sp.x / vp.x
 			lowest = minf(lowest, fy)
 			highest = maxf(highest, fy)
-			if fy < 0.18 or fy > 0.68 or fx < 0.06 or fx > 0.94:
+			if fy < 0.20 or fy > 0.64 or fx < 0.06 or fx > 0.94:
 				band_ok = false
 		_check(band_ok, "the camera holds the gladiator on screen at every edge (y %.2f..%.2f)" % [lowest, highest])
 		# --- the sand is a hard limit, even for a dash or a knockback

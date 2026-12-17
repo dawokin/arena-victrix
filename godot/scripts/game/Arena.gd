@@ -43,12 +43,12 @@ const CAMERA_OFFSET := Vector3(0.0, CAMERA_HEIGHT, CAMERA_HEIGHT / CAMERA_TAN)
 ## the fight always has air ahead of the blade.
 ## The view is biased a couple of metres up-field, so the far rim of the sand and
 ## the base of the lower stands stay inside the frame behind the fighters.
-## The gladiator is held a little above the middle of the frame: the bias is
-## converted back into screen metres through the tilt, so at 54° a 3.2 m push
-## up-field lifts him ~2.3 m up-screen (~15 % of the frame). The rig is locked
-## to him (follow 1.0) and the safe-zone correction below hard-holds the last
-## few percent, so he can never slide under the bottom edge.
-const CAMERA_FORWARD_BIAS := 3.2
+## The gladiator is held a little above the middle of the frame. The bias is a
+## push *up-field* (away from the lens): at the 54° tilt 2.0 m of world Z lifts
+## him ~1.45 m up-screen, which lands his chest near 40 % of the frame height.
+## The rig is locked to him (follow 1.0) and the safe-zone correction below
+## hard-holds the last few percent, so he can never slide under the bottom edge.
+const CAMERA_FORWARD_BIAS := 2.0
 const CAMERA_FOLLOW := 1.0
 const CAMERA_LEAD := 0.35
 const CAMERA_LEAD_MAX := 3.0
@@ -259,7 +259,7 @@ func _spawn_player() -> void:
 	player.position = Vector3(0, 0, -2.5)
 	fighters.append(player)
 	# start already framed: no opening sweep from the origin
-	_cam_base = CAMERA_OFFSET + Vector3(0.0, 0.0, player.position.z - CAMERA_FORWARD_BIAS)
+	_cam_base = CAMERA_OFFSET + Vector3(0.0, 0.0, player.position.z + CAMERA_FORWARD_BIAS)
 	if camera != null:
 		camera.position = _cam_base
 
@@ -430,8 +430,9 @@ func _update_camera(delta: float) -> void:
 		focus += lead * CAMERA_LEAD
 		rush = Vector3(player.desired_vel.x + player.knock_vel.x, 0.0,
 			player.desired_vel.z + player.knock_vel.z)
-	# the tilt is baked into CAMERA_OFFSET; the bias lifts him up-screen
-	focus.z -= CAMERA_FORWARD_BIAS
+	# the tilt is baked into CAMERA_OFFSET; the bias pushes up-field, which
+	# (because the lens looks down the -Z axis) lifts him up-screen
+	focus.z += CAMERA_FORWARD_BIAS
 	focus.y = 0.0
 	# stay over the sand: the lens never wanders off past the rim
 	var flat := Vector2(focus.x, focus.z)
@@ -445,12 +446,15 @@ func _update_camera(delta: float) -> void:
 	_cam_parallax = _cam_parallax.lerp(lag, clampf(delta * 6.0, 0.0, 1.0))
 	focus += _cam_parallax
 	var desired: Vector3 = CAMERA_OFFSET + focus
+	# safe zone: project from where the rig would sit and, when his head is
+	# outside the box, slide the *target* by exactly the metres needed. The
+	# follow lerp is then the only smoothing, so the two never fight.
+	camera.position = desired
+	desired += _safe_zone_shift()
 	_cam_base = _cam_base.lerp(desired, clampf(delta * CAMERA_LERP, 0.0, 1.0))
 	var shake := Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0)) * shake_amount * 0.35
 	shake_amount = maxf(0.0, shake_amount - delta * 2.4)
-	camera.position = _cam_base
-	_hold_player_on_screen(delta)
-	camera.position += shake
+	camera.position = _cam_base + shake
 	# a small lens push on the dash adds speed without moving the horizon
 	var target_fov: float = CAMERA_FOV + clampf(rush.length() / 11.0, 0.0, 1.0) * 2.5
 	if player != null and is_instance_valid(player) and player.berserk_t > 0.0:
@@ -464,36 +468,33 @@ func _update_camera(delta: float) -> void:
 	# rotation is intentionally left alone: the camera does not turn
 
 
-## Hard safe zone: if the gladiator's head leaves the safe rectangle, the rig is
-## nudged along the ground by exactly the metres needed. The pixels-per-metre
-## basis comes from the live projection, so it works at any tilt, fov or zoom.
-func _hold_player_on_screen(delta: float) -> void:
+## Hard safe zone. Returns the ground shift (in metres) that puts the
+## gladiator's chest back inside the safe rectangle. The pixels-per-metre basis
+## comes from the live projection, so it holds at any tilt, fov or zoom.
+func _safe_zone_shift() -> Vector3:
 	if camera == null or player == null or not is_instance_valid(player):
-		return
+		return Vector3.ZERO
 	var vp: Vector2 = get_viewport().get_visible_rect().size
 	if vp.x < 16.0 or vp.y < 16.0:
-		return
+		return Vector3.ZERO
 	var anchor: Vector3 = player.position + Vector3(0.0, 1.0, 0.0)
 	var sp: Vector2 = camera.unproject_position(anchor)
 	var lo := Vector2(vp.x * CAMERA_SAFE_LEFT, vp.y * CAMERA_SAFE_TOP)
 	var hi := Vector2(vp.x * CAMERA_SAFE_RIGHT, vp.y * CAMERA_SAFE_BOTTOM)
 	var want := Vector2(clampf(sp.x, lo.x, hi.x), clampf(sp.y, lo.y, hi.y))
 	if want.distance_to(sp) < 0.5:
-		return
+		return Vector3.ZERO
 	var px: Vector2 = camera.unproject_position(anchor + Vector3(1.0, 0.0, 0.0)) - sp
 	var pz: Vector2 = camera.unproject_position(anchor + Vector3(0.0, 0.0, 1.0)) - sp
 	var det: float = px.x * pz.y - pz.x * px.y
 	if absf(det) < 0.0001:
-		return
+		return Vector3.ZERO
 	var ex: float = want.x - sp.x
 	var ey: float = want.y - sp.y
 	var along_x: float = (pz.y * ex - pz.x * ey) / det
 	var along_z: float = (-px.y * ex + px.x * ey) / det
-	var k: float = clampf(delta * CAMERA_HOLD_RATE, 0.0, 1.0)
-	var shift := Vector3(along_x, 0.0, along_z) * k
 	# the camera moves one way, the gladiator moves the other way on screen
-	camera.position -= shift
-	_cam_base -= shift
+	return -Vector3(along_x, 0.0, along_z)
 
 
 ## Berserk grade: the arena drains its colour toward hot crimson and gold, the
