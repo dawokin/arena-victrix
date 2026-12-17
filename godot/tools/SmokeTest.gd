@@ -1469,10 +1469,13 @@ func _run() -> void:
 			player.knock_vel = Vector3.ZERO
 
 		# --- lens punch
+		hc._fov_punch = 0.0
+		hc._fov_punch_t = 0.0
+		await _frames(2)
 		var fov_before: float = hc.camera.fov
 		hc.fov_punch(2.5)
 		await _frames(1)
-		_check(hc.camera.fov < fov_before - 1.0,
+		_check(hc.camera.fov < fov_before - 1.5,
 			"a heavy hit punches the lens wider (%.2f -> %.2f)" % [fov_before, hc.camera.fov])
 
 		# --- berserk grade and speed
@@ -1486,13 +1489,13 @@ func _run() -> void:
 			player.fury = 100.0
 			player._try_berserk()
 			_check(player.berserk_t > 0.0, "fury at full triggers berserk")
-			await _frames(20)
+			await _wait(0.6)
 			_check(hc._grade > 0.15, "berserk drains the colour out of the arena (%.2f)" % hc._grade)
 			var grade_env: Environment = hc.world_env.environment
 			_check(grade_env.adjustment_saturation < 1.05,
 				"the berserk grade desaturates toward crimson (%.2f)" % grade_env.adjustment_saturation)
-			_check(hc.camera.fov > 43.5,
-				"berserk widens the frame by four degrees (%.2f)" % hc.camera.fov)
+			_check(hc._cam_fov > 43.5,
+				"berserk widens the frame by four degrees (%.2f)" % hc._cam_fov)
 			player.berserk_t = 0.0
 
 		# --- battle traces

@@ -262,9 +262,6 @@ func _on_strike() -> void:
 	if combo == 3:
 		knock *= 1.6
 	var empowered := counter_charge > 1.0
-	if empowered:
-		dmg *= counter_charge
-		knock *= 1.4
 	var hit_any = false
 	for e in arena.hostiles_of(self):
 		if e == null or not is_instance_valid(e):
@@ -294,6 +291,11 @@ func _hit_enemy(e, base_dmg: float, knock: float, stun_time: float) -> void:
 	if to_me.length_squared() > 0.0001:
 		back = e.forward().dot(to_me.normalized()) < -0.35
 	var dmg = base_dmg
+	var empowered := counter_charge > 1.0
+	if empowered:
+		# the parry loaded this blow: heavier, wider, unmistakable
+		dmg *= counter_charge
+		knock *= 1.4
 	var crit = false
 	if randf() < crit_chance:
 		dmg *= 1.75
@@ -307,6 +309,9 @@ func _hit_enemy(e, base_dmg: float, knock: float, stun_time: float) -> void:
 	var res: Dictionary = e.take_damage(dmg, position, self,
 		{"knock": knock, "stun": stun_time, "crit": crit, "backstab": back})
 	var dealt = float(res.get("damage", 0.0))
+	if empowered and dealt > 0.0:
+		counter_charge = 1.0
+		counter_t = 0.0
 	if crit or back:
 		arena.fx_scar(e.position, (e.position - position).normalized())
 	var impact: Vector3 = e.position + Vector3(0, 1.1, 0)
