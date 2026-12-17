@@ -23,11 +23,11 @@ WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using th
 WARNING: DoF blur is only available when using the Forward+ or Mobile renderers.
      at: camera_attributes_set_dof_blur (servers/rendering/storage/camera_attributes_storage.cpp:70)
   shot user://shots/03-arena.png 1600x900 err=0
-telegraph shot: parry arc verts=408 progress=0.92 wedge verts=147 kind=1 trail points=7
+telegraph shot: parry arc verts=408 progress=0.92 wedge verts=147 kind=1 trail points=6
   shot user://shots/08-telegraph.png 1600x900 err=0
-REPORT meshes=1293
-REPORT camera pos=(0.722652, 16.5, 12.13517) rot_deg=(-54.0, 0.0, 0.0) fov=42.0008811950684
-REPORT player pos=(0.722513, 0.0, -2.902732) scale=(1.0, 1.0, 1.0) visible=true
+REPORT meshes=1301
+REPORT camera pos=(-0.085876, 16.5, 12.87047) rot_deg=(-54.0, 0.0, 0.0) fov=42.003662109375
+REPORT player pos=(-0.091444, 0.0, -2.1674) scale=(1.0, 1.0, 1.0) visible=true
 REPORT player mesh count=206
    player mesh PlayerRing local_size=(1.6, 0.14, 1.6) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.045, 0.0)
    player mesh PlayerChevron local_size=(0.34, 0.22, 0.12) scale=(1.0, 1.0, 1.0) pos=(0.0, 2.72, 0.0)
@@ -247,7 +247,7 @@ REPORT run wave=1 training=false loc={ "id": "colosseum", "order": 0, "name": { 
    biggest @MeshInstance3D@1083 vol=65 gpos=(-28.46741, 2.5, 14.94085) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
   shot user://shots/04-pause.png 1600x900 err=0
   shot user://shots/06-rig.png 1600x900 err=0
-  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(3.447366, 0.155937, 2.911131) victim_pos=(2.003836, 0.0, 1.96442)
+  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(0.437481, 0.113348, 2.398247) victim_pos=(-0.215748, 0.0, 1.924427)
   shot user://shots/07-ragdoll.png 1600x900 err=0
   shot user://shots/05-overhead.png 1600x900 err=0
 === shots: 8 ===
