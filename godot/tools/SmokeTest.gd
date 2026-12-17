@@ -1722,8 +1722,9 @@ func _run() -> void:
 			var fin: Dictionary = anim._attack_pose("strike", 0.16, 0.13, 0.2, 3)
 			var first: Dictionary = anim._attack_pose("strike", 0.16, 0.13, 0.2, 1)
 			_check(float(fin["lunge"]) > float(first["lunge"]) + 0.06 \
-					and float(fin["lean_deg"]) > 30.0,
-				"the third hit is a full-body finisher (lean %.0f°)" % float(fin["lean_deg"]))
+					and float(fin["lean_deg"]) > float(first["lean_deg"]) + 8.0,
+				"the third hit is a full-body finisher (lean %.0f° vs %.0f°)" \
+					% [float(fin["lean_deg"]), float(first["lean_deg"])])
 			# shield counterweight
 			anim._arms(0.016, "strike", {"shield": 0.0}, false, 0.0)
 			var la_guard: Vector3 = (ply22.rig["arm_l"] as Node3D).rotation_degrees

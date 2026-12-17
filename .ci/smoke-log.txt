@@ -1,7 +1,16 @@
 Godot Engine v4.4.stable.official.4c311cbee - https://godotengine.org
 
+SCRIPT ERROR: Parse Error: Function "_frames()" not found in base self.
+          at: GDScript::reload (res://tools/ShotTool.gd:172)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/core/Boot.gd:0)
+ERROR: Failed to load script "res://scripts/core/Boot.gd" with error "Compilation failed".
+   at: load (modules/gdscript/gdscript.cpp:3022)
 === Arena Victrix smoke test ===
-  ok   all 48 scripts compile
+  FAIL compiles: res://tools/ShotTool.gd
+  FAIL all 48 scripts compile
+ERROR: SMOKE FAIL: all 48 scripts compile
+   at: push_error (core/variant/variant_utility.cpp:1098)
   ok   bundled UI font loads
   ok   font covers Latin
   ok   font covers Cyrillic
@@ -122,7 +131,7 @@ phase: sfx
   ok   the SFX bus follows the sound slider (-7.96 dB at 40)
   ok   volume_percent() reads SaveManager
   ok   a positional hit is placed at the impact point (4, 1, -7)
-  ok   the voice is pitch-randomised inside 0.94-1.06 (1.043)
+  ok   the voice is pitch-randomised inside 0.94-1.06 (1.023)
   ok   the positional voice carries hit_slash
   ok   hook_buttons() wires the menu click onto a button (1)
   ok   pressing a button plays the economy click
@@ -179,7 +188,7 @@ phase: arenas
   ok   hazards built (colosseum)
   ok   weapon is mounted on RightHandSocket inside the right fist
   ok   shield is mounted on LeftForearmSocket inside the left fist
-  ok   blade points along the fighter's facing and slightly up: (-0.471239, 0.302763, -0.828413) vs (-0.693356, 0.0, -0.720595)
+  ok   blade points along the fighter's facing and slightly up: (-0.467676, 0.303042, -0.830328) vs (-0.692512, 0.0, -0.721406)
   ok   fighter has a contact shadow on the sand
   ok   player has floor health/stamina arcs
   ok   the body is lofted: cuirass, pelvis, cingulum, limbs and joint guards are all present
@@ -225,13 +234,13 @@ phase: arenas
   ok   the wall carries pilasters (14) and a cornice
   ok   banners hang on the inner wall face, not sunk into it (20/20)
   ok   every spectator is a body with a head, not a bare capsule
-  ok   shield board is anchored in front of the chest: (-0.189513, 1.119954, -0.164586)
+  ok   shield board is anchored in front of the chest: (-0.189029, 1.119962, -0.165087)
   ok   rig has knee pivots (left/right shin)
   ok   cape is built from 4 overlapping segments: 4
   ok   crest is built from overlapping arc segments: 7
-  ok   combat idle lowers the hips: 0.85603338479996
+  ok   combat idle lowers the hips: 0.85601079463959
   ok   block blend pulls the shield arm across the chest
-  ok   windup winds the weapon arm back: (22.35125, -54.04125, 24.455)
+  ok   windup winds the weapon arm back: (21.21219, -54.19219, 23.76125)
   ok   enemies spawned (colosseum)
   ok   hostiles_of returns targets (colosseum)
   ok   killing an enemy counts (colosseum)
@@ -433,7 +442,7 @@ phase: heavy combat
 phase: camera and spawn
   ok   arena for the camera/spawn phase
   ok   the gladiator rests above the middle of the frame (0.40 of the height)
-  ok   the camera holds the gladiator on screen at every edge (y 0.32..0.43)
+  ok   the camera holds the gladiator on screen at every edge (y 0.32..0.44)
   ok   the gladiator cannot leave the sand (17.4 <= 18.5)
   ok   camera shake is off by default
   ok   combat trauma no longer shakes the frame
@@ -449,30 +458,6 @@ phase: camera and spawn
   ok   every spawn carries 0.25 s of spawn invulnerability
   ok   a fresh spawn shrugs off hazard damage
   ok   but a deliberate blow still lands on it
-phase: corpse and blades
-  ok   arena for the corpse/blade phase
-  ok   the kill spawns a corpse
-  ok   every corpse part lives on layer 4 «Corpse»
-  ok   corpse parts mask only layer 1 «Ground»: no self-collision
-  ok   corpse damping is 3.5 / 4.0, dead weight instead of rubber
-  ok   one soft chest impulse, not a launch (0.00 m/s)
-  ok   the neck is clamped to 25° swing / 20° twist
-  ok   shoulders stay inside the 55–75° cone
-  ok   elbows and knees are hinge-like (≤8° twist, ≤110° bend)
-  ok   the corpse carries a settle watchdog
-  ok   a stopped corpse freezes solid (11/11)
-  ok   the fighter owns a procedural animator
-  ok   the first LMB of a chain is the right-to-left cut
-  ok   the second LMB is the reverse cut
-  ok   anticipation coils the torso 35–50° (40°)
-  ok   the reverse cut coils the other way
-  ok   the wind-up sinks the weight 8 cm
-  FAIL the third hit is a full-body finisher (lean 19°)
-ERROR: SMOKE FAIL: the third hit is a full-body finisher (lean 19°)
-   at: push_error (core/variant/variant_utility.cpp:1098)
-  ok   the shield arm swings back as a counterweight (44°)
-  ok   the whole body sinks into the coil (hips 0.81 m)
-  ok   the chest turns with the swing (18°)
 phase: save
   ok   save file round trip keeps laurels
   ok   save file exists on disk
@@ -481,8 +466,9 @@ phase: save
   ok   laurels are readable from the cfg
   ok   upgrade levels are readable from the cfg
   ok   settings are readable from the cfg
-=== checks: 407 failures: 1 ===
-FAILED: the third hit is a full-body finisher (lean 19°)
+=== checks: 386 failures: 2 ===
+FAILED: script failed to compile: res://tools/ShotTool.gd
+FAILED: all 48 scripts compile
 SMOKE TEST FAILED
 WARNING: 1 RID of type "CanvasItem" was leaked.
      at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2677)
@@ -491,5 +477,5 @@ ERROR: 2 RID allocations of type 'PN18TextServerAdvanced22ShapedTextDataAdvanced
 ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
 WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
      at: cleanup (core/object/object.cpp:2378)
-ERROR: 10 resources still in use at exit (run with --verbose for details).
+ERROR: 8 resources still in use at exit (run with --verbose for details).
    at: clear (core/io/resource.cpp:614)

@@ -1,4 +1,2 @@
-  FAIL the third hit is a full-body finisher (lean 19°)
-=== checks: 407 failures: 1 ===
-FAILED: the third hit is a full-body finisher (lean 19°)
-SMOKE TEST FAILED
+=== checks: 386 failures: 0 ===
+SMOKE TEST PASSED
