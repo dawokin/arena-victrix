@@ -1637,6 +1637,8 @@ func _run() -> void:
 			fallen.take_damage(99999.0, fallen.position + Vector3(1, 0, 0), c22.player, {})
 			await _frames(2)
 			var doll = fallen.ragdoll
+			var chest_speed := -1.0
+			var corpse_parts := 0
 			_check(doll != null, "the kill spawns a corpse")
 			if doll != null:
 				var bodies: Dictionary = {}
@@ -1660,9 +1662,11 @@ func _run() -> void:
 				_check(corpse_layer, "every corpse part lives on layer 4 «Corpse»")
 				_check(ground_only, "corpse parts mask only layer 1 «Ground»: no self-collision")
 				_check(damped, "corpse damping is 3.5 / 4.0, dead weight instead of rubber")
+				corpse_parts = bodies.size()
 				if chest != null:
-					_check(chest.linear_velocity.length() <= 3.2,
-						"one soft chest impulse, not a launch (%.2f m/s)" % chest.linear_velocity.length())
+					chest_speed = chest.linear_velocity.length()
+					_check(chest_speed <= 3.2,
+						"one soft chest impulse, not a launch (%.2f m/s)" % chest_speed)
 				var neck_ok := false
 				var shoulders_ok := true
 				var hinges := 0
@@ -1731,8 +1735,9 @@ func _run() -> void:
 			anim._arms(0.016, "strike",
 				{"shield": 1.0, "arm": Vector3(2, 44, -18), "fore": Vector3(-24, 8, 0)}, false, 0.0)
 			var la_counter: Vector3 = (ply22.rig["arm_l"] as Node3D).rotation_degrees
-			_check(la_guard.distance_to(la_counter) > 12.0,
-				"the shield arm swings back as a counterweight (%.0f°)" % la_guard.distance_to(la_counter))
+			var counter_gap: float = la_guard.distance_to(la_counter)
+			_check(counter_gap > 12.0,
+				"the shield arm swings back as a counterweight (%.0f°)" % counter_gap)
 			# a whole wind-up through the real animator: hips sink, chest turns
 			var st22 := {"state": "windup", "state_t": 0.0, "yaw": 0.0, "vel": Vector3.ZERO,
 				"max_speed": 5.0, "windup": 0.14, "recover": 0.18, "combo": 1, "blocking": false}
@@ -1747,6 +1752,8 @@ func _run() -> void:
 				"the whole body sinks into the coil (hips %.2f m)" % hip_y)
 			_check(absf(chest_yaw) > 0.18,
 				"the chest turns with the swing (%.0f°)" % rad_to_deg(absf(chest_yaw)))
+			print("round 22: corpse parts=%d chest %.2f m/s hips %.3f m coil %.0f° chest %.0f° counter %.0f°" \
+				% [corpse_parts, chest_speed, hip_y, rad_to_deg(coil), rad_to_deg(absf(chest_yaw)), counter_gap])
 			ply22._set_state("idle")
 
 	# --- save round trip
