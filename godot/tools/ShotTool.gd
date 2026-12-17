@@ -115,38 +115,49 @@ func _run() -> void:
 		for existing in tt_arena.fighters:
 			if existing != null and existing.has_method("telegraph_state") and existing.telegraph != null:
 				existing.telegraph.cancel()
+		# the tells sit on live enemies, facing their own yaw, so the frame reads
+		# like a real wind-up: emerald arc on one, crimson wedge on another
+		var foes: Array = tt_arena.hostiles_of(tt_arena.player)
+		var arc_pos := Vector3(0.9, 0.0, 0.7)
+		var arc_yaw := 0.0
+		var wedge_pos := Vector3(-2.7, 0.0, 1.0)
+		var wedge_yaw := 0.0
+		if foes.size() >= 1 and foes[0] != null:
+			arc_pos = Vector3(foes[0].position.x, 0.0, foes[0].position.z)
+			arc_yaw = foes[0].yaw
+		if foes.size() >= 2 and foes[1] != null:
+			wedge_pos = Vector3(foes[1].position.x, 0.0, foes[1].position.z)
+			wedge_yaw = foes[1].yaw
 		var mine := AttackTelegraph.new()
 		mine.name = "ShotParryTell"
 		tt_arena.add_child(mine)
-		mine.global_position = Vector3(0.6, 0.0, 1.0)
-		mine.rotation.y = 0.35
-		mine.show_arc(3.2, 118.0, AttackData.PARRYABLE_COLOR)
+		mine.global_position = arc_pos
+		mine.rotation.y = arc_yaw
+		mine.show_arc(2.4, 105.0, AttackData.PARRYABLE_COLOR)
 		mine.set_progress(0.92)
 		var thrust := AttackTelegraph.new()
 		thrust.name = "ShotThrustTell"
 		tt_arena.add_child(thrust)
-		thrust.global_position = Vector3(-3.1, 0.0, 1.4)
-		thrust.rotation.y = 0.9
-		thrust.show_wedge(3.8, 1.0, AttackData.UNPARRYABLE_COLOR)
+		thrust.global_position = wedge_pos
+		thrust.rotation.y = wedge_yaw
+		thrust.show_wedge(3.0, 0.9, AttackData.UNPARRYABLE_COLOR)
 		thrust.set_progress(0.9)
-		# leave a blade smear in the same frame: counter-emerald across the sand
-		var ply_trail = tt_arena.player
-		ply_trail.trail_tint = Color("7dffa8")
-		ply_trail._set_state("strike")
-		ply_trail.state_t = 0.02
-		var frame := 0
-		while frame < 6:
-			ply_trail._update_trail(0.016)
-			await _wait(0.016)
-			frame += 1
-		await _wait(0.05)
+		# the gladiator's own read is the ribbon: let the real animator sweep the
+		# arm through the strike phase, so the smear is built from blade motion
+		var ply = tt_arena.player
+		ply.trail_tint = Color("7dffa8")
+		ply._set_state("strike")
+		ply.state_t = 0.0
+		await _wait(0.09)
 		print("telegraph shot: parry arc verts=", mine.vertex_count,
 			" progress=", mine.progress,
-			" wedge verts=", thrust.vertex_count, " kind=", thrust.kind)
+			" wedge verts=", thrust.vertex_count, " kind=", thrust.kind,
+			" trail points=", ply._trail.size())
 		await _shot("08-telegraph")
 		mine.hide_zone()
 		thrust.queue_free()
-		ply_trail._set_state("idle")
+		ply.trail_tint = Color(0, 0, 0, 0)
+		await _shot("08-telegraph")
 
 	var stage = App.host.get_child(0) if App.host != null and App.host.get_child_count() > 0 else null
 	if stage != null:
