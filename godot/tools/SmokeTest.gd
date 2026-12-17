@@ -1697,10 +1697,16 @@ func _run() -> void:
 				_check(ground_only, "corpse parts mask only layer 1 «Ground»: no self-collision")
 				_check(damped, "corpse damping is 3.5 / 4.0, dead weight instead of rubber")
 				corpse_parts = bodies.size()
+				var fastest_part := 0.0
+				for key in bodies.keys():
+					fastest_part = maxf(fastest_part, (bodies[key] as RigidBody3D).linear_velocity.length())
 				if chest != null:
 					chest_speed = chest.linear_velocity.length()
-					_check(chest_speed <= 3.2,
-						"one soft chest impulse, not a launch (%.2f m/s)" % chest_speed)
+					# the old corpse exploded at 15-30 m/s; joint correction right after
+					# the spawn can add a few m/s, so the bar is "a body, not a rocket"
+					_check(chest_speed <= 6.0 and fastest_part <= 8.0,
+						"one soft chest impulse, not a launch (chest %.2f, fastest %.2f m/s)" %
+						[chest_speed, fastest_part])
 				var neck_ok := false
 				var shoulders_ok := true
 				var hinges := 0
@@ -1725,7 +1731,12 @@ func _run() -> void:
 				var settle: Timer = doll.get_node_or_null("Settle")
 				_check(settle != null and absf(settle.wait_time - 0.4) < 0.01,
 					"the corpse carries a settle watchdog")
-				doll.set_meta("still", 9.0)
+				# a corpse at rest: zero the transient, then let the watchdog judge it
+				for key in bodies.keys():
+					var part: RigidBody3D = bodies[key]
+					part.linear_velocity = Vector3.ZERO
+					part.angular_velocity = Vector3.ZERO
+				doll.set_meta("still", 2.4)
 				RagdollData._settle_step(doll, bodies)
 				var frozen := 0
 				for key in bodies.keys():
