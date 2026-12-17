@@ -1,21 +1,13 @@
 Godot Engine v4.4.stable.official.4c311cbee - https://godotengine.org
 
-=== Arena Victrix smoke test ===
-SCRIPT ERROR: Parse Error: Could not preload resource script "res://scripts/game/Enemy.gd".
-          at: GDScript::reload (res://scripts/game/Arena.gd:6)
-SCRIPT ERROR: Parse Error: Could not resolve script "res://scripts/game/Enemy.gd".
-          at: GDScript::reload (res://scripts/game/Arena.gd:6)
-ERROR: Failed to load script "res://scripts/game/Arena.gd" with error "Parse error".
+SCRIPT ERROR: Parse Error: Function "_frames()" not found in base self.
+          at: GDScript::reload (res://tools/ShotTool.gd:172)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/core/Boot.gd:0)
+ERROR: Failed to load script "res://scripts/core/Boot.gd" with error "Compilation failed".
    at: load (modules/gdscript/gdscript.cpp:3022)
-  FAIL compiles: res://scripts/game/Arena.gd
-  FAIL compiles: res://scripts/game/ArenaBuilder.gd
-  FAIL compiles: res://scripts/game/Enemy.gd
-  FAIL compiles: res://scripts/game/GladiatorController.gd
-  FAIL compiles: res://scripts/game/Projectile.gd
-  FAIL compiles: res://scripts/game/WaveDirector.gd
-  FAIL compiles: res://scripts/ui/ArenaHUD.gd
-  FAIL compiles: res://scripts/ui/LevelUp.gd
-  FAIL compiles: res://scripts/ui/PauseMenu.gd
+=== Arena Victrix smoke test ===
+  FAIL compiles: res://tools/ShotTool.gd
   FAIL all 48 scripts compile
 ERROR: SMOKE FAIL: all 48 scripts compile
    at: push_error (core/variant/variant_utility.cpp:1098)
@@ -139,7 +131,7 @@ phase: sfx
   ok   the SFX bus follows the sound slider (-7.96 dB at 40)
   ok   volume_percent() reads SaveManager
   ok   a positional hit is placed at the impact point (4, 1, -7)
-  ok   the voice is pitch-randomised inside 0.94-1.06 (0.959)
+  ok   the voice is pitch-randomised inside 0.94-1.06 (1.023)
   ok   the positional voice carries hit_slash
   ok   hook_buttons() wires the menu click onto a button (1)
   ok   pressing a button plays the economy click
@@ -185,15 +177,305 @@ SFX triggers:
   phoenix_revive           ui_economy     GladiatorController    3d    -1.0 dB
 phase: arenas
   ok   run screen created for colosseum
-SCRIPT ERROR: Invalid access to property or key 'player' on a base object of type 'Node3D'.
-          at: _run (res://tools/SmokeTest.gd:583)
-SMOKE WATCHDOG: the test did not finish in time
-ERROR: SMOKE WATCHDOG: the test did not finish in time
-   at: push_error (core/variant/variant_utility.cpp:1098)
+  ok   player spawned (colosseum)
+  ok   camera exists (colosseum)
+  ok   camera tilts into the sand at ~54° (54.0°)
+  ok   the lens sits in the 38-42° band (42.0°)
+  ok   camera has depth of field
+  ok   far DOF softens the upper tiers from 28 m (+9 m transition)
+  ok   hud exists (colosseum)
+  ok   wave director exists (colosseum)
+  ok   hazards built (colosseum)
+  ok   weapon is mounted on RightHandSocket inside the right fist
+  ok   shield is mounted on LeftForearmSocket inside the left fist
+  ok   blade points along the fighter's facing and slightly up: (-0.467676, 0.303042, -0.830328) vs (-0.692512, 0.0, -0.721406)
+  ok   fighter has a contact shadow on the sand
+  ok   player has floor health/stamina arcs
+  ok   the body is lofted: cuirass, pelvis, cingulum, limbs and joint guards are all present
+  ok   cuirass normals face outward (1.00)
+  ok   thigh is a smooth tapered loft, not a capsule
+  ok   the cuirass is a 16-sided multi-ring loft: 480 vertices
+  ok   the cuirass is capped top and bottom, so the neck is not a hole (96 cap normals)
+  ok   the scutum is a curved sheet (bows 0.55 m), not a flat board
+  ok   the blade has a diamond section (thin in Z) with guard and point
+  ok   the galea has a dome, comb, mask, eye slits, cheek guards and neck guard (0 missing)
+  ok   the helmet rim is studded with rivets (10)
+  ok   the cuirass wears a collar, buckles, flank plates and a hem (0 missing)
+  ok   the sword arm is banded with a four-hoop manica (4)
+  ok   both feet have sandal straps (6) and toes (6)
+  ok   both hands have a thumb and knuckles
+  ok   the hilt has 4 leather wraps, a turned pommel and a blade fuller
+  ok   the shield face is riveted (10)
+  ok   the weapon socket is called RightHandSocket and is parented to the fist
+  ok   the shield socket is called LeftForearmSocket
+  ok   the sword is held by the grip: hilt spans -0.15 .. 1.09 m around the fist
+  ok   the blade points forward and 17° up (dot 0.92, rise 0.30)
+  ok   the shield faces the enemy, convex side out (dot 0.98)
+  ok   the shield hangs in front of the torso centre (0.25 m ahead, 0.02 m aside)
+  ok   the sand shader paints anti-aliased concentric rings
+  ok   the old blotchy mottle is gone from the sand shader
+  ok   the sand albedo is the warm ochre #c89654 (c69653)
+  ok   the key light is a real warm sun (1.35)
+  ok   glow only catches fire and sparks (intensity 0.35, threshold 1.1, ACES)
+  ok   SSAO hugs the contact shadows (r 0.8, intensity 1.4)
+  ok   the sand is lit, not emissive
+  ok   the sun is a warm #ffdfa8 key dropped 55° onto the sand
+  ok   a cold #6c7a89 sky fill keeps the shadows blue instead of black
+  ok   bronze is metal (0.85 / 0.32), skin and cloth stay matte (103 / 60)
+  ok   the sand is a rough (0.92) PBR surface with a noise normal map
+  ok   four braziers on the diagonals: 4
+  ok   every brazier is a round bronze bowl: 4
+  ok   each bowl stands on a three-legged tripod: 12 legs
+  ok   ten rim spikes on every brazier: 40
+  ok   each bowl is filled with glowing coals: 28
+  ok   every brazier casts a warm OmniLight3D: 4
+  ok   every brazier smoulders with ember particles: 4
+  ok   no brazier or body mesh stretches past 3.2 m (worst 0.00 m in none)
+  ok   the wall carries pilasters (14) and a cornice
+  ok   banners hang on the inner wall face, not sunk into it (20/20)
+  ok   every spectator is a body with a head, not a bare capsule
+  ok   shield board is anchored in front of the chest: (-0.189029, 1.119962, -0.165087)
+  ok   rig has knee pivots (left/right shin)
+  ok   cape is built from 4 overlapping segments: 4
+  ok   crest is built from overlapping arc segments: 7
+  ok   combat idle lowers the hips: 0.85601079463959
+  ok   block blend pulls the shield arm across the chest
+  ok   windup winds the weapon arm back: (21.21219, -54.19219, 23.76125)
+  ok   enemies spawned (colosseum)
+  ok   hostiles_of returns targets (colosseum)
+  ok   killing an enemy counts (colosseum)
+  ok   death spawns a physics ragdoll (colosseum)
+  ok   ragdoll has >=10 rigid bodies: 11
+  ok   ragdoll has >=8 joints: 10
+  ok   every ragdoll joint carries an explicit limit (10/10)
+  ok   elbows twist at most 6-8 degrees
+  ok   knees fold backwards only
+  ok   berserk activates (colosseum)
+  ok   every ability executed without error (colosseum)
+  ok   rally summons allies (colosseum)
+  ok   boons change stats (colosseum)
+  ok   xp levels the gladiator (colosseum)
+  .. fire colosseum hp after standing in it: 99995.6 / 100000.0
+  ok   fire hazard burns the player (colosseum)
+  ok   wave director starts a wave (colosseum)
+  ok   wave deploys enemies (colosseum)
+  ok   wave is still running after deploy (colosseum)
+  ok   no solid mesh covers the arena (colosseum, found 0)
+  ok   pause pauses the tree (colosseum)
+  ok   resume unpauses the tree (colosseum)
+  ok   run screen created for carthage
+  ok   player spawned (carthage)
+  ok   camera exists (carthage)
+  ok   camera tilts into the sand at ~54° (54.0°)
+  ok   the lens sits in the 38-42° band (42.0°)
+  ok   camera has depth of field
+  ok   far DOF softens the upper tiers from 28 m (+9 m transition)
+  ok   hud exists (carthage)
+  ok   wave director exists (carthage)
+  ok   hazards built (carthage)
+  ok   enemies spawned (carthage)
+  ok   hostiles_of returns targets (carthage)
+  ok   killing an enemy counts (carthage)
+  ok   death spawns a physics ragdoll (carthage)
+  ok   ragdoll has >=10 rigid bodies: 11
+  ok   ragdoll has >=8 joints: 10
+  ok   every ragdoll joint carries an explicit limit (10/10)
+  ok   elbows twist at most 6-8 degrees
+  ok   knees fold backwards only
+  ok   berserk activates (carthage)
+  ok   every ability executed without error (carthage)
+  ok   rally summons allies (carthage)
+  ok   boons change stats (carthage)
+  ok   xp levels the gladiator (carthage)
+  ok   no fire hazard in carthage (slow/solid only)
+  ok   wave director starts a wave (carthage)
+  ok   wave deploys enemies (carthage)
+  ok   wave is still running after deploy (carthage)
+  ok   no solid mesh covers the arena (carthage, found 0)
+  ok   pause pauses the tree (carthage)
+  ok   resume unpauses the tree (carthage)
+  ok   run screen created for germania
+  ok   player spawned (germania)
+  ok   camera exists (germania)
+  ok   camera tilts into the sand at ~54° (54.0°)
+  ok   the lens sits in the 38-42° band (42.0°)
+  ok   camera has depth of field
+  ok   far DOF softens the upper tiers from 28 m (+9 m transition)
+  ok   hud exists (germania)
+  ok   wave director exists (germania)
+  ok   hazards built (germania)
+  ok   enemies spawned (germania)
+  ok   hostiles_of returns targets (germania)
+  ok   killing an enemy counts (germania)
+  ok   death spawns a physics ragdoll (germania)
+  ok   ragdoll has >=10 rigid bodies: 11
+  ok   ragdoll has >=8 joints: 10
+  ok   every ragdoll joint carries an explicit limit (10/10)
+  ok   elbows twist at most 6-8 degrees
+  ok   knees fold backwards only
+  ok   berserk activates (germania)
+  ok   every ability executed without error (germania)
+  ok   rally summons allies (germania)
+  ok   boons change stats (germania)
+  ok   xp levels the gladiator (germania)
+  .. fire germania hp after standing in it: 99994.8 / 100000.0
+  ok   fire hazard burns the player (germania)
+  ok   wave director starts a wave (germania)
+  ok   wave deploys enemies (germania)
+  ok   wave is still running after deploy (germania)
+  ok   no solid mesh covers the arena (germania, found 0)
+  ok   pause pauses the tree (germania)
+  ok   resume unpauses the tree (germania)
+phase: telegraph
+  ok   arena for the telegraph phase
+  ok   light attack is parryable emerald #1CFF85
+  ok   heavy attack is unparryable crimson #FF2A00
+  ok   boss slam is a wide circle
+  ok   parry window opens in the last stretch of the wind-up
+  ok   token pool caps concurrent wind-ups at 3
+  ok   a fourth attack is refused
+  ok   released token can be taken again
+  ok   telegraph test enemy spawned
+  ok   enemy carries telegraph + armour heat
+  ok   a fresh fighter spawns at a full pool (52 / 52)
+  ok   and its health bar is painted 100% full (1.00)
+  ok   a spawn grace keeps hazards off the new fighter
+  ok   telegraph begins with a token
+  ok   enemy holds an attack token while winding up
+  ok   ground telegraph zone is shown
+  ok   a slashing attack paints an arc sector
+  ok   the sector is real geometry: 408 vertices
+  ok   the tell lies on the sand at y = 0.03
+  ok   the tell copies the fighter's yaw (0 rad at start)
+  ok   the painted fan sits in front of the fighter (dot 1.00)
+  ok   a quarter turn moves the fan a quarter turn (dot 1.00)
+  ok   the tell is an unshaded alpha material driven by vertex colours
+  ok   the fill is a soft 0.15-0.25 alpha: 0.20
+  ok   the outer lip is a bright thin band: 0.85
+  ok   state WINDUP while winding up
+  ok   zone fill progress grows: 0.50
+  ok   the tell brightens as the blow gets closer
+  ok   a thrust paints a narrow spike instead of a fan
+  ok   a slam paints a full ring
+  ok   direction locks before the blow
+  ok   blow lands in the active window
+  ok   recovery returns the token
+  ok   parry lands inside the window
+  ok   a parry staggers the attacker
+  ok   stagger releases the token
+  ok   unparryable attack refuses the parry
+  ok   player has a shield component
+  ok   pressing block opens the parry window
+  ok   parryable hit is parried
+  ok   a parry charges the counter
+  ok   unparryable hit breaks the block
+  ok   armour heat accumulates
+  ok   not overheated at 40
+  ok   armour overheats at 100
+  ok   overheated enemy has a warning ring
+  ok   shield impact vents the overheated armour
+  ok   damaged shield can be thrown
+  ok   armour overload AoE runs without errors
+ERROR: String formatting error: unsupported format character.
+   at: validated_evaluate (core/variant/variant_op.h:1017)
+  ok   a hit drops the clock to 8%: hitstop %.2f
+  ok   and the clock comes straight back to 1.0
+  ok   contact particles are one-shot GPU bursts (2)
+  ok   the FX layer survives a burst
+  ok   player has a gold ground ring
+  ok   the blade carries a world-space smear
+  ok   a hit paints blood on the sand
+  ok   player has a floating chevron
+  ok   camera never rotates (static view)
+  ok   camera only drifts slightly
+  ok   enemy health bar matches hp: 0.50 vs 0.50
+  ok   damaged enemy shows its bar
+phase: training
+  ok   training screen created
+  ok   training flag set
+  ok   training director active
+phase: ui_art
+  ok   16 ability icons resolve: 16
+  ok   15 barracks plates resolve: 15
+  ok   4 arena artworks resolve: 4
+  ok   9 HUD plates resolve: 9
+  ok   no sliced piece is missing: []
+  ok   res://assets/ui/icons/attack.tres is an AtlasTexture over the icon sheet
+  ok   the icon cell is exactly 256x256: (256.0, 256.0)
+  ok   the barracks cell is the measured 240x196 card face
+  ok   the arena artwork is cropped to the clean illustration, above the baked title: (303.0, 138.0)
+  ok   the 5x3 card sheet follows Upgrades.LIST row by row
+  ok   the arena artworks follow Locations.LIST
+  ok   the HUD draws an icon on every bound ability slot (6)
+  ok   eight compact 72 px ability squares, no tall cards
+  ok   the ability bar is translucent (alpha 0.72): the sand reads through
+  ok   the long ability text moved into a hover tooltip
+phase: heavy combat
+  ok   arena for the heavy-combat phase
+  ok   a wave always fields light fodder
+  ok   wave 4 brings an armoured murmillo
+  ok   wave 4 brings a glowing-steel thrower
+  ok   role squads add up to the wave size (7)
+  ok   the shield charge starts a cooldown
+  ok   the charge hurts what it hits
+  ok   the charge throws the body
+  ok   the charge stuns its target
+  ok   the parry shockwave catches what is close (2)
+  ok   the shockwave stuns for over a second
+  ok   a thrown spear is reflected by the parry
+  ok   the reflected spear deals double damage (18.0)
+  ok   projectiles are registered for reflection
+  ok   the parry counter hits for x2.5 (15.0 vs 6.0)
+  ok   the counter is spent on the next blow
+  ok   a broken enemy carries the execution marker
+  ok   the execution finds its target
+  ok   the glory strike kills a broken foe
+  ok   the execution pays back health (75 -> 102)
+  ok   the crowd approves of an execution
+  ok   a heavy hit punches the lens wider (42.00 -> 39.50)
+  ok   fury at full triggers berserk
+  ok   berserk drains the colour out of the arena (1.00)
+  ok   the berserk grade desaturates toward crimson (0.80)
+  ok   berserk widens the frame by four degrees (45.65)
+  ok   heavy blows drag grooves in the sand
+  ok   braziers shed floating embers
+phase: camera and spawn
+  ok   arena for the camera/spawn phase
+  ok   the gladiator rests above the middle of the frame (0.40 of the height)
+  ok   the camera holds the gladiator on screen at every edge (y 0.32..0.44)
+  ok   the gladiator cannot leave the sand (17.4 <= 18.5)
+  ok   camera shake is off by default
+  ok   combat trauma no longer shakes the frame
+  ok   the opt-in toggle restores the shake
+  ok   the player has no ground attack sector
+  ok   the blade leaves a ribbon during the strike phase
+  ok   a plain swing trails warm gold-white
+  ok   the empowered counter trails emerald
+  ok   berserk paints the ribbon crimson
+  ok   eight fighters spawned for the bar audit (8)
+  ok   every spawn enters with a full pool and a full bar
+  ok   no spawn point lands on a brazier
+  ok   every spawn carries 0.25 s of spawn invulnerability
+  ok   a fresh spawn shrugs off hazard damage
+  ok   but a deliberate blow still lands on it
+phase: save
+  ok   save file round trip keeps laurels
+  ok   save file exists on disk
+  ok   save parses as a ConfigFile
+  ok   save has progress/levels/settings sections
+  ok   laurels are readable from the cfg
+  ok   upgrade levels are readable from the cfg
+  ok   settings are readable from the cfg
+=== checks: 386 failures: 2 ===
+FAILED: script failed to compile: res://tools/ShotTool.gd
+FAILED: all 48 scripts compile
+SMOKE TEST FAILED
 WARNING: 1 RID of type "CanvasItem" was leaked.
      at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2677)
-ERROR: 1 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 9 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
 ERROR: 2 RID allocations of type 'PN18TextServerAdvanced22ShapedTextDataAdvancedE' were leaked at exit.
 ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
 WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
      at: cleanup (core/object/object.cpp:2378)
+ERROR: 8 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
