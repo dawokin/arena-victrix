@@ -86,6 +86,7 @@ func configure(arch: Dictionary, wave: int, loc: Dictionary, side: String, elite
 	# from here the fighter starts at a full pool and the bar is told about it
 	hp = max_hp
 	spawn_grace = 0.6
+	spawn_invuln = 0.25
 	refresh_health_bar()
 	arch_id = str(arch["id"])
 	home = position
@@ -311,7 +312,6 @@ func _on_strike() -> void:
 		var knock = 3.0 if not is_boss else 7.0
 		target.take_damage(dmg, position, self, {"knock": knock, "stun": 0.15 if not is_boss else 0.5})
 		if is_boss:
-			arena.fx_shake(0.25)
 
 
 func buff_damage() -> float:

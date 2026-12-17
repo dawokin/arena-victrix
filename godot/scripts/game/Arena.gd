@@ -43,12 +43,26 @@ const CAMERA_OFFSET := Vector3(0.0, CAMERA_HEIGHT, CAMERA_HEIGHT / CAMERA_TAN)
 ## the fight always has air ahead of the blade.
 ## The view is biased a couple of metres up-field, so the far rim of the sand and
 ## the base of the lower stands stay inside the frame behind the fighters.
-const CAMERA_FORWARD_BIAS := 2.2
-const CAMERA_FOLLOW := 0.60
-const CAMERA_FOLLOW_CLAMP := 6.5
-const CAMERA_LEAD := 0.55
-const CAMERA_LEAD_MAX := 3.4
-const CAMERA_LERP := 2.6
+## The gladiator is held a little above the middle of the frame: the bias is
+## converted back into screen metres through the tilt, so at 54° a 3.2 m push
+## up-field lifts him ~2.3 m up-screen (~15 % of the frame). The rig is locked
+## to him (follow 1.0) and the safe-zone correction below hard-holds the last
+## few percent, so he can never slide under the bottom edge.
+const CAMERA_FORWARD_BIAS := 3.2
+const CAMERA_FOLLOW := 1.0
+const CAMERA_LEAD := 0.35
+const CAMERA_LEAD_MAX := 3.0
+const CAMERA_LERP := 6.0
+const CAMERA_PARALLAX := 0.03
+## Safe rectangle as a fraction of the viewport: the player must stay inside it.
+const CAMERA_SAFE_LEFT := 0.20
+const CAMERA_SAFE_RIGHT := 0.80
+const CAMERA_SAFE_TOP := 0.26
+const CAMERA_SAFE_BOTTOM := 0.60
+const CAMERA_HOLD_RATE := 12.0
+## Seconds of spawn invulnerability: collisions, hazard ticks and other bodies
+## cannot shave a fresh spawn's bar before the player has seen it full.
+const SPAWN_INVULN := 0.25
 
 var _cam_base: Vector3 = CAMERA_OFFSET
 var shake_amount: float = 0.0
@@ -244,6 +258,10 @@ func _spawn_player() -> void:
 	player.configure(run)
 	player.position = Vector3(0, 0, -2.5)
 	fighters.append(player)
+	# start already framed: no opening sweep from the origin
+	_cam_base = CAMERA_OFFSET + Vector3(0.0, 0.0, player.position.z - CAMERA_FORWARD_BIAS)
+	if camera != null:
+		camera.position = _cam_base
 
 
 func _process(delta: float) -> void:
@@ -337,7 +355,6 @@ func parry_shockwave(pos: Vector3, radius_v: float, source) -> int:
 		caught += 1
 	fx_ring(pos, radius_v, Color("5ef0c0"))
 	fx_dust(pos)
-	add_trauma(0.35)
 	return caught
 
 
@@ -402,33 +419,39 @@ func _update_camera(delta: float) -> void:
 	if camera == null:
 		return
 	var focus := Vector3.ZERO
+	var rush := Vector3.ZERO
 	if player != null and is_instance_valid(player):
-		focus = player.position * CAMERA_FOLLOW
-		# lean towards the cursor: the blade always has sand in front of it
+		# hard follow: the sand moves under him, he does not drift across the frame
+		focus = Vector3(player.position.x, 0.0, player.position.z)
 		var lead: Vector3 = mouse_point - player.position
 		lead.y = 0.0
 		if lead.length() > CAMERA_LEAD_MAX:
 			lead = lead.normalized() * CAMERA_LEAD_MAX
 		focus += lead * CAMERA_LEAD
-	focus.z -= CAMERA_FORWARD_BIAS
-	focus.y = 0.0
-	focus.x = clampf(focus.x, -CAMERA_FOLLOW_CLAMP, CAMERA_FOLLOW_CLAMP)
-	focus.z = clampf(focus.z, -CAMERA_FOLLOW_CLAMP, CAMERA_FOLLOW_CLAMP)
-	# dash parallax: the camera lags a little behind the burst of speed and
-	# glides back as soon as the gladiator settles
-	var rush := Vector3.ZERO
-	if player != null and is_instance_valid(player):
 		rush = Vector3(player.desired_vel.x + player.knock_vel.x, 0.0,
 			player.desired_vel.z + player.knock_vel.z)
-	var lag: Vector3 = -rush.limit_length(22.0) * 0.045
+	# the tilt is baked into CAMERA_OFFSET; the bias lifts him up-screen
+	focus.z -= CAMERA_FORWARD_BIAS
+	focus.y = 0.0
+	# stay over the sand: the lens never wanders off past the rim
+	var flat := Vector2(focus.x, focus.z)
+	var lim: float = radius_limit + 3.0
+	if flat.length() > lim:
+		flat = flat.normalized() * lim
+		focus.x = flat.x
+		focus.z = flat.y
+	# a whisper of parallax on a dash, so the burst of speed reads
+	var lag: Vector3 = -rush.limit_length(22.0) * CAMERA_PARALLAX
 	_cam_parallax = _cam_parallax.lerp(lag, clampf(delta * 6.0, 0.0, 1.0))
 	focus += _cam_parallax
 	var desired: Vector3 = CAMERA_OFFSET + focus
 	_cam_base = _cam_base.lerp(desired, clampf(delta * CAMERA_LERP, 0.0, 1.0))
 	var shake := Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0)) * shake_amount * 0.35
 	shake_amount = maxf(0.0, shake_amount - delta * 2.4)
-	camera.position = _cam_base + shake
-	# a two-degree lens punch on the dash adds speed without moving the horizon
+	camera.position = _cam_base
+	_hold_player_on_screen(delta)
+	camera.position += shake
+	# a small lens push on the dash adds speed without moving the horizon
 	var target_fov: float = CAMERA_FOV + clampf(rush.length() / 11.0, 0.0, 1.0) * 2.5
 	if player != null and is_instance_valid(player) and player.berserk_t > 0.0:
 		# berserk widens the frame: the world looks bigger and closer at once
@@ -439,6 +462,38 @@ func _update_camera(delta: float) -> void:
 		_fov_punch = lerpf(_fov_punch, 0.0, clampf(delta * 10.0, 0.0, 1.0))
 	camera.fov = _cam_fov - _fov_punch
 	# rotation is intentionally left alone: the camera does not turn
+
+
+## Hard safe zone: if the gladiator's head leaves the safe rectangle, the rig is
+## nudged along the ground by exactly the metres needed. The pixels-per-metre
+## basis comes from the live projection, so it works at any tilt, fov or zoom.
+func _hold_player_on_screen(delta: float) -> void:
+	if camera == null or player == null or not is_instance_valid(player):
+		return
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	if vp.x < 16.0 or vp.y < 16.0:
+		return
+	var anchor: Vector3 = player.position + Vector3(0.0, 1.0, 0.0)
+	var sp: Vector2 = camera.unproject_position(anchor)
+	var lo := Vector2(vp.x * CAMERA_SAFE_LEFT, vp.y * CAMERA_SAFE_TOP)
+	var hi := Vector2(vp.x * CAMERA_SAFE_RIGHT, vp.y * CAMERA_SAFE_BOTTOM)
+	var want := Vector2(clampf(sp.x, lo.x, hi.x), clampf(sp.y, lo.y, hi.y))
+	if want.distance_to(sp) < 0.5:
+		return
+	var px: Vector2 = camera.unproject_position(anchor + Vector3(1.0, 0.0, 0.0)) - sp
+	var pz: Vector2 = camera.unproject_position(anchor + Vector3(0.0, 0.0, 1.0)) - sp
+	var det: float = px.x * pz.y - pz.x * px.y
+	if absf(det) < 0.0001:
+		return
+	var ex: float = want.x - sp.x
+	var ey: float = want.y - sp.y
+	var along_x: float = (pz.y * ex - pz.x * ey) / det
+	var along_z: float = (-px.y * ex + px.x * ey) / det
+	var k: float = clampf(delta * CAMERA_HOLD_RATE, 0.0, 1.0)
+	var shift := Vector3(along_x, 0.0, along_z) * k
+	# the camera moves one way, the gladiator moves the other way on screen
+	camera.position -= shift
+	_cam_base -= shift
 
 
 ## Berserk grade: the arena drains its colour toward hot crimson and gold, the
@@ -536,7 +591,7 @@ func _separate() -> void:
 func _bowl(mover, other, dir: Vector3, dist: float, need: float) -> void:
 	if mover == null or other == null:
 		return
-	if mover.invuln_t > 0.0 or other.invuln_t > 0.0:
+	if mover.invuln_t > 0.0 or other.invuln_t > 0.0 or other.spawn_invuln > 0.0:
 		return
 	if mover.knock_vel.length() < 9.0:
 		return
@@ -677,18 +732,22 @@ func spawn_enemy(type_id: String, elite: bool, trait_key: String, side: String) 
 	e.arena = self
 	e.arch_id = type_id
 	add_child(e)
+	# the four gates sit on the diagonals, which is where the braziers stand:
+	# scan sideways for a spot with room around it so nobody materialises in fire
 	var gate = randi() % 4
 	var ang = PI * 0.25 + PI * 0.5 * float(gate) + randf_range(-0.2, 0.2)
-	var pos = Vector3(cos(ang), 0.0, sin(ang)) * (radius_limit - 1.8)
+	var pos: Vector3 = _clear_spawn_point(ang)
 	e.position = pos
 	var diff = float(run.loc["difficulty"])
 	var hp_scale = Waves.hp_scale(int(run.wave)) * diff
 	var dmg_scale = Waves.damage_scale(int(run.wave)) * diff
 	e.configure(arch, int(run.wave), run.loc, side, elite, trait_key, hp_scale, dmg_scale)
 	# a fighter that materialises inside a hazard must not lose health on the
-	# first frame: the tell and the bar both start from a full pool
+	# first frame: max_hp is final by now, so the pool and the bar are reset to
+	# it, and 0.25 s of spawn invulnerability covers collisions and stray hits
 	e.hp = e.max_hp
 	e.spawn_grace = 0.6
+	e.spawn_invuln = SPAWN_INVULN
 	e.refresh_health_bar()
 	e.face_towards(Vector3.ZERO)
 	fighters.append(e)
@@ -697,6 +756,40 @@ func spawn_enemy(type_id: String, elite: bool, trait_key: String, side: String) 
 		Music.play_stinger("intro")
 	if fx != null:
 		fx.ring(pos, 1.4, Color("f0b64b"))
+
+
+## A gate position with breathing room from every fire and solid hazard.
+func _clear_spawn_point(base_ang: float) -> Vector3:
+	var best := base_ang
+	var best_room := -999.0
+	var step := 0
+	while step < 24:
+		var swing: float = float(step) * 0.13
+		var a: float = base_ang + (swing if step % 2 == 0 else -swing)
+		var p := Vector3(cos(a), 0.0, sin(a)) * (radius_limit - 1.8)
+		var room := _hazard_room(p)
+		if room > best_room:
+			best_room = room
+			best = a
+		if room > 1.0:
+			break
+		step += 1
+	return Vector3(cos(best), 0.0, sin(best)) * (radius_limit - 1.8)
+
+
+## Free metres between a point and the nearest fire/solid hazard's edge.
+func _hazard_room(p: Vector3) -> float:
+	var worst := 99.0
+	for h in hazards:
+		if h == null:
+			continue
+		var kind := str(h.get("kind", ""))
+		if kind != "fire" and kind != "solid":
+			continue
+		var spot: Vector3 = h["pos"]
+		var need: float = float(h["radius"]) + 1.5
+		worst = minf(worst, Vector2(p.x - spot.x, p.z - spot.z).length() - need)
+	return worst
 
 
 func summon_allies(count: int, duration: float, power: float) -> void:
@@ -713,6 +806,9 @@ func summon_allies(count: int, duration: float, power: float) -> void:
 		e.position = player.position + Vector3(cos(ang), 0.0, sin(ang)) * 1.6
 		e.configure(arch, int(run.wave), run.loc, "ally", false, "", 1.0, 1.0)
 		e.damage *= power
+		e.hp = e.max_hp
+		e.spawn_invuln = SPAWN_INVULN
+		e.refresh_health_bar()
 		fighters.append(e)
 		fx.ring(e.position, 1.2, Color("6ea8fe"))
 		i += 1
@@ -924,9 +1020,13 @@ func apply_settings() -> void:
 
 # ---------------------------------------------------------------- fx wrappers
 
+## Opt-in only: «ТРЯСКА КАМЕРЫ ВКЛ» ships switched off, and every combat call is
+## gated here, so a frame never shakes unless the player asks for it.
 func shake(amount: float) -> void:
-	if bool(Save.get_setting("shake", true)):
-		shake_amount = minf(1.6, shake_amount + amount)
+	if not bool(Save.get_setting("shake", false)):
+		shake_amount = 0.0
+		return
+	shake_amount = minf(1.6, shake_amount + amount)
 
 
 func banner(text: String) -> void:

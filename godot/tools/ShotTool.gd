@@ -106,33 +106,47 @@ func _run() -> void:
 	await _wait(6.5)
 	await _shot("03-arena")
 
-	# telegraph: both ground shapes in one frame — the player's slash fan and a
-	# thrust wedge. Driven directly, so no AI or attack token can steal them.
+	# telegraph: the enemy tells only — emerald arc (parryable) and a crimson
+	# wedge (a crush). The player has no floor sector any more: his read is the
+	# blade ribbon, so the shot shows the ribbon and the two enemy colours.
 	var tt_arena = App.host.get_child(0) if App.host != null and App.host.get_child_count() > 0 else null
 	if tt_arena != null and tt_arena.player != null:
 		Tokens.reset_pool()
 		for existing in tt_arena.fighters:
 			if existing != null and existing.has_method("telegraph_state") and existing.telegraph != null:
 				existing.telegraph.cancel()
-		var mine: AttackTelegraph = tt_arena.player.swing_tell
-		if mine != null:
-			mine.show_arc(3.4, 122.0, Color("f0b64b"))
-			mine.set_progress(0.95)
+		var mine := AttackTelegraph.new()
+		mine.name = "ShotParryTell"
+		tt_arena.add_child(mine)
+		mine.global_position = Vector3(0.6, 0.0, 1.0)
+		mine.rotation.y = 0.35
+		mine.show_arc(3.2, 118.0, AttackData.PARRYABLE_COLOR)
+		mine.set_progress(0.92)
 		var thrust := AttackTelegraph.new()
 		thrust.name = "ShotThrustTell"
 		tt_arena.add_child(thrust)
 		thrust.global_position = Vector3(-3.1, 0.0, 1.4)
 		thrust.rotation.y = 0.9
-		thrust.show_wedge(3.8, 1.0, Color("d9534a"))
+		thrust.show_wedge(3.8, 1.0, AttackData.UNPARRYABLE_COLOR)
 		thrust.set_progress(0.9)
-		await _wait(0.15)
-		print("telegraph shot: arc verts=", mine.vertex_count if mine != null else -1,
-			" progress=", mine.progress if mine != null else -1.0,
+		# leave a blade smear in the same frame: counter-emerald across the sand
+		var ply_trail = tt_arena.player
+		ply_trail.trail_tint = Color("7dffa8")
+		ply_trail._set_state("strike")
+		ply_trail.state_t = 0.02
+		var frame := 0
+		while frame < 6:
+			ply_trail._update_trail(0.016)
+			await _wait(0.016)
+			frame += 1
+		await _wait(0.05)
+		print("telegraph shot: parry arc verts=", mine.vertex_count,
+			" progress=", mine.progress,
 			" wedge verts=", thrust.vertex_count, " kind=", thrust.kind)
 		await _shot("08-telegraph")
-		if mine != null:
-			mine.hide_zone()
+		mine.hide_zone()
 		thrust.queue_free()
+		ply_trail._set_state("idle")
 
 	var stage = App.host.get_child(0) if App.host != null and App.host.get_child_count() > 0 else null
 	if stage != null:

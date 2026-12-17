@@ -1506,6 +1506,112 @@ func _run() -> void:
 		hc.fx.embers(player.position + Vector3(0.0, 1.0, 0.0))
 		_check(hc.fx.items.size() > items_before, "braziers shed floating embers")
 
+	# --- round 21: camera hold, no shake, blade ribbon, honest spawn bars
+	print("phase: camera and spawn")
+	App.start_run("colosseum", false)
+	await _wait(0.6)
+	var c21 = _screen()
+	_check(c21 != null, "arena for the camera/spawn phase")
+	if c21 != null:
+		var ply = c21.player
+		var vp: Vector2 = c21.get_viewport().get_visible_rect().size
+		# --- the safe band: walk him to every edge and confirm he stays on screen
+		var band_ok := true
+		var lowest := 1.0
+		var highest := 0.0
+		for spot in [Vector3(0, 0, 15.0), Vector3(0, 0, -15.0), Vector3(15.0, 0, 0.0),
+				Vector3(-15.0, 0, 0.0), Vector3(12.0, 0, -12.0)]:
+			ply.position = spot
+			await _wait(0.5)
+			var sp: Vector2 = c21.camera.unproject_position(ply.position + Vector3(0, 1.0, 0))
+			var fy: float = sp.y / vp.y
+			var fx: float = sp.x / vp.x
+			lowest = minf(lowest, fy)
+			highest = maxf(highest, fy)
+			if fy < 0.18 or fy > 0.68 or fx < 0.06 or fx > 0.94:
+				band_ok = false
+		_check(band_ok, "the camera holds the gladiator on screen at every edge (y %.2f..%.2f)" % [lowest, highest])
+		# --- the sand is a hard limit, even for a dash or a knockback
+		ply.position = Vector3(60.0, 0.0, 60.0)
+		await _frames(3)
+		var out: float = Vector2(ply.position.x, ply.position.z).length()
+		_check(out <= c21.radius_limit + 0.01,
+			"the gladiator cannot leave the sand (%.1f <= %.1f)" % [out, c21.radius_limit])
+		ply.position = Vector3(0, 0, 0)
+		await _wait(0.3)
+
+		# --- shake ships off and only the setting can bring it back
+		_check(not bool(Save.get_setting("shake", true)), "camera shake is off by default")
+		c21.add_trauma(0.6)
+		_check(absf(c21.shake_amount) < 0.001, "combat trauma no longer shakes the frame")
+		Save.set_setting("shake", true, false)
+		c21.add_trauma(0.5)
+		_check(c21.shake_amount > 0.0, "the opt-in toggle restores the shake")
+		c21.shake_amount = 0.0
+		Save.set_setting("shake", false, false)
+
+		# --- no painted sector on the floor, a ribbon off the blade instead
+		_check(ply.get_node_or_null("SwingTelegraph") == null,
+			"the player has no ground attack sector")
+		ply.trail_tint = Color(0, 0, 0, 0)
+		ply._set_state("strike")
+		ply.state_t = 0.01
+		ply._update_trail(0.016)
+		ply._update_trail(0.016)
+		_check(ply.trail_mi != null and ply.trail_mi.visible,
+			"the blade leaves a ribbon during the strike phase")
+		var gold: Color = ply.trail_color()
+		_check(gold.r > 0.9 and gold.g > 0.85 and gold.b > 0.6,
+			"a plain swing trails warm gold-white")
+		ply.trail_tint = Color("7dffa8")
+		var em: Color = ply.trail_color()
+		_check(em.g > 0.9 and em.r < 0.6, "the empowered counter trails emerald")
+		ply.trail_tint = Color("e0402f")
+		var crimson: Color = ply.trail_color()
+		_check(crimson.r > 0.7 and crimson.g < 0.4, "berserk paints the ribbon crimson")
+		ply.trail_tint = Color(0, 0, 0, 0)
+		ply._set_state("idle")
+
+		# --- every spawn path lands at full health, clear of hazards
+		var before_count: int = c21.fighters.size()
+		var n := 0
+		while n < 6:
+			c21.spawn_enemy("pit_fighter", false, "", "enemy")
+			n += 1
+		c21.spawn_enemy("murmillo", true, "titan", "enemy")
+		c21.spawn_enemy("champion", false, "", "enemy")
+		await _frames(2)
+		var spawns: Array = []
+		var full_ok := true
+		var clear_ok := true
+		var invuln_ok := true
+		var idx: int = before_count
+		while idx < c21.fighters.size():
+			var e = c21.fighters[idx]
+			idx += 1
+			if e == null or not is_instance_valid(e) or e == ply:
+				continue
+			spawns.append(e)
+			if absf(float(e.hp) - float(e.max_hp)) > 0.01:
+				full_ok = false
+			if e.bar_mat != null and float(e.bar_mat.get_shader_parameter("fill")) < 0.995:
+				full_ok = false
+			if float(e.spawn_invuln) <= 0.0:
+				invuln_ok = false
+			if c21._hazard_room(e.position) < 0.0:
+				clear_ok = false
+		_check(spawns.size() >= 8, "eight fighters spawned for the bar audit (%d)" % spawns.size())
+		_check(full_ok, "every spawn enters with a full pool and a full bar")
+		_check(clear_ok, "no spawn point lands on a brazier")
+		_check(invuln_ok, "every spawn carries 0.25 s of spawn invulnerability")
+		if spawns.size() > 0:
+			var e0 = spawns[0]
+			var hp0: float = e0.hp
+			e0.take_damage(30.0, e0.position + Vector3(1, 0, 0), null, {"ignore_block": true})
+			_check(absf(float(e0.hp) - hp0) < 0.01, "a fresh spawn shrugs off hazard damage")
+			e0.take_damage(12.0, e0.position + Vector3(1, 0, 0), ply, {"ignore_block": true})
+			_check(e0.hp < hp0, "but a deliberate blow still lands on it")
+
 	# --- save round trip
 	print("phase: save")
 	Save.laurels = 777

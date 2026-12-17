@@ -46,7 +46,7 @@ func reset_defaults() -> void:
 	settings = {
 		"volume": 80,
 		"music_volume": 70,
-		"shake": true,
+		"shake": false,
 		"damage_numbers": true,
 		"shadows": true,
 		"post_fx": true,

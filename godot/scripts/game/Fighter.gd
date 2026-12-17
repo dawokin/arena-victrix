@@ -84,6 +84,10 @@ var flash_t: float = 0.0
 ## Seconds of hazard immunity after a spawn: a fighter that materialises next to
 ## a brazier keeps a full pool, but a deliberate blow still lands.
 var spawn_grace: float = 0.0
+## Seconds of spawn invulnerability. Unlike `spawn_grace` (hazards only) this
+## also swallows environment blows — a brazier collision, another body's hitbox
+## — but a deliberate weapon strike still lands, so a fresh spawn is not a ghost.
+var spawn_invuln: float = 0.0
 ## Colour of the hit flash and of the body recoil. Set by `hit_flash()`: white-hot
 ## for a crit or a parry, orange-red for an ordinary blow.
 var flash_color: Color = Color(1.0, 0.35, 0.25)
@@ -105,7 +109,14 @@ var _death_dir: Vector3 = Vector3.ZERO
 ## blade actually swept instead of spinning with the arm.
 var trail_mi: MeshInstance3D = null
 var _trail: Array = []
-const TRAIL_POINTS := 8
+const TRAIL_POINTS := 10
+## Colour the ribbon is painted with: warm gold-white for a plain swing, emerald
+## for the empowered counter, crimson in berserk. Transparent = faction default.
+var trail_tint: Color = Color(0, 0, 0, 0)
+## How long the blade keeps leaving a smear, and how long a smear lives.
+const TRAIL_SWING := 0.16
+const TRAIL_LIFE := 0.16
+const TRAIL_ALPHA := 0.34
 
 
 func setup(cfg: Dictionary) -> void:
@@ -167,6 +178,8 @@ func _tick_timers(delta: float) -> void:
 		berserk_t = maxf(0.0, berserk_t - delta)
 	if spawn_grace > 0.0:
 		spawn_grace = maxf(0.0, spawn_grace - delta)
+	if spawn_invuln > 0.0:
+		spawn_invuln = maxf(0.0, spawn_invuln - delta)
 	if flash_t > 0.0:
 		flash_t = maxf(0.0, flash_t - delta)
 		if flash_t <= 0.0:
@@ -263,12 +276,12 @@ func _update_trail(delta: float) -> void:
 		return
 	# only the blow itself leaves a smear: during the wind-up the blade is held
 	# still, and a trail there read as a solid pink wedge hanging off the sword
-	var swinging := state == "strike" and state_t < 0.14
+	var swinging := state == "strike" and state_t < TRAIL_SWING
 	var i = 0
 	while i < _trail.size():
 		var pt: Array = _trail[i]
 		pt[2] = float(pt[2]) + delta
-		if float(pt[2]) > 0.12:
+		if float(pt[2]) > TRAIL_LIFE:
 			_trail.remove_at(i)
 		else:
 			i += 1
@@ -280,6 +293,18 @@ func _update_trail(delta: float) -> void:
 			_trail.remove_at(0)
 	_rebuild_trail()
 	trail_mi.visible = _trail.size() >= 2
+
+
+## The ribbon's colour: the gladiator's own tint wins, otherwise the faction
+## palette (warm gold for the player, ember for enemies, steel-blue for allies).
+func trail_color() -> Color:
+	if trail_tint.a > 0.01:
+		return trail_tint
+	if is_player:
+		return Color("fff3c4")
+	if is_ally:
+		return Color("9fd8ff")
+	return Color("ffb08a")
 
 
 func _build_trail() -> void:
@@ -307,19 +332,17 @@ func _rebuild_trail() -> void:
 	im.clear_surfaces()
 	if _trail.size() < 2:
 		return
-	var base_col: Color = Color("f7d78a") if is_player else Color("ffb08a")
-	if is_ally:
-		base_col = Color("9fd8ff")
+	var base_col: Color = trail_color()
 	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	var i = 0
 	while i < _trail.size():
 		var pt: Array = _trail[i]
-		var fade: float = clampf(1.0 - float(pt[2]) / 0.12, 0.0, 1.0)
+		var fade: float = clampf(1.0 - float(pt[2]) / TRAIL_LIFE, 0.0, 1.0)
 		# a soft haze, not a painted triangle: transparent at the hilt, faint at
 		# the blade, and gone within a tenth of a second
 		im.surface_set_color(Color(base_col.r, base_col.g, base_col.b, 0.0))
 		im.surface_add_vertex(pt[0])
-		im.surface_set_color(Color(base_col.r, base_col.g, base_col.b, 0.16 * fade))
+		im.surface_set_color(Color(base_col.r, base_col.g, base_col.b, TRAIL_ALPHA * fade))
 		im.surface_add_vertex(pt[1])
 		i += 1
 	im.surface_end()
@@ -401,6 +424,10 @@ func in_arc(target: Node3D, arc_deg: float, reach: float) -> bool:
 func take_damage(amount: float, from_pos: Vector3, attacker = null, opts: Dictionary = {}) -> Dictionary:
 	var res = {"damage": 0.0, "blocked": false, "parried": false}
 	if not alive or invuln_t > 0.0:
+		return res
+	# environment damage (hazard ticks, body collisions) can never shave a
+	# bar that just spawned; a weapon blow from a fighter still lands
+	if spawn_invuln > 0.0 and (attacker == null or attacker == self):
 		return res
 	var dmg = amount
 	var dir = from_pos - position

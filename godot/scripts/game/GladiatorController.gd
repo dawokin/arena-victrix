@@ -28,9 +28,8 @@ var counter_charge: float = 1.0
 var counter_t: float = 0.0
 var _exec_ref = null
 var _exec_done: bool = false
-## The player's own ground tell: the same arc-sector mesh the enemies get, in
-## warm gold, so a swing always shows where it will land.
-var swing_tell: AttackTelegraph = null
+## Round 21: the player gets no painted floor sector. The enemies keep their
+## emerald/crimson tells; the gladiator's read is the blade ribbon itself.
 
 ## Round 20 — weight of arms.
 const BASH_TIME := 0.24
@@ -49,9 +48,6 @@ func _ready() -> void:
 	shield = PlayerShieldComponent.new()
 	shield.name = "Shield"
 	add_child(shield)
-	swing_tell = AttackTelegraph.new()
-	swing_tell.name = "SwingTelegraph"
-	add_child(swing_tell)
 	_build_player_marker()
 
 
@@ -231,11 +227,6 @@ func _try_attack() -> void:
 	if berserk_t > 0.0:
 		speed *= 1.25
 	attack_recover = maxf(0.07, float(w["cooldown"]) * 0.55 / speed)
-	if swing_tell != null:
-		var arc_now: float = float(w["arc"]) * (1.25 if combo == 3 else 1.0)
-		var reach_now: float = float(w["range"]) + (0.2 if combo == 3 else 0.0)
-		swing_tell.show_arc(reach_now, arc_now, Color("f0b64b"))
-		swing_tell.set_progress(0.85)
 	_set_state("windup")
 	state_t = 0.0
 	var wid := str(w.get("id", "gladius"))
@@ -262,6 +253,13 @@ func _on_strike() -> void:
 	if combo == 3:
 		knock *= 1.6
 	var empowered := counter_charge > 1.0
+	# the ribbon tells the mode without a painted floor: gold, emerald, crimson
+	if berserk_t > 0.0:
+		trail_tint = Color("e0402f")
+	elif empowered:
+		trail_tint = Color("7dffa8")
+	else:
+		trail_tint = Color("fff3c4")
 	var hit_any = false
 	for e in arena.hostiles_of(self):
 		if e == null or not is_instance_valid(e):
@@ -275,8 +273,6 @@ func _on_strike() -> void:
 		counter_t = 0.0
 		arena.fx_ring(position + forward() * 1.2, 2.4, Color("9be07a"))
 		arena.fx_tag(position + Vector3(0, 2.9, 0), Loc.t("combat.counter"), Color("9be07a"))
-	if swing_tell != null:
-		swing_tell.strike()
 	if not hit_any:
 		var wid := str(w.get("id", "gladius"))
 		SFXManager.weapon_swing_at(wid, position, -10.0, 1.08, combo)
@@ -326,7 +322,6 @@ func _hit_enemy(e, base_dmg: float, knock: float, stun_time: float) -> void:
 		var weapon_id := str(run.weapon().get("id", "gladius")) if run != null else "gladius"
 		var heavy: bool = crit or back or combo == 3 or weapon_id in ["labrys", "mace", "cestus"]
 		arena.hitstop(0.065 if heavy else 0.035)
-		arena.add_trauma(0.4 if heavy else 0.18)
 		e.hit_flash(Color(1.0, 0.95, 0.7) if (crit or back) else Color(1.0, 0.35, 0.25))
 		var blocked_hit: bool = bool(res.get("blocked", false))
 		arena.fx_sparks(impact, hit_dir, Color("cfe0ff") if blocked_hit else Color("ffd27a"))
@@ -397,7 +392,6 @@ func _try_bash(move: Vector3) -> void:
 	desired_vel = Vector3.ZERO
 	if arena != null:
 		arena.fx_dust(position)
-		arena.add_trauma(0.22)
 		arena.fx_ring(position, 1.4, Color("cfe0ff"))
 	SFXManager.play_at("shield_block", position + _bash_dir * 0.9, -2.0, 0.82)
 
@@ -426,7 +420,6 @@ func _bash_tick(delta: float) -> void:
 		_slam_into_brazier(e)
 	if hit_any:
 		arena.hitstop(0.05)
-		arena.add_trauma(0.40)
 		arena.fov_punch(2.0)
 		SFXManager.play_at("shield_block", position + _bash_dir * 1.1, -1.0, 0.7)
 	if state_t >= BASH_TIME:
@@ -453,7 +446,6 @@ func _slam_into_brazier(e) -> void:
 		arena.fx_sparks(spot + Vector3(0, 1.2, 0), _bash_dir, Color("ffb066"))
 		arena.fx_ring(spot, 2.6, Color("ff9a4d"))
 		arena.fx_tag(e.position + Vector3(0, 2.5, 0), Loc.t("combat.brazier"), Color("ff9a4d"))
-		arena.add_trauma(0.30)
 		SFXManager.play_at("brazier_burn", spot, -2.0, 0.9)
 		return
 
@@ -499,11 +491,8 @@ func _start_execution(target) -> void:
 	invuln_t = maxf(invuln_t, 0.40)
 	if shield != null:
 		shield.set_charging(false)
-	if swing_tell != null:
-		swing_tell.hide_zone()
 	if arena != null:
 		arena.hitstop(0.065)
-		arena.add_trauma(0.45)
 		arena.fov_punch(2.5)
 	SFXManager.play_at("hit_backstab", position, -1.0, 0.88)
 
@@ -542,7 +531,6 @@ func _land_execution(target) -> void:
 	arena.fx_ring(target.position, 2.2, Color("ffc85a"))
 	arena.fx_tag(spot + Vector3(0, 1.3, 0), Loc.t("combat.execution"), Color("ffd166"))
 	arena.hitstop(0.065)
-	arena.add_trauma(0.50)
 	arena.fov_punch(2.5)
 	SFXManager.play_at("hit_pierce", target.position, -1.0, 0.86)
 	SFXManager.play_at("crowd_cheer", target.position, -8.0, 1.05)
@@ -572,9 +560,6 @@ func _try_special() -> void:
 	for e in arena.hostiles_of(self):
 		if e != null and is_instance_valid(e) and in_arc(e, arc, reach):
 			_hit_enemy(e, dmg, knock, stun_t)
-	if swing_tell != null:
-		swing_tell.show_arc(reach, arc, Color("ffd98a"))
-		swing_tell.set_progress(0.95)
 	_set_state("windup")
 	attack_windup = 0.14
 	attack_recover = 0.3
@@ -736,16 +721,13 @@ func _check_parry(attacker) -> bool:
 		var counter = float(run.weapon()["damage"]) * run.dmg_mult * 0.8
 		attacker.take_damage(counter, position, self, {"ignore_block": true, "stun": 1.2})
 	arena.hitstop(0.065)
-	arena.add_trauma(0.4)
 	arena.fx_sparks(position + forward() * 1.0, forward(), Color("9be07a"))
 	arena.fx_ring(position + forward() * 0.8, 1.7, Color("1cff85"))
 	arena.fx_tag(position + Vector3(0, 2.6, 0), Loc.t("combat.parry"), Color("1cff85"))
-	arena.fx_shake(0.3)
 	SFXManager.play_at("parry_perfect", position + forward() * 0.8, -2.0, 1.0)
 	# the perfect block is a weapon: a shockwave stuns the ring around you,
 	# thrown steel comes back doubled, and the next blow is a counter.
 	arena.hitstop(0.07)
-	arena.add_trauma(0.55)
 	arena.fov_punch(2.5)
 	arena.parry_shockwave(position, PARRY_RADIUS, self)
 	counter_charge = COUNTER_MULT

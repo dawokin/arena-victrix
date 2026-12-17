@@ -280,7 +280,7 @@ func _refresh_stats() -> void:
 func _refresh_toggles() -> void:
 	for key in toggle_buttons.keys():
 		var b: Button = toggle_buttons[key]
-		var on = bool(Save.get_setting(str(key), true))
+		var on = bool(Save.get_setting(str(key), str(key) != "shake"))
 		b.text = "%s  %s" % [_label_for(str(key)), Loc.t("menu.on") if on else Loc.t("menu.off")]
 		Ui.style_toggle(b, on)
 
