@@ -1,2 +1,10 @@
-=== checks: 368 failures: 0 ===
-SMOKE TEST PASSED
+  FAIL compiles: res://scripts/game/Arena.gd
+  FAIL compiles: res://scripts/game/ArenaBuilder.gd
+  FAIL compiles: res://scripts/game/Enemy.gd
+  FAIL compiles: res://scripts/game/GladiatorController.gd
+  FAIL compiles: res://scripts/game/Projectile.gd
+  FAIL compiles: res://scripts/game/WaveDirector.gd
+  FAIL compiles: res://scripts/ui/ArenaHUD.gd
+  FAIL compiles: res://scripts/ui/LevelUp.gd
+  FAIL compiles: res://scripts/ui/PauseMenu.gd
+  FAIL all 48 scripts compile
