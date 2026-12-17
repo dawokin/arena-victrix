@@ -281,7 +281,9 @@ func _update_trail(delta: float) -> void:
 	while i < _trail.size():
 		var pt: Array = _trail[i]
 		pt[2] = float(pt[2]) + delta
-		if float(pt[2]) > TRAIL_LIFE:
+		# keep at least four samples while the blade is moving: on a slow frame
+		# a single 0.16 s window would otherwise leave a one-pixel sliver
+		if float(pt[2]) > TRAIL_LIFE and (not swinging or _trail.size() > 4):
 			_trail.remove_at(i)
 		else:
 			i += 1

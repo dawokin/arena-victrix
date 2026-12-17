@@ -94,6 +94,16 @@ func _report(stage: Node) -> void:
 		i += 1
 
 
+## A spot between a fighter and the player: open sand where the tell reads
+## instead of being buried under the bodies.
+func _tell_spot(from_node: Node3D, to_node: Node3D, ahead: float) -> Vector3:
+	var d: Vector3 = to_node.position - from_node.position
+	d.y = 0.0
+	if d.length_squared() < 0.0001:
+		return Vector3(from_node.position.x, 0.0, from_node.position.z)
+	return from_node.position + d.normalized() * ahead + Vector3(0.0, 0.0, 0.0)
+
+
 func _run() -> void:
 	await _wait(1.2)
 	await _shot("01-lobby")
@@ -123,10 +133,10 @@ func _run() -> void:
 		var wedge_pos := Vector3(-2.7, 0.0, 1.0)
 		var wedge_yaw := 0.0
 		if foes.size() >= 1 and foes[0] != null:
-			arc_pos = Vector3(foes[0].position.x, 0.0, foes[0].position.z)
+			arc_pos = _tell_spot(foes[0], tt_arena.player, 1.3)
 			arc_yaw = foes[0].yaw
 		if foes.size() >= 2 and foes[1] != null:
-			wedge_pos = Vector3(foes[1].position.x, 0.0, foes[1].position.z)
+			wedge_pos = _tell_spot(foes[1], tt_arena.player, 1.3)
 			wedge_yaw = foes[1].yaw
 		var mine := AttackTelegraph.new()
 		mine.name = "ShotParryTell"
