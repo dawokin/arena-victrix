@@ -1,2 +1,6 @@
-=== checks: 407 failures: 0 ===
-SMOKE TEST PASSED
+  FAIL one soft chest impulse, not a launch (4.57 m/s)
+  FAIL a stopped corpse freezes solid (0/11)
+=== checks: 418 failures: 2 ===
+FAILED: one soft chest impulse, not a launch (4.57 m/s)
+FAILED: a stopped corpse freezes solid (0/11)
+SMOKE TEST FAILED

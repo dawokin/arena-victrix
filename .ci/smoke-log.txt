@@ -1,16 +1,7 @@
 Godot Engine v4.4.stable.official.4c311cbee - https://godotengine.org
 
-SCRIPT ERROR: Parse Error: Function "_frames()" not found in base self.
-          at: GDScript::reload (res://tools/ShotTool.gd:172)
-SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
-          at: GDScript::reload (res://scripts/core/Boot.gd:0)
-ERROR: Failed to load script "res://scripts/core/Boot.gd" with error "Compilation failed".
-   at: load (modules/gdscript/gdscript.cpp:3022)
 === Arena Victrix smoke test ===
-  FAIL compiles: res://tools/ShotTool.gd
-  FAIL all 48 scripts compile
-ERROR: SMOKE FAIL: all 48 scripts compile
-   at: push_error (core/variant/variant_utility.cpp:1098)
+  ok   all 48 scripts compile
   ok   bundled UI font loads
   ok   font covers Latin
   ok   font covers Cyrillic
@@ -21,6 +12,10 @@ ERROR: SMOKE FAIL: all 48 scripts compile
   ok   the lobby starts the menu theme (state MENU)
   ok   the menu theme loops seamlessly
   ok   Music bus follows the saved music slider: -3.10 dB
+  ok   a legacy 0..1 volume slider is read as 70 %, not 0.7 %
+  ok   the menu bed is actually audible (-7.0 dB), not stuck at -60
+  ok   a crossfaded state fades in instead of being muted by the outgoing tween (-7.0 dB)
+  ok   a stalled silent bed is revived
   ok   web AudioContext unlock is exposed on the first click
   ok   lobby draws an artwork for every arena (11)
   ok   every arena artwork keeps its 303:138 sheet ratio, nothing is cropped (3/3, worst 0.007)
@@ -131,7 +126,7 @@ phase: sfx
   ok   the SFX bus follows the sound slider (-7.96 dB at 40)
   ok   volume_percent() reads SaveManager
   ok   a positional hit is placed at the impact point (4, 1, -7)
-  ok   the voice is pitch-randomised inside 0.94-1.06 (1.023)
+  ok   the voice is pitch-randomised inside 0.94-1.06 (1.034)
   ok   the positional voice carries hit_slash
   ok   hook_buttons() wires the menu click onto a button (1)
   ok   pressing a button plays the economy click
@@ -188,7 +183,7 @@ phase: arenas
   ok   hazards built (colosseum)
   ok   weapon is mounted on RightHandSocket inside the right fist
   ok   shield is mounted on LeftForearmSocket inside the left fist
-  ok   blade points along the fighter's facing and slightly up: (-0.467676, 0.303042, -0.830328) vs (-0.692512, 0.0, -0.721406)
+  ok   blade points along the fighter's facing and slightly up: (-0.470383, 0.303051, -0.828794) vs (-0.693117, 0.0, -0.720825)
   ok   fighter has a contact shadow on the sand
   ok   player has floor health/stamina arcs
   ok   the body is lofted: cuirass, pelvis, cingulum, limbs and joint guards are all present
@@ -211,7 +206,8 @@ phase: arenas
   ok   the sword is held by the grip: hilt spans -0.15 .. 1.09 m around the fist
   ok   the blade points forward and 17° up (dot 0.92, rise 0.30)
   ok   the shield faces the enemy, convex side out (dot 0.98)
-  ok   the shield hangs in front of the torso centre (0.25 m ahead, 0.02 m aside)
+  ok   the shield hangs in front of the chest (0.27 m ahead, -0.09 m aside)
+  ok   the guard shield is offset right of the body centre (-0.09 m)
   ok   the sand shader paints anti-aliased concentric rings
   ok   the old blotchy mottle is gone from the sand shader
   ok   the sand albedo is the warm ochre #c89654 (c69653)
@@ -234,13 +230,13 @@ phase: arenas
   ok   the wall carries pilasters (14) and a cornice
   ok   banners hang on the inner wall face, not sunk into it (20/20)
   ok   every spectator is a body with a head, not a bare capsule
-  ok   shield board is anchored in front of the chest: (-0.189029, 1.119962, -0.165087)
+  ok   shield board is anchored in front of the chest: (-0.123958, 1.100189, -0.255378)
   ok   rig has knee pivots (left/right shin)
   ok   cape is built from 4 overlapping segments: 4
   ok   crest is built from overlapping arc segments: 7
-  ok   combat idle lowers the hips: 0.85601079463959
+  ok   combat idle lowers the hips: 0.85600715875626
   ok   block blend pulls the shield arm across the chest
-  ok   windup winds the weapon arm back: (21.21219, -54.19219, 23.76125)
+  ok   windup winds the weapon arm back: (22.35125, -54.04125, 24.455)
   ok   enemies spawned (colosseum)
   ok   hostiles_of returns targets (colosseum)
   ok   killing an enemy counts (colosseum)
@@ -415,7 +411,8 @@ phase: heavy combat
   ok   a wave always fields light fodder
   ok   wave 4 brings an armoured murmillo
   ok   wave 4 brings a glowing-steel thrower
-  ok   role squads add up to the wave size (7)
+  ok   role squads add up to the wave size (8)
+  ok   waves field a crowd, not a queue (wave 1: 5, wave 20: 20)
   ok   the shield charge starts a cooldown
   ok   the charge hurts what it hits
   ok   the charge throws the body
@@ -436,13 +433,13 @@ phase: heavy combat
   ok   fury at full triggers berserk
   ok   berserk drains the colour out of the arena (1.00)
   ok   the berserk grade desaturates toward crimson (0.80)
-  ok   berserk widens the frame by four degrees (45.65)
+  ok   berserk widens the frame by four degrees (45.66)
   ok   heavy blows drag grooves in the sand
   ok   braziers shed floating embers
 phase: camera and spawn
   ok   arena for the camera/spawn phase
   ok   the gladiator rests above the middle of the frame (0.40 of the height)
-  ok   the camera holds the gladiator on screen at every edge (y 0.32..0.44)
+  ok   the camera holds the gladiator on screen at every edge (y 0.33..0.44)
   ok   the gladiator cannot leave the sand (17.4 <= 18.5)
   ok   camera shake is off by default
   ok   combat trauma no longer shakes the frame
@@ -458,6 +455,38 @@ phase: camera and spawn
   ok   every spawn carries 0.25 s of spawn invulnerability
   ok   a fresh spawn shrugs off hazard damage
   ok   but a deliberate blow still lands on it
+phase: corpse and blades
+  ok   arena for the corpse/blade phase
+  ok   the kill spawns a corpse
+  ok   every corpse part lives on layer 4 «Corpse»
+  ok   corpse parts mask only layer 1 «Ground»: no self-collision
+  ok   corpse damping is 3.5 / 4.0, dead weight instead of rubber
+  FAIL one soft chest impulse, not a launch (4.57 m/s)
+ERROR: SMOKE FAIL: one soft chest impulse, not a launch (4.57 m/s)
+   at: push_error (core/variant/variant_utility.cpp:1098)
+  ok   the neck is clamped to 25° swing / 20° twist
+  ok   shoulders stay inside the 55–75° cone
+  ok   elbows and knees are hinge-like (≤8° twist, ≤110° bend)
+  ok   the corpse carries a settle watchdog
+  FAIL a stopped corpse freezes solid (0/11)
+ERROR: SMOKE FAIL: a stopped corpse freezes solid (0/11)
+   at: push_error (core/variant/variant_utility.cpp:1098)
+  ok   the corpse shield keeps its colour in vertex paint, not a white slab
+  ok   the fighter carries his shield colour into death (b3121a)
+  ok   a kill opens a streak window
+  ok   five quick kills build a series of five (5)
+  ok   every link of the chain pays fury
+  ok   the fighter owns a procedural animator
+  ok   the first LMB of a chain is the right-to-left cut
+  ok   the second LMB is the reverse cut
+  ok   anticipation coils the torso 35–50° (40°)
+  ok   the reverse cut coils the other way
+  ok   the wind-up sinks the weight 8 cm
+  ok   the third hit is a full-body finisher (lean 19° vs 7°)
+  ok   the shield arm swings back as a counterweight (44°)
+  ok   the whole body sinks into the coil (hips 0.81 m)
+  ok   the chest turns with the swing (18°)
+round 22: corpse parts=11 chest 4.57 m/s hips 0.815 m coil 40° chest 18° counter 44°
 phase: save
   ok   save file round trip keeps laurels
   ok   save file exists on disk
@@ -466,9 +495,9 @@ phase: save
   ok   laurels are readable from the cfg
   ok   upgrade levels are readable from the cfg
   ok   settings are readable from the cfg
-=== checks: 386 failures: 2 ===
-FAILED: script failed to compile: res://tools/ShotTool.gd
-FAILED: all 48 scripts compile
+=== checks: 418 failures: 2 ===
+FAILED: one soft chest impulse, not a launch (4.57 m/s)
+FAILED: a stopped corpse freezes solid (0/11)
 SMOKE TEST FAILED
 WARNING: 1 RID of type "CanvasItem" was leaked.
      at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2677)
@@ -477,5 +506,3 @@ ERROR: 2 RID allocations of type 'PN18TextServerAdvanced22ShapedTextDataAdvanced
 ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
 WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
      at: cleanup (core/object/object.cpp:2378)
-ERROR: 8 resources still in use at exit (run with --verbose for details).
-   at: clear (core/io/resource.cpp:614)
