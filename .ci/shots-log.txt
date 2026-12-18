@@ -25,9 +25,9 @@ WARNING: DoF blur is only available when using the Forward+ or Mobile renderers.
   shot user://shots/03-arena.png 1600x900 err=0
 telegraph shot: parry arc verts=408 progress=0.92 wedge verts=147 kind=1 trail points=5
   shot user://shots/08-telegraph.png 1600x900 err=0
-REPORT meshes=1629
-REPORT camera pos=(1.335777, 16.5, 12.15614) rot_deg=(-54.0, 0.0, 0.0) fov=42.0414237976074
-REPORT player pos=(1.343548, 0.0, -2.886759) scale=(1.0, 1.0, 1.0) visible=true
+REPORT meshes=1637
+REPORT camera pos=(0.846758, 16.5, 13.14278) rot_deg=(-54.0, 0.0, 0.0) fov=42.0215034484863
+REPORT player pos=(0.874829, 0.0, -1.894627) scale=(1.0, 1.0, 1.0) visible=true
 REPORT player mesh count=206
    player mesh PlayerRing local_size=(1.6, 0.14, 1.6) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.045, 0.0)
    player mesh PlayerChevron local_size=(0.34, 0.22, 0.12) scale=(1.0, 1.0, 1.0) pos=(0.0, 2.72, 0.0)
@@ -229,9 +229,9 @@ REPORT player mesh count=206
    player mesh CapeFold3_0 local_size=(0.03, 0.2668, 0.02) scale=(1.0, 1.0, 1.0) pos=(-0.1079, -0.1334, 0.012)
    player mesh CapeFold3_1 local_size=(0.03, 0.2668, 0.02) scale=(1.0, 1.0, 1.0) pos=(0.1079, -0.1334, 0.012)
    player mesh CapeHem local_size=(0.555, 0.035, 0.03) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.27, 0.02)
-   player mesh @MeshInstance3D@1389 local_size=(1.334, 0.005, 1.334) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.015, 0.0)
-   player mesh @MeshInstance3D@1390 local_size=(1.829881, 0.00001, 1.785187) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.02, 0.0)
-   player mesh @MeshInstance3D@1391 local_size=(0.110019, 0.00001, 0.006754) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.02, 0.0)
+   player mesh @MeshInstance3D@1389 local_size=(1.334, 0.005, 1.334) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.017, 0.0)
+   player mesh @MeshInstance3D@1390 local_size=(1.829197, 0.00001, 1.828616) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.023, 0.0)
+   player mesh @MeshInstance3D@1391 local_size=(0.110019, 0.00001, 0.006754) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.023, 0.0)
    player mesh @MeshInstance3D@1392 local_size=(1.44, 0.086603, 1.44) scale=(1.0, 0.6, 1.0) pos=(0.0, 0.05, 0.0)
    player mesh HealthPlate local_size=(1.15, 0.17, 0.0) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.0)
    player mesh SwordTrail local_size=(0.0, 0.0, 0.0) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.0)
@@ -240,18 +240,14 @@ REPORT run wave=1 training=false loc={ "id": "colosseum", "order": 0, "name": { 
    biggest Cornice vol=1155 gpos=(0.0, 3.32, 0.0) local_aabb=(41.84, 0.66, 41.84) gscale=(1.0, 1.0, 1.0)
    biggest Sand vol=960 gpos=(0.0, -0.3, 0.0) local_aabb=(40.0, 0.6, 40.0) gscale=(1.0, 1.0, 1.0)
    biggest @MeshInstance3D@786 vol=905 gpos=(0.0, 3.2, 0.0) local_aabb=(41.72, 0.52, 41.72) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1057 vol=65 gpos=(32.15, 2.5, 0.0) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1059 vol=65 gpos=(31.91559, 2.5, 3.875254) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1061 vol=65 gpos=(30.06077, 2.5, 11.40055) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1062 vol=65 gpos=(28.46741, 2.5, 14.94085) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1063 vol=65 gpos=(26.45893, 2.5, 18.26328) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1077 vol=65 gpos=(-14.94085, 2.5, 28.46741) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1075 vol=65 gpos=(-7.693999, 2.5, 31.21578) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1074 vol=65 gpos=(-3.875254, 2.5, 31.91559) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1073 vol=65 gpos=(-0.0, 2.5, 32.15) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1071 vol=65 gpos=(3.875254, 2.5, 31.91559) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
   shot user://shots/04-pause.png 1600x900 err=0
   shot user://shots/06-rig.png 1600x900 err=0
-  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(1.940149, 0.114219, 2.440739) victim_pos=(1.385977, 0.0, 1.988865)
+  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(1.847002, 0.112335, 3.060673) victim_pos=(1.172855, 0.0, 2.623089)
   shot user://shots/07-ragdoll.png 1600x900 err=0
   shot user://shots/05-overhead.png 1600x900 err=0
 === shots: 8 ===
-WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
-     at: cleanup (core/object/object.cpp:2378)
-ERROR: 2 resources still in use at exit (run with --verbose for details).
-   at: clear (core/io/resource.cpp:614)
