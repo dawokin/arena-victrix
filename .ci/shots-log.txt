@@ -25,9 +25,9 @@ WARNING: DoF blur is only available when using the Forward+ or Mobile renderers.
   shot user://shots/03-arena.png 1600x900 err=0
 telegraph shot: parry arc verts=408 progress=0.92 wedge verts=147 kind=1 trail points=5
   shot user://shots/08-telegraph.png 1600x900 err=0
-REPORT meshes=1637
-REPORT camera pos=(0.846758, 16.5, 13.14278) rot_deg=(-54.0, 0.0, 0.0) fov=42.0215034484863
-REPORT player pos=(0.874829, 0.0, -1.894627) scale=(1.0, 1.0, 1.0) visible=true
+REPORT meshes=1632
+REPORT camera pos=(-0.716926, 16.5, 11.20125) rot_deg=(-54.0, 0.0, 0.0) fov=42.2237167358398
+REPORT player pos=(-0.547101, 0.0, -3.950824) scale=(1.0, 1.0, 1.0) visible=true
 REPORT player mesh count=206
    player mesh PlayerRing local_size=(1.6, 0.14, 1.6) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.045, 0.0)
    player mesh PlayerChevron local_size=(0.34, 0.22, 0.12) scale=(1.0, 1.0, 1.0) pos=(0.0, 2.72, 0.0)
@@ -40,13 +40,13 @@ REPORT player mesh count=206
    player mesh GreaveRidge local_size=(0.02, 0.185, 0.028) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.16, 0.084)
    player mesh GreaveTop local_size=(0.202, 0.017321, 0.202) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.066, 0.004)
    player mesh GreaveCuff local_size=(0.182, 0.017321, 0.182) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.256, 0.004)
-   player mesh Foot local_size=(0.145, 0.08, 0.27) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.44, 0.055)
-   player mesh SandalStrap0 local_size=(0.148, 0.014, 0.026) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.404, -0.01)
-   player mesh SandalStrap1 local_size=(0.148, 0.014, 0.026) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.404, 0.065)
-   player mesh SandalStrap2 local_size=(0.148, 0.014, 0.026) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.404, 0.14)
-   player mesh Toe0 local_size=(0.050696, 0.052, 0.050696) scale=(1.0, 0.78, 1.3) pos=(-0.042, -0.468, 0.182)
-   player mesh Toe1 local_size=(0.050696, 0.052, 0.050696) scale=(1.0, 0.78, 1.3) pos=(0.0, -0.468, 0.182)
-   player mesh Toe2 local_size=(0.050696, 0.052, 0.050696) scale=(1.0, 0.78, 1.3) pos=(0.042, -0.468, 0.182)
+   player mesh Foot local_size=(0.145, 0.08, 0.27) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.04, 0.055)
+   player mesh SandalStrap0 local_size=(0.148, 0.014, 0.026) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.004, -0.01)
+   player mesh SandalStrap1 local_size=(0.148, 0.014, 0.026) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.004, 0.065)
+   player mesh SandalStrap2 local_size=(0.148, 0.014, 0.026) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.004, 0.14)
+   player mesh Toe0 local_size=(0.050696, 0.052, 0.050696) scale=(1.0, 0.78, 1.3) pos=(-0.042, -0.068, 0.182)
+   player mesh Toe1 local_size=(0.050696, 0.052, 0.050696) scale=(1.0, 0.78, 1.3) pos=(0.0, -0.068, 0.182)
+   player mesh Toe2 local_size=(0.050696, 0.052, 0.050696) scale=(1.0, 0.78, 1.3) pos=(0.042, -0.068, 0.182)
    player mesh ThighStrap local_size=(0.236, 0.020785, 0.236) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.15, 0.0)
    player mesh ThighStud local_size=(0.038997, 0.04, 0.038997) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.15, 0.104)
    player mesh Joint local_size=(0.194986, 0.2, 0.194986) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.0)
@@ -58,13 +58,13 @@ REPORT player mesh count=206
    player mesh GreaveRidge local_size=(0.02, 0.185, 0.028) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.16, 0.084)
    player mesh GreaveTop local_size=(0.202, 0.017321, 0.202) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.066, 0.004)
    player mesh GreaveCuff local_size=(0.182, 0.017321, 0.182) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.256, 0.004)
-   player mesh Foot local_size=(0.145, 0.08, 0.27) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.44, 0.055)
-   player mesh SandalStrap0 local_size=(0.148, 0.014, 0.026) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.404, -0.01)
-   player mesh SandalStrap1 local_size=(0.148, 0.014, 0.026) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.404, 0.065)
-   player mesh SandalStrap2 local_size=(0.148, 0.014, 0.026) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.404, 0.14)
-   player mesh Toe0 local_size=(0.050696, 0.052, 0.050696) scale=(1.0, 0.78, 1.3) pos=(-0.042, -0.468, 0.182)
-   player mesh Toe1 local_size=(0.050696, 0.052, 0.050696) scale=(1.0, 0.78, 1.3) pos=(0.0, -0.468, 0.182)
-   player mesh Toe2 local_size=(0.050696, 0.052, 0.050696) scale=(1.0, 0.78, 1.3) pos=(0.042, -0.468, 0.182)
+   player mesh Foot local_size=(0.145, 0.08, 0.27) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.04, 0.055)
+   player mesh SandalStrap0 local_size=(0.148, 0.014, 0.026) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.004, -0.01)
+   player mesh SandalStrap1 local_size=(0.148, 0.014, 0.026) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.004, 0.065)
+   player mesh SandalStrap2 local_size=(0.148, 0.014, 0.026) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.004, 0.14)
+   player mesh Toe0 local_size=(0.050696, 0.052, 0.050696) scale=(1.0, 0.78, 1.3) pos=(-0.042, -0.068, 0.182)
+   player mesh Toe1 local_size=(0.050696, 0.052, 0.050696) scale=(1.0, 0.78, 1.3) pos=(0.0, -0.068, 0.182)
+   player mesh Toe2 local_size=(0.050696, 0.052, 0.050696) scale=(1.0, 0.78, 1.3) pos=(0.042, -0.068, 0.182)
    player mesh ThighStrap local_size=(0.236, 0.020785, 0.236) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.15, 0.0)
    player mesh ThighStud local_size=(0.038997, 0.04, 0.038997) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.15, 0.104)
    player mesh PelvisLoft local_size=(0.492, 0.22, 0.360877) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.0)
@@ -230,7 +230,7 @@ REPORT player mesh count=206
    player mesh CapeFold3_1 local_size=(0.03, 0.2668, 0.02) scale=(1.0, 1.0, 1.0) pos=(0.1079, -0.1334, 0.012)
    player mesh CapeHem local_size=(0.555, 0.035, 0.03) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.27, 0.02)
    player mesh @MeshInstance3D@1389 local_size=(1.334, 0.005, 1.334) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.017, 0.0)
-   player mesh @MeshInstance3D@1390 local_size=(1.829197, 0.00001, 1.828616) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.023, 0.0)
+   player mesh @MeshInstance3D@1390 local_size=(1.829881, 0.00001, 1.785187) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.023, 0.0)
    player mesh @MeshInstance3D@1391 local_size=(0.110019, 0.00001, 0.006754) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.023, 0.0)
    player mesh @MeshInstance3D@1392 local_size=(1.44, 0.086603, 1.44) scale=(1.0, 0.6, 1.0) pos=(0.0, 0.05, 0.0)
    player mesh HealthPlate local_size=(1.15, 0.17, 0.0) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.0)
@@ -240,14 +240,18 @@ REPORT run wave=1 training=false loc={ "id": "colosseum", "order": 0, "name": { 
    biggest Cornice vol=1155 gpos=(0.0, 3.32, 0.0) local_aabb=(41.84, 0.66, 41.84) gscale=(1.0, 1.0, 1.0)
    biggest Sand vol=960 gpos=(0.0, -0.3, 0.0) local_aabb=(40.0, 0.6, 40.0) gscale=(1.0, 1.0, 1.0)
    biggest @MeshInstance3D@786 vol=905 gpos=(0.0, 3.2, 0.0) local_aabb=(41.72, 0.52, 41.72) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1077 vol=65 gpos=(-14.94085, 2.5, 28.46741) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1075 vol=65 gpos=(-7.693999, 2.5, 31.21578) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1074 vol=65 gpos=(-3.875254, 2.5, 31.91559) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1073 vol=65 gpos=(-0.0, 2.5, 32.15) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1071 vol=65 gpos=(3.875254, 2.5, 31.91559) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1089 vol=65 gpos=(-31.91559, 2.5, -3.875254) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1088 vol=65 gpos=(-32.15, 2.5, -0.0) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1087 vol=65 gpos=(-31.91559, 2.5, 3.875254) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1084 vol=65 gpos=(-30.06077, 2.5, 11.40055) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1083 vol=65 gpos=(-28.46741, 2.5, 14.94085) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
   shot user://shots/04-pause.png 1600x900 err=0
   shot user://shots/06-rig.png 1600x900 err=0
-  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(1.847002, 0.112335, 3.060673) victim_pos=(1.172855, 0.0, 2.623089)
+  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(2.579822, 0.12612, 2.23176) victim_pos=(2.074612, 0.0, 1.684331)
   shot user://shots/07-ragdoll.png 1600x900 err=0
   shot user://shots/05-overhead.png 1600x900 err=0
 === shots: 8 ===
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 6 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
