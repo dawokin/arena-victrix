@@ -42,6 +42,7 @@ const SHIELD_UP := Vector3(0.0, 1.0, 0.0)
 const HIP_Y := 0.92          # hip joint height
 const THIGH := 0.42          # hip -> knee
 const SHIN := 0.40           # knee -> sole
+const FOOT_Y := 0.40         # knee -> ankle pivot (the sole hangs 4 cm below it)
 const TORSO_Y := 0.12        # waist pivot above the hips
 const SHOULDER_Y := 0.32     # shoulder pivot above the waist
 const SHOULDER_X := 0.24     # half shoulder span
@@ -758,6 +759,8 @@ static func build(cfg: Dictionary) -> Dictionary:
 		"leg_r": leg_r,
 		"shin_l": leg_l.get_node_or_null("LeftShin"),
 		"shin_r": leg_r.get_node_or_null("RightShin"),
+		"foot_l": leg_l.get_node_or_null("LeftShin/LeftFoot"),
+		"foot_r": leg_r.get_node_or_null("RightShin/RightFoot"),
 		"arm_r": right_arm,
 		"arm_l": left_arm,
 		"RightArm": right_arm,
@@ -860,20 +863,28 @@ static func _build_leg(node_name: String, side: float, hips: Node3D, skin: Color
 	thigh_strap.name = "ThighStrap"
 	var thigh_stud := _sphere(0.020, BRONZE, Vector3(0, -0.150, 0.104), leg, 0.6)
 	thigh_stud.name = "ThighStud"
-	# foot: leather sole, three straps, three toes
-	var foot := _box(Vector3(0.145, 0.08, 0.27), LEATHER, Vector3(0, -0.44, 0.055), shin)
+	# ---- ankle pivot -------------------------------------------------------
+	# Round 25: the foot is no longer welded to the shin. A pivot at the ankle
+	# lets the animator roll heel-to-toe, plant the sole flat on contact and
+	# point the toes at push-off — the difference between walking and gliding.
+	var ankle := Node3D.new()
+	ankle.name = "LeftFoot" if side > 0.0 else "RightFoot"
+	ankle.position = Vector3(0, -FOOT_Y, 0)
+	shin.add_child(ankle)
+	# foot: leather sole, three straps, three toes (all in the ankle's own frame)
+	var foot := _box(Vector3(0.145, 0.08, 0.27), LEATHER, Vector3(0, -0.44 + FOOT_Y, 0.055), ankle)
 	foot.name = "Foot"
 	var strap_i := 0
 	while strap_i < 3:
 		var sz: float = -0.010 + float(strap_i) * 0.075
 		var strap_mi := _box(Vector3(0.148, 0.014, 0.026), LEATHER.lightened(0.22),
-			Vector3(0, -0.404, sz), shin, 0.3)
+			Vector3(0, -0.404 + FOOT_Y, sz), ankle, 0.3)
 		strap_mi.name = "SandalStrap" + str(strap_i)
 		strap_i += 1
 	var toe_i := 0
 	while toe_i < 3:
 		var tx2: float = (float(toe_i) - 1.0) * 0.042
-		var toe := _sphere(0.026, skin.darkened(0.06), Vector3(tx2, -0.468, 0.182), shin)
+		var toe := _sphere(0.026, skin.darkened(0.06), Vector3(tx2, -0.468 + FOOT_Y, 0.182), ankle)
 		toe.scale = Vector3(1.0, 0.78, 1.30)
 		toe.name = "Toe" + str(toe_i)
 		toe_i += 1

@@ -1899,6 +1899,68 @@ func _run() -> void:
 		_check(sand_src.contains("CAMERA_POSITION_WORLD") and sand_src.contains("float detail"),
 			"high-frequency sand detail fades with distance instead of shimmering")
 
+	# --- round 25: a body that walks, runs and turns
+	print("phase: gait")
+	if c22 != null and c22.player != null and c22.player.animator != null:
+		var gait = c22.player.animator
+		var prig25: Dictionary = c22.player.rig
+		_check(prig25.get("foot_l", null) != null and prig25.get("foot_r", null) != null,
+			"the rig has ankle pivots for both feet")
+		var foot_mesh = null
+		if prig25.get("foot_l", null) != null:
+			foot_mesh = (prig25["foot_l"] as Node3D).find_child("Foot", true, false)
+		_check(foot_mesh != null, "the foot mesh hangs off the ankle, not the shin")
+		# drive a run through the real animator and read the bones back
+		var run_st := {"state": "idle", "state_t": 0.0, "yaw": 0.0,
+			"vel": Vector3(0.0, 0.0, 5.0), "max_speed": 5.0, "windup": 0.14,
+			"recover": 0.18, "combo": 1, "blocking": false, "cast": ""}
+		var step25 := 0
+		while step25 < 8:
+			gait.update(0.016, run_st)
+			step25 += 1
+		var leg_l_rot: float = (prig25["leg_l"] as Node3D).rotation.x
+		var leg_r_rot: float = (prig25["leg_r"] as Node3D).rotation.x
+		_check(leg_l_rot * leg_r_rot < 0.0,
+			"the legs stride in opposition (L %.2f, R %.2f rad)" % [leg_l_rot, leg_r_rot])
+		var knee_l: float = (prig25["shin_l"] as Node3D).rotation.x
+		var knee_r: float = (prig25["shin_r"] as Node3D).rotation.x
+		_check(absf(knee_l - knee_r) > 0.05, "the knees flex out of phase (%.2f / %.2f)" % [knee_l, knee_r])
+		var ankle_l: float = (prig25["foot_l"] as Node3D).rotation.x
+		_check(absf(ankle_l) > 0.01, "the ankle rolls heel-to-toe (%.0f°)" % rad_to_deg(ankle_l))
+		# a full cycle must never hyper-extend an ankle or a knee
+		var worst_ankle := 0.0
+		var worst_knee := 0.0
+		var sweep := 0
+		while sweep < 44:
+			run_st["state_t"] = 0.016 * float(sweep)
+			gait.update(0.013, run_st)
+			worst_ankle = maxf(worst_ankle, absf((prig25["foot_l"] as Node3D).rotation.x))
+			worst_knee = maxf(worst_knee, (prig25["shin_l"] as Node3D).rotation.x)
+			sweep += 1
+		_check(worst_ankle <= deg_to_rad(35.0) and rad_to_deg(worst_knee) <= 70.0,
+			"the stride stays inside the joints: ankle %.0f°, knee %.0f°" %
+			[rad_to_deg(worst_ankle), rad_to_deg(worst_knee)])
+		# arms swing with the run, the shield arm wider than the sword arm
+		var arm_run: Vector3 = (prig25["arm_r"] as Node3D).rotation_degrees
+		var shield_run: Vector3 = (prig25["arm_l"] as Node3D).rotation_degrees
+		_check(arm_run.distance_to(RigData.STANCE_RIGHT_ARM) > 1.5,
+			"the sword arm pumps with the stride (%.1f°)" % arm_run.distance_to(RigData.STANCE_RIGHT_ARM))
+		_check(shield_run.distance_to(RigData.STANCE_LEFT_ARM) > 3.0,
+			"the shield arm swings opposite the legs (%.1f°)" % shield_run.distance_to(RigData.STANCE_LEFT_ARM))
+		# landing after a leap compresses the legs
+		var crouch_before: float = gait._crouch.value
+		gait._prev_state = "cast"
+		gait._prev_cast = "leap"
+		gait.update(0.016, {"state": "idle", "state_t": 0.0, "yaw": 0.0, "vel": Vector3.ZERO,
+			"max_speed": 5.0, "windup": 0.14, "recover": 0.18, "combo": 1,
+			"blocking": false, "cast": ""})
+		_check(gait._crouch.value > crouch_before, "landing compresses the legs (%.3f m)" % gait._crouch.value)
+		# the head keeps the gaze level while the chest rolls with the stride
+		var torso_roll: float = (prig25["torso"] as Node3D).rotation.z
+		var head_roll: float = (prig25["head"] as Node3D).rotation.z
+		_check(absf(head_roll + torso_roll * 0.55) < 0.02,
+			"the neck cancels the chest roll so the gaze stays level")
+
 	# --- save round trip
 	print("phase: save")
 	Save.laurels = 777

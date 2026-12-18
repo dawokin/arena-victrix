@@ -252,6 +252,8 @@ var _fore_l: Node3D
 var _leg_l: Node3D
 var _leg_r: Node3D
 var _shin_l: Node3D
+var _foot_l: Node3D
+var _foot_r: Node3D
 var _shin_r: Node3D
 var _shield: Node3D
 var _cape_segs: Array = []
@@ -266,6 +268,8 @@ var is_humanoid_big: bool = false
 
 var t: float = 0.0
 var phase: float = 0.0
+var _prev_state: String = ""
+var _prev_cast: String = ""
 var speed_norm: float = 0.0
 var forward_dot: float = 1.0
 var right_dot: float = 0.0
@@ -301,6 +305,8 @@ func _init(rig: Dictionary, p_weapon_kind: String, p_is_player: bool, p_is_ally:
 	_leg_l = rig.get("leg_l", null)
 	_leg_r = rig.get("leg_r", null)
 	_shin_l = rig.get("shin_l", null)
+	_foot_l = rig.get("foot_l", null)
+	_foot_r = rig.get("foot_r", null)
 	_shin_r = rig.get("shin_r", null)
 	_shield = rig.get("shield_node", null)
 	_cape_segs = rig.get("cape_segs", [])
@@ -441,6 +447,9 @@ func update(delta: float, s: Dictionary) -> void:
 	_dash.step(delta)
 	if state == "stagger":
 		_lean.target = deg_to_rad(-16.0) + _hit.value * 0.4
+	# braking: the body sits back when the legs are stopping a run
+	if _accel < -2.0 and state == "idle":
+		_lean.target += deg_to_rad(clampf(-_accel * 1.6, 0.0, 9.0))
 	if state == "windup" or state == "strike" or state == "recover":
 		_lean.target = lerpf(_lean.target, deg_to_rad(float(attack.get("lean_deg", 0.0))), 0.85)
 	_lean.step(delta)
@@ -456,6 +465,15 @@ func update(delta: float, s: Dictionary) -> void:
 	_lunge.step(delta)
 	_hit.step(delta)
 	_block_kick.step(delta)
+	# landing: the leap's cast ends in a compression, the dash in a short skid
+	if _prev_state != state:
+		if _prev_state == "cast" and _prev_cast == "leap" and state == "idle":
+			_crouch.kick(0.42)
+			_lean.kick(deg_to_rad(7.0))
+		elif _prev_state == "dash" and state == "idle":
+			_crouch.kick(0.22)
+	_prev_state = state
+	_prev_cast = str(s.get("cast", _prev_cast))
 
 	# ---- breathing -------------------------------------------------------
 	var br: float = sin(t * TAU * IDLE_BREATH_HZ) * (1.0 - speed_norm * 0.7)
@@ -471,7 +489,10 @@ func update(delta: float, s: Dictionary) -> void:
 		_hips.position.x = sin(phase) * 0.012 * speed_norm + sin(t * 0.9) * 0.006 * (1.0 - speed_norm)
 	if _pelvis != null:
 		_pelvis.rotation.y = deg_to_rad(STANCE_PELVIS_YAW) * (1.0 - speed_norm * 0.5) + _twist.value * 0.35
-		_pelvis.rotation.z = -_ang_vel * 0.06
+		# the pelvis drops on the swing side and rolls with the stride
+		_pelvis.rotation.z = -_ang_vel * 0.06 + sin(phase) * 0.05 * speed_norm
+		# pelvic tilt: a small double-frequency bob plus the lean of the run
+		_pelvis.rotation.x = sin(phase * 2.0) * 0.018 * speed_norm - _lean.value * 0.22
 
 	# ---- legs ------------------------------------------------------------
 	_locomotion(delta)
@@ -486,6 +507,13 @@ func update(delta: float, s: Dictionary) -> void:
 		var sink: float = clampf(state_t / maxf(float(s.get("windup", 0.6)), 0.01), 0.0, 1.0)
 		if _leg_r != null:
 			_leg_r.rotation.x += 0.10 * sink
+	elif state == "stagger":
+		# the hit throws the body back: one leg catches the weight, the other trails
+		var recoil: float = clampf(1.0 - state_t * 2.2, 0.0, 1.0)
+		if _leg_r != null:
+			_leg_r.rotation.x += 0.26 * recoil
+		if _leg_l != null:
+			_leg_l.rotation.x -= 0.14 * recoil
 	elif state == "cast" and str(s.get("cast", "")) == "leap":
 		# airborne tuck: knees come up under the chest, then plant on landing
 		var flight: float = 1.0 - absf(clampf(state_t / 0.32, 0.0, 1.0) * 2.0 - 1.0)
@@ -498,13 +526,17 @@ func update(delta: float, s: Dictionary) -> void:
 	if _torso != null:
 		_torso.rotation.x = _lean.value + _hit.value * 0.11
 		_torso.rotation.y = deg_to_rad(STANCE_CHEST_YAW) + _twist.value * 0.62 - _sway_counter(speed_norm)
-		_torso.rotation.z = _ang_vel * 0.10 + sin(t * 1.3) * 0.006 + br * 0.004
+		_torso.rotation.z = _ang_vel * 0.10 + sin(t * 1.3) * 0.006 + br * 0.004 \
+			+ sin(phase + PI) * 0.028 * speed_norm
 		# the sword shoulder retreats into the coil and drives through on contact
 		var sh: float = float(attack.get("shift", 0.0))
 		_torso.position = Vector3(sh, Rig.TORSO_Y + br * 0.004, -sh * 0.7)
 	if _head != null:
-		_head.rotation.x = -_lean.value * 0.55 + _hit.value * 0.30 + sin(t * 2.1) * 0.012
+		# the gaze stays level: the neck eats the run's bob and the chest's roll
+		_head.rotation.x = -_lean.value * 0.55 + _hit.value * 0.30 + sin(t * 2.1) * 0.012 \
+			- bob * 1.6
 		_head.rotation.y = -_twist.value * 0.35
+		_head.rotation.z = -(_torso.rotation.z if _torso != null else 0.0) * 0.55
 
 	# ---- arms ------------------------------------------------------------
 	_arms(delta, state, attack, blocking, br)
@@ -529,33 +561,64 @@ func _sway_counter(n: float) -> float:
 
 # ------------------------------------------------------------- locomotion
 
+## The gait is a real two-leg cycle now, not a sine wave on the thighs:
+##   0.00 heel strike · 0.25 mid-stance · 0.50 toe-off · 0.78 mid-swing
+## Per-leg phase, a loading dip after contact, an ankle that rolls heel-to-toe
+## and a stride that grows with speed. `blend` fades it all into the idle stance
+## so a fighter standing still keeps his weight on the front foot.
 func _locomotion(delta: float) -> void:
-	var amp: float = speed_norm * (0.30 + 0.34 * absf(forward_dot) + 0.22 * absf(right_dot))
-	var swing := sin(phase) * amp
-	var side_swing := sin(phase) * amp * right_dot
+	var n: float = speed_norm
+	var blend: float = clampf(n * 2.4, 0.0, 1.0)
+	var stride: float = (0.14 + 0.26 * n) * n
+	var side_swing: float = sin(phase) * 0.06 * n * right_dot
+	_pose_leg(_leg_l, _shin_l, _foot_l, phase, stride, blend, n, -1.0, side_swing)
+	_pose_leg(_leg_r, _shin_r, _foot_r, phase + PI, stride, blend, n, 1.0, -side_swing)
 
-	# idle stagger: left leg forward, right leg back and turned out
-	var idle_l: float = -0.075
-	var idle_r: float = 0.085
-	var blend: float = clampf(speed_norm * 2.2, 0.0, 1.0)
 
-	if _leg_l != null:
-		_leg_l.rotation.x = lerpf(idle_l, -swing, blend)
-		_leg_l.rotation.z = -side_swing * 0.55 - 0.02
-		_leg_l.rotation.y = deg_to_rad(-4.0) * (1.0 - blend)
-	if _leg_r != null:
-		_leg_r.rotation.x = lerpf(idle_r, swing, blend)
-		_leg_r.rotation.z = -side_swing * 0.45 + 0.02
-		_leg_r.rotation.y = deg_to_rad(STANCE_TOE_OUT) * (1.0 - blend)
+## One leg of the cycle. `c` is that leg's own phase, `left` is +1 for the left
+## leg (used by the idle offsets and the toe-out).
+func _pose_leg(leg: Node3D, shin: Node3D, foot: Node3D, c: float, stride: float,
+		blend: float, n: float, left: float, side: float) -> void:
+	if leg == null:
+		return
+	# 0..1 inside the leg's own cycle
+	var u: float = fposmod(c, TAU) / TAU
+	var contact: float = _bump(u, 0.02, 0.16)
+	var stance: float = _bump(u, 0.25, 0.18)
+	var toe_off: float = _bump(u, 0.50, 0.13)
+	var mid_swing: float = _bump(u, 0.78, 0.20)
 
-	# knees: flex while the foot lifts, plus the idle bend
-	var knee_l: float = clampf(sin(phase + 1.15), 0.0, 1.0) * speed_norm * KNEE_FLEX_MAX
-	var knee_r: float = clampf(sin(phase + PI + 1.15), 0.0, 1.0) * speed_norm * KNEE_FLEX_MAX
-	var idle_knee := 0.13
-	if _shin_l != null:
-		_shin_l.rotation.x = lerpf(idle_knee, knee_l + 0.04, blend)
-	if _shin_r != null:
-		_shin_r.rotation.x = lerpf(idle_knee * 0.8, knee_r + 0.04, blend)
+	var thigh: float = -stride * cos(c) - 0.05 * contact * n
+	var knee: float = (0.30 + 0.70 * n) * (0.62 * mid_swing + 0.22 * toe_off + 0.12 * contact)
+	knee = clampf(knee, 0.0, 1.15)
+	# ankle: plant flat on contact, drive the toes at push-off, lift them in swing
+	var ankle: float = deg_to_rad(24.0) * toe_off - deg_to_rad(20.0) * mid_swing \
+		- deg_to_rad(7.0) * contact + deg_to_rad(5.0) * stance
+	ankle = clampf(ankle, deg_to_rad(-32.0), deg_to_rad(34.0))
+
+	var idle_thigh: float = -0.075 if left > 0.0 else 0.085
+	var idle_knee: float = 0.13 if left > 0.0 else 0.104
+	var idle_yaw: float = deg_to_rad(-4.0) if left > 0.0 else deg_to_rad(STANCE_TOE_OUT)
+
+	leg.rotation.x = lerpf(idle_thigh, thigh, blend)
+	leg.rotation.z = -side * 0.55 - 0.02 * left * (1.0 - blend)
+	# a turn pivots the feet: the outer leg swings its toes round the corner
+	leg.rotation.y = idle_yaw * (1.0 - blend) \
+		+ clampf(_ang_vel, -2.5, 2.5) * 0.08 * blend * left
+	if shin != null:
+		shin.rotation.x = lerpf(idle_knee, knee + 0.04, blend)
+	if foot != null:
+		foot.rotation.x = ankle * blend
+		# a little roll onto the outer edge keeps the sole from skating flat
+		foot.rotation.z = sin(c) * deg_to_rad(4.0) * n
+
+
+## Triangular bump on the unit cycle, wrapping over 0: 1 at `center`, 0 at
+## `center ± width`.
+static func _bump(u: float, center: float, width: float) -> float:
+	var d: float = absf(u - center)
+	d = minf(d, 1.0 - d)
+	return clampf(1.0 - d / maxf(width, 0.001), 0.0, 1.0)
 
 
 # ------------------------------------------------------------------- arms
@@ -571,6 +634,13 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 		fore_r_deg = attack["fore"]
 	if state == "stagger":
 		arm_r_deg += Vector3(sin(t * 21.0) * 14.0, 0.0, sin(t * 17.0) * 10.0)
+	# Round 25: the arms run too. The shield arm swings freely against the legs;
+	# the sword arm only half-swings, because a fighter keeps the blade ready.
+	var pump: float = 0.0
+	if speed_norm > 0.05 and not attack.has("arm"):
+		pump = sin(phase) * speed_norm
+		arm_r_deg += Vector3(-pump * 9.0, pump * 4.0, pump * 5.0)
+		fore_r_deg += Vector3(-absf(pump) * 7.0, 0.0, 0.0)
 	if _arm_r != null:
 		_arm_r.rotation_degrees = arm_r_deg + Vector3(_twist.value * -12.0, 0.0, -_twist.value * 8.0)
 	if _fore_r != null:
@@ -586,6 +656,10 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 	lf = lf.lerp(SHIELD_COUNTER_FORE, counter)
 	la += Vector3(br * 0.7 - _block_kick.value * 3.0, _block_kick.value * 2.0, 0.0)
 	lf += Vector3(0.0, -_block_kick.value * 2.0, 0.0)
+	if pump != 0.0:
+		# opposite arm to the leg on the same side: a real contralateral swing
+		la += Vector3(pump * 16.0, -pump * 3.0, -pump * 6.0)
+		lf += Vector3(-absf(pump) * 12.0, 0.0, 0.0)
 	if _arm_l != null:
 		_arm_l.rotation_degrees = la + Vector3(0.0, 0.0, -_twist.value * 10.0)
 	if _fore_l != null:
