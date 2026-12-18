@@ -174,8 +174,14 @@ void fragment() {
 	// Fine procedural grain: sub-centimetre speckle plus a raked streak pattern.
 	float grain = texture(noise_tex, p * 1.85).r;
 	float micro = texture(noise_tex, p * 5.1).r;
-	col *= 0.955 + 0.075 * grain + 0.030 * micro;
-	col *= 0.992 + 0.008 * sin(ang * 130.0 + r * 4.0);
+	// Round 24: high-frequency detail has to DIE OUT before one pixel is wider
+	// than the pattern. The angular rake in particular had no mip level at all,
+	// so the sand crawled and sparkled as the camera moved. `detail` fades both
+	// terms with distance and the brightness is compensated, so nothing darkens.
+	float cam_dist = length(v_world - CAMERA_POSITION_WORLD);
+	float detail = 1.0 - smoothstep(7.0, 26.0, cam_dist);
+	col *= 0.955 + detail * (0.075 * grain + 0.030 * micro) + (1.0 - detail) * 0.0525;
+	col *= 1.0 - detail * 0.008 + detail * 0.008 * sin(ang * 130.0 + r * 4.0);
 
 	// Concentric rings raked into the sand around the SPQR seal: two broad
 	// grooves, two hairlines, all anti-aliased so they never shimmer.
@@ -225,7 +231,8 @@ static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary
 	# crisp, anti-aliased with fwidth, and impossible to z-fight with the sand.
 
 	# ------------------------------------------------------------ SPQR seal
-	var seal_y := 0.02
+	# the seal is static paint on the sand: it lives below every dynamic decal
+	var seal_y := 0.012
 	var outer_ring := _flat_ring(2.8, 0.13, mat(BANNER_GOLD.darkened(0.15), 0.65, 0.35), seal_y, root)
 	outer_ring.name = "SealRingOuter"
 	var inner_ring := _flat_ring(2.42, 0.08, mat(BANNER_GOLD.darkened(0.3), 0.7, 0.3), seal_y, root)

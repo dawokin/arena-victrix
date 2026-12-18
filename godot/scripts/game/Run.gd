@@ -18,6 +18,10 @@ var training: bool = false
 var weapon_id: String = "gladius"
 var abilities: Array[String] = []
 var boons: Dictionary = {}
+## Round 24: drafted abilities can be taken again at the level-up draft and grow
+## to rank III — the level-up is a build, not just a stack of stat cards.
+const ABILITY_RANK_MAX := 3
+var ability_rank: Dictionary = {}
 
 # progression during the run
 var level: int = 1
@@ -132,8 +136,28 @@ func stats() -> Dictionary:
 	}
 
 
+## Round 24: the first levels come fast (the draft is the hook), then the curve
+## stretches out — 48 / 78 / 108 … instead of 55 / 90 / 125.
 func xp_needed(for_level: int) -> int:
-	return 55 + 35 * maxi(0, for_level - 1)
+	return 48 + 30 * maxi(0, for_level - 1)
+
+
+## Rank of a drafted ability: 1 (base) .. 3 (mastered).
+func ability_rank_of(id: String) -> int:
+	return clampi(int(ability_rank.get(id, 1)), 1, ABILITY_RANK_MAX)
+
+
+## Damage / area / cooldown scaling for a rank, used by the ability itself.
+func ability_rank_mult(id: String) -> float:
+	return 1.0 + 0.30 * float(ability_rank_of(id) - 1)
+
+
+func ability_rank_area(id: String) -> float:
+	return 1.0 + 0.12 * float(ability_rank_of(id) - 1)
+
+
+func ability_rank_cd(id: String) -> float:
+	return maxf(0.72, 1.0 - 0.09 * float(ability_rank_of(id) - 1))
 
 
 func add_xp(amount: int) -> bool:
@@ -214,10 +238,16 @@ func apply_boon(id: String) -> void:
 		_:
 			if str(def.get("kind", "")) == "ability":
 				var aid = str(def.get("ability", ""))
-				if aid != "" and not abilities.has(aid):
+				if aid == "":
+					return
+				if abilities.has(aid):
+					# the same card again = a rank: more damage, wider area, faster
+					ability_rank[aid] = mini(int(ability_rank.get(aid, 1)) + 1, ABILITY_RANK_MAX)
+				else:
 					if abilities.size() >= 2:
 						abilities.remove_at(0)
 					abilities.append(aid)
+					ability_rank[aid] = 1
 
 
 func contract_progress() -> int:

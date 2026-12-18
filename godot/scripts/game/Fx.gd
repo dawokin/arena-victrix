@@ -16,6 +16,23 @@ var decals: Array = []
 const MAX_SCARS := 26
 const SCAR_LIFE := 24.0
 var scars: Array = []
+## Round 24 — the decal LADDER. Everything that lies on the sand is alpha
+## blended, and alpha surfaces do not write depth: without an explicit order
+## two overlapping decals are drawn in whatever order the renderer likes and the
+## sand "boils". One band per layer, 2 mm apart, each with its own
+## `render_priority` so the sort is deterministic.
+const Y_BLOOD := 0.004
+const Y_SCAR := 0.008
+const Y_SHADOW := 0.017
+const Y_ARC := 0.023
+const Y_TELEGRAPH := 0.029
+const Y_RING := 0.090
+const PRIO_BLOOD := 10
+const PRIO_SCAR := 11
+const PRIO_SHADOW := 20
+const PRIO_ARC := 30
+const PRIO_TELEGRAPH := 40
+const PRIO_RING := 50
 
 
 func _process(delta: float) -> void:
@@ -85,9 +102,10 @@ func blood_decal(pos: Vector3, reach: float = 0.55) -> void:
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.rotation_degrees = Vector3(-90.0, randf() * 360.0, 0.0)
+	mat.render_priority = PRIO_BLOOD
 	mi.position = Vector3(
 		pos.x + randf_range(-0.35, 0.35),
-		0.014 + randf() * 0.004,
+		Y_BLOOD + randf() * 0.002,
 		pos.z + randf_range(-0.35, 0.35))
 	add_child(mi)
 	decals.append({"node": mi, "life": DECAL_LIFE, "mat": mat})
@@ -121,9 +139,10 @@ func scar(pos: Vector3, dir: Vector3) -> void:
 	flat = flat.normalized()
 	var yaw: float = atan2(-flat.z, flat.x)
 	var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -PI / 2.0)
+	mat.render_priority = PRIO_SCAR
 	var spot := Vector3(
 		pos.x + randf_range(-0.3, 0.3),
-		0.016 + randf() * 0.003,
+		Y_SCAR + randf() * 0.002,
 		pos.z + randf_range(-0.3, 0.3))
 	mi.transform = Transform3D(b, spot)
 	add_child(mi)
@@ -358,8 +377,9 @@ func ring(pos: Vector3, radius: float, color: Color) -> void:
 	mat.emission_enabled = true
 	mat.emission = color
 	mat.emission_energy_multiplier = 1.2
+	mat.render_priority = PRIO_RING
 	mi.material_override = mat
-	mi.position = Vector3(pos.x, 0.09, pos.z)
+	mi.position = Vector3(pos.x, Y_RING, pos.z)
 	mi.scale = Vector3(radius, radius * 0.35, radius)
 	add_child(mi)
 	_push({"node": mi, "kind": "ring", "life": 0.5, "max": 0.5, "mat": mat, "color": color, "flat": 0.35})

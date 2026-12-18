@@ -6,6 +6,7 @@ const CharacterRig = preload("res://scripts/game/CharacterRigBuilder.gd")
 const WeaponMesh = preload("res://scripts/game/WeaponMeshBuilder.gd")
 const Animator = preload("res://scripts/game/ProceduralAnimator.gd")
 const RagdollScript = preload("res://scripts/game/Ragdoll.gd")
+const FxScript = preload("res://scripts/game/Fx.gd")
 
 signal died(fighter)
 
@@ -104,6 +105,10 @@ var weapon_kind: String = "sword"
 ## Which blow of the three-hit chain is next (1..3). The animator turns it into
 ## the right cut: right-to-left, the reverse, or the overhead finisher.
 var attack_index: int = 1
+## Round 24: a short "cast" state for abilities, the shield charge and the
+## execution — the animator reads these to play the matching body.
+var cast_kind: String = ""
+var cast_time: float = 0.32
 var ragdoll: Node3D = null
 var _palette: Dictionary = {}
 var _death_dir: Vector3 = Vector3.ZERO
@@ -218,6 +223,9 @@ func _tick_timers(delta: float) -> void:
 			if arena != null and arena.has_method("buff_attack_speed"):
 				speed_up = maxf(0.2, float(arena.buff_attack_speed()))
 			attack_timer = attack_cd / speed_up
+	elif state == "cast":
+		if state_t >= maxf(0.18, cast_time):
+			_set_state("idle")
 	elif state == "dash":
 		if state_t >= 0.22:
 			_set_state("idle")
@@ -266,6 +274,8 @@ func _animate(delta: float) -> void:
 		"berserk": berserk_t > 0.0,
 		"alive": alive,
 		"combo": attack_index,
+		"cast": cast_kind,
+		"cast_time": cast_time,
 	})
 
 	if state == "windup":
@@ -736,8 +746,9 @@ func _make_arc(color: Color, radius_v: float) -> MeshInstance3D:
 	m.emission_energy_multiplier = 0.9
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = m
+	m.render_priority = FxScript.PRIO_ARC
 	mi.mesh = CharacterRig.arc_ribbon(radius_v, 0.11, TAU)
-	mi.position = Vector3(0, 0.02, 0)
+	mi.position = Vector3(0, FxScript.Y_ARC, 0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	return mi

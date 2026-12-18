@@ -75,7 +75,21 @@ func _build_card(boon: Dictionary) -> PanelContainer:
 	var strip = Ui.accent_strip(accent)
 	strip.custom_minimum_size = Vector2(0, 3)
 	v.add_child(strip)
-	v.add_child(Ui.label(Loc.l(boon["title"]), 17, accent))
+	# Round 24: the card says what taking it AGAIN does — a rank for an owned
+	# ability, a stack for a stat — so the draft reads as a build.
+	var stacks := 0
+	var max_stacks := int(boon.get("max", 1))
+	if arena != null and arena.run != null:
+		stacks = int((arena.run.boons as Dictionary).get(str(boon["id"]), 0))
+	var title_line := Ui.label(Loc.l(boon["title"]), 17, accent)
+	v.add_child(title_line)
+	var rank_text := ""
+	if max_stacks > 1:
+		rank_text = "%d / %d" % [stacks + 1, max_stacks]
+	if rank_text != "":
+		var badge := Ui.label(rank_text, 11, Ui.MUTED)
+		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		v.add_child(badge)
 	var text = Ui.wrapped(Loc.l(boon["desc"]), 12, Ui.TEXT)
 	text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(text)

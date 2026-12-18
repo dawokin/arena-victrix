@@ -11,6 +11,9 @@ const LocationsData = preload("res://scripts/data/Locations.gd")
 const WavesData = preload("res://scripts/data/Waves.gd")
 const RagdollData = preload("res://scripts/game/Ragdoll.gd")
 const RigData = preload("res://scripts/game/CharacterRigBuilder.gd")
+const FxData = preload("res://scripts/game/Fx.gd")
+const BoonsData = preload("res://scripts/data/Boons.gd")
+const ColosseumData = preload("res://scripts/game/ColosseumBuilder.gd")
 
 var failures: Array = []
 var checks: int = 0
@@ -1823,6 +1826,78 @@ func _run() -> void:
 			print("round 22: corpse parts=%d chest %.2f m/s hips %.3f m coil %.0f° chest %.0f° counter %.0f°" \
 				% [corpse_parts, chest_speed, hip_y, rad_to_deg(coil), rad_to_deg(absf(chest_yaw)), counter_gap])
 			ply22._set_state("idle")
+
+	# --- round 24: a body for every ability, ranks, and a sand that cannot boil
+	print("phase: abilities and decals")
+	if c22 != null and c22.player != null and c22.player.animator != null:
+		var anim2 = c22.player.animator
+		var kinds := ["burst", "slam", "buff", "leap", "proj", "guard", "heal", "cone",
+			"bomb", "summon", "shove", "bash", "execute", "berserk"]
+		var posed := 0
+		for kd in kinds:
+			var pose: Dictionary = anim2._cast_pose(str(kd), 0.5)
+			if pose.has("arm") and pose.has("fore") and pose.has("twist") and pose.has("shield"):
+				posed += 1
+		_check(posed == kinds.size(), "every ability kind has its own body (%d/%d)" % [posed, kinds.size()])
+		# the pose must actually move the bones of the rig it drives
+		var st24 := {"state": "cast", "state_t": 0.17, "cast": "slam", "cast_time": 0.32,
+			"yaw": 0.0, "vel": Vector3.ZERO, "max_speed": 5.0, "windup": 0.14,
+			"recover": 0.18, "combo": 1, "blocking": false}
+		var step24 := 0
+		while step24 < 4:
+			anim2.update(0.016, st24)
+			step24 += 1
+		var arm24: Vector3 = (c22.player.rig["arm_r"] as Node3D).rotation_degrees
+		_check(arm24.distance_to(RigData.STANCE_RIGHT_ARM) > 20.0,
+			"a cast swings the sword arm (%.0f° off stance)" % arm24.distance_to(RigData.STANCE_RIGHT_ARM))
+		var hips24: float = (c22.player.rig["hips"] as Node3D).position.y
+		_check(hips24 < RigData.HIP_Y - 0.03, "a cast sinks the hips (%.2f m)" % hips24)
+
+		# --- ability ranks: the same card again is a rank, up to III
+		var run24 = c22.run
+		run24.abilities.clear()
+		run24.ability_rank.clear()
+		run24.boons.clear()
+		run24.apply_boon("ability_whirlwind")
+		_check(run24.ability_rank_of("whirlwind") == 1, "a drafted ability starts at rank I")
+		run24.apply_boon("ability_whirlwind")
+		_check(run24.ability_rank_of("whirlwind") == 2
+				and run24.ability_rank_mult("whirlwind") > 1.25
+				and run24.ability_rank_cd("whirlwind") < 1.0,
+			"the second copy is rank II: x%.2f damage, x%.2f cooldown" %
+			[run24.ability_rank_mult("whirlwind"), run24.ability_rank_cd("whirlwind")])
+		run24.apply_boon("ability_whirlwind")
+		run24.apply_boon("ability_whirlwind")
+		_check(run24.ability_rank_of("whirlwind") == 3, "rank III is the cap, a fourth copy is refused")
+		var draft24: Array = BoonsData.eligible({"ability_whirlwind": 1}, "gladius", ["whirlwind"])
+		var rank_offer := false
+		for b24 in draft24:
+			if str(b24["id"]) == "ability_whirlwind":
+				rank_offer = true
+		_check(rank_offer, "an owned ability stays in the level-up draft as a rank-up")
+		_check(run24.xp_needed(1) <= 50 and run24.xp_needed(10) > run24.xp_needed(1),
+			"levels come fast first, then stretch (%d → %d XP)" % [run24.xp_needed(1), run24.xp_needed(10)])
+
+		# --- decals: one band per layer, one draw order
+		_check(FxData.Y_BLOOD < FxData.Y_SCAR and FxData.Y_SCAR < FxData.Y_SHADOW
+				and FxData.Y_SHADOW < FxData.Y_ARC and FxData.Y_ARC < FxData.Y_TELEGRAPH
+				and FxData.Y_TELEGRAPH < FxData.Y_RING,
+			"every sand decal owns its own band (4/8/17/23/29/90 mm)")
+		_check(FxData.PRIO_BLOOD < FxData.PRIO_SCAR and FxData.PRIO_SCAR < FxData.PRIO_SHADOW
+				and FxData.PRIO_SHADOW < FxData.PRIO_ARC and FxData.PRIO_ARC < FxData.PRIO_TELEGRAPH
+				and FxData.PRIO_TELEGRAPH < FxData.PRIO_RING,
+			"overlapping decals draw in a fixed order, so the sand cannot boil")
+		if c22.fx != null:
+			c22.fx.blood_decal(Vector3(2, 0, 2), 0.5)
+			var blood_node = c22.fx.decals[c22.fx.decals.size() - 1]["node"]
+			var blood_mat = blood_node.material_override if blood_node != null else null
+			_check(blood_mat != null and blood_mat.render_priority == FxData.PRIO_BLOOD,
+				"a spawned blood decal carries the blood layer priority")
+			_check(blood_node != null and blood_node.position.y < FxData.Y_SCAR,
+				"blood lies under the scars (y %.3f)" % (blood_node.position.y if blood_node != null else -1.0))
+		var sand_src := str(ColosseumData.SAND_SHADER)
+		_check(sand_src.contains("CAMERA_POSITION_WORLD") and sand_src.contains("float detail"),
+			"high-frequency sand detail fades with distance instead of shimmering")
 
 	# --- save round trip
 	print("phase: save")

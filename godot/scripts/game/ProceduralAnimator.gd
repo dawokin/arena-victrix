@@ -75,6 +75,96 @@ const PATTERNS := {
 	},
 }
 
+## Round 24: every ability has a body. Two keys per kind — the coil and the
+## release — and the animator blends stance → coil → release → stance over the
+## cast time, so an ability is something the gladiator DOES, not a floating ring.
+const CAST_POSES := {
+	"burst": {
+		"wind": {"arm": Vector3(34, -72, 30), "fore": Vector3(-76, -10, 8),
+			"twist": -0.55, "lean": -0.05, "crouch": 0.11, "shift": -0.04, "shield": 0.85},
+		"hit": {"arm": Vector3(-6, 76, -26), "fore": Vector3(-16, 10, 0),
+			"twist": 0.72, "lean": 0.16, "crouch": -0.02, "shift": 0.05, "shield": 1.0},
+	},
+	"slam": {
+		"wind": {"arm": Vector3(-124, -6, 6), "fore": Vector3(-40, 0, 0),
+			"twist": -0.34, "lean": -0.17, "crouch": 0.13, "shift": -0.05, "shield": 0.30},
+		"hit": {"arm": Vector3(58, 0, 2), "fore": Vector3(-10, 0, 0),
+			"twist": 0.22, "lean": 0.42, "crouch": 0.18, "shift": 0.06, "shield": 1.0},
+	},
+	"buff": {
+		"wind": {"arm": Vector3(42, -14, 26), "fore": Vector3(-92, -4, 0),
+			"twist": -0.20, "lean": 0.10, "crouch": 0.09, "shift": -0.03, "shield": 0.55},
+		"hit": {"arm": Vector3(-44, -34, 46), "fore": Vector3(-30, 0, 0),
+			"twist": 0.12, "lean": -0.16, "crouch": -0.05, "shift": 0.0, "shield": 0.25},
+	},
+	"leap": {
+		"wind": {"arm": Vector3(64, -16, 12), "fore": Vector3(-104, 0, 0),
+			"twist": -0.30, "lean": 0.22, "crouch": 0.16, "shift": -0.04, "shield": 0.70},
+		"hit": {"arm": Vector3(-70, -8, 18), "fore": Vector3(-34, 0, 0),
+			"twist": 0.30, "lean": -0.10, "crouch": -0.06, "shift": 0.05, "shield": 0.95},
+	},
+	"proj": {
+		"wind": {"arm": Vector3(72, -22, 14), "fore": Vector3(-108, -8, 0),
+			"twist": -0.46, "lean": -0.06, "crouch": 0.08, "shift": -0.05, "shield": 0.45},
+		"hit": {"arm": Vector3(-68, 12, 4), "fore": Vector3(-6, 0, 0),
+			"twist": 0.48, "lean": 0.24, "crouch": -0.03, "shift": 0.09, "shield": 1.0},
+	},
+	"guard": {
+		"wind": {"arm": Vector3(26, -30, 16), "fore": Vector3(-96, -6, 0),
+			"twist": -0.22, "lean": -0.04, "crouch": 0.10, "shift": -0.03, "shield": 0.60},
+		"hit": {"arm": Vector3(12, -44, 22), "fore": Vector3(-112, -8, 0),
+			"twist": 0.04, "lean": 0.12, "crouch": 0.15, "shift": 0.02, "shield": 0.10},
+	},
+	"heal": {
+		"wind": {"arm": Vector3(46, -40, 18), "fore": Vector3(-104, -6, 0),
+			"twist": -0.26, "lean": 0.08, "crouch": 0.09, "shift": -0.02, "shield": 0.40},
+		"hit": {"arm": Vector3(30, -66, 24), "fore": Vector3(-126, -10, 0),
+			"twist": 0.10, "lean": -0.10, "crouch": 0.05, "shift": 0.0, "shield": 0.30},
+	},
+	"cone": {
+		"wind": {"arm": Vector3(48, -64, 24), "fore": Vector3(-88, -12, 6),
+			"twist": -0.52, "lean": -0.03, "crouch": 0.10, "shift": -0.05, "shield": 0.65},
+		"hit": {"arm": Vector3(4, 62, -22), "fore": Vector3(-20, 12, 0),
+			"twist": 0.68, "lean": 0.18, "crouch": 0.02, "shift": 0.07, "shield": 1.0},
+	},
+	"bomb": {
+		"wind": {"arm": Vector3(78, -14, 8), "fore": Vector3(-96, 0, 0),
+			"twist": -0.40, "lean": -0.04, "crouch": 0.07, "shift": -0.05, "shield": 0.40},
+		"hit": {"arm": Vector3(-52, 6, 2), "fore": Vector3(-12, 0, 0),
+			"twist": 0.40, "lean": 0.30, "crouch": 0.02, "shift": 0.10, "shield": 1.0},
+	},
+	"summon": {
+		"wind": {"arm": Vector3(52, -8, 20), "fore": Vector3(-100, 0, 0),
+			"twist": -0.16, "lean": 0.06, "crouch": 0.10, "shift": -0.03, "shield": 0.35},
+		"hit": {"arm": Vector3(-72, -18, 32), "fore": Vector3(-20, 0, 0),
+			"twist": 0.06, "lean": -0.18, "crouch": -0.04, "shift": 0.0, "shield": 0.20},
+	},
+	"shove": {
+		"wind": {"arm": Vector3(40, -26, 14), "fore": Vector3(-98, -6, 0),
+			"twist": -0.24, "lean": -0.06, "crouch": 0.09, "shift": -0.05, "shield": 0.55},
+		"hit": {"arm": Vector3(-74, -8, 6), "fore": Vector3(-8, 0, 0),
+			"twist": 0.14, "lean": 0.28, "crouch": 0.04, "shift": 0.11, "shield": 0.85},
+	},
+	"bash": {
+		"wind": {"arm": Vector3(34, -34, 20), "fore": Vector3(-104, -8, 0),
+			"twist": -0.30, "lean": -0.08, "crouch": 0.11, "shift": -0.05, "shield": 0.35},
+		"hit": {"arm": Vector3(20, -20, 12), "fore": Vector3(-110, -6, 0),
+			"twist": 0.18, "lean": 0.40, "crouch": 0.06, "shift": 0.10, "shield": 0.05},
+	},
+	"execute": {
+		"wind": {"arm": Vector3(-96, -10, 8), "fore": Vector3(-52, 0, 0),
+			"twist": -0.38, "lean": -0.14, "crouch": 0.12, "shift": -0.05, "shield": 0.40},
+		"hit": {"arm": Vector3(64, 2, 2), "fore": Vector3(-14, 0, 0),
+			"twist": 0.26, "lean": 0.38, "crouch": 0.16, "shift": 0.08, "shield": 1.0},
+	},
+	"berserk": {
+		"wind": {"arm": Vector3(52, -18, 26), "fore": Vector3(-98, -6, 0),
+			"twist": -0.28, "lean": 0.14, "crouch": 0.12, "shift": -0.04, "shield": 0.70},
+		"hit": {"arm": Vector3(-30, -46, 54), "fore": Vector3(-24, 0, 0),
+			"twist": 0.10, "lean": -0.20, "crouch": -0.06, "shift": 0.0, "shield": 0.15},
+	},
+}
+
 ## The finisher (third LMB) is its own blow, not a bigger first one: an
 ## overhead smash for slashing and heavy steel, a full-body lunge for a spear.
 const FINISHERS := {
@@ -310,11 +400,25 @@ func update(delta: float, s: Dictionary) -> void:
 	var combo := int(s.get("combo", 1))
 	var attack := _attack_pose(state, state_t, float(s.get("windup", 0.6)),
 		float(s.get("recover", 0.7)), combo)
+	# Round 24: abilities, the shield charge and the execution each get a real
+	# body: the same three-phase logic as a blow, driven by their own clock.
+	var casting: bool = state == "cast" or state == "bash" or state == "execute"
+	if casting:
+		var dur := 0.32
+		var kind := state
+		if state == "cast":
+			dur = maxf(0.18, float(s.get("cast_time", 0.32)))
+			kind = str(s.get("cast", "shove"))
+		elif state == "bash":
+			dur = 0.24
+		attack = _cast_pose(kind, clampf(state_t / dur, 0.0, 1.0))
 	var want_crouch := IDLE_CROUCH
 	if blocking:
 		want_crouch = IDLE_CROUCH + 0.035
 	if state == "windup" or state == "strike" or state == "recover":
 		# the pose table owns the weight: 8 cm down into the coil, up on contact
+		want_crouch = IDLE_CROUCH + float(attack.get("crouch", 0.0))
+	elif casting:
 		want_crouch = IDLE_CROUCH + float(attack.get("crouch", 0.0))
 	elif state == "dash":
 		want_crouch = IDLE_CROUCH + 0.05
@@ -382,6 +486,13 @@ func update(delta: float, s: Dictionary) -> void:
 		var sink: float = clampf(state_t / maxf(float(s.get("windup", 0.6)), 0.01), 0.0, 1.0)
 		if _leg_r != null:
 			_leg_r.rotation.x += 0.10 * sink
+	elif state == "cast" and str(s.get("cast", "")) == "leap":
+		# airborne tuck: knees come up under the chest, then plant on landing
+		var flight: float = 1.0 - absf(clampf(state_t / 0.32, 0.0, 1.0) * 2.0 - 1.0)
+		if _leg_l != null:
+			_leg_l.rotation.x -= 0.42 * flight
+		if _leg_r != null:
+			_leg_r.rotation.x -= 0.30 * flight
 
 	# ---- torso / head ----------------------------------------------------
 	if _torso != null:
@@ -578,6 +689,53 @@ func _attack_pose(state: String, state_t: float, windup: float, recover: float,
 		out["crouch"] = float(hit.get("crouch", -0.03)) * (1.0 - e3)
 		out["shift"] = float(hit.get("shift", 0.06)) * (1.0 - e3)
 		out["shield"] = float(hit.get("shield", 1.0)) * (1.0 - e3)
+	return out
+
+
+## The body of an ability: stance → coil (0..0.34) → release (0.34..0.62) →
+## settle back to guard. Unlike a weapon blow the effect has already fired, so
+## the coil is short and the release is the readable part.
+func _cast_pose(kind: String, k: float) -> Dictionary:
+	var pose: Dictionary = CAST_POSES.get(kind, CAST_POSES["shove"])
+	var wind: Dictionary = pose["wind"]
+	var hit: Dictionary = pose["hit"]
+	var out: Dictionary = {}
+	var wa: Vector3 = wind["arm"]
+	var wf: Vector3 = wind["fore"]
+	var ha: Vector3 = hit["arm"]
+	var hf: Vector3 = hit["fore"]
+	var wt: float = float(wind["twist"])
+	var ht: float = float(hit["twist"])
+	if k < 0.34:
+		var e: float = _ease_out_cubic(k / 0.34)
+		out["arm"] = Rig.STANCE_RIGHT_ARM.lerp(wa, e)
+		out["fore"] = Rig.STANCE_RIGHT_FORE.lerp(wf, e)
+		out["twist"] = lerpf(0.0, wt, e)
+		out["lean_deg"] = rad_to_deg(float(wind["lean"])) * e
+		out["lunge"] = 0.0
+		out["crouch"] = float(wind["crouch"]) * e
+		out["shift"] = float(wind["shift"]) * e
+		out["shield"] = float(wind["shield"]) * e
+	elif k < 0.62:
+		var e2: float = _ease_out_quint((k - 0.34) / 0.28)
+		out["arm"] = wa.lerp(ha, e2)
+		out["fore"] = wf.lerp(hf, e2)
+		out["twist"] = lerpf(wt, ht, e2)
+		out["lean_deg"] = lerpf(rad_to_deg(float(wind["lean"])), rad_to_deg(float(hit["lean"])), e2)
+		out["lunge"] = 0.06 * e2
+		out["crouch"] = lerpf(float(wind["crouch"]), float(hit["crouch"]), e2)
+		out["shift"] = lerpf(float(wind["shift"]), float(hit["shift"]), e2)
+		out["shield"] = lerpf(float(wind["shield"]), float(hit["shield"]), e2)
+	else:
+		var e3: float = _ease_out_cubic((k - 0.62) / 0.38)
+		out["arm"] = ha.lerp(Rig.STANCE_RIGHT_ARM, e3)
+		out["fore"] = hf.lerp(Rig.STANCE_RIGHT_FORE, e3)
+		out["twist"] = lerpf(ht, 0.0, e3)
+		out["lean_deg"] = rad_to_deg(float(hit["lean"])) * (1.0 - e3)
+		out["lunge"] = 0.06 * (1.0 - e3)
+		out["crouch"] = float(hit["crouch"]) * (1.0 - e3)
+		out["shift"] = float(hit["shift"]) * (1.0 - e3)
+		out["shield"] = float(hit["shield"]) * (1.0 - e3)
 	return out
 
 

@@ -592,19 +592,30 @@ func _try_ability(slot: int) -> void:
 	var ab: Dictionary = Arsenal.get_ability(id)
 	if ab.is_empty():
 		return
+	var rank := 1
+	var rank_dmg := 1.0
+	var rank_area := 1.0
+	if run.has_method("ability_rank_of"):
+		rank = int(run.ability_rank_of(id))
+		rank_dmg = float(run.ability_rank_mult(id))
+		rank_area = float(run.ability_rank_area(id))
 	var cd = float(ab["cooldown"]) * run.cd_mult
+	if run.has_method("ability_rank_cd"):
+		cd *= float(run.ability_rank_cd(id))
 	ability_cd[slot] = cd
 	var kind = str(ab["kind"])
-	var dmg = float(ab.get("damage", 0.0)) * run.dmg_mult
+	var dmg = float(ab.get("damage", 0.0)) * run.dmg_mult * rank_dmg
 	match kind:
 		"burst":
-			arena.damage_area(position, float(ab["radius"]), dmg, self, float(ab["knock"]), 0.0)
+			arena.damage_area(position, (float(ab["radius"]) * rank_area), dmg, self, float(ab["knock"]), 0.0)
+			_cast("burst")
 			arena.fx_ring(position, float(ab["radius"]), Color("ffd98a"))
 			arena.fx_shake(0.35)
 			SFXManager.play_at("brazier_burn", position, -6.0, 1.1)
 		"buff":
 			arena.damage_area(position, float(ab["radius"]), dmg, self, float(ab["knock"]), 0.3)
 			add_fury(40.0)
+			_cast("buff", 0.42)
 			arena.add_buff(6.0, 1.3, 1.25)
 			arena.fx_ring(position, float(ab["radius"]), Color("ff8a5a"))
 			arena.banner(Loc.t("hud.crowd.roar"))
@@ -612,9 +623,10 @@ func _try_ability(slot: int) -> void:
 		"leap":
 			var target_pos: Vector3 = arena.clamp_position(aim_point, radius + 0.2)
 			var dist = position.distance_to(target_pos)
-			if dist > float(ab["leap"]):
+			if dist > (float(ab["leap"]) * rank_area):
 				target_pos = position + (target_pos - position).normalized() * float(ab["leap"])
 			invuln_t = 0.4
+			_cast("leap", 0.30)
 			position = target_pos
 			arena.damage_area(position, float(ab["radius"]), dmg, self, float(ab["knock"]), float(ab["stun"]))
 			arena.fx_ring(position, float(ab["radius"]), Color("ffb066"))
@@ -631,27 +643,33 @@ func _try_ability(slot: int) -> void:
 				var dir = base_dir.rotated(Vector3.UP, spread)
 				arena.spawn_projectile(position + Vector3(0, 1.2, 0), dir, dmg, self, Color("d8c9a8"))
 				i += 1
+			_cast("proj")
 			SFXManager.play_at("hit_pierce", position, -4.0, 0.95)
 		"guard":
-			guard_t = float(ab["duration"])
+			guard_t = float(ab["duration"]) * rank_area
+			_cast("guard", 0.38)
 			arena.fx_ring(position, 1.6, Color("6ea8fe"))
 			SFXManager.play_at("shield_block", position, -4.0, 0.9)
 		"heal":
-			heal(max_hp * float(ab["heal"]))
+			heal(max_hp * float(ab["heal"]) * rank_dmg)
+			_cast("heal", 0.38)
 			leech_t = float(ab["duration"])
 			arena.fx_ring(position, 1.4, Color("7fd07f"))
 			SFXManager.play_ui("ui_economy", -8.0, 1.1)
 		"cone":
 			for e in arena.hostiles_of(self):
-				if e != null and is_instance_valid(e) and in_arc(e, float(ab["arc"]), float(ab["range"])):
+				if e != null and is_instance_valid(e) and in_arc(e, (float(ab["arc"]) * rank_area), (float(ab["range"]) * rank_area)):
 					_hit_enemy(e, dmg, 3.0, float(ab["stun"]))
 					e.slow(3.0, 0.6)
+			_cast("cone")
 			arena.fx_ring(position, float(ab["range"]) * 0.7, Color("d6c08a"))
 			SFXManager.play_at("net_grapple", position, -2.0, 1.0)
 		"bomb":
+			_cast("bomb")
 			arena.explode(aim_point, float(ab["radius"]), dmg, self, float(ab["burn"]))
 			SFXManager.play_at("brazier_burn", aim_point, -2.0, 0.95)
 		"summon":
+			_cast("summon", 0.44)
 			arena.summon_allies(int(ab["count"]), float(ab["duration"]), run.ally_power)
 			SFXManager.play_at("crowd_cheer", position, -6.0, 1.05)
 		_:
@@ -669,6 +687,7 @@ func _try_berserk() -> void:
 		return
 	fury = 0.0
 	berserk_t = 6.0 + run.berserk_bonus
+	_cast("berserk", 0.50)
 	arena.fx_ring(position, 3.0, Color("e0553f"))
 	arena.fx_shake(0.5)
 	arena.banner(Loc.t("hud.berserk"))
@@ -682,6 +701,7 @@ func _try_shove() -> void:
 	if shove_cd > 0.0:
 		return
 	shove_cd = 3.0 * run.shove_cd_mult
+	_cast("shove", 0.30)
 	var reach = 2.4
 	var dir = forward()
 	var pushed = false
@@ -702,6 +722,18 @@ func _try_shove() -> void:
 	if pushed:
 		SFXManager.play_at("net_grapple", position + dir * 1.2, -3.0, 0.9)
 		arena.fx_dust(position + dir * 1.2)
+
+
+## Round 24: play a body for the ability that just fired. The effect is
+## instant (so combat stays responsive); the pose is the readable follow-through.
+func _cast(kind: String, time: float = 0.32) -> void:
+	if state == "windup" or state == "strike" or state == "recover" or state == "stagger" \
+			or state == "bash" or state == "execute":
+		return
+	cast_kind = kind
+	cast_time = time
+	_set_state("cast")
+	state_t = 0.0
 
 
 func add_fury(amount: float) -> void:

@@ -98,47 +98,47 @@ const LIST := [
 		"desc": {"ru": "Дуга 220° и сильное кровотечение", "en": "A 220° arc and heavy bleeding"},
 	},
 	{
-		"id": "ability_whirlwind", "kind": "ability", "ability": "whirlwind", "max": 1, "accent": "f0b64b",
+		"id": "ability_whirlwind", "kind": "ability", "ability": "whirlwind", "max": 3, "accent": "f0b64b",
 		"title": {"ru": "Вихрь клинков", "en": "Whirlwind"},
 		"desc": {"ru": "Способность [E]: круговой шквал", "en": "Ability [E]: a circular storm"},
 	},
 	{
-		"id": "ability_war_cry", "kind": "ability", "ability": "war_cry", "max": 1, "accent": "ef4444",
+		"id": "ability_war_cry", "kind": "ability", "ability": "war_cry", "max": 3, "accent": "ef4444",
 		"title": {"ru": "Боевой клич", "en": "War Cry"},
 		"desc": {"ru": "Способность [E]: +30% урона на 6 с", "en": "Ability [E]: +30% damage for 6s"},
 	},
 	{
-		"id": "ability_slam", "kind": "ability", "ability": "seismic_slam", "max": 1, "accent": "fb923c",
+		"id": "ability_slam", "kind": "ability", "ability": "seismic_slam", "max": 3, "accent": "fb923c",
 		"title": {"ru": "Сейсмический удар", "en": "Seismic Slam"},
 		"desc": {"ru": "Способность [E]: прыжок и удар о землю", "en": "Ability [E]: leap and ground slam"},
 	},
 	{
-		"id": "ability_pilum", "kind": "ability", "ability": "pilum_volley", "max": 1, "accent": "c9b28c",
+		"id": "ability_pilum", "kind": "ability", "ability": "pilum_volley", "max": 3, "accent": "c9b28c",
 		"title": {"ru": "Залп пилумов", "en": "Pilum Volley"},
 		"desc": {"ru": "Способность [E]: три пробивающих копья", "en": "Ability [E]: three piercing javelins"},
 	},
 	{
-		"id": "ability_testudo", "kind": "ability", "ability": "testudo", "max": 1, "accent": "60a5fa",
+		"id": "ability_testudo", "kind": "ability", "ability": "testudo", "max": 3, "accent": "60a5fa",
 		"title": {"ru": "Строй «Черепаха»", "en": "Testudo"},
 		"desc": {"ru": "Способность [E]: −60% урона на 3,5 с", "en": "Ability [E]: −60% damage for 3.5s"},
 	},
 	{
-		"id": "ability_blood", "kind": "ability", "ability": "bloodthirst", "max": 1, "accent": "e0553f",
+		"id": "ability_blood", "kind": "ability", "ability": "bloodthirst", "max": 3, "accent": "e0553f",
 		"title": {"ru": "Жажда гладиатора", "en": "Gladiator's Thirst"},
 		"desc": {"ru": "Способность [E]: лечение и вампиризм", "en": "Ability [E]: heal and lifesteal"},
 	},
 	{
-		"id": "ability_sand", "kind": "ability", "ability": "sand_blast", "max": 1, "accent": "d6c08a",
+		"id": "ability_sand", "kind": "ability", "ability": "sand_blast", "max": 3, "accent": "d6c08a",
 		"title": {"ru": "Горсть песка", "en": "Fistful of Sand"},
 		"desc": {"ru": "Способность [E]: конус оглушения", "en": "Ability [E]: stunning cone"},
 	},
 	{
-		"id": "ability_fire", "kind": "ability", "ability": "greek_fire", "max": 1, "accent": "ff6b1a",
+		"id": "ability_fire", "kind": "ability", "ability": "greek_fire", "max": 3, "accent": "ff6b1a",
 		"title": {"ru": "Греческий огонь", "en": "Greek Fire"},
 		"desc": {"ru": "Способность [E]: взрыв и поджог", "en": "Ability [E]: blast and burn"},
 	},
 	{
-		"id": "ability_rally", "kind": "ability", "ability": "rally_conscripts", "max": 1, "accent": "c084fc",
+		"id": "ability_rally", "kind": "ability", "ability": "rally_conscripts", "max": 3, "accent": "c084fc",
 		"title": {"ru": "Клич ланисты", "en": "Lanista's Rally"},
 		"desc": {"ru": "Способность [E]: призыв двух союзников", "en": "Ability [E]: summon two allies"},
 	},
@@ -160,8 +160,6 @@ static func eligible(counts: Dictionary, weapon_id: String, abilities: Array) ->
 		if stacks >= int(b["max"]):
 			continue
 		if str(b["kind"]) == "weapon" and str(b["weapon"]) == weapon_id:
-			continue
-		if str(b["kind"]) == "ability" and abilities.has(str(b["ability"])):
 			continue
 		out.append(b)
 	return out

@@ -18,7 +18,10 @@ extends Node3D
 
 ## Height above the sand: high enough to beat z-fighting, low enough to read as
 ## paint on the floor.
-const GROUND_Y := 0.03
+## On the decal ladder (Fx.gd) the telegraph is the top painted layer: above
+## blood, scars, the contact shadow and the player's health arcs.
+const GROUND_Y := 0.029
+const RENDER_PRIORITY := 40
 ## Alpha of the flat fill and of the rim band, straight into the vertex colours.
 const FILL_ALPHA := 0.20
 const RIM_ALPHA := 0.85
@@ -98,6 +101,7 @@ func _ensure() -> void:
 	_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_mat.albedo_color = Color(1.0, 1.0, 1.0, 1.0)
 	_mat.disable_receive_shadows = true
+	_mat.render_priority = RENDER_PRIORITY
 	zone.material_override = _mat
 	add_child(zone)
 
