@@ -119,9 +119,10 @@ Save.buy_talent(id)                   # списать лавры, поднят�
 Save.talents_in_school("lanista")     # сколько талантов школы изучено
 ```
 
-## 8. Проверки (CI: см. `VISUAL.ru.md` §12)
+## 8. Проверки (CI: **506 проверок, 0 падений**, фаза `phase: talents`)
 
-Фаза `phase: talents` в `SmokeTest.gd` проверяет:
+Раунд 26 добавил 64 проверки (442 → 506). Фаза `phase: talents` в
+`SmokeTest.gd` проверяет:
 
 * все десять талантов на месте, четыре школы непустые, у каждой записи есть
   `id / name / latin_subtitle / icon / cost / category / max_level /

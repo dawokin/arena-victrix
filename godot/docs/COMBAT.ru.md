@@ -106,6 +106,31 @@ GladiatorController : Fighter
 | способность брали один раз и забывали | **ранги I–III**: та же карта в драфте = ранг; урон **×1.30 / ×1.69**, радиус и длительность **×1.12 / ×1.25**, перезарядка **×0.91 / ×0.82**. Карта драфта показывает `I / III`, `II / III`, `III / III` |
 | кривая опыта 55 / 90 / 125 | **48 / 78 / 108**: первые буны приходят быстрее, дальше кривая растягивается |
 
+## 4.2 Раунд 26: таланты меняют правила боя
+
+Прокачка в казармах разделена на два регистра: улучшения поднимают числа,
+таланты (`TalentsData.gd`) переписывают правила. Каждый талант владеет одним
+событием ниже, и правило спрашивается через `Save.has_talent(id)` в том самом
+скрипте, который это событие и производит.
+
+| Событие | Точка входа | Талант |
+|---|---|---|
+| идеальное парирование | `GladiatorController._check_parry()` → `Arena.parry_shockwave()` | `parry_shockwave` — 1,2 с оглушения, 3,4 м (ур. II — 4,2 м), 20 / 34 урона |
+| отражение снаряда щитом | `Projectile.reflect()` | `reflect_fire` — ×1.5 скорости и поджог 9 урона/с на 3 с |
+| удар в спину | `GladiatorController._apply_hit_talents()` | `backstab_dash_reset` — рывок в ноль, +15 ярости |
+| третье звено серии | `GladiatorController._apply_hit_talents()` | `combo_bleed` — кровотечение 5/7/9 урона/с, 5 с |
+| казнь | `GladiatorController._land_execution()` | `execute_berserk_extend` — +1,5 с Берсерка, +15 % HP |
+| блок в Берсерке | `PlayerShieldComponent.resolve_hit()` + `GladiatorController._berserk_thorns()` | `berserk_thorns` — блок не ломается, 25/40/55 % урона обратно |
+| смерть в жаровне | `Enemy.die()` → `Arena.brazier_explosion()` | `brazier_explosion` — 26 урона и поджог своих в 3 м |
+| крит/казнь при толпе > 70 % | `GladiatorController._maybe_crowd_drop()` | `crowd_drops` — 25 % шанс монеты или фляги |
+| выполненный контракт | `Run.build_result()` | `double_contract_rewards` — лавры и денарии ×2 |
+| смертельный удар | `GladiatorController.die()` | `phoenix_revive` — волна песка 5,5 м, 40 % HP, Берсерк 5 с |
+
+Смерть от огня помечается в `Fighter.take_damage()` (`opts["brazier"]` →
+`last_hit_brazier`): и тик жаровни в `Arena._update_hazards()`, и бросок тараном
+считаются жаровней. Дропы — отдельная нода `Pickup.gd` (монета/фляга), которую
+подбирают ходьбой. Полное описание — `docs/TALENTS.ru.md`.
+
 ## 5. Проверки (CI: **255 проверок, 0 падений**)
 
 ```

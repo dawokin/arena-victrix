@@ -344,13 +344,15 @@ func _build_talent_sections(content: Control) -> void:
 		head.add_child(Ui.label("%d/%d" % [studied, capacity], 10, accent))
 		content.add_child(head)
 		content.add_child(Ui.wrapped(Loc.l(school["tagline"]), 10, Ui.MUTED))
+		var ranks: Array = Talents.in_school(sid)
 		var g = GridContainer.new()
-		g.columns = 3
+		# a two-talent school fills the row instead of leaving a hole
+		g.columns = maxi(1, mini(3, ranks.size()))
 		g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		g.add_theme_constant_override("h_separation", 8)
 		g.add_theme_constant_override("v_separation", 8)
 		content.add_child(g)
-		for def in Talents.in_school(sid):
+		for def in ranks:
 			g.add_child(_build_talent(def))
 
 
