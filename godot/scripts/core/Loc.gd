@@ -125,7 +125,9 @@ const STR := {
 	],
 	"barracks.talents.keystone": ["КЛЮЧЕВОЙ", "KEYSTONE"],
 	"barracks.talents.legend": ["ЛЕГЕНДА", "LEGEND"],
-	"barracks.talents.locked": ["Сначала изучи талантов школы: %s", "Study %s school talents first"],
+	"barracks.talents.locked1": ["Сначала изучи %s талант школы", "Study %s school talent first"],
+	"barracks.talents.locked2": ["Сначала изучи %s таланта школы", "Study %s school talents first"],
+	"barracks.talents.locked5": ["Сначала изучи %s талантов школы", "Study %s school talents first"],
 	"barracks.talents.studied": ["Изучено талантов", "Talents studied"],
 	"barracks.talents.empty": ["В этой школе ещё ничего не изучено", "Nothing studied in this school yet"],
 	"barracks.talents.hint": [

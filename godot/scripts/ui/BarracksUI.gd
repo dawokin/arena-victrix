@@ -441,7 +441,16 @@ func _build_talent(def: Dictionary) -> PanelContainer:
 	if maxed:
 		foot.add_child(Ui.label(Loc.t("barracks.max"), 10, Ui.GOLD))
 	elif not gate_open:
-		foot.add_child(Ui.label(Loc.tf("barracks.talents.locked", [int(def.get("requires", 0))]), 9, Ui.MUTED))
+		# Russian counts: 1 талант, 2–4 таланта, 5+ талантов
+		var need: int = int(def.get("requires", 0))
+		var gate_key := "barracks.talents.locked5"
+		var tail: int = need % 10
+		var hundred: int = need % 100
+		if tail == 1 and hundred != 11:
+			gate_key = "barracks.talents.locked1"
+		elif tail >= 2 and tail <= 4 and (hundred < 12 or hundred > 14):
+			gate_key = "barracks.talents.locked2"
+		foot.add_child(Ui.label(Loc.tf(gate_key, [need]), 9, Ui.MUTED))
 	else:
 		var cost: int = Save.talent_cost(id)
 		var affordable: bool = Save.laurels >= cost
