@@ -1,1 +1,2 @@
-no summary lines
+=== checks: 442 failures: 0 ===
+SMOKE TEST PASSED

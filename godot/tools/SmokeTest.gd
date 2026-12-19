@@ -1967,11 +1967,11 @@ func _run() -> void:
 	var wanted := ["parry_shockwave", "reflect_fire", "backstab_dash_reset", "brazier_explosion",
 		"combo_bleed", "execute_berserk_extend", "berserk_thorns", "crowd_drops",
 		"double_contract_rewards", "phoenix_revive"]
-	var found := 0
+	var talent_hits := 0
 	for wid in wanted:
 		if not TalentsData.get_talent(str(wid)).is_empty():
-			found += 1
-	_check(found == wanted.size(), "all ten requested talents exist (%d/%d)" % [found, wanted.size()])
+			talent_hits += 1
+	_check(talent_hits == wanted.size(), "all ten requested talents exist (%d/%d)" % [talent_hits, wanted.size()])
 	_check(TalentsData.LIST.size() >= wanted.size(),
 		"the registry holds every talent (%d entries)" % TalentsData.LIST.size())
 	var school_cover := 0
@@ -2327,16 +2327,16 @@ func _run() -> void:
 			% [hp_before_flask, tp.hp])
 		# «Ставка на кровь»: the contract pays twice
 		var RunData = load("res://scripts/game/Run.gd")
-		var probe = RunData.new("colosseum", true)
-		probe.contract = {"kind": "kills", "goal": 1, "laurels": 40, "denarii": 30,
+		var contract_probe = RunData.new("colosseum", true)
+		contract_probe.contract = {"kind": "kills", "goal": 1, "laurels": 40, "denarii": 30,
 			"name": {"ru": "Проба", "en": "Probe"}}
-		probe.kills = 3
-		probe.best_series = 3
-		_check(probe.contract_done(), "a finished crowd contract is recognised")
-		_check(absf(probe.contract_multiplier() - 2.0) < 0.01,
-			"«Ставка на кровь» doubles the contract (x%.1f)" % probe.contract_multiplier())
+		contract_probe.kills = 3
+		contract_probe.best_series = 3
+		_check(contract_probe.contract_done(), "a finished crowd contract is recognised")
+		_check(absf(contract_probe.contract_multiplier() - 2.0) < 0.01,
+			"«Ставка на кровь» doubles the contract (x%.1f)" % contract_probe.contract_multiplier())
 		Save.talents["double_contract_rewards"] = 0
-		_check(absf(probe.contract_multiplier() - 1.0) < 0.01,
+		_check(absf(contract_probe.contract_multiplier() - 1.0) < 0.01,
 			"without the talent the contract pays its base price")
 		Save.talents["double_contract_rewards"] = 1
 		# «Аватара Марса»: the one revive of the run
