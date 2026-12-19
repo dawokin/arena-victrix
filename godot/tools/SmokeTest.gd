@@ -2174,11 +2174,16 @@ func _run() -> void:
 			tp.shield.blocking = false
 			tp.shield.parry_t = 0.0
 		if ring_foe != null and is_instance_valid(ring_foe) and ring_foe.alive:
-			# «Солнечный диск»: a reflected missile flies faster and burns
+			# «Солнечный диск»: a reflected missile flies faster and burns. The
+			# target is parked in an empty corner, so no other body eats the dart.
 			var proj_script_t = load("res://scripts/game/Projectile.gd")
+			var corner_t := Vector3(12.0, 0.0, 12.0)
+			ring_foe.position = corner_t
+			ring_foe.hp = ring_foe.max_hp
+			ring_foe.bleed_t = 0.0
 			var shot_t = proj_script_t.new()
 			tl.add_child(shot_t)
-			shot_t.setup(tl, ring_foe, tp.position + Vector3(2.0, 1.0, 0.0), Vector3.LEFT, 9.0, Color.WHITE)
+			shot_t.setup(tl, ring_foe, corner_t + Vector3(0.0, 1.0, 0.0), Vector3.LEFT, 9.0, Color.WHITE)
 			var base_speed: float = shot_t.speed
 			shot_t.reflect(tp)
 			_check(shot_t.speed > base_speed * 1.4,
@@ -2186,10 +2191,9 @@ func _run() -> void:
 				% [base_speed, shot_t.speed])
 			_check(shot_t.ignites, "the reflected missile carries fire")
 			shot_t.position = ring_foe.position
-			ring_foe.bleed_t = 0.0
 			shot_t._process(0.016)
-			_check(ring_foe.bleed_t > 0.0, "the burning steel leaves the target alight (%.1f dps)"
-				% ring_foe.bleed_dps)
+			_check(ring_foe.bleed_t > 0.0 and ring_foe.alive,
+				"the burning steel leaves the target alight (%.1f dps)" % ring_foe.bleed_dps)
 			# «Призрак песка»: a backstab gives the dash back
 			tp.dash_cd = 4.0
 			ring_foe.position = tp.position + Vector3(0.0, 0.0, 1.6)
@@ -2303,7 +2307,7 @@ func _run() -> void:
 			"a crit or execution above 70%% approval drops a reward (%d)" % tl.pickup_count())
 		tl.run.crowd = 0.2
 		tp._maybe_crowd_drop(tp.position + Vector3(6.0, 0.0, 0.0), true)
-		_check(tl.pickup_count() == drops_before + 1, "below 70%% the stands keep their purse shut")
+		_check(tl.pickup_count() == drops_before + 1, "below 70% the stands keep their purse shut")
 		Save.talents["crowd_drops"] = 0
 		tl.run.crowd = 0.9
 		tp._maybe_crowd_drop(tp.position + Vector3(7.0, 0.0, 0.0), true)
