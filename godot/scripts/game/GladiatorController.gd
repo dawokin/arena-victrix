@@ -34,7 +34,9 @@ var _exec_done: bool = false
 ## emerald/crimson tells; the gladiator's read is the blade ribbon itself.
 
 ## Round 20 — weight of arms.
-const BASH_TIME := 0.24
+## Round 27: 0.28 s, matching ProceduralAnimator.BASH_TIME_ANIM — the extra
+## 40 ms are what the return of the board needs to read.
+const BASH_TIME := 0.28
 const BASH_REACH := 2.2
 const BASH_COOLDOWN := 2.6
 const EXEC_HP := 0.25
@@ -457,7 +459,8 @@ func _try_bash(move: Vector3) -> void:
 	invuln_t = maxf(invuln_t, 0.30)
 	if shield != null:
 		shield.set_charging(true)
-	knock_vel += _bash_dir * 19.0
+	# a short, heavy step: the body drives the board, it does not outrun it
+	knock_vel += _bash_dir * 15.0
 	desired_vel = Vector3.ZERO
 	if arena != null:
 		arena.fx_dust(position)

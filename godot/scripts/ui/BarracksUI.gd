@@ -16,6 +16,9 @@ const Enemies = preload("res://scripts/data/Enemies.gd")
 ## rules of the arena. `view` picks which one the grid is showing.
 const TALENT_LEGEND := Color("8c1c1c")
 const TALENT_GOLD := Color("eab308")
+## The voice of the sand: the flavour line under a talent's numbers, warm and
+## dim so it reads as the whisper of the arena, not as another stat.
+const TALENT_VOICE := Color("bda77f")
 
 var view: String = "upgrades"
 var filter: String = "all"
@@ -382,7 +385,7 @@ func _build_talent(def: Dictionary) -> PanelContainer:
 	frame.content_margin_top = 6
 	frame.content_margin_bottom = 6
 	card.add_theme_stylebox_override("panel", frame)
-	card.custom_minimum_size = Vector2(0, 138)
+	card.custom_minimum_size = Vector2(0, 172)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
 	card.gui_input.connect(_on_talent_input.bind(id))
@@ -422,6 +425,11 @@ func _build_talent(def: Dictionary) -> PanelContainer:
 	var effect = Ui.wrapped(Loc.l(def["effect"]), 10, Ui.TEXT)
 	effect.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(effect)
+	# Round 27: the numbers say what it does, this line says why it is worth the
+	# laurels. One sentence, dim and warm, between the rule and the price.
+	var voice := Loc.l(def.get("flavor", ""))
+	if voice != "":
+		v.add_child(Ui.wrapped(voice, 9, TALENT_VOICE))
 
 	var foot = HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 4)

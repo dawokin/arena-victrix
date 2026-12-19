@@ -207,6 +207,36 @@ const SHIELD_AHEAD_BLOCK := 0.08
 const SHIELD_COUNTER_ARM := Vector3(28.0, 16.0, -34.0)
 const SHIELD_COUNTER_FORE := Vector3(-104.0, -10.0, 0.0)
 
+## Round 27 — the shield charge has a body. The scutum is the weapon here, so it
+## gets three beats of its own: load into the shoulder, punch out along the
+## fighter's forward axis, come back to the guard. The sword does not sit out the
+## charge either: it tucks behind the board on the wind-up and cuts out past its
+## edge on the punch, then returns home a beat after the shield.
+##
+## `shield_drive` is the board's travel: 0 at the guard, 1 at the full reach of
+## the charge, negative while it is pulled into the shoulder. It is fed through a
+## spring, so the board never snaps — it eases home even if the attack is cut.
+const BASH_TIME_ANIM := 0.28       # must match GladiatorController.BASH_TIME
+const BASH_LOAD := 0.34            # share of the charge spent loading the shoulder
+const BASH_PUNCH := 0.64           # ... and of the punch itself
+const BASH_REACH := 0.36           # metres the board adds over the guard
+const BASH_PULL := -0.30           # ... and how far it is pulled in first
+const BASH_ASIDE_PUSH := 0.06      # the board slides to the centre line as it drives
+## The board is bolted to the chest: when the body lunges, leans or dashes it has
+## to travel with it, or the scutum appears to swim away from the arm holding it.
+const BOARD_LUNGE_FOLLOW := 0.80
+const BOARD_LEAN_FOLLOW := 0.15
+const BOARD_LEAN_PITCH := 0.55
+
+## The charge arm: shoulder first, elbow locked behind the board, so the punch is
+## the whole torso and not a wave of the hand.
+const BASH_PUSH_ARM := Vector3(-34.0, -2.0, -16.0)
+const BASH_PUSH_FORE := Vector3(-30.0, -6.0, 0.0)
+const BASH_WIND_ARM := Vector3(30.0, -30.0, 22.0)
+const BASH_WIND_FORE := Vector3(-124.0, -12.0, 0.0)
+const BASH_HIT_ARM := Vector3(-26.0, 26.0, -6.0)
+const BASH_HIT_FORE := Vector3(-28.0, 4.0, 0.0)
+
 const THRUST_WEAPONS := ["hasta", "trident", "spear", "pike"]
 const CHOP_WEAPONS := ["mace", "greatsword", "labrys", "axe", "hammer"]
 
@@ -282,6 +312,7 @@ var _lunge: Spring            # hips forward push (m)
 var _hit: Spring              # recoil from taking damage (radians)
 var _block_kick: Spring       # shield recoil (radians)
 var _dash: Spring             # dash lean blend
+var _shield_drive: Spring     # shield charge travel: 0 guard, 1 full punch
 var _block: float = 0.0
 var _shield_yaw: float = 35.0
 var _cape: Array = []
@@ -325,6 +356,8 @@ func _init(rig: Dictionary, p_weapon_kind: String, p_is_player: bool, p_is_ally:
 	_hit = Spring.new(0.0, 150.0, 11.0)
 	_block_kick = Spring.new(0.0, 220.0, 12.0)
 	_dash = Spring.new(0.0, 130.0, 15.0)
+	# snappy but not violent: the board leaves and comes home with a little weight
+	_shield_drive = Spring.new(0.0, 210.0, 21.0)
 
 	var i := 0
 	while i < _cape_segs.size():
@@ -416,8 +449,10 @@ func update(delta: float, s: Dictionary) -> void:
 			dur = maxf(0.18, float(s.get("cast_time", 0.32)))
 			kind = str(s.get("cast", "shove"))
 		elif state == "bash":
-			dur = 0.24
-		attack = _cast_pose(kind, clampf(state_t / dur, 0.0, 1.0))
+			# the charge is not an ability with a shield in hand: the board is
+			# the weapon, so it has its own choreography and the sword cuts out
+			# from behind it (round 27)
+			attack = _bash_pose(clampf(state_t / BASH_TIME_ANIM, 0.0, 1.0))
 	var want_crouch := IDLE_CROUCH
 	if blocking:
 		want_crouch = IDLE_CROUCH + 0.035
@@ -452,6 +487,10 @@ func update(delta: float, s: Dictionary) -> void:
 		_lean.target += deg_to_rad(clampf(-_accel * 1.6, 0.0, 9.0))
 	if state == "windup" or state == "strike" or state == "recover":
 		_lean.target = lerpf(_lean.target, deg_to_rad(float(attack.get("lean_deg", 0.0))), 0.85)
+	elif casting:
+		# the charge throws the chest into the board: the lean is what sells the
+		# weight behind the punch, so an ability's pose owns it too
+		_lean.target = lerpf(_lean.target, deg_to_rad(float(attack.get("lean_deg", 0.0))), 0.70)
 	_lean.step(delta)
 
 	# torso twist: pelvis leads, chest follows with a lag (counter-rotation)
@@ -465,6 +504,10 @@ func update(delta: float, s: Dictionary) -> void:
 	_lunge.step(delta)
 	_hit.step(delta)
 	_block_kick.step(delta)
+	# the board's own clock: it follows the pose, and when the pose is gone (the
+	# charge ended mid-punch) the target is 0 and the scutum eases home
+	_shield_drive.target = float(attack.get("shield_drive", 0.0))
+	_shield_drive.step(delta)
 	# landing: the leap's cast ends in a compression, the dash in a short skid
 	if _prev_state != state:
 		if _prev_state == "cast" and _prev_cast == "leap" and state == "idle":
@@ -652,8 +695,14 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 	var counter: float = clampf(float(attack.get("shield", 0.0)), 0.0, 1.0)
 	var la: Vector3 = Rig.STANCE_LEFT_ARM.lerp(Rig.BLOCK_LEFT_ARM, _block)
 	var lf: Vector3 = Rig.STANCE_LEFT_FORE.lerp(Rig.BLOCK_LEFT_FORE, _block)
-	la = la.lerp(SHIELD_COUNTER_ARM, counter)
-	lf = lf.lerp(SHIELD_COUNTER_FORE, counter)
+	if attack.has("arm_l"):
+		# the charge: the shield arm is the weapon, so the pose owns it outright
+		# instead of swinging it back as a counterweight
+		la = attack["arm_l"]
+		lf = attack["fore_l"]
+	else:
+		la = la.lerp(SHIELD_COUNTER_ARM, counter)
+		lf = lf.lerp(SHIELD_COUNTER_FORE, counter)
 	la += Vector3(br * 0.7 - _block_kick.value * 3.0, _block_kick.value * 2.0, 0.0)
 	lf += Vector3(0.0, -_block_kick.value * 2.0, 0.0)
 	if pump != 0.0:
@@ -675,22 +724,40 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 		# 5 cm and pushes out 9 cm. The mesh's own +Z is its convex face, so a
 		# positive yaw turns the face towards the fighter's left; -12° aims it at
 		# the opponent instead of down the flank.
-		var target_yaw: float = 0.0 if blocking else -12.0
+		# Round 27: the charge. `_shield_drive` runs 0 → 1 on the punch and back
+		# to 0, so the board leaves the chest, punches out along the forward axis
+		# and returns home — it is no longer a wall that stands still while the
+		# body throws itself at the enemy.
+		var drive: float = _shield_drive.value
+		var target_yaw: float = 0.0 if (blocking or drive > 0.15) else -12.0
 		_shield_yaw = lerpf(_shield_yaw, target_yaw, clampf(delta * 9.0, 0.0, 1.0))
 		var yaw_now: float = _model.global_rotation.y
 		var side: Vector3 = Vector3(cos(yaw_now), 0.0, -sin(yaw_now))   # the fighter's shield side
 		var ahead: Vector3 = Vector3(sin(yaw_now), 0.0, cos(yaw_now))
 		var crouch_drop: float = _crouch.value - IDLE_CROUCH
+		# The board is bolted to the chest, so a lunge carries it forward and a
+		# lean brings the chest — and with it the shield — closer to the fist
+		# instead of leaving the scutum hanging out in front of the body.
+		var reach: float = SHIELD_AHEAD_GUARD + SHIELD_AHEAD_BLOCK * _block \
+			+ BASH_REACH * drive \
+			+ _lunge.value * BOARD_LUNGE_FOLLOW \
+			- _lean.value * BOARD_LEAN_FOLLOW
+		reach = maxf(0.12, reach)
 		var centre: Vector3 = _model.global_position \
-			+ Vector3(0.0, 1.10 + 0.05 * _block - crouch_drop * 1.6, 0.0) \
-			+ ahead * (SHIELD_AHEAD_GUARD + SHIELD_AHEAD_BLOCK * _block) \
-			+ side * (SHIELD_ASIDE * (1.0 - _block))
+			+ Vector3(0.0, 1.10 + 0.05 * _block - crouch_drop * 1.6 - 0.05 * drive, 0.0) \
+			+ ahead * reach \
+			+ side * (SHIELD_ASIDE * (1.0 - _block) + BASH_ASIDE_PUSH * drive)
 		# `yaw_now + _shield_yaw`: the old code rotated the board by the local
 		# yaw alone, i.e. it faced world +Z instead of the fighter's forward —
 		# with the stance's -132° facing that left the scutum 120° off, hanging
 		# sideways behind the shoulder.
+		#
+		# The pitch is the body's: a run or a dash leans into the charge, and the
+		# board leans with the chest (BOARD_LEAN_PITCH) and tips further onto its
+		# rim on the punch, so the scutum leads edge-first like a ram.
+		var pitch: float = -3.0 - rad_to_deg(_lean.value) * BOARD_LEAN_PITCH - 16.0 * drive
 		var basis: Basis = Basis(Vector3.UP, yaw_now + deg_to_rad(_shield_yaw)) \
-			* Basis(Vector3.RIGHT, deg_to_rad(-3.0))
+			* Basis(Vector3.RIGHT, deg_to_rad(pitch))
 		_shield.global_transform = Transform3D(basis, centre)
 
 
@@ -763,6 +830,61 @@ func _attack_pose(state: String, state_t: float, windup: float, recover: float,
 		out["crouch"] = float(hit.get("crouch", -0.03)) * (1.0 - e3)
 		out["shift"] = float(hit.get("shift", 0.06)) * (1.0 - e3)
 		out["shield"] = float(hit.get("shield", 1.0)) * (1.0 - e3)
+	return out
+
+
+## Round 27 — the body of the shield charge. Three beats, in order:
+##
+##   load   (0 .. 0.34)  the board is pulled into the shoulder, the torso coils
+##                       away, the sword hand tucks in BEHIND the scutum;
+##   punch  (0.34 .. 0.64) the whole body drives forward: the board punches out
+##                       along the forward axis and the blade cuts out past its
+##                       edge — a sword hidden behind a wall is the read;
+##   return (0.64 .. 1)  the shield comes home first, the sword a beat later.
+##
+## Keys: `arm`/`fore` are the sword hand, `arm_l`/`fore_l` the shield arm and
+## `shield_drive` the board's travel (see BASH_REACH), which the animator turns
+## into real metres in `_arms`.
+func _bash_pose(k: float) -> Dictionary:
+	var out: Dictionary = {}
+	if k < BASH_LOAD:
+		# load: weight onto the back foot, board to the chest, blade behind it
+		var e: float = _ease_out_cubic(k / BASH_LOAD)
+		out["arm"] = Rig.STANCE_RIGHT_ARM.lerp(BASH_WIND_ARM, e)
+		out["fore"] = Rig.STANCE_RIGHT_FORE.lerp(BASH_WIND_FORE, e)
+		out["arm_l"] = Rig.STANCE_LEFT_ARM.lerp(BASH_PUSH_ARM, e * 0.40)
+		out["fore_l"] = Rig.STANCE_LEFT_FORE.lerp(BASH_PUSH_FORE, e * 0.25)
+		out["twist"] = -0.28 * e
+		out["lean_deg"] = -7.0 * e
+		out["crouch"] = 0.09 * e
+		out["shift"] = -0.05 * e
+		out["lunge"] = -0.04 * e
+		out["shield_drive"] = BASH_PULL * e
+	elif k < BASH_PUNCH:
+		# punch: torso, hips and board fire at once, the blade follows the board
+		var e2: float = _ease_out_quint((k - BASH_LOAD) / (BASH_PUNCH - BASH_LOAD))
+		out["arm"] = BASH_WIND_ARM.lerp(BASH_HIT_ARM, e2)
+		out["fore"] = BASH_WIND_FORE.lerp(BASH_HIT_FORE, e2)
+		out["arm_l"] = Rig.STANCE_LEFT_ARM.lerp(BASH_PUSH_ARM, lerpf(0.40, 1.0, e2))
+		out["fore_l"] = Rig.STANCE_LEFT_FORE.lerp(BASH_PUSH_FORE, lerpf(0.25, 1.0, e2))
+		out["twist"] = lerpf(-0.28, 0.24, e2)
+		out["lean_deg"] = lerpf(-7.0, 22.0, e2)
+		out["crouch"] = lerpf(0.09, 0.01, e2)
+		out["shift"] = lerpf(-0.05, 0.11, e2)
+		out["lunge"] = lerpf(-0.04, 0.15, e2)
+		out["shield_drive"] = lerpf(BASH_PULL, 1.0, e2)
+	else:
+		var e3: float = _ease_in_out_cubic((k - BASH_PUNCH) / (1.0 - BASH_PUNCH))
+		out["arm"] = BASH_HIT_ARM.lerp(Rig.STANCE_RIGHT_ARM, e3)
+		out["fore"] = BASH_HIT_FORE.lerp(Rig.STANCE_RIGHT_FORE, e3)
+		out["arm_l"] = BASH_PUSH_ARM.lerp(Rig.STANCE_LEFT_ARM, e3)
+		out["fore_l"] = BASH_PUSH_FORE.lerp(Rig.STANCE_LEFT_FORE, e3)
+		out["twist"] = lerpf(0.24, 0.0, e3)
+		out["lean_deg"] = lerpf(22.0, 0.0, e3)
+		out["crouch"] = lerpf(0.01, 0.0, e3)
+		out["shift"] = lerpf(0.11, 0.0, e3)
+		out["lunge"] = lerpf(0.15, 0.0, e3)
+		out["shield_drive"] = lerpf(1.0, 0.0, e3)
 	return out
 
 

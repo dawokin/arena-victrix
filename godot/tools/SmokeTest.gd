@@ -15,6 +15,8 @@ const FxData = preload("res://scripts/game/Fx.gd")
 const BoonsData = preload("res://scripts/data/Boons.gd")
 const TalentsData = preload("res://scripts/data/TalentsData.gd")
 const ColosseumData = preload("res://scripts/game/ColosseumBuilder.gd")
+const AnimData = preload("res://scripts/game/ProceduralAnimator.gd")
+const GladiatorData = preload("res://scripts/game/GladiatorController.gd")
 
 var failures: Array = []
 var checks: int = 0
@@ -90,6 +92,16 @@ func _check(condition: bool, message: String) -> void:
 ## Share of a mesh's vertices whose normal points away from the vertical axis.
 ## A loft that came out inside-out (wrong winding) scores near zero here, which
 ## is the cheapest way to catch a broken `SurfaceTool` build without rendering.
+## True when the text carries at least one digit — a talent may be written with
+## fire, but its numbers have to survive the fire.
+func _has_digit(text: String) -> bool:
+	for i in text.length():
+		var c := text[i]
+		if c >= "0" and c <= "9":
+			return true
+	return false
+
+
 func _outward_ratio(mesh: Mesh) -> float:
 	if mesh == null or not (mesh is ArrayMesh):
 		return 0.0
@@ -1962,6 +1974,68 @@ func _run() -> void:
 		_check(absf(head_roll + torso_roll * 0.55) < 0.02,
 			"the neck cancels the chest roll so the gaze stays level")
 
+	# --- round 27: the shield charge is a body, not a slide
+	print("phase: shield charge")
+	if c22 != null and c22.player != null and c22.player.animator != null:
+		var charge = c22.player.animator
+		var sh_node: Node3D = c22.player.rig.get("shield_node", null)
+		var model27: Node3D = c22.player.rig.get("model", null)
+		_check(sh_node != null and model27 != null, "the scutum still hangs on the shield arm")
+		_check(absf(float(GladiatorData.BASH_TIME) - float(AnimData.BASH_TIME_ANIM)) < 0.001,
+			"the charge and its animation share one clock (%.2f s)" % float(GladiatorData.BASH_TIME))
+		if sh_node != null and model27 != null:
+			c22.player.global_position = Vector3(0.0, 0.0, 0.0)
+			var st27 := {"state": "idle", "state_t": 0.0, "yaw": 0.0, "vel": Vector3.ZERO,
+				"max_speed": 5.0, "windup": 0.14, "recover": 0.18, "combo": 1,
+				"blocking": false, "cast": ""}
+			var warm27 := 0
+			while warm27 < 24:
+				charge.update(0.016, st27)
+				warm27 += 1
+			var fwd27 := Vector3(0.0, 0.0, 1.0)
+			var guard_gap: float = (sh_node.global_position - model27.global_position).dot(fwd27)
+			_check(guard_gap > 0.15 and guard_gap < 0.45,
+				"in guard the board is a wall in front of the chest (%.2f m)" % guard_gap)
+			# a whole charge: load, punch, return — read back off the real board
+			var peak := guard_gap
+			var arm_peak := 0.0
+			var t27 := 0.0
+			while t27 < AnimData.BASH_TIME_ANIM:
+				st27["state"] = "bash"
+				st27["state_t"] = t27
+				charge.update(0.016, st27)
+				peak = maxf(peak, (sh_node.global_position - model27.global_position).dot(fwd27))
+				arm_peak = maxf(arm_peak, (c22.player.rig["arm_r"] as Node3D).rotation_degrees.distance_to(RigData.STANCE_RIGHT_ARM))
+				t27 += 0.016
+			_check(peak > guard_gap + 0.25,
+				"the charge punches the board out (%.2f → %.2f m)" % [guard_gap, peak])
+			_check(arm_peak > 24.0,
+				"the sword cuts out from behind the board (%.0f° off stance)" % arm_peak)
+			# the charge ends: the board comes home instead of snapping back
+			st27["state"] = "idle"
+			st27["state_t"] = 0.0
+			var settle27 := 0
+			while settle27 < 30:
+				charge.update(0.016, st27)
+				settle27 += 1
+			var home_gap: float = (sh_node.global_position - model27.global_position).dot(fwd27)
+			_check(absf(home_gap - guard_gap) < 0.05,
+				"the board returns to the guard (%.2f → %.2f m)" % [peak, home_gap])
+			# a dash leans the whole body: the board must ride with it, not trail
+			var dash_st27 := {"state": "dash", "state_t": 0.0, "yaw": 0.0,
+				"vel": Vector3(0.0, 0.0, 5.0), "max_speed": 5.0, "windup": 0.14,
+				"recover": 0.18, "combo": 1, "blocking": false, "cast": ""}
+			var dash27 := 0
+			while dash27 < 20:
+				charge.update(0.016, dash_st27)
+				dash27 += 1
+			var dash_gap: float = (sh_node.global_position - model27.global_position).dot(fwd27)
+			_check(absf(dash_gap - guard_gap) < 0.14,
+				"the dash does not tear the shield off the body (%.2f m vs %.2f m)" % [dash_gap, guard_gap])
+			print("round 27: shield guard %.2f m punch %.2f m home %.2f m dash %.2f m arm %.0f°" \
+				% [guard_gap, peak, home_gap, dash_gap, arm_peak])
+			c22.player._set_state("idle")
+
 	# --- round 26: talents that change rules, not numbers
 	print("phase: talents")
 	var wanted := ["parry_shockwave", "reflect_fire", "backstab_dash_reset", "brazier_explosion",
@@ -1997,6 +2071,20 @@ func _run() -> void:
 	_check(complete == TalentsData.LIST.size(),
 		"every talent carries id/name/latin/icon/cost/school/levels/effect (%d/%d)"
 		% [complete, TalentsData.LIST.size()])
+	var voiced := 0
+	var vivid := 0
+	for td in TalentsData.LIST:
+		var fl := Loc.l(td.get("flavor", ""))
+		var eff := Loc.l(td["effect"])
+		if fl.length() >= 20:
+			voiced += 1
+		if eff.length() >= 110 and eff.contains(" ") and _has_digit(eff):
+			vivid += 1
+	_check(voiced == TalentsData.LIST.size(),
+		"every talent has its voice of the sand (%d/%d)" % [voiced, TalentsData.LIST.size()])
+	_check(vivid == TalentsData.LIST.size(),
+		"every talent reads as a sentence with its numbers inside (%d/%d)"
+		% [vivid, TalentsData.LIST.size()])
 	_check(unique_ids.size() == TalentsData.LIST.size(), "talent ids are unique")
 	_check(keyed == TalentsData.LIST.size(), "is_keystone is a real flag on every talent")
 	var keystones: Array = TalentsData.keystones()
@@ -2104,6 +2192,13 @@ func _run() -> void:
 			"the legendary talent is on the screen")
 		_check(blob.to_upper().contains(Loc.t("barracks.view.talents").to_upper()),
 			"the register switch is on the screen")
+		var voice_cards := 0
+		for td in TalentsData.LIST:
+			var fl2 := Loc.l(td.get("flavor", ""))
+			if fl2 != "" and blob.contains(fl2):
+				voice_cards += 1
+		_check(voice_cards == TalentsData.LIST.size(),
+			"every card prints its flavour line (%d/%d)" % [voice_cards, TalentsData.LIST.size()])
 
 	# ---- every talent of the brief, bought for the trigger pass (keystones last)
 	Save.laurels = 6000

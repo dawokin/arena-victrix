@@ -226,6 +226,28 @@ func _run() -> void:
 		cam.current = true
 		await _wait(0.5)
 		await _shot("06-rig")
+		# round 27: the charge caught at the punch — the board driven out, the
+		# blade cutting from behind it, the shoulder behind both. The body is
+		# stepped by hand so the frame lands on the beat and not wherever the
+		# frame clock happens to be.
+		ply.set_process(false)
+		ply._set_state("bash")
+		var charge_t := 0.0
+		while charge_t < 0.19:
+			ply.state_t = charge_t
+			ply._animate(0.016)
+			charge_t += 0.016
+		# hold the beat: the board is on a spring, so it needs a few frames at
+		# full reach before the frame is worth looking at
+		var hold := 0
+		while hold < 4:
+			ply.state_t = 0.19
+			ply._animate(0.016)
+			hold += 1
+		await _wait(0.2)
+		await _shot("09-bash")
+		ply.set_process(true)
+		ply._set_state("idle")
 		cam.queue_free()
 		if arena.camera != null:
 			arena.camera.make_current()
