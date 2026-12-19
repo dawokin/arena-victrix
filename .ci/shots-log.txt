@@ -24,11 +24,11 @@ WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using th
 WARNING: DoF blur is only available when using the Forward+ or Mobile renderers.
      at: camera_attributes_set_dof_blur (servers/rendering/storage/camera_attributes_storage.cpp:70)
   shot user://shots/03-arena.png 1600x900 err=0
-telegraph shot: parry arc verts=408 progress=0.92 wedge verts=147 kind=1 trail points=5
+telegraph shot: parry arc verts=408 progress=0.92 wedge verts=147 kind=1 trail points=6
   shot user://shots/08-telegraph.png 1600x900 err=0
 REPORT meshes=1644
-REPORT camera pos=(-0.496886, 16.5, 11.33941) rot_deg=(-54.0, 0.0, 0.0) fov=42.0410041809082
-REPORT player pos=(-0.500377, 0.0, -3.704225) scale=(1.0, 1.0, 1.0) visible=true
+REPORT camera pos=(0.064522, 16.5, 12.8118) rot_deg=(-54.0, 0.0, 0.0) fov=42.0581817626953
+REPORT player pos=(0.057376, 0.0, -2.200916) scale=(1.0, 1.0, 1.0) visible=true
 REPORT player mesh count=206
    player mesh PlayerRing local_size=(1.6, 0.14, 1.6) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.045, 0.0)
    player mesh PlayerChevron local_size=(0.34, 0.22, 0.12) scale=(1.0, 1.0, 1.0) pos=(0.0, 2.72, 0.0)
@@ -231,7 +231,7 @@ REPORT player mesh count=206
    player mesh CapeFold3_1 local_size=(0.03, 0.2668, 0.02) scale=(1.0, 1.0, 1.0) pos=(0.1079, -0.1334, 0.012)
    player mesh CapeHem local_size=(0.555, 0.035, 0.03) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.27, 0.02)
    player mesh @MeshInstance3D@1682 local_size=(1.334, 0.005, 1.334) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.017, 0.0)
-   player mesh @MeshInstance3D@1683 local_size=(1.829197, 0.00001, 1.828616) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.023, 0.0)
+   player mesh @MeshInstance3D@1683 local_size=(1.829881, 0.00001, 1.785187) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.023, 0.0)
    player mesh @MeshInstance3D@1684 local_size=(0.110019, 0.00001, 0.006754) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.023, 0.0)
    player mesh @MeshInstance3D@1685 local_size=(1.44, 0.086603, 1.44) scale=(1.0, 0.6, 1.0) pos=(0.0, 0.05, 0.0)
    player mesh HealthPlate local_size=(1.15, 0.17, 0.0) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.0)
@@ -241,15 +241,15 @@ REPORT run wave=1 training=false loc={ "id": "colosseum", "order": 0, "name": { 
    biggest Cornice vol=1155 gpos=(0.0, 3.32, 0.0) local_aabb=(41.84, 0.66, 41.84) gscale=(1.0, 1.0, 1.0)
    biggest Sand vol=960 gpos=(0.0, -0.3, 0.0) local_aabb=(40.0, 0.6, 40.0) gscale=(1.0, 1.0, 1.0)
    biggest @MeshInstance3D@1079 vol=905 gpos=(0.0, 3.2, 0.0) local_aabb=(41.72, 0.52, 41.72) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1382 vol=65 gpos=(-31.91559, 2.5, -3.875254) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1381 vol=65 gpos=(-32.15, 2.5, -0.0) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1380 vol=65 gpos=(-31.91559, 2.5, 3.875254) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
    biggest @MeshInstance3D@1377 vol=65 gpos=(-30.06077, 2.5, 11.40055) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
    biggest @MeshInstance3D@1376 vol=65 gpos=(-28.46741, 2.5, 14.94085) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1375 vol=65 gpos=(-26.45893, 2.5, 18.26328) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1373 vol=65 gpos=(-21.31939, 2.5, 24.06462) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1371 vol=65 gpos=(-18.26328, 2.5, 26.45893) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
   shot user://shots/04-pause.png 1600x900 err=0
   shot user://shots/06-rig.png 1600x900 err=0
   shot user://shots/09-bash.png 1600x900 err=0
-  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(1.487689, 0.122791, -8.233171) victim_pos=(0.981463, 0.0, -8.738266)
+  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(0.40491, 0.110233, -7.261847) victim_pos=(-0.223252, 0.0, -7.77947)
   shot user://shots/07-ragdoll.png 1600x900 err=0
   shot user://shots/05-overhead.png 1600x900 err=0
 === shots: 10 ===
