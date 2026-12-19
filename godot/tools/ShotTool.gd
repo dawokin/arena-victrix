@@ -264,13 +264,15 @@ func _run() -> void:
 			hold += 1
 		# the charge is a close-up: a low 3/4 from the shield side, so the board
 		# punches across the frame and the blade reads behind its edge
-		cam.fov = 34.0
-		# the pose faces yaw 0 (the body was frozen facing +Z above), so the
-		# frame is built on that axis rather than on wherever the mouse was
+		cam.fov = 36.0
+		# the pose faces yaw 0 (the body was frozen facing +Z above), so the frame
+		# is built on that axis rather than on wherever the mouse was. The camera
+		# stands off the shield shoulder: the board fills the silhouette and the
+		# blade shows behind its edge.
 		var f27 := Vector3(0.0, 0.0, 1.0)
 		var s27 := Vector3(1.0, 0.0, 0.0)
-		cam.global_position = ply.global_position + f27 * 3.1 + s27 * 1.6 + Vector3(0, 1.6, 0)
-		cam.look_at(ply.global_position + Vector3(0, 1.15, 0), Vector3.UP)
+		cam.global_position = ply.global_position + s27 * 2.9 + f27 * 1.0 + Vector3(0, 1.45, 0)
+		cam.look_at(ply.global_position + Vector3(0, 1.05, 0), Vector3.UP)
 		await _wait(0.2)
 		await _shot("09-bash")
 		ply.set_process(true)
