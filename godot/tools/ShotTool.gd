@@ -248,8 +248,9 @@ func _run() -> void:
 		# stepped by hand so the frame lands on the beat and not wherever the
 		# frame clock happens to be.
 		ply.set_process(false)
-		# the body keeps the facing it had, and the flash of the beating it was
-		# taking is wiped: a red gladiator reads as a bug, not as a charge
+		# untouchable while the frame is posed: a frozen body cannot shake off
+		# the hit flash, and a red gladiator reads as a bug, not as a charge
+		ply.invuln_t = 5.0
 		ply.flash_t = 0.0
 		ply._clear_flash()
 		ply._set_state("bash")
@@ -274,9 +275,10 @@ func _run() -> void:
 		# frame, and the blade cuts out past its edge towards the lens.
 		var f27 := Vector3(sin(ply.yaw), 0.0, cos(ply.yaw))
 		var s27 := Vector3(cos(ply.yaw), 0.0, -sin(ply.yaw))
-		cam.global_position = ply.global_position + f27 * 2.7 + s27 * 1.1 + Vector3(0, 1.45, 0)
+		cam.global_position = ply.global_position + f27 * 3.0 - s27 * 1.9 + Vector3(0, 1.75, 0)
 		cam.look_at(ply.global_position + Vector3(0, 1.05, 0), Vector3.UP)
 		await _wait(0.2)
+		ply._clear_flash()
 		await _shot("09-bash")
 		ply.set_process(true)
 		ply._set_state("idle")
