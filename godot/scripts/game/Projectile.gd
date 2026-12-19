@@ -1,6 +1,8 @@
 extends Node3D
 ## Simple straight-line projectile for javelins and arrows.
 
+const Talents = preload("res://scripts/data/TalentsData.gd")
+
 var arena = null
 var source = null
 var dir: Vector3 = Vector3.FORWARD
@@ -10,6 +12,9 @@ var life: float = 2.4
 var hit_radius: float = 0.5
 var tint: Color = Color.WHITE
 var reflected: bool = false
+## «Солнечный диск»: a reflected missile flies half again as fast and sets the
+## target alight on impact.
+var ignites: bool = false
 var _mat: StandardMaterial3D = null
 
 
@@ -50,7 +55,16 @@ func reflect(new_source) -> void:
 	damage *= 2.0
 	reflected = true
 	life = maxf(life, 1.8)
-	tint = Color("5ef0c0")
+	# «Солнечный диск»: the sun disc talent turns the comeback into a fast,
+	# burning dart instead of a slow lob back down the lane
+	if Save.has_talent("reflect_fire"):
+		var def: Dictionary = Talents.get_talent("reflect_fire")
+		var lv: int = Save.get_talent_level("reflect_fire")
+		speed *= Talents.value_at(def, "speed_mult", lv, 1.5)
+		ignites = true
+		tint = Color("ffb347")
+	else:
+		tint = Color("5ef0c0")
 	if _mat != null:
 		_mat.albedo_color = tint
 		_mat.emission = tint
@@ -74,6 +88,11 @@ func _process(delta: float) -> void:
 		var flat = Vector2(t.position.x - position.x, t.position.z - position.z).length()
 		if flat < hit_radius + float(t.radius):
 			t.take_damage(damage, position, source, {"knock": 3.0})
+			if ignites and t.has_method("apply_bleed") and bool(t.get("alive")):
+				var def: Dictionary = Talents.get_talent("reflect_fire")
+				var lv: int = Save.get_talent_level("reflect_fire")
+				t.apply_bleed(Talents.value_at(def, "burn_dps", lv, 9.0), Talents.value_at(def, "burn_time", lv, 3.0))
+				arena.fx_embers(position)
 			arena.fx_blood(position, dir)
 			queue_free()
 			return

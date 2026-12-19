@@ -3,6 +3,7 @@ extends "res://scripts/game/Fighter.gd"
 ## telegraphed windup (green = parryable, red = not), strike, recover, block.
 
 const Enemies = preload("res://scripts/data/Enemies.gd")
+const Talents = preload("res://scripts/data/TalentsData.gd")
 
 var target = null
 var arch_id: String = "pit_fighter"
@@ -294,6 +295,24 @@ func current_attack() -> AttackData:
 	if telegraph != null and telegraph.attack != null:
 		return telegraph.attack
 	return null
+
+
+## «Пироман Колизея»: an enemy who burns to death in a brazier bursts into
+## sparks and sets his own line alight before the body even hits the sand.
+func die() -> void:
+	if alive and str(faction) == "enemy" and not is_ally and last_hit_brazier \
+			and arena != null and Save.has_talent("brazier_explosion"):
+		var def: Dictionary = Talents.get_talent("brazier_explosion")
+		var lv: int = Save.get_talent_level("brazier_explosion")
+		var radius_v: float = Talents.value_at(def, "radius", lv, 3.0)
+		var dmg: float = Talents.value_at(def, "damage", lv, 26.0)
+		var burn: float = Talents.value_at(def, "burn_dps", lv, 9.0)
+		var burn_t: float = Talents.value_at(def, "burn_time", lv, 3.0)
+		var caught: int = arena.brazier_explosion(position, radius_v, dmg, self, burn, burn_t)
+		arena.fx_tag(position + Vector3(0.0, 2.8, 0.0), Loc.t("talents.proc.pyromancer"), Color("ff9a4d"))
+		if caught > 0:
+			arena.fx_ring(position, radius_v, Color("ff7a2a"))
+	super.die()
 
 
 func _on_strike() -> void:

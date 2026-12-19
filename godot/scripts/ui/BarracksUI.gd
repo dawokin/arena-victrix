@@ -8,9 +8,16 @@ const Art = preload("res://scripts/ui/UiArt.gd")
 const FALLBACK_PLATES := {"phoenix": "revive", "arms": "special"}
 const Locations = preload("res://scripts/data/Locations.gd")
 const Upgrades = preload("res://scripts/data/Upgrades.gd")
+const Talents = preload("res://scripts/data/TalentsData.gd")
 const Waves = preload("res://scripts/data/Waves.gd")
 const Enemies = preload("res://scripts/data/Enemies.gd")
 
+## Two registers of power live here: upgrades raise numbers, talents change the
+## rules of the arena. `view` picks which one the grid is showing.
+const TALENT_LEGEND := Color("8c1c1c")
+const TALENT_GOLD := Color("eab308")
+
+var view: String = "upgrades"
 var filter: String = "all"
 var laurel_label: Label = null
 var grid: GridContainer = null
@@ -58,21 +65,32 @@ func _build() -> void:
 	right.add_theme_constant_override("separation", 8)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(right)
-	right.add_child(_build_filters())
+	right.add_child(_build_view_switch())
+	if view == "talents":
+		right.add_child(_build_school_filters())
+	else:
+		right.add_child(_build_filters())
 	var scroll = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	right.add_child(scroll)
-	grid = GridContainer.new()
-	grid.columns = 3
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
-	scroll.add_child(grid)
-	for def in Upgrades.LIST:
-		if filter != "all" and str(def["category"]) != filter:
-			continue
-		grid.add_child(_build_upgrade(def))
+	var content = VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 8)
+	scroll.add_child(content)
+	if view == "talents":
+		_build_talent_sections(content)
+	else:
+		grid = GridContainer.new()
+		grid.columns = 3
+		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_theme_constant_override("h_separation", 8)
+		grid.add_theme_constant_override("v_separation", 8)
+		content.add_child(grid)
+		for def in Upgrades.LIST:
+			if filter != "all" and str(def["category"]) != filter:
+				continue
+			grid.add_child(_build_upgrade(def))
 	SFXManager.hook_buttons(self, -12.0)
 
 
@@ -222,6 +240,17 @@ func _build_progress() -> Control:
 		line.add_child(Ui.stretch(true, false))
 		line.add_child(Ui.label(str(arr[1]), 12, Ui.TEXT))
 		v.add_child(line)
+	# the talent tree has its own meter: rules learned, not levels bought
+	var talent_row = HBoxContainer.new()
+	talent_row.add_child(Ui.label(Loc.t("barracks.talents.studied").to_upper(), 9, Ui.MUTED))
+	talent_row.add_child(Ui.stretch(true, false))
+	var talent_line = "%d/%d" % [Save.talent_owned(), Talents.LIST.size()]
+	talent_row.add_child(Ui.label(talent_line, 12, Ui.TEXT))
+	v.add_child(talent_row)
+	var talent_meter = Ui.bar(Color("c084fc"), 5)
+	talent_meter.max_value = 100.0
+	talent_meter.value = clampf(float(Save.talent_owned()) / float(maxi(Talents.LIST.size(), 1)), 0.0, 1.0) * 100.0
+	v.add_child(talent_meter)
 	v.add_child(Ui.wrapped(Loc.t("barracks.progress.hint"), 9, Ui.MUTED))
 	return panel
 
@@ -250,6 +279,188 @@ func _build_filters() -> Control:
 	var total = Ui.label("%s %d" % [Loc.t("barracks.laurels"), Save.laurels], 12, Ui.GOLD)
 	row.add_child(total)
 	return row
+
+
+## The register switch: numbers on the left, rules on the right.
+func _build_view_switch() -> Control:
+	var row = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	var up = Ui.button(Loc.t("barracks.view.upgrades"), 11)
+	up.custom_minimum_size = Vector2(0, 30)
+	if view == "upgrades":
+		Ui.style_toggle(up, true)
+	up.pressed.connect(_on_view.bind("upgrades"))
+	row.add_child(up)
+	var tal = Ui.button(Loc.t("barracks.view.talents"), 11)
+	tal.custom_minimum_size = Vector2(0, 30)
+	if view == "talents":
+		Ui.style_toggle(tal, true)
+	tal.pressed.connect(_on_view.bind("talents"))
+	row.add_child(tal)
+	row.add_child(Ui.stretch(true, false))
+	row.add_child(Ui.label(Loc.t("barracks.talents.studied").to_upper(), 9, Ui.MUTED))
+	var counted = Ui.label("%d/%d" % [Save.talent_owned(), Talents.LIST.size()], 12, Ui.GOLD)
+	row.add_child(counted)
+	return row
+
+
+## School chips: the four gladiator archetypes plus "all".
+func _build_school_filters() -> Control:
+	var row = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	var specs: Array = [["all", Loc.t("barracks.filter.all")]]
+	for school in Talents.SCHOOLS:
+		specs.append([str(school["id"]), Loc.l(school["name"])])
+	for spec in specs:
+		var arr: Array = spec
+		var key = str(arr[0])
+		var b = Ui.button(str(arr[1]), 11)
+		b.custom_minimum_size = Vector2(0, 30)
+		if filter == key:
+			Ui.style_toggle(b, true)
+		b.pressed.connect(_on_filter.bind(key))
+		row.add_child(b)
+	row.add_child(Ui.stretch(true, false))
+	return row
+
+
+## One section per school: name, latin motto, the studied counter and a 3-wide
+## grid of cards. Keystones are gold, the legendary avatar is crimson.
+func _build_talent_sections(content: Control) -> void:
+	var intro = Ui.wrapped(Loc.t("barracks.talents.desc"), 10, Ui.MUTED)
+	content.add_child(intro)
+	for school in Talents.SCHOOLS:
+		var sid = str(school["id"])
+		if filter != "all" and filter != sid:
+			continue
+		var accent = Color(str(school["accent"]))
+		var head = HBoxContainer.new()
+		head.add_theme_constant_override("separation", 8)
+		head.add_child(Ui.label(Loc.l(school["name"]).to_upper(), 12, accent))
+		head.add_child(Ui.label(str(school["latin"]).to_upper(), 9, Ui.MUTED))
+		head.add_child(Ui.stretch(true, false))
+		var studied = Save.talents_in_school(sid)
+		var capacity = Talents.in_school(sid).size()
+		head.add_child(Ui.label("%d/%d" % [studied, capacity], 10, accent))
+		content.add_child(head)
+		content.add_child(Ui.wrapped(Loc.l(school["tagline"]), 10, Ui.MUTED))
+		var g = GridContainer.new()
+		g.columns = 3
+		g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		g.add_theme_constant_override("h_separation", 8)
+		g.add_theme_constant_override("v_separation", 8)
+		content.add_child(g)
+		for def in Talents.in_school(sid):
+			g.add_child(_build_talent(def))
+
+
+## A talent card: icon, name, latin subtitle, the mechanical effect and the
+## price in laurels. The frame is the rank of the talent — 1px accent for a
+## common talent, 2px gold for a keystone, 3px crimson for the legendary one.
+func _build_talent(def: Dictionary) -> PanelContainer:
+	var id = str(def["id"])
+	var level = Save.get_talent_level(id)
+	var max_level = Talents.max_level_of(def)
+	var accent = Talents.accent_of(def)
+	var keystone = bool(def.get("is_keystone", false))
+	var legend = bool(def.get("legend", false))
+	var maxed = level >= max_level
+	var border = accent.darkened(0.55)
+	var border_w = 1
+	if keystone:
+		border = TALENT_GOLD
+		border_w = 2
+	if legend:
+		border = TALENT_LEGEND
+		border_w = 3
+	var card = Ui.card(10)
+	var frame: StyleBoxFlat = Ui.sb(Ui.PANEL_SOFT, border, border_w, 4)
+	frame.content_margin_left = 10
+	frame.content_margin_right = 10
+	frame.content_margin_top = 6
+	frame.content_margin_bottom = 6
+	card.add_theme_stylebox_override("panel", frame)
+	card.custom_minimum_size = Vector2(0, 138)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	card.gui_input.connect(_on_talent_input.bind(id))
+	var v = VBoxContainer.new()
+	v.add_theme_constant_override("separation", 3)
+	card.add_child(v)
+	var edge_tint = accent if level > 0 or maxed else accent.darkened(0.55)
+	if keystone:
+		edge_tint = TALENT_GOLD
+	if legend:
+		edge_tint = TALENT_LEGEND
+	var edge = Ui.accent_strip(edge_tint)
+	edge.custom_minimum_size = Vector2(0, 2)
+	v.add_child(edge)
+
+	var head = HBoxContainer.new()
+	head.add_theme_constant_override("separation", 6)
+	# the illustration stays whole: STRETCH_KEEP_ASPECT_CENTERED, never cropped
+	var plate_tex: Texture2D = Art.icon(str(def["icon"]))
+	if plate_tex == null:
+		plate_tex = Art.icon("special")
+	if plate_tex != null:
+		var face = Art.picture(plate_tex, Vector2(44, 44))
+		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		head.add_child(face)
+	var title_l = Ui.label(Loc.l(def["name"]), 14, accent)
+	title_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_l.clip_text = true
+	title_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	head.add_child(title_l)
+	if legend:
+		head.add_child(Ui.badge(Loc.t("barracks.talents.legend"), Color("3a1010"), Color("ff9a8a"), 8))
+	elif keystone:
+		head.add_child(Ui.badge(Loc.t("barracks.talents.keystone"), Color("3a2c10"), TALENT_GOLD, 8))
+	v.add_child(head)
+	v.add_child(Ui.label(str(def["latin_subtitle"]).to_upper(), 9, Ui.MUTED))
+	var effect = Ui.wrapped(Loc.l(def["effect"]), 10, Ui.TEXT)
+	effect.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(effect)
+
+	var foot = HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 4)
+	foot.add_child(_pips(level, max_level, accent))
+	foot.add_child(Ui.stretch(true, false))
+	var gate_open: bool = Save.talent_gate_ok(id)
+	if maxed:
+		foot.add_child(Ui.label(Loc.t("barracks.max"), 10, Ui.GOLD))
+	elif not gate_open:
+		foot.add_child(Ui.label(Loc.tf("barracks.talents.locked", [int(def.get("requires", 0))]), 9, Ui.MUTED))
+	else:
+		var cost: int = Save.talent_cost(id)
+		var affordable: bool = Save.laurels >= cost
+		foot.add_child(Ui.label("%d" % cost, 12, Ui.GOLD if affordable else Color("7a6f60")))
+		foot.add_child(Ui.label(Loc.t("menu.laurels_short"), 9, Ui.MUTED))
+	v.add_child(foot)
+	return card
+
+
+func _on_view(key: String) -> void:
+	if view == key:
+		return
+	view = key
+	filter = "all"
+	SFXManager.play_ui("ui_economy", -10.0, 1.08)
+	_build()
+
+
+## Shot tool / smoke test hook: open the talent register directly.
+func open_talents() -> void:
+	view = "talents"
+	filter = "all"
+	_build()
+
+
+func _on_talent_input(event: InputEvent, id: String) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if Save.buy_talent(id):
+			_build()
+		else:
+			SFXManager.play_ui("shield_block", -6.0, 0.9)
 
 
 func _build_upgrade(def: Dictionary) -> PanelContainer:

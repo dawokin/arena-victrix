@@ -95,6 +95,9 @@ var flash_color: Color = Color(1.0, 0.35, 0.25)
 var _flash_dur: float = 0.1
 var hit_lean: float = 0.0
 const FLASH_TIME := 0.1
+## The last blow that landed was a brazier's fire. The «Пироман Колизея» talent
+## reads this in `die()`: a body that burns to death explodes into sparks.
+var last_hit_brazier: bool = false
 
 var _run_phase: float = 0.0
 var _base_colors: Array = []
@@ -443,6 +446,7 @@ func in_arc(target: Node3D, arc_deg: float, reach: float) -> bool:
 
 func take_damage(amount: float, from_pos: Vector3, attacker = null, opts: Dictionary = {}) -> Dictionary:
 	var res = {"damage": 0.0, "blocked": false, "parried": false}
+	last_hit_brazier = bool(opts.get("brazier", false))
 	if not alive or invuln_t > 0.0:
 		return res
 	# environment damage (hazard ticks, body collisions) can never shave a

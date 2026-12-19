@@ -112,6 +112,14 @@ func _run() -> void:
 	await _wait(0.8)
 	await _shot("02-barracks")
 
+	# the talent register: gold keystones and one crimson legendary on the same
+	# screen as the numbers, so the frame shows both registers of the barracks
+	var barracks_screen = App.host.get_child(0) if App.host != null and App.host.get_child_count() > 0 else null
+	if barracks_screen != null and barracks_screen.has_method("open_talents"):
+		barracks_screen.open_talents()
+		await _wait(0.7)
+		await _shot("02b-talents")
+
 	App.start_run("colosseum", false)
 	await _wait(6.5)
 	await _shot("03-arena")

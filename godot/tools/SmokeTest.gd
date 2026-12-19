@@ -13,6 +13,7 @@ const RagdollData = preload("res://scripts/game/Ragdoll.gd")
 const RigData = preload("res://scripts/game/CharacterRigBuilder.gd")
 const FxData = preload("res://scripts/game/Fx.gd")
 const BoonsData = preload("res://scripts/data/Boons.gd")
+const TalentsData = preload("res://scripts/data/TalentsData.gd")
 const ColosseumData = preload("res://scripts/game/ColosseumBuilder.gd")
 
 var failures: Array = []
@@ -1960,6 +1961,401 @@ func _run() -> void:
 		var head_roll: float = (prig25["head"] as Node3D).rotation.z
 		_check(absf(head_roll + torso_roll * 0.55) < 0.02,
 			"the neck cancels the chest roll so the gaze stays level")
+
+	# --- round 26: talents that change rules, not numbers
+	print("phase: talents")
+	var wanted := ["parry_shockwave", "reflect_fire", "backstab_dash_reset", "brazier_explosion",
+		"combo_bleed", "execute_berserk_extend", "berserk_thorns", "crowd_drops",
+		"double_contract_rewards", "phoenix_revive"]
+	var found := 0
+	for wid in wanted:
+		if not TalentsData.get_talent(str(wid)).is_empty():
+			found += 1
+	_check(found == wanted.size(), "all ten requested talents exist (%d/%d)" % [found, wanted.size()])
+	_check(TalentsData.LIST.size() >= wanted.size(),
+		"the registry holds every talent (%d entries)" % TalentsData.LIST.size())
+	var school_cover := 0
+	for sdef in TalentsData.SCHOOLS:
+		if TalentsData.in_school(str(sdef["id"])).size() >= 2:
+			school_cover += 1
+	_check(TalentsData.SCHOOLS.size() == 4 and school_cover == 4,
+		"four schools, each with its own talents (%d/%d)" % [school_cover, 4])
+	var complete := 0
+	var unique_ids := {}
+	var keyed := 0
+	for td in TalentsData.LIST:
+		unique_ids[str(td["id"])] = true
+		var has_all: bool = td.has("id") and td.has("name") and td.has("latin_subtitle") \
+			and td.has("icon") and td.has("cost") and td.has("category") \
+			and td.has("max_level") and td.has("is_keystone") and td.has("effect")
+		if has_all and Loc.l(td["name"]) != "" and Loc.l(td["effect"]) != "" \
+				and str(td["latin_subtitle"]) != "" and int(td["cost"]) > 0 \
+				and Art.icon(str(td["icon"])) != null:
+			complete += 1
+		if typeof(td["is_keystone"]) == TYPE_BOOL:
+			keyed += 1
+	_check(complete == TalentsData.LIST.size(),
+		"every talent carries id/name/latin/icon/cost/school/levels/effect (%d/%d)"
+		% [complete, TalentsData.LIST.size()])
+	_check(unique_ids.size() == TalentsData.LIST.size(), "talent ids are unique")
+	_check(keyed == TalentsData.LIST.size(), "is_keystone is a real flag on every talent")
+	var keystones: Array = TalentsData.keystones()
+	_check(keystones.size() >= 3, "the tree has keystones (%d)" % keystones.size())
+	_check(TalentsData.get_talent("phoenix_revive").has("legend"),
+		"«Аватара Марса» is flagged legendary")
+	var gated := 0
+	for kd in keystones:
+		if int(kd.get("requires", 0)) > 0:
+			gated += 1
+	_check(gated == keystones.size(), "every keystone names a school requirement")
+
+	# ---- the save file owns the talents
+	var keep_laurels_t: int = Save.laurels
+	var keep_talents: Dictionary = Save.talents.duplicate(true)
+	for def_t in TalentsData.LIST:
+		Save.talents[str(def_t["id"])] = 0
+	Save.laurels = 5000
+	_check(not Save.has_talent("parry_shockwave"), "a fresh save owns no talents")
+	_check(not Save.talent_gate_ok("parry_shockwave"),
+		"a keystone stays shut until its school has been studied")
+	_check(not Save.can_buy_talent("parry_shockwave"), "the shut keystone cannot be bought")
+	var laurels_before_t: int = Save.laurels
+	_check(Save.buy_talent("reflect_fire"), "a school talent is bought with laurels")
+	_check(Save.has_talent("reflect_fire") and Save.get_talent_level("reflect_fire") == 1,
+		"has_talent / get_talent_level report the purchase")
+	_check(Save.laurels < laurels_before_t, "the talent cost laurels")
+	_check(Save.talent_gate_ok("parry_shockwave"),
+		"one talent of the school opens its keystone")
+	_check(Save.buy_talent("parry_shockwave"), "the keystone can now be bought")
+	var keystone_cost_1: int = Save.talent_cost("parry_shockwave")
+	_check(Save.buy_talent("parry_shockwave"), "a second rank of the keystone is offered")
+	_check(Save.get_talent_level("parry_shockwave") == 2, "the keystone climbs to rank II")
+	_check(Save.talent_cost("parry_shockwave") > keystone_cost_1, "rank II costs more than rank I")
+	var shock_def: Dictionary = TalentsData.get_talent("parry_shockwave")
+	var radius_i := TalentsData.value_at(shock_def, "radius", 1, 0.0)
+	var radius_ii := TalentsData.value_at(shock_def, "radius", 2, 0.0)
+	_check(radius_ii > radius_i, "the ranked radius is wider than the base one (%.1f → %.1f m)"
+		% [radius_i, radius_ii])
+	Save.save_game()
+	Save.load_game()
+	_check(Save.has_talent("parry_shockwave") and Save.get_talent_level("parry_shockwave") == 2,
+		"talents survive a save/load round trip")
+	var tcfg := ConfigFile.new()
+	var tcfg_err := tcfg.load(Save.SAVE_PATH)
+	_check(tcfg_err == OK and tcfg.has_section("talents")
+			and int(tcfg.get_value("talents", "parry_shockwave", 0)) == 2,
+		"talents live in their own [talents] section of the cfg")
+	_check(Save.talent_owned() == 2 and Save.talent_ranks() == 3 and Save.talents_in_school("murmillo") == 2,
+		"the collection counters follow the purchases (%d owned, %d ranks)"
+		% [Save.talent_owned(), Save.talent_ranks()])
+
+	# ---- the barracks draws the register: gold keystones, crimson legend
+	App.show_barracks()
+	await _wait(0.5)
+	var tb_steps := 0
+	while tb_steps < 30 and _screen_name() != "BarracksUI.gd":
+		App.show_barracks()
+		await _wait(0.2)
+		tb_steps += 1
+	await _wait(0.3)
+	var bs = _screen()
+	_check(bs != null and bs.has_method("open_talents"), "the barracks opens the talent register")
+	if bs != null and bs.has_method("open_talents"):
+		bs.open_talents()
+		await _wait(0.35)
+		var gold := 0
+		var crimson := 0
+		for node in bs.find_children("*", "PanelContainer", true, false):
+			var card_p := node as PanelContainer
+			var sbx: StyleBox = card_p.get_theme_stylebox("panel")
+			if not (sbx is StyleBoxFlat):
+				continue
+			var flat := sbx as StyleBoxFlat
+			if flat.border_width_left >= 2 and flat.border_color.is_equal_approx(Ui.GOLD):
+				gold += 1
+			if flat.border_width_left >= 3 and flat.border_color.is_equal_approx(Color("8c1c1c")):
+				crimson += 1
+		_check(gold >= 3, "keystone cards wear a gold frame (%d)" % gold)
+		_check(crimson >= 1, "the legendary avatar wears a crimson frame (%d)" % crimson)
+		var talent_icons := 0
+		var whole := 0
+		for pic in _art_pictures(bs):
+			var rect := pic as TextureRect
+			if rect.texture == null:
+				continue
+			var atlas: AtlasTexture = rect.texture as AtlasTexture
+			if atlas == null or atlas.atlas == null:
+				continue
+			if not str(atlas.atlas.resource_path).ends_with("ability_icons.png"):
+				continue
+			talent_icons += 1
+			if rect.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_CENTERED \
+					and rect.expand_mode == TextureRect.EXPAND_IGNORE_SIZE:
+				whole += 1
+		_check(talent_icons >= TalentsData.LIST.size(),
+			"every talent card carries its icon (%d)" % talent_icons)
+		_check(whole == talent_icons,
+			"talent icons are drawn whole, never cropped (%d/%d)" % [whole, talent_icons])
+		var blob := ""
+		for node in bs.find_children("*", "Label", true, false):
+			blob += str((node as Label).text) + "\n"
+		_check(blob.to_upper().contains("IMPETUS REPULSUS"), "the card carries the latin subtitle")
+		_check(blob.contains(Loc.l(TalentsData.get_talent("phoenix_revive")["name"])),
+			"the legendary talent is on the screen")
+		_check(blob.to_upper().contains(Loc.t("barracks.view.talents").to_upper()),
+			"the register switch is on the screen")
+
+	# ---- every talent of the brief, bought for the trigger pass (keystones last)
+	Save.laurels = 6000
+	var buy_pass := 0
+	while buy_pass < 2:
+		for wid in wanted:
+			var bdef: Dictionary = TalentsData.get_talent(str(wid))
+			var is_key: bool = bool(bdef.get("is_keystone", false))
+			if is_key != (buy_pass == 1):
+				continue
+			var tries := 0
+			while not Save.has_talent(str(wid)) and tries < 3:
+				if not Save.buy_talent(str(wid)):
+					break
+				tries += 1
+		buy_pass += 1
+	var missing := 0
+	for wid in wanted:
+		if not Save.has_talent(str(wid)):
+			missing += 1
+	_check(missing == 0, "every talent of the brief can be bought (%d missing)" % missing)
+
+	# ---- triggers: every talent has a live event behind it
+	App.start_run("colosseum", false)
+	await _wait(0.9)
+	var tl = _screen()
+	_check(tl != null and tl.player != null, "arena for the talent phase (%s)" % _screen_name())
+	if tl != null and tl.player != null:
+		var tp = tl.player
+		tp.hp = tp.max_hp
+		tp.invuln_t = 0.0
+		tl.spawn_enemy("pit_fighter", false, "", "enemy")
+		await _frames(2)
+		var ring_foe = null
+		for e in tl.hostiles_of(tp):
+			ring_foe = e
+		if ring_foe != null:
+			ring_foe.position = tp.position + tp.forward() * 1.6
+			ring_foe.stun_t = 0.0
+			ring_foe.spawn_invuln = 0.0
+			ring_foe.spawn_grace = 0.0
+			# a parry without the talent does not shove the ring
+			Save.talents["parry_shockwave"] = 0
+			tp.blocking = true
+			tp.shield.blocking = true
+			tp.shield.parry_t = 0.2
+			tp.shield.cooldown_t = 0.0
+			var plain_parry: bool = tp._check_parry(null)
+			_check(plain_parry, "a perfect parry still lands without the talent")
+			_check(ring_foe.stun_t < 0.5, "without «Ответный раскат» the parry has no wave")
+			# with the talent the wave stuns and bites
+			ring_foe.hp = ring_foe.max_hp
+			ring_foe.stun_t = 0.0
+			var foe_hp_before: float = ring_foe.hp
+			Save.talents["parry_shockwave"] = 2
+			tp.counter_charge = 1.0
+			tp.shield.parry_t = 0.2
+			tp.shield.cooldown_t = 0.0
+			var loud_parry: bool = tp._check_parry(null)
+			_check(loud_parry, "the parry still resolves with the talent on")
+			_check(ring_foe.stun_t >= 1.0,
+				"«Ответный раскат» stuns the ring for 1.2 s (%.2f)" % ring_foe.stun_t)
+			_check(ring_foe.hp < foe_hp_before, "the shockwave deals real damage (%.0f → %.0f)"
+				% [foe_hp_before, ring_foe.hp])
+			tp.counter_charge = 1.0
+			tp.counter_t = 0.0
+			tp.blocking = false
+			tp.shield.blocking = false
+			tp.shield.parry_t = 0.0
+		if ring_foe != null and is_instance_valid(ring_foe) and ring_foe.alive:
+			# «Солнечный диск»: a reflected missile flies faster and burns
+			var proj_script_t = load("res://scripts/game/Projectile.gd")
+			var shot_t = proj_script_t.new()
+			tl.add_child(shot_t)
+			shot_t.setup(tl, ring_foe, tp.position + Vector3(2.0, 1.0, 0.0), Vector3.LEFT, 9.0, Color.WHITE)
+			var base_speed: float = shot_t.speed
+			shot_t.reflect(tp)
+			_check(shot_t.speed > base_speed * 1.4,
+				"«Солнечный диск» speeds the comeback by half (%.0f → %.0f m/s)"
+				% [base_speed, shot_t.speed])
+			_check(shot_t.ignites, "the reflected missile carries fire")
+			shot_t.position = ring_foe.position
+			ring_foe.bleed_t = 0.0
+			shot_t._process(0.016)
+			_check(ring_foe.bleed_t > 0.0, "the burning steel leaves the target alight (%.1f dps)"
+				% ring_foe.bleed_dps)
+			# «Призрак песка»: a backstab gives the dash back
+			tp.dash_cd = 4.0
+			ring_foe.position = tp.position + Vector3(0.0, 0.0, 1.6)
+			ring_foe.yaw = 0.0
+			tp.yaw = 0.0
+			tp.counter_charge = 1.0
+			tp._hit_enemy(ring_foe, 4.0, 0.0, 0.0)
+			_check(tp.dash_cd <= 0.01, "a backstab resets the dash (%.2f s left)" % tp.dash_cd)
+		# «Кровавый вихрь»: the third link opens a wound
+		var bleed_foe = null
+		tl.spawn_enemy("murmillo", false, "", "enemy")
+		await _frames(2)
+		for e in tl.hostiles_of(tp):
+			if e != ring_foe:
+				bleed_foe = e
+		if bleed_foe != null:
+			bleed_foe.position = tp.position + tp.forward() * 1.4
+			bleed_foe.spawn_invuln = 0.0
+			bleed_foe.spawn_grace = 0.0
+			bleed_foe.bleed_t = 0.0
+			tp.combo = 2
+			tp.counter_charge = 1.0
+			tp._hit_enemy(bleed_foe, 3.0, 0.0, 0.0)
+			_check(bleed_foe.bleed_t <= 0.0, "the second link of the chain does not bleed")
+			tp.combo = 3
+			tp.counter_charge = 1.0
+			tp._hit_enemy(bleed_foe, 3.0, 0.0, 0.0)
+			_check(bleed_foe.bleed_t > 0.0 and bleed_foe.bleed_dps > 0.0,
+				"the third link of the chain causes bleeding (%.1f dps)" % bleed_foe.bleed_dps)
+			tp.combo = 0
+		# «Второе дыхание»: an execution feeds the rage
+		tp.berserk_t = 3.0
+		tp.hp = tp.max_hp * 0.4
+		tp.invuln_t = 0.0
+		var berserk_before: float = tp.berserk_t
+		var hp_before_exec_t: float = tp.hp
+		var victim_t = null
+		tl.spawn_enemy("pit_fighter", false, "", "enemy")
+		await _frames(2)
+		for e in tl.hostiles_of(tp):
+			victim_t = e
+		if victim_t != null:
+			victim_t.position = tp.position + tp.forward() * 1.2
+			victim_t.spawn_invuln = 0.0
+			victim_t.spawn_grace = 0.0
+			tp._land_execution(victim_t)
+			_check(tp.berserk_t > berserk_before + 1.0,
+				"«Второе дыхание» extends the berserk (%.1f → %.1f s)" % [berserk_before, tp.berserk_t])
+			_check(tp.hp > hp_before_exec_t + tp.max_hp * 0.10,
+				"the execution also heals fifteen percent (%.0f → %.0f)" % [hp_before_exec_t, tp.hp])
+			tp._set_state("idle")
+			tp.knock_vel = Vector3.ZERO
+		# «Холодная ярость»: the guard holds in berserk and bites back
+		tp.berserk_t = 4.0
+		tp.invuln_t = 0.0
+		var guard_foe = null
+		tl.spawn_enemy("pit_fighter", false, "", "enemy")
+		await _frames(2)
+		for e in tl.hostiles_of(tp):
+			guard_foe = e
+		if guard_foe != null:
+			guard_foe.position = tp.position + tp.forward() * 1.3
+			guard_foe.spawn_invuln = 0.0
+			guard_foe.spawn_grace = 0.0
+			guard_foe.hp = guard_foe.max_hp
+			tp.blocking = true
+			tp.shield.blocking = true
+			tp.shield.parry_t = 0.0
+			tp.shield.cooldown_t = 2.0
+			var crush: String = tp.shield.resolve_hit(guard_foe, AttackPresets.heavy(0.4, 6.0))
+			_check(crush == "block", "in berserk a crushing blow does not break the guard (%s)" % crush)
+			var attacker_hp: float = guard_foe.hp
+			tp.take_damage(20.0, guard_foe.position, guard_foe, {})
+			_check(guard_foe.hp < attacker_hp,
+				"«Холодная ярость» throws the blocked damage back (%.0f → %.0f)"
+				% [attacker_hp, guard_foe.hp])
+			tp.berserk_t = 0.0
+			tp.shield.parry_t = 0.0
+			var cold_crush: String = tp.shield.resolve_hit(guard_foe, AttackPresets.heavy(0.4, 6.0))
+			_check(cold_crush == "break", "outside berserk the same blow breaks the guard")
+			tp.blocking = false
+			tp.shield.blocking = false
+		# «Пироман Колизея»: a body that burns takes its brothers with it
+		tl.spawn_enemy("pit_fighter", false, "", "enemy")
+		tl.spawn_enemy("pit_fighter", false, "", "enemy")
+		await _frames(2)
+		var pick: Array = tl.hostiles_of(tp)
+		if pick.size() >= 2:
+			var burned = pick[pick.size() - 1]
+			var neighbour = pick[pick.size() - 2]
+			burned.position = Vector3(4.0, 0.0, 4.0)
+			neighbour.position = Vector3(5.2, 0.0, 4.0)
+			burned.spawn_invuln = 0.0
+			burned.spawn_grace = 0.0
+			neighbour.spawn_invuln = 0.0
+			neighbour.spawn_grace = 0.0
+			neighbour.hp = neighbour.max_hp
+			neighbour.bleed_t = 0.0
+			var neighbour_hp: float = neighbour.hp
+			burned.take_damage(9999.0, burned.position, tp, {"brazier": true})
+			_check(not burned.alive, "the brazier kill lands")
+			_check(neighbour.hp < neighbour_hp,
+				"«Пироман Колизея» bursts and scorches the neighbour (%.0f → %.0f)"
+				% [neighbour_hp, neighbour.hp])
+			_check(neighbour.bleed_t > 0.0, "the neighbour is set alight by the sparks")
+		# «Рёв трибун»: a roaring crowd drops coin and medicine
+		tl.run.crowd = 0.9
+		var drops_before: int = tl.pickup_count()
+		tp._maybe_crowd_drop(tp.position + Vector3(5.0, 0.0, 0.0), true)
+		_check(tl.pickup_count() == drops_before + 1,
+			"a crit or execution above 70%% approval drops a reward (%d)" % tl.pickup_count())
+		tl.run.crowd = 0.2
+		tp._maybe_crowd_drop(tp.position + Vector3(6.0, 0.0, 0.0), true)
+		_check(tl.pickup_count() == drops_before + 1, "below 70%% the stands keep their purse shut")
+		Save.talents["crowd_drops"] = 0
+		tl.run.crowd = 0.9
+		tp._maybe_crowd_drop(tp.position + Vector3(7.0, 0.0, 0.0), true)
+		_check(tl.pickup_count() == drops_before + 1, "without the talent nothing drops")
+		Save.talents["crowd_drops"] = 1
+		# the drops themselves: walk over them
+		var coin = tl.spawn_pickup("coin", Vector3(6.0, 0.0, -6.0), 25, 0.2)
+		await _frames(1)
+		var denarii_before: int = int(tl.run.denarii)
+		coin.position = tp.position
+		await _frames(4)
+		_check(int(tl.run.denarii) > denarii_before,
+			"a denarius coin pays out when walked over (%d → %d)" % [denarii_before, int(tl.run.denarii)])
+		var flask = tl.spawn_pickup("flask", Vector3(-6.0, 0.0, -6.0), 25, 0.2)
+		await _frames(1)
+		tp.hp = tp.max_hp * 0.4
+		var hp_before_flask: float = tp.hp
+		flask.position = tp.position
+		await _frames(4)
+		_check(tp.hp > hp_before_flask, "a healing flask restores health (%.0f → %.0f)"
+			% [hp_before_flask, tp.hp])
+		# «Ставка на кровь»: the contract pays twice
+		var RunData = load("res://scripts/game/Run.gd")
+		var probe = RunData.new("colosseum", true)
+		probe.contract = {"kind": "kills", "goal": 1, "laurels": 40, "denarii": 30,
+			"name": {"ru": "Проба", "en": "Probe"}}
+		probe.kills = 3
+		probe.best_series = 3
+		_check(probe.contract_done(), "a finished crowd contract is recognised")
+		_check(absf(probe.contract_multiplier() - 2.0) < 0.01,
+			"«Ставка на кровь» doubles the contract (x%.1f)" % probe.contract_multiplier())
+		Save.talents["double_contract_rewards"] = 0
+		_check(absf(probe.contract_multiplier() - 1.0) < 0.01,
+			"without the talent the contract pays its base price")
+		Save.talents["double_contract_rewards"] = 1
+		# «Аватара Марса»: the one revive of the run
+		tp.berserk_t = 0.0
+		tp.invuln_t = 0.0
+		tl.run.phoenix_used = false
+		tp.hp = 0.0
+		tp.die()
+		_check(tp.alive and tp.hp > tp.max_hp * 0.30,
+			"«Аватара Марса» pulls the gladiator back (%.0f HP)" % tp.hp)
+		_check(tp.berserk_t >= 4.9, "the avatar comes back in berserk (%.1f s)" % tp.berserk_t)
+		_check(tl.run.phoenix_used, "the revive is spent for the rest of the run")
+		tp.hp = tp.max_hp
+		tp.invuln_t = 0.0
+
+	# ---- put the save back the way the player left it
+	Save.talents = keep_talents.duplicate(true)
+	Save.laurels = keep_laurels_t
+	Save.save_game()
 
 	# --- save round trip
 	print("phase: save")

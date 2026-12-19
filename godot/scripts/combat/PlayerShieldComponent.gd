@@ -74,6 +74,11 @@ func resolve_hit(attacker: Node, attack: AttackData) -> String:
 		return "parry"
 	if attack != null and not attack.is_parryable():
 		if blocking:
+			# «Холодная ярость»: a berserk gladiator does not lose his guard to a
+			# crush — he swallows it and answers with the thorns
+			if _cold_fury():
+				thorns_held.emit(attacker)
+				return "block"
 			block_broken.emit(attacker)
 			stop_block()
 			return "break"
@@ -88,6 +93,16 @@ func resolve_hit(attacker: Node, attack: AttackData) -> String:
 	if blocking:
 		return "block"
 	return "hit"
+
+
+## The talent only exists for the player, so the component asks the save file
+## for it and keeps the fighter's own berserk clock.
+func _cold_fury() -> bool:
+	if fighter == null or not is_instance_valid(fighter):
+		return false
+	if not Save.has_talent("berserk_thorns"):
+		return false
+	return float(fighter.get("berserk_t")) > 0.0
 
 
 func consume_charge() -> void:

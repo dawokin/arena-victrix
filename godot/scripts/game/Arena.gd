@@ -5,6 +5,7 @@ extends Node3D
 const PlayerScript = preload("res://scripts/game/GladiatorController.gd")
 const EnemyScript = preload("res://scripts/game/Enemy.gd")
 const ProjectileScript = preload("res://scripts/game/Projectile.gd")
+const PickupScript = preload("res://scripts/game/Pickup.gd")
 const WaveDirectorScript = preload("res://scripts/game/WaveDirector.gd")
 const ArenaBuilder = preload("res://scripts/game/ArenaBuilder.gd")
 const FxScript = preload("res://scripts/game/Fx.gd")
@@ -18,6 +19,9 @@ var run = null
 var player = null
 var fighters: Array = []
 var hazards: Array = []
+## Drops left on the sand by «Рёв трибун» (and anything else that wants to feed
+## the player): they are picked up by walking over them.
+var pickups: Array = []
 var fx = null
 var hud = null
 var director = null
@@ -337,7 +341,7 @@ func fov_punch(amount: float, duration: float = 0.15) -> void:
 
 ## Perfect parry: a ring of sand blows outward, everyone close is stunned for
 ## 1.2 s, and steel already in the air is sent home at double damage.
-func parry_shockwave(pos: Vector3, radius_v: float, source) -> int:
+func parry_shockwave(pos: Vector3, radius_v: float, source, stun_time: float = 1.2, damage: float = 0.0) -> int:
 	var caught = 0
 	for f in fighters:
 		if f == null or not is_instance_valid(f):
@@ -349,7 +353,14 @@ func parry_shockwave(pos: Vector3, radius_v: float, source) -> int:
 		var d: float = Vector2(f.position.x - pos.x, f.position.z - pos.z).length()
 		if d > radius_v:
 			continue
-		f.stun(1.2)
+		# the «Ответный раскат» talent adds real damage; allies of the gladiator
+		# are shoved but never burnt by his own parry
+		if damage > 0.0 and not bool(f.get("is_ally")):
+			f.take_damage(damage, pos, source, {"ignore_block": true, "knock": 5.0})
+		if not f.is_alive():
+			caught += 1
+			continue
+		f.stun(stun_time)
 		f.knock_vel += (f.position - pos).normalized() * 5.0
 		caught += 1
 	for pj in get_tree().get_nodes_in_group("projectiles"):
@@ -419,7 +430,7 @@ func _update_hazards(delta: float) -> void:
 					var d3: Vector3 = f.position - center
 					d3.y = 0.0
 					if d3.length() < rad + float(f.radius):
-						f.take_damage(float(hz.get("dps", 20.0)) * 0.5, center, null, {"ignore_block": true})
+						f.take_damage(float(hz.get("dps", 20.0)) * 0.5, center, null, {"ignore_block": true, "brazier": true})
 						SFXManager.play_at("brazier_burn", center, -5.0, 1.04)
 				if randf() < 0.5:
 					fx.dust(center + Vector3(randf_range(-0.5, 0.5), 1.0, randf_range(-0.5, 0.5)))
@@ -850,6 +861,60 @@ func explode(center: Vector3, radius_v: float, dmg: float, source, burn: float) 
 	if fx != null:
 		fx.boom(center, radius_v, Color("ff7a2a"))
 	shake(0.7)
+
+
+## «Пироман Колизея»: a body that dies in a brazier bursts into sparks and sets
+## its neighbours alight. Only the victim's own side burns — a dying enemy takes
+## his brothers with him, not the gladiator standing next to the fire.
+func brazier_explosion(center: Vector3, radius_v: float, dmg: float, victim, burn_dps: float, burn_time: float) -> int:
+	var caught = 0
+	# a copy: a brother who dies to these sparks leaves `fighters` mid-loop
+	for f in fighters.duplicate():
+		if f == null or not is_instance_valid(f) or f == victim or not f.is_alive():
+			continue
+		if victim != null and str(f.faction) != str(victim.faction):
+			continue
+		var d: Vector3 = f.position - center
+		d.y = 0.0
+		if d.length() > radius_v + float(f.radius):
+			continue
+		# the sparks are not a brazier: they wound and ignite, they do not chain
+		f.take_damage(dmg, center, null, {"ignore_block": true, "knock": 7.0})
+		if burn_dps > 0.0 and f.is_alive():
+			f.apply_bleed(burn_dps, burn_time)
+		if fx != null:
+			fx.embers(f.position + Vector3(0.0, 1.0, 0.0))
+		caught += 1
+	if fx != null:
+		fx.sparks(center + Vector3(0.0, 1.2, 0.0), Vector3.UP, Color("ffb066"))
+		fx.ring(center, radius_v, Color("ff7a2a"))
+		fx.dust(center)
+	shake(0.45)
+	SFXManager.play_at("brazier_burn", center, -2.0, 0.86)
+	return caught
+
+
+## Leaves a coin or a flask on the sand. The pickup collects itself when the
+## gladiator walks over it, so a reward never costs a button press.
+func spawn_pickup(kind: String, pos: Vector3, value: int = 25, fraction: float = 0.20) -> Node3D:
+	var drop = PickupScript.new()
+	drop.name = "Pickup"
+	drop.arena = self
+	drop.position = clamp_position(pos, 0.6) + Vector3(0.0, 0.0, 0.0)
+	add_child(drop)
+	drop.setup(kind, value, fraction)
+	pickups.append(drop)
+	if fx != null:
+		fx.ring(drop.position, 0.8, Color("fde047") if kind != "flask" else Color("7fd07f"))
+	return drop
+
+
+func forget_pickup(drop) -> void:
+	pickups.erase(drop)
+
+
+func pickup_count() -> int:
+	return pickups.size()
 
 
 func add_buff(duration: float, dmg_mult: float, attack_speed_mult: float) -> void:

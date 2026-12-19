@@ -7,16 +7,20 @@ extends Node
 
 const SAVE_PATH := "user://save_data.cfg"
 const LEGACY_PATH := "user://arena_victrix_save.json"
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
 
 ## Keys copied verbatim into the [progress] section.
 const PROGRESS_KEYS := ["laurels", "total_laurels", "runs", "best_wave",
 	"best_kills", "bosses", "best_series"]
 const Upgrades = preload("res://scripts/data/Upgrades.gd")
+const Talents = preload("res://scripts/data/TalentsData.gd")
 
 var laurels: int = 0
 var total_laurels: int = 0
 var levels: Dictionary = {}
+## Talent id -> rank bought. Talents are the half of the barracks that changes
+## rules instead of numbers, so they live in their own file section.
+var talents: Dictionary = {}
 var runs: int = 0
 var best_wave: int = 0
 var best_kills: int = 0
@@ -42,6 +46,9 @@ func reset_defaults() -> void:
 	levels = {}
 	for def in Upgrades.LIST:
 		levels[def["id"]] = 0
+	talents = {}
+	for def in Talents.LIST:
+		talents[def["id"]] = 0
 	locations = {}
 	settings = {
 		"volume": 80,
@@ -80,6 +87,10 @@ func load_game() -> void:
 		for key in cfg.get_section_keys("levels"):
 			if levels.has(str(key)):
 				levels[str(key)] = int(cfg.get_value("levels", key, 0))
+	if cfg.has_section("talents"):
+		for key in cfg.get_section_keys("talents"):
+			if talents.has(str(key)):
+				talents[str(key)] = int(cfg.get_value("talents", key, 0))
 	if cfg.has_section("locations"):
 		for key in cfg.get_section_keys("locations"):
 			var entry: Variant = cfg.get_value("locations", key, {})
@@ -145,6 +156,8 @@ func save_game() -> void:
 		cfg.set_value("progress", key, _progress_value(str(key)))
 	for lid in levels.keys():
 		cfg.set_value("levels", str(lid), int(levels[lid]))
+	for tid in talents.keys():
+		cfg.set_value("talents", str(tid), int(talents[tid]))
 	for loc_id in locations.keys():
 		cfg.set_value("locations", str(loc_id), locations[loc_id])
 	for key in settings.keys():
@@ -223,7 +236,7 @@ func total_invested() -> int:
 		while i < lv:
 			sum += Upgrades.cost(def, i)
 			i += 1
-	return sum
+	return sum + talent_invested()
 
 
 func next_upgrade_goal() -> int:
@@ -245,6 +258,104 @@ func power_level() -> int:
 	var sum = 0
 	for def in Upgrades.LIST:
 		sum += level_of(def["id"])
+	return sum
+
+
+# ---------------------------------------------------------------- talents
+
+## Talents are the rule-changing half of the barracks: every entry of
+## `TalentsData.LIST` owns one combat event, and the scripts that resolve that
+## event ask `has_talent()` before they bend the rules.
+
+func talent_level_of(id: String) -> int:
+	return int(talents.get(id, 0))
+
+
+## Same value under the name the combat scripts use.
+func get_talent_level(id: String) -> int:
+	return talent_level_of(id)
+
+
+func has_talent(id: String) -> bool:
+	return talent_level_of(id) > 0
+
+
+func talent_cost(id: String) -> int:
+	var def := Talents.get_talent(id)
+	if def.is_empty():
+		return 0
+	return Talents.cost(def, talent_level_of(id))
+
+
+func talent_maxed(id: String) -> bool:
+	var def := Talents.get_talent(id)
+	if def.is_empty():
+		return true
+	return talent_level_of(id) >= Talents.max_level_of(def)
+
+
+## How many distinct talents of a school the player has studied.
+func talents_in_school(cat: String) -> int:
+	var n = 0
+	for def in Talents.in_school(cat):
+		if talent_level_of(str(def["id"])) > 0:
+			n += 1
+	return n
+
+
+## A keystone stays shut until its school has been studied enough.
+func talent_gate_ok(id: String) -> bool:
+	var def := Talents.get_talent(id)
+	if def.is_empty():
+		return false
+	return Talents.gate_ok(def, talents_in_school(str(def["category"])))
+
+
+func can_buy_talent(id: String) -> bool:
+	if talent_maxed(id):
+		return false
+	if not talent_gate_ok(id):
+		return false
+	return laurels >= talent_cost(id)
+
+
+func buy_talent(id: String) -> bool:
+	if not can_buy_talent(id):
+		# отказ: глухой удар по щиту, как и у улучшений
+		SFXManager.play_ui("shield_block", -6.0, 0.92)
+		return false
+	laurels -= talent_cost(id)
+	talents[id] = talent_level_of(id) + 1
+	SFXManager.play_ui("ui_economy", -4.0, 1.04)
+	save_game()
+	return true
+
+
+## Total ranks bought across every school (the collection meter).
+func talent_ranks() -> int:
+	var sum = 0
+	for def in Talents.LIST:
+		sum += talent_level_of(str(def["id"]))
+	return sum
+
+
+func talent_owned() -> int:
+	var n = 0
+	for def in Talents.LIST:
+		if talent_level_of(str(def["id"])) > 0:
+			n += 1
+	return n
+
+
+## What was paid for the talents already owned — folded into "invested".
+func talent_invested() -> int:
+	var sum = 0
+	for def in Talents.LIST:
+		var lv = talent_level_of(str(def["id"]))
+		var i = 0
+		while i < lv:
+			sum += Talents.cost(def, i)
+			i += 1
 	return sum
 
 

@@ -4,6 +4,7 @@ extends "res://scripts/game/Fighter.gd"
 
 const AnimScript = preload("res://scripts/game/ProceduralAnimator.gd")
 const Arsenal = preload("res://scripts/data/Arsenal.gd")
+const Talents = preload("res://scripts/data/TalentsData.gd")
 
 var run = null
 var aim_point: Vector3 = Vector3.ZERO
@@ -125,6 +126,21 @@ func _weapon_kind(id: String) -> String:
 
 func _is_parryable() -> bool:
 	return false
+
+
+# ---------------------------------------------------------------- talents
+## Every talent the gladiator can own hooks one event below. The rule itself is
+## asked of the save file, the numbers come from `TalentsData`, and the script
+## that owns the event applies them — no talent reaches into another system.
+
+func talent_level(id: String) -> int:
+	return Save.get_talent_level(id)
+
+
+func _talent_value(id: String, field: String, fallback: float) -> float:
+	var def: Dictionary = Talents.get_talent(id)
+	return Talents.value_at(def, field, Save.get_talent_level(id), fallback)
+
 
 
 func _think(delta: float) -> void:
@@ -355,6 +371,50 @@ func _hit_enemy(e, base_dmg: float, knock: float, stun_time: float) -> void:
 			if leech_t > 0.0:
 				pct += 0.30
 			heal(dealt * pct)
+		_apply_hit_talents(e, back, crit, dealt)
+
+
+## Talents that answer the blow itself: a backstab buys the next dash, every
+## third link of the chain opens a wound, and a critical on a roaring crowd can
+## drop coin or medicine on the sand.
+func _apply_hit_talents(e, back: bool, crit: bool, dealt: float) -> void:
+	if e == null or not is_instance_valid(e):
+		return
+	if back and Save.has_talent("backstab_dash_reset"):
+		dash_cd = 0.0
+		add_fury(_talent_value("backstab_dash_reset", "fury", 15.0))
+		arena.fx_ring(e.position, 1.5, Color("f472b6"))
+		arena.fx_tag(e.position + Vector3(0, 2.9, 0), Loc.t("talents.proc.sand_ghost"), Color("f472b6"))
+	if combo == 3 and Save.has_talent("combo_bleed"):
+		var dps := _talent_value("combo_bleed", "bleed_dps", 5.0)
+		var seconds := _talent_value("combo_bleed", "bleed_time", 5.0)
+		e.apply_bleed(dps, seconds)
+		arena.fx_scar(e.position, (e.position - position).normalized())
+		arena.fx_tag(e.position + Vector3(0, 2.7, 0), Loc.t("talents.proc.bleed"), Color("e0553f"))
+	if crit:
+		_maybe_crowd_drop(e.position)
+
+
+## «Рёв трибун»: the crowd above 70 % throws money and medicine at its favourite.
+## `force` exists so the drop can be shown off without waiting for a lucky roll.
+func _maybe_crowd_drop(pos: Vector3, force: bool = false) -> void:
+	if arena == null or run == null:
+		return
+	if not Save.has_talent("crowd_drops"):
+		return
+	var gate := _talent_value("crowd_drops", "crowd_gate", 0.70)
+	if float(run.crowd) <= gate:
+		return
+	var chance := _talent_value("crowd_drops", "chance", 0.25)
+	if not force and randf() > chance:
+		return
+	var kind := "coin"
+	if randf() < 0.4:
+		kind = "flask"
+	var value := int(round(_talent_value("crowd_drops", "coin", 25.0)))
+	var frac := _talent_value("crowd_drops", "flask", 0.20)
+	arena.spawn_pickup(kind, pos, value, frac)
+	arena.fx_dust(pos)
 
 
 func _try_dash(move: Vector3) -> void:
@@ -451,7 +511,8 @@ func _slam_into_brazier(e) -> void:
 		var spot: Vector3 = h["pos"]
 		if Vector2(e.position.x - spot.x, e.position.z - spot.z).length() > 2.6:
 			continue
-		e.take_damage(18.0 * run.dmg_mult, spot, self, {"ignore_block": true, "knock": 10.0})
+		# driven into the fire: this counts as a brazier death for «Пироман Колизея»
+		e.take_damage(18.0 * run.dmg_mult, spot, self, {"ignore_block": true, "knock": 10.0, "brazier": true})
 		arena.fx_sparks(spot + Vector3(0, 1.2, 0), _bash_dir, Color("ffb066"))
 		arena.fx_ring(spot, 2.6, Color("ff9a4d"))
 		arena.fx_tag(e.position + Vector3(0, 2.5, 0), Loc.t("combat.brazier"), Color("ff9a4d"))
@@ -531,6 +592,15 @@ func _land_execution(target) -> void:
 	var heal_amt: float = max_hp * EXEC_HEAL
 	heal(heal_amt)
 	add_fury(35.0)
+	# «Второе дыхание»: the kill feeds both the wound and the rage
+	if Save.has_talent("execute_berserk_extend"):
+		var extra_hp := max_hp * _talent_value("execute_berserk_extend", "heal", 0.15)
+		heal(extra_hp)
+		if berserk_t > 0.0:
+			berserk_t += _talent_value("execute_berserk_extend", "extend", 1.5)
+			arena.fx_ring(position, 2.6, Color("fb923c"))
+		arena.fx_tag(position + Vector3(0, 3.0, 0), Loc.t("talents.proc.second_wind"), Color("fb923c"))
+	_maybe_crowd_drop(target.position)
 	if run != null:
 		run.crowd = clampf(run.crowd + 0.10, 0.0, 1.0)
 	var spot: Vector3 = target.position + Vector3(0, 1.2, 0)
@@ -766,11 +836,18 @@ func _check_parry(attacker) -> bool:
 	arena.fx_ring(position + forward() * 0.8, 1.7, Color("1cff85"))
 	arena.fx_tag(position + Vector3(0, 2.6, 0), Loc.t("combat.parry"), Color("1cff85"))
 	SFXManager.play_at("parry_perfect", position + forward() * 0.8, -2.0, 1.0)
-	# the perfect block is a weapon: a shockwave stuns the ring around you,
-	# thrown steel comes back doubled, and the next blow is a counter.
+	# the perfect block is a weapon: thrown steel comes back doubled and the next
+	# blow is a counter. The shockwave that scatters the ring is a talent — the
+	# answer, not the greeting.
 	arena.hitstop(0.07)
 	arena.fov_punch(2.5)
-	arena.parry_shockwave(position, PARRY_RADIUS, self)
+	if Save.has_talent("parry_shockwave"):
+		var radius_v := _talent_value("parry_shockwave", "radius", PARRY_RADIUS)
+		var stun_s := _talent_value("parry_shockwave", "stun", 1.2)
+		var wave_dmg := _talent_value("parry_shockwave", "damage", 20.0) * run.dmg_mult
+		var caught: int = arena.parry_shockwave(position, radius_v, self, stun_s, wave_dmg)
+		if caught > 0:
+			arena.fx_tag(position + Vector3(0, 3.1, 0), Loc.t("talents.proc.shockwave"), Color("5ef0c0"))
 	counter_charge = COUNTER_MULT
 	counter_t = COUNTER_WINDOW
 	arena.fx_tag(position + Vector3(0, 3.1, 0), Loc.t("combat.counter_ready"), Color("9be07a"))
@@ -808,25 +885,62 @@ func take_damage(amount: float, from_pos: Vector3, attacker = null, opts: Dictio
 			var wid := str(run.weapon().get("id", "gladius")) if run != null else "gladius"
 			var parma := wid in ["hasta", "trident", "bow"]
 			SFXManager.play_at("shield_block", position, -3.0, 1.04 if parma else 0.92)
+			_berserk_thorns(attacker, float(res.get("damage", 0.0)))
 		else:
 			SFXManager.weapon_hit_at(_attacker_weapon(attacker), position, -4.0)
 	return res
 
 
+## «Холодная ярость»: in Berserk the shield answers. Every hit the guard swallows
+## is thrown back into the attacker's face at a share of its own damage.
+func _berserk_thorns(attacker, blocked_dmg: float) -> void:
+	if blocked_dmg <= 0.0 or berserk_t <= 0.0:
+		return
+	if attacker == null or not is_instance_valid(attacker) or not attacker.has_method("take_damage"):
+		return
+	if not Save.has_talent("berserk_thorns"):
+		return
+	var pct := _talent_value("berserk_thorns", "reflect", 0.25)
+	var back := blocked_dmg * pct
+	if back <= 0.0:
+		return
+	attacker.take_damage(back, position, self, {"ignore_block": true, "knock": 2.5})
+	if arena != null:
+		arena.fx_sparks(attacker.position + Vector3(0.0, 1.3, 0.0), forward(), Color("ff8a5a"))
+		arena.fx_tag(attacker.position + Vector3(0.0, 2.6, 0.0), Loc.t("talents.proc.thorns"), Color("ff8a5a"))
+
+
 func die() -> void:
-	if run != null and run.phoenix and not run.phoenix_used:
+	# Two paths lead back from the sand: the barracks' «Феникс» upgrade and the
+	# «Аватара Марса» talent. Both spend the one revive the run allows; the
+	# talent adds the god's own rage on top.
+	var talent_revive := Save.has_talent("phoenix_revive")
+	if run != null and not run.phoenix_used and (run.phoenix or talent_revive):
 		run.phoenix_used = true
-		hp = max_hp * 0.4
+		var hp_frac := 0.4
+		var radius_v := 5.5
+		var wave_dmg := 40.0 * run.dmg_mult
+		if talent_revive:
+			hp_frac = _talent_value("phoenix_revive", "hp", 0.4)
+			radius_v = _talent_value("phoenix_revive", "radius", 5.5)
+			wave_dmg = _talent_value("phoenix_revive", "damage", 40.0) * maxf(1.0, run.dmg_mult)
+		hp = max_hp * hp_frac
 		alive = true
 		state = "idle"
 		blocking = false
 		stun_t = 0.0
 		invuln_t = 2.0
 		_update_bar()
-		arena.damage_area(position, 5.5, 40.0 * run.dmg_mult, self, 18.0, 1.2)
-		arena.fx_ring(position, 5.5, Color("ffd98a"))
+		arena.damage_area(position, radius_v, wave_dmg, self, 18.0, 1.2)
+		arena.fx_dust(position)
+		arena.fx_ring(position, radius_v, Color("ffd98a"))
 		arena.fx_shake(0.8)
-		arena.banner("ФЕНИКС")
+		if talent_revive:
+			berserk_t = maxf(berserk_t, _talent_value("phoenix_revive", "berserk", 5.0))
+			arena.fx_ring(position, 3.4, Color("e0553f"))
+			arena.fx_tag(position + Vector3(0.0, 3.4, 0.0), Loc.t("talents.proc.mars"), Color("ffd166"))
+			SFXManager.play_at("berserk_dash", position, -2.0)
+		arena.banner(Loc.t("combat.phoenix"))
 		SFXManager.play_at("ui_economy", position, -1.0, 0.88)
 		return
 	super.die()

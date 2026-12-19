@@ -6,6 +6,7 @@ const Locations = preload("res://scripts/data/Locations.gd")
 const Arsenal = preload("res://scripts/data/Arsenal.gd")
 const Boons = preload("res://scripts/data/Boons.gd")
 const Contracts = preload("res://scripts/data/Contracts.gd")
+const Talents = preload("res://scripts/data/TalentsData.gd")
 
 const BASE_HP := 150.0
 const BASE_SPEED := 6.4
@@ -258,6 +259,15 @@ func contract_done() -> bool:
 	return Contracts.is_done(contract, stats())
 
 
+## «Ставка на кровь»: a finished crowd contract pays twice over. The multiplier
+## is the only talent value the run itself needs, so it lives here.
+func contract_multiplier() -> float:
+	if not Save.has_talent("double_contract_rewards"):
+		return 1.0
+	var def: Dictionary = Talents.get_talent("double_contract_rewards")
+	return Talents.value_at(def, "mult", Save.get_talent_level(str(def["id"])), 2.0)
+
+
 func add_laurels_bonus(amount: int) -> void:
 	laurels_bonus += maxi(0, amount)
 
@@ -276,7 +286,11 @@ func build_result(conquered: bool) -> Dictionary:
 	var contract_ok = contract_done()
 	var was_record = kills > Save.best_kills
 	if contract_ok and not training:
-		laurels += int(contract.get("laurels", 0))
+		var mult := contract_multiplier()
+		laurels += int(round(float(contract.get("laurels", 0)) * mult))
+		if mult > 1.0:
+			# the contract's own purse doubles with it, paid into the run's score
+			add_denarii(int(round(float(contract.get("denarii", 0)) * mult)))
 	Save.add_laurels(laurels)
 	Save.record_run(loc_id, wave, kills, boss_kills, best_series, conquered)
 	return {
