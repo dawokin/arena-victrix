@@ -1,4 +1,2 @@
-  FAIL the charge punches the board out (0.26 → 0.43 m)
-=== checks: 517 failures: 1 ===
-FAILED: the charge punches the board out (0.26 → 0.43 m)
-SMOKE TEST FAILED
+=== checks: 506 failures: 0 ===
+SMOKE TEST PASSED

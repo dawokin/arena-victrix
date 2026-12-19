@@ -232,8 +232,8 @@ const BOARD_LEAN_PITCH := 0.55
 ## the whole torso and not a wave of the hand. The rig hangs the upper arm at
 ## x = 0 and swings it forward with +x, so the push reads as ~70°, not as a
 ## shoulder shrug.
-const BASH_PUSH_ARM := Vector3(72.0, -8.0, -12.0)
-const BASH_PUSH_FORE := Vector3(-34.0, -6.0, 0.0)
+const BASH_PUSH_ARM := Vector3(86.0, -8.0, -12.0)
+const BASH_PUSH_FORE := Vector3(-18.0, -6.0, 0.0)
 ## The sword: tucked behind the board on the load, then a short forward cut that
 ## comes out past the board's right edge.
 const BASH_WIND_ARM := Vector3(46.0, -26.0, 20.0)
@@ -881,10 +881,10 @@ func _bash_pose(k: float) -> Dictionary:
 		out["arm_l"] = Rig.STANCE_LEFT_ARM.lerp(BASH_PUSH_ARM, lerpf(0.40, 1.0, e2))
 		out["fore_l"] = Rig.STANCE_LEFT_FORE.lerp(BASH_PUSH_FORE, lerpf(0.25, 1.0, e2))
 		out["twist"] = lerpf(-0.28, 0.24, e2)
-		out["lean_deg"] = lerpf(-7.0, 22.0, e2)
+		out["lean_deg"] = lerpf(-7.0, 16.0, e2)
 		out["crouch"] = lerpf(0.09, 0.01, e2)
 		out["shift"] = lerpf(-0.05, 0.11, e2)
-		out["lunge"] = lerpf(-0.04, 0.15, e2)
+		out["lunge"] = lerpf(-0.04, 0.20, e2)
 		out["shield_drive"] = lerpf(BASH_PULL, 1.0, e2)
 	else:
 		var e3: float = _ease_in_out_cubic((k - BASH_PUNCH) / (1.0 - BASH_PUNCH))
@@ -893,10 +893,10 @@ func _bash_pose(k: float) -> Dictionary:
 		out["arm_l"] = BASH_PUSH_ARM.lerp(Rig.STANCE_LEFT_ARM, e3)
 		out["fore_l"] = BASH_PUSH_FORE.lerp(Rig.STANCE_LEFT_FORE, e3)
 		out["twist"] = lerpf(0.24, 0.0, e3)
-		out["lean_deg"] = lerpf(22.0, 0.0, e3)
+		out["lean_deg"] = lerpf(16.0, 0.0, e3)
 		out["crouch"] = lerpf(0.01, 0.0, e3)
 		out["shift"] = lerpf(0.11, 0.0, e3)
-		out["lunge"] = lerpf(0.15, 0.0, e3)
+		out["lunge"] = lerpf(0.20, 0.0, e3)
 		out["shield_drive"] = lerpf(1.0, 0.0, e3)
 	return out
 
