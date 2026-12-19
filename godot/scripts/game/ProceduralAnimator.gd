@@ -219,7 +219,7 @@ const SHIELD_COUNTER_FORE := Vector3(-104.0, -10.0, 0.0)
 const BASH_TIME_ANIM := 0.28       # must match GladiatorController.BASH_TIME
 const BASH_LOAD := 0.34            # share of the charge spent loading the shoulder
 const BASH_PUNCH := 0.64           # ... and of the punch itself
-const BASH_REACH := 0.44           # metres the board adds over the guard
+const BASH_REACH := 0.30           # metres the board adds over the guard
 const BASH_PULL := -0.30           # ... and how far it is pulled in first
 const BASH_ASIDE_PUSH := 0.06      # the board slides to the centre line as it drives
 ## The board is bolted to the chest: when the body lunges, leans or dashes it has
@@ -229,13 +229,17 @@ const BOARD_LEAN_FOLLOW := 0.15
 const BOARD_LEAN_PITCH := 0.55
 
 ## The charge arm: shoulder first, elbow locked behind the board, so the punch is
-## the whole torso and not a wave of the hand.
-const BASH_PUSH_ARM := Vector3(-34.0, -2.0, -16.0)
-const BASH_PUSH_FORE := Vector3(-30.0, -6.0, 0.0)
-const BASH_WIND_ARM := Vector3(30.0, -30.0, 22.0)
-const BASH_WIND_FORE := Vector3(-124.0, -12.0, 0.0)
-const BASH_HIT_ARM := Vector3(-26.0, 26.0, -6.0)
-const BASH_HIT_FORE := Vector3(-28.0, 4.0, 0.0)
+## the whole torso and not a wave of the hand. The rig hangs the upper arm at
+## x = 0 and swings it forward with +x, so the push reads as ~70°, not as a
+## shoulder shrug.
+const BASH_PUSH_ARM := Vector3(72.0, -8.0, -12.0)
+const BASH_PUSH_FORE := Vector3(-34.0, -6.0, 0.0)
+## The sword: tucked behind the board on the load, then a short forward cut that
+## comes out past the board's right edge.
+const BASH_WIND_ARM := Vector3(46.0, -26.0, 20.0)
+const BASH_WIND_FORE := Vector3(-112.0, -10.0, 0.0)
+const BASH_HIT_ARM := Vector3(66.0, 28.0, -10.0)
+const BASH_HIT_FORE := Vector3(-42.0, 6.0, 0.0)
 
 const THRUST_WEAPONS := ["hasta", "trident", "spear", "pike"]
 const CHOP_WEAPONS := ["mace", "greatsword", "labrys", "axe", "hammer"]
@@ -286,6 +290,7 @@ var _foot_l: Node3D
 var _foot_r: Node3D
 var _shin_r: Node3D
 var _shield: Node3D
+var _hand_l: Node3D
 var _cape_segs: Array = []
 var _crest_segs: Array = []
 
@@ -340,6 +345,7 @@ func _init(rig: Dictionary, p_weapon_kind: String, p_is_player: bool, p_is_ally:
 	_foot_r = rig.get("foot_r", null)
 	_shin_r = rig.get("shin_r", null)
 	_shield = rig.get("shield_node", null)
+	_hand_l = rig.get("hand_l", null)
 	_cape_segs = rig.get("cape_segs", [])
 	_crest_segs = rig.get("crest_segs", [])
 
@@ -749,6 +755,11 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 			+ Vector3(0.0, 1.10 + 0.05 * _block - crouch_drop * 1.6 - 0.05 * drive, 0.0) \
 			+ ahead * reach \
 			+ side * (SHIELD_ASIDE * (1.0 - _block) + BASH_ASIDE_PUSH * drive)
+		# On the punch the board hangs off the fist, not off the chest: the grip
+		# is the mesh origin, so the scutum pivots around the hand that drives
+		# it and can never be photographed floating ahead of its own arm.
+		if _hand_l != null and drive > 0.02:
+			centre = centre.lerp(_hand_l.global_position, clampf(drive, 0.0, 1.0) * 0.85)
 		# `yaw_now + _shield_yaw`: the old code rotated the board by the local
 		# yaw alone, i.e. it faced world +Z instead of the fighter's forward —
 		# with the stance's -132° facing that left the scutum 120° off, hanging

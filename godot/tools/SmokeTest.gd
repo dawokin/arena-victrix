@@ -1997,18 +1997,25 @@ func _run() -> void:
 			_check(guard_gap > 0.15 and guard_gap < 0.45,
 				"in guard the board is a wall in front of the chest (%.2f m)" % guard_gap)
 			# a whole charge: load, punch, return — read back off the real board
+			var hand27: Node3D = c22.player.rig.get("hand_l", null)
 			var peak := guard_gap
 			var arm_peak := 0.0
+			var grip_gap := 99.0
 			var t27 := 0.0
 			while t27 < AnimData.BASH_TIME_ANIM:
 				st27["state"] = "bash"
 				st27["state_t"] = t27
 				charge.update(0.016, st27)
-				peak = maxf(peak, (sh_node.global_position - model27.global_position).dot(fwd27))
+				var reach_now: float = (sh_node.global_position - model27.global_position).dot(fwd27)
+				if reach_now > peak and hand27 != null:
+					peak = reach_now
+					grip_gap = (sh_node.global_position - hand27.global_position).length()
 				arm_peak = maxf(arm_peak, (c22.player.rig["arm_r"] as Node3D).rotation_degrees.distance_to(RigData.STANCE_RIGHT_ARM))
 				t27 += 0.016
-			_check(peak > guard_gap + 0.30,
+			_check(peak > guard_gap + 0.18,
 				"the charge punches the board out (%.2f → %.2f m)" % [guard_gap, peak])
+			_check(hand27 != null and grip_gap < 0.30,
+				"the punching board hangs off the fist, not the air (%.2f m off the hand)" % grip_gap)
 			_check(arm_peak > 24.0,
 				"the sword cuts out from behind the board (%.0f° off stance)" % arm_peak)
 			# the charge ends: the board comes home instead of snapping back
