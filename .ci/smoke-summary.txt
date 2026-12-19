@@ -1,2 +1,4 @@
-=== checks: 506 failures: 0 ===
-SMOKE TEST PASSED
+  FAIL the burning steel leaves the target alight (0.0 dps)
+=== checks: 516 failures: 1 ===
+FAILED: the burning steel leaves the target alight (0.0 dps)
+SMOKE TEST FAILED
