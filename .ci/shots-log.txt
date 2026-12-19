@@ -26,9 +26,9 @@ WARNING: DoF blur is only available when using the Forward+ or Mobile renderers.
   shot user://shots/03-arena.png 1600x900 err=0
 telegraph shot: parry arc verts=408 progress=0.92 wedge verts=147 kind=1 trail points=5
   shot user://shots/08-telegraph.png 1600x900 err=0
-REPORT meshes=1638
-REPORT camera pos=(0.886874, 16.5, 11.5452) rot_deg=(-54.0, 0.0, 0.0) fov=42.0378265380859
-REPORT player pos=(0.937026, 0.0, -3.492101) scale=(1.0, 1.0, 1.0) visible=true
+REPORT meshes=1644
+REPORT camera pos=(-0.496886, 16.5, 11.33941) rot_deg=(-54.0, 0.0, 0.0) fov=42.0410041809082
+REPORT player pos=(-0.500377, 0.0, -3.704225) scale=(1.0, 1.0, 1.0) visible=true
 REPORT player mesh count=206
    player mesh PlayerRing local_size=(1.6, 0.14, 1.6) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.045, 0.0)
    player mesh PlayerChevron local_size=(0.34, 0.22, 0.12) scale=(1.0, 1.0, 1.0) pos=(0.0, 2.72, 0.0)
@@ -241,19 +241,15 @@ REPORT run wave=1 training=false loc={ "id": "colosseum", "order": 0, "name": { 
    biggest Cornice vol=1155 gpos=(0.0, 3.32, 0.0) local_aabb=(41.84, 0.66, 41.84) gscale=(1.0, 1.0, 1.0)
    biggest Sand vol=960 gpos=(0.0, -0.3, 0.0) local_aabb=(40.0, 0.6, 40.0) gscale=(1.0, 1.0, 1.0)
    biggest @MeshInstance3D@1079 vol=905 gpos=(0.0, 3.2, 0.0) local_aabb=(41.72, 0.52, 41.72) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1370 vol=65 gpos=(-14.94085, 2.5, 28.46741) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1368 vol=65 gpos=(-7.693999, 2.5, 31.21578) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1367 vol=65 gpos=(-3.875254, 2.5, 31.91559) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1366 vol=65 gpos=(-0.0, 2.5, 32.15) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1364 vol=65 gpos=(3.875254, 2.5, 31.91559) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1377 vol=65 gpos=(-30.06077, 2.5, 11.40055) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1376 vol=65 gpos=(-28.46741, 2.5, 14.94085) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1375 vol=65 gpos=(-26.45893, 2.5, 18.26328) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1373 vol=65 gpos=(-21.31939, 2.5, 24.06462) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1371 vol=65 gpos=(-18.26328, 2.5, 26.45893) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
   shot user://shots/04-pause.png 1600x900 err=0
   shot user://shots/06-rig.png 1600x900 err=0
   shot user://shots/09-bash.png 1600x900 err=0
-  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(0.411181, 0.110091, -7.295712) victim_pos=(-0.219121, 0.0, -7.800879)
+  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(1.487689, 0.122791, -8.233171) victim_pos=(0.981463, 0.0, -8.738266)
   shot user://shots/07-ragdoll.png 1600x900 err=0
   shot user://shots/05-overhead.png 1600x900 err=0
 === shots: 10 ===
-WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
-     at: cleanup (core/object/object.cpp:2378)
-ERROR: 4 resources still in use at exit (run with --verbose for details).
-   at: clear (core/io/resource.cpp:614)

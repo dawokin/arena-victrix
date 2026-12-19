@@ -752,7 +752,7 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 			- _lean.value * BOARD_LEAN_FOLLOW
 		reach = maxf(0.12, reach)
 		var centre: Vector3 = _model.global_position \
-			+ Vector3(0.0, 1.10 + 0.05 * _block - crouch_drop * 1.6 + 0.06 * drive, 0.0) \
+			+ Vector3(0.0, 1.10 + 0.05 * _block - crouch_drop * 1.6 + 0.10 * drive, 0.0) \
 			+ ahead * reach \
 			+ side * (SHIELD_ASIDE * (1.0 - _block) + BASH_ASIDE_PUSH * drive)
 		# On the punch the board hangs off the fist, not off the chest: the grip
@@ -780,7 +780,11 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 		# board tipped the other way lays its top edge into the shoulder and the
 		# helmet, which is exactly how a shield "merges" with the man holding it.
 		var pitch: float = -3.0 - rad_to_deg(_lean.value) * BOARD_LEAN_PITCH + 20.0 * drive
-		var basis: Basis = Basis(Vector3.UP, yaw_now + deg_to_rad(_shield_yaw)) \
+		# ... and on the punch it turns 16° off the flat: a board held dead square
+		# covers the man behind it like a painted-on plate, while a canted one
+		# shows its rim, its thickness and the shoulder that drives it
+		var ram_yaw: float = _shield_yaw + 16.0 * drive
+		var basis: Basis = Basis(Vector3.UP, yaw_now + deg_to_rad(ram_yaw)) \
 			* Basis(Vector3.RIGHT, deg_to_rad(pitch))
 		_shield.global_transform = Transform3D(basis, centre)
 
