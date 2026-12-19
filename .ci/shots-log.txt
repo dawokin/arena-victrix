@@ -26,9 +26,9 @@ WARNING: DoF blur is only available when using the Forward+ or Mobile renderers.
   shot user://shots/03-arena.png 1600x900 err=0
 telegraph shot: parry arc verts=408 progress=0.92 wedge verts=147 kind=1 trail points=5
   shot user://shots/08-telegraph.png 1600x900 err=0
-REPORT meshes=1642
-REPORT camera pos=(-0.783592, 16.5, 12.01629) rot_deg=(-54.0, 0.0, 0.0) fov=42.0118942260742
-REPORT player pos=(-0.784577, 0.0, -3.026996) scale=(1.0, 1.0, 1.0) visible=true
+REPORT meshes=1635
+REPORT camera pos=(0.070718, 16.5, 11.70008) rot_deg=(-54.0, 0.0, 0.0) fov=42.0918617248535
+REPORT player pos=(0.039791, 0.0, -3.357635) scale=(1.0, 1.0, 1.0) visible=true
 REPORT player mesh count=206
    player mesh PlayerRing local_size=(1.6, 0.14, 1.6) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.045, 0.0)
    player mesh PlayerChevron local_size=(0.34, 0.22, 0.12) scale=(1.0, 1.0, 1.0) pos=(0.0, 2.72, 0.0)
@@ -231,7 +231,7 @@ REPORT player mesh count=206
    player mesh CapeFold3_1 local_size=(0.03, 0.2668, 0.02) scale=(1.0, 1.0, 1.0) pos=(0.1079, -0.1334, 0.012)
    player mesh CapeHem local_size=(0.555, 0.035, 0.03) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.27, 0.02)
    player mesh @MeshInstance3D@1662 local_size=(1.334, 0.005, 1.334) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.017, 0.0)
-   player mesh @MeshInstance3D@1663 local_size=(1.829197, 0.00001, 1.828616) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.023, 0.0)
+   player mesh @MeshInstance3D@1663 local_size=(1.829881, 0.00001, 1.785187) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.023, 0.0)
    player mesh @MeshInstance3D@1664 local_size=(0.110019, 0.00001, 0.006754) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.023, 0.0)
    player mesh @MeshInstance3D@1665 local_size=(1.44, 0.086603, 1.44) scale=(1.0, 0.6, 1.0) pos=(0.0, 0.05, 0.0)
    player mesh HealthPlate local_size=(1.15, 0.17, 0.0) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.0)
@@ -241,18 +241,18 @@ REPORT run wave=1 training=false loc={ "id": "colosseum", "order": 0, "name": { 
    biggest Cornice vol=1155 gpos=(0.0, 3.32, 0.0) local_aabb=(41.84, 0.66, 41.84) gscale=(1.0, 1.0, 1.0)
    biggest Sand vol=960 gpos=(0.0, -0.3, 0.0) local_aabb=(40.0, 0.6, 40.0) gscale=(1.0, 1.0, 1.0)
    biggest @MeshInstance3D@1059 vol=905 gpos=(0.0, 3.2, 0.0) local_aabb=(41.72, 0.52, 41.72) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1362 vol=65 gpos=(-31.91559, 2.5, -3.875254) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1361 vol=65 gpos=(-32.15, 2.5, -0.0) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1360 vol=65 gpos=(-31.91559, 2.5, 3.875254) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1357 vol=65 gpos=(-30.06077, 2.5, 11.40055) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1356 vol=65 gpos=(-28.46741, 2.5, 14.94085) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1364 vol=65 gpos=(-30.06077, 2.5, -11.40055) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1365 vol=65 gpos=(-28.46741, 2.5, -14.94085) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1367 vol=65 gpos=(-26.45893, 2.5, -18.26328) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1368 vol=65 gpos=(-24.06462, 2.5, -21.31939) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1369 vol=65 gpos=(-21.31939, 2.5, -24.06462) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
   shot user://shots/04-pause.png 1600x900 err=0
   shot user://shots/06-rig.png 1600x900 err=0
-  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(2.074055, 0.126388, 2.489556) victim_pos=(1.623991, 0.0, 1.884327)
+  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(1.048138, 0.111498, 1.940208) victim_pos=(0.434517, 0.0, 1.480651)
   shot user://shots/07-ragdoll.png 1600x900 err=0
   shot user://shots/05-overhead.png 1600x900 err=0
 === shots: 9 ===
 WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
      at: cleanup (core/object/object.cpp:2378)
-ERROR: 2 resources still in use at exit (run with --verbose for details).
+ERROR: 6 resources still in use at exit (run with --verbose for details).
    at: clear (core/io/resource.cpp:614)
