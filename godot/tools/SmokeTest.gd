@@ -1998,6 +1998,8 @@ func _run() -> void:
 				"in guard the board is a wall in front of the chest (%.2f m)" % guard_gap)
 			# a whole charge: load, punch, return — read back off the real board
 			var hand27: Node3D = c22.player.rig.get("hand_l", null)
+			var rim_clear := 0.0
+			var drive_peak := 0.0
 			var peak := guard_gap
 			var arm_peak := 0.0
 			var grip_gap := 99.0
@@ -2007,6 +2009,16 @@ func _run() -> void:
 				st27["state_t"] = t27
 				charge.update(0.016, st27)
 				var reach_now: float = (sh_node.global_position - model27.global_position).dot(fwd27)
+				# the bottom rim of the board — the part that used to be buried in
+				# the cuirass — read back in the fighter's own frame at the deepest
+				# point of the punch. On the load the board is MEANT to come to the
+				# chest, so only the frame of the full charge counts.
+				var dv: float = float(charge._shield_drive.value)
+				if dv > drive_peak:
+					drive_peak = dv
+					var rim: Vector3 = sh_node.global_position \
+						+ sh_node.global_transform.basis * Vector3(0.0, -0.43, 0.06)
+					rim_clear = (rim - model27.global_position).dot(fwd27)
 				if reach_now > peak and hand27 != null:
 					peak = reach_now
 					grip_gap = (sh_node.global_position - hand27.global_position).length()
@@ -2016,6 +2028,8 @@ func _run() -> void:
 				"the charge punches the board out (%.2f → %.2f m)" % [guard_gap, peak])
 			_check(hand27 != null and grip_gap < 0.30,
 				"the punching board hangs off the fist, not the air (%.2f m off the hand)" % grip_gap)
+			_check(rim_clear > 0.14,
+				"the ram's lower rim stays out of the man (%.2f m clear)" % rim_clear)
 			_check(arm_peak > 24.0,
 				"the sword cuts out from behind the board (%.0f° off stance)" % arm_peak)
 			# the charge ends: the board comes home instead of snapping back
@@ -2039,8 +2053,8 @@ func _run() -> void:
 			var dash_gap: float = (sh_node.global_position - model27.global_position).dot(fwd27)
 			_check(absf(dash_gap - guard_gap) < 0.14,
 				"the dash does not tear the shield off the body (%.2f m vs %.2f m)" % [dash_gap, guard_gap])
-			print("round 27: shield guard %.2f m punch %.2f m home %.2f m dash %.2f m arm %.0f°" \
-				% [guard_gap, peak, home_gap, dash_gap, arm_peak])
+			print("round 27: shield guard %.2f m punch %.2f m home %.2f m dash %.2f m arm %.0f° rim %.2f m" \
+				% [guard_gap, peak, home_gap, dash_gap, arm_peak, rim_clear])
 			c22.player._set_state("idle")
 
 	# --- round 26: talents that change rules, not numbers

@@ -221,7 +221,7 @@ const BASH_LOAD := 0.34            # share of the charge spent loading the shoul
 const BASH_PUNCH := 0.64           # ... and of the punch itself
 const BASH_REACH := 0.30           # metres the board adds over the guard
 const BASH_PULL := -0.30           # ... and how far it is pulled in first
-const BASH_ASIDE_PUSH := 0.06      # the board slides to the centre line as it drives
+const BASH_ASIDE_PUSH := -0.04     # ... and stays off the sternum, so the cuirass reads
 ## The board is bolted to the chest: when the body lunges, leans or dashes it has
 ## to travel with it, or the scutum appears to swim away from the arm holding it.
 const BOARD_LUNGE_FOLLOW := 0.80
@@ -752,7 +752,7 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 			- _lean.value * BOARD_LEAN_FOLLOW
 		reach = maxf(0.12, reach)
 		var centre: Vector3 = _model.global_position \
-			+ Vector3(0.0, 1.10 + 0.05 * _block - crouch_drop * 1.6 - 0.05 * drive, 0.0) \
+			+ Vector3(0.0, 1.10 + 0.05 * _block - crouch_drop * 1.6 + 0.06 * drive, 0.0) \
 			+ ahead * reach \
 			+ side * (SHIELD_ASIDE * (1.0 - _block) + BASH_ASIDE_PUSH * drive)
 		# On the punch the board hangs off the fist, not off the chest: the grip
@@ -760,15 +760,26 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 		# it and can never be photographed floating ahead of its own arm.
 		if _hand_l != null and drive > 0.02:
 			centre = centre.lerp(_hand_l.global_position, clampf(drive, 0.0, 1.0) * 0.55)
+		# Round 28: the charge may not bury the board in the man. The scutum is
+		# 0.86 m of painted bronze; if it comes closer than this to the body
+		# centre on the punch, it reads as part of the cuirass instead of a wall
+		# thrown at the enemy, so it is pushed out along the charge axis.
+		if drive > 0.02:
+			var standoff: float = 0.26 * clampf(drive, 0.0, 1.0)
+			var back_now: float = (centre - _model.global_position).dot(ahead)
+			if back_now < standoff:
+				centre += ahead * (standoff - back_now)
 		# `yaw_now + _shield_yaw`: the old code rotated the board by the local
 		# yaw alone, i.e. it faced world +Z instead of the fighter's forward —
 		# with the stance's -132° facing that left the scutum 120° off, hanging
 		# sideways behind the shoulder.
 		#
 		# The pitch is the body's: a run or a dash leans into the charge, and the
-		# board leans with the chest (BOARD_LEAN_PITCH) and tips further onto its
-		# rim on the punch, so the scutum leads edge-first like a ram.
-		var pitch: float = -3.0 - rad_to_deg(_lean.value) * BOARD_LEAN_PITCH - 16.0 * drive
+		# board leans with the chest (BOARD_LEAN_PITCH). On the punch the pitch
+		# goes POSITIVE — the top rim leads and the bottom trails — because a
+		# board tipped the other way lays its top edge into the shoulder and the
+		# helmet, which is exactly how a shield "merges" with the man holding it.
+		var pitch: float = -3.0 - rad_to_deg(_lean.value) * BOARD_LEAN_PITCH + 20.0 * drive
 		var basis: Basis = Basis(Vector3.UP, yaw_now + deg_to_rad(_shield_yaw)) \
 			* Basis(Vector3.RIGHT, deg_to_rad(pitch))
 		_shield.global_transform = Transform3D(basis, centre)
