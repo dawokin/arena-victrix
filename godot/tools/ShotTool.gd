@@ -266,17 +266,19 @@ func _run() -> void:
 			ply.state_t = 0.19
 			ply._animate(0.016)
 			hold += 1
-		# the charge is photographed from the camera the player actually fights
-		# behind: that is the frame in which a charge has to read, and a custom
-		# angle kept the board edge-on and the blade hidden
-		cam.queue_free()
-		if arena.camera != null:
-			arena.camera.make_current()
-		await _wait(0.6)
+		# the charge keeps the portrait camera, one step closer and lower: the
+		# arena camera is still lerping to a body that was just teleported
+		cam.fov = 34.0
+		var f27 := Vector3(sin(ply.yaw), 0.0, cos(ply.yaw))
+		var s27 := Vector3(cos(ply.yaw), 0.0, -sin(ply.yaw))
+		cam.global_position = ply.global_position + f27 * 3.4 + s27 * 1.5 + Vector3(0, 1.7, 0)
+		cam.look_at(ply.global_position + Vector3(0, 1.05, 0), Vector3.UP)
+		await _wait(0.35)
 		ply._clear_flash()
 		await _shot("09-bash")
 		ply.set_process(true)
 		ply._set_state("idle")
+		cam.queue_free()
 		if arena.camera != null:
 			arena.camera.make_current()
 		if arena.hud != null:

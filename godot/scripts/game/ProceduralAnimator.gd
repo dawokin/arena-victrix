@@ -759,7 +759,7 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 		# is the mesh origin, so the scutum pivots around the hand that drives
 		# it and can never be photographed floating ahead of its own arm.
 		if _hand_l != null and drive > 0.02:
-			centre = centre.lerp(_hand_l.global_position, clampf(drive, 0.0, 1.0) * 0.85)
+			centre = centre.lerp(_hand_l.global_position, clampf(drive, 0.0, 1.0) * 0.55)
 		# `yaw_now + _shield_yaw`: the old code rotated the board by the local
 		# yaw alone, i.e. it faced world +Z instead of the fighter's forward —
 		# with the stance's -132° facing that left the scutum 120° off, hanging
