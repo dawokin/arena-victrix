@@ -2285,8 +2285,11 @@ func _run() -> void:
 				"«Солнечный диск» speeds the comeback by half (%.0f → %.0f m/s)"
 				% [base_speed, shot_t.speed])
 			_check(shot_t.ignites, "the reflected missile carries fire")
+			# a small step on purpose: the dart advances before it looks for a
+			# body, so a full frame at 36 m/s can carry it past the radius and
+			# turn a solid hit into a coin toss
 			shot_t.position = ring_foe.position
-			shot_t._process(0.016)
+			shot_t._process(0.004)
 			_check(ring_foe.bleed_t > 0.0 and ring_foe.alive,
 				"the burning steel leaves the target alight (%.1f dps)" % ring_foe.bleed_dps)
 			# «Призрак песка»: a backstab gives the dash back
