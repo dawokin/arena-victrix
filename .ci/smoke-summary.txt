@@ -1,6 +1,2 @@
-  FAIL a cast swings the sword arm (4° off stance)
-  FAIL every talent reads as a sentence with its numbers inside (9/10)
-=== checks: 516 failures: 2 ===
-FAILED: a cast swings the sword arm (4° off stance)
-FAILED: every talent reads as a sentence with its numbers inside (9/10)
-SMOKE TEST FAILED
+=== checks: 506 failures: 0 ===
+SMOKE TEST PASSED

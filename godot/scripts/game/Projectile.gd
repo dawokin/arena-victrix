@@ -92,7 +92,7 @@ func _process(delta: float) -> void:
 				var def: Dictionary = Talents.get_talent("reflect_fire")
 				var lv: int = Save.get_talent_level("reflect_fire")
 				t.apply_bleed(Talents.value_at(def, "burn_dps", lv, 9.0), Talents.value_at(def, "burn_time", lv, 3.0))
-				arena.fx_embers(position)
+				arena.fx_brazier_embers(position)
 			arena.fx_blood(position, dir)
 			queue_free()
 			return

@@ -219,7 +219,7 @@ const SHIELD_COUNTER_FORE := Vector3(-104.0, -10.0, 0.0)
 const BASH_TIME_ANIM := 0.28       # must match GladiatorController.BASH_TIME
 const BASH_LOAD := 0.34            # share of the charge spent loading the shoulder
 const BASH_PUNCH := 0.64           # ... and of the punch itself
-const BASH_REACH := 0.36           # metres the board adds over the guard
+const BASH_REACH := 0.44           # metres the board adds over the guard
 const BASH_PULL := -0.30           # ... and how far it is pulled in first
 const BASH_ASIDE_PUSH := 0.06      # the board slides to the centre line as it drives
 ## The board is bolted to the chest: when the body lunges, leans or dashes it has
@@ -445,14 +445,16 @@ func update(delta: float, s: Dictionary) -> void:
 	if casting:
 		var dur := 0.32
 		var kind := state
-		if state == "cast":
-			dur = maxf(0.18, float(s.get("cast_time", 0.32)))
-			kind = str(s.get("cast", "shove"))
-		elif state == "bash":
+		if state == "bash":
 			# the charge is not an ability with a shield in hand: the board is
 			# the weapon, so it has its own choreography and the sword cuts out
 			# from behind it (round 27)
 			attack = _bash_pose(clampf(state_t / BASH_TIME_ANIM, 0.0, 1.0))
+		else:
+			if state == "cast":
+				dur = maxf(0.18, float(s.get("cast_time", 0.32)))
+				kind = str(s.get("cast", "shove"))
+			attack = _cast_pose(kind, clampf(state_t / dur, 0.0, 1.0))
 	var want_crouch := IDLE_CROUCH
 	if blocking:
 		want_crouch = IDLE_CROUCH + 0.035

@@ -185,8 +185,8 @@ const LIST := [
 		"category": "lanista", "cost": 150, "cost_growth": 1.0, "max_level": 1,
 		"is_keystone": false, "requires": 0, "accent": "a3e635",
 		"effect": {
-			"ru": "Контракт толпы, доведённый до конца, платит вдвое: и денарии, и лавры удваиваются. Ланиста помнит тех, кто не оставляет долгов.",
-			"en": "A crowd contract carried to the end pays twice over: both its denarii and its laurels are doubled. A lanista remembers the men who leave no debts.",
+			"ru": "Контракт толпы, доведённый до конца, платит вдвое (×2): и денарии, и лавры удваиваются. Ланиста помнит тех, кто не оставляет долгов.",
+			"en": "A crowd contract carried to the end pays twice over (×2): both its denarii and its laurels are doubled. A lanista remembers the men who leave no debts.",
 		},
 		"flavor": {
 			"ru": "Ставка сделана до боя. Остальное — формальности.",

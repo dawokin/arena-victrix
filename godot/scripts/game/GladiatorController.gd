@@ -480,8 +480,10 @@ func _bash_tick(delta: float) -> void:
 		_bash_hits.append(e)
 		var heavy_body: bool = float(e.max_hp) >= 90.0 or bool(e.shield_capable)
 		var dmg: float = (17.0 if heavy_body else 13.0) * run.dmg_mult
+		# the ram throws a body, it does not launch it across the arena: the
+		# stun is what buys the follow-up, not the distance
 		var res: Dictionary = e.take_damage(dmg, position, self,
-			{"knock": 26.0 if heavy_body else 36.0, "stun": 1.2, "ignore_block": true, "bash": true})
+			{"knock": 22.0 if heavy_body else 30.0, "stun": 1.2, "ignore_block": true, "bash": true})
 		if float(res.get("damage", 0.0)) <= 0.0:
 			continue
 		hit_any = true

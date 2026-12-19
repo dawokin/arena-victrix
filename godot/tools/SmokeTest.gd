@@ -1294,7 +1294,7 @@ func _run() -> void:
 		# --- impact: hitstop, trauma, contact particles
 		Engine.time_scale = 1.0
 		ta.hitstop(0.04)
-		_check(Engine.time_scale < 0.2, "a hit drops the clock to 8%: hitstop %.2f" % Engine.time_scale)
+		_check(Engine.time_scale < 0.2, "a hit drops the clock to 8 %%: hitstop %.2f" % Engine.time_scale)
 		await ta.get_tree().create_timer(0.25).timeout
 		_check(Engine.time_scale == 1.0, "and the clock comes straight back to 1.0")
 		var before_parts: int = ta.fx.get_child_count()
@@ -2007,7 +2007,7 @@ func _run() -> void:
 				peak = maxf(peak, (sh_node.global_position - model27.global_position).dot(fwd27))
 				arm_peak = maxf(arm_peak, (c22.player.rig["arm_r"] as Node3D).rotation_degrees.distance_to(RigData.STANCE_RIGHT_ARM))
 				t27 += 0.016
-			_check(peak > guard_gap + 0.25,
+			_check(peak > guard_gap + 0.30,
 				"the charge punches the board out (%.2f → %.2f m)" % [guard_gap, peak])
 			_check(arm_peak > 24.0,
 				"the sword cuts out from behind the board (%.0f° off stance)" % arm_peak)
