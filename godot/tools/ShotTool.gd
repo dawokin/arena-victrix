@@ -96,6 +96,19 @@ func _report(stage: Node) -> void:
 
 ## A spot between a fighter and the player: open sand where the tell reads
 ## instead of being buried under the bodies.
+## Pushes the rest of the wave to the far sand, so a portrait is about the body
+## in frame and not about the crowd chewing on it.
+func _clear_stage(arena, keep) -> void:
+	if arena == null or keep == null:
+		return
+	var i := 0
+	for f in arena.fighters:
+		if f == null or not is_instance_valid(f) or f == keep:
+			continue
+		i += 1
+		f.global_position = Vector3(13.0 + float(i) * 0.9, 0.0, 13.0 + float(i) * 0.5)
+
+
 func _tell_spot(from_node: Node3D, to_node: Node3D, ahead: float) -> Vector3:
 	var d: Vector3 = to_node.position - from_node.position
 	d.y = 0.0
@@ -205,7 +218,11 @@ func _run() -> void:
 	# close-up: the rig, weapons and shields from a player-eye 3/4 angle
 	if arena != null and arena.player != null:
 		var ply = arena.player
-		ply.position = Vector3(0, 0, 0)
+		# a portrait wants a quiet stage: the gladiator takes the empty quarter
+		# of the arena, the rest of the wave is pushed to the far sand
+		ply.global_position = Vector3(0.0, 0.0, -10.0)
+		ply.yaw = 0.0
+		_clear_stage(arena, ply)
 		await _wait(0.8)
 		var fwd: Vector3 = ply.forward()
 		var side: Vector3 = Vector3(fwd.z, 0.0, -fwd.x)
@@ -231,6 +248,7 @@ func _run() -> void:
 		# stepped by hand so the frame lands on the beat and not wherever the
 		# frame clock happens to be.
 		ply.set_process(false)
+		ply.yaw = 0.0
 		ply._set_state("bash")
 		var charge_t := 0.0
 		while charge_t < 0.19:
@@ -244,6 +262,15 @@ func _run() -> void:
 			ply.state_t = 0.19
 			ply._animate(0.016)
 			hold += 1
+		# the charge is a close-up: a low 3/4 from the shield side, so the board
+		# punches across the frame and the blade reads behind its edge
+		cam.fov = 34.0
+		# the pose faces yaw 0 (the body was frozen facing +Z above), so the
+		# frame is built on that axis rather than on wherever the mouse was
+		var f27 := Vector3(0.0, 0.0, 1.0)
+		var s27 := Vector3(1.0, 0.0, 0.0)
+		cam.global_position = ply.global_position + f27 * 3.1 + s27 * 1.6 + Vector3(0, 1.6, 0)
+		cam.look_at(ply.global_position + Vector3(0, 1.15, 0), Vector3.UP)
 		await _wait(0.2)
 		await _shot("09-bash")
 		ply.set_process(true)
