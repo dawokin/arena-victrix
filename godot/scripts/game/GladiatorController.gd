@@ -844,7 +844,7 @@ func _check_parry(attacker) -> bool:
 	if Save.has_talent("parry_shockwave"):
 		var radius_v := _talent_value("parry_shockwave", "radius", PARRY_RADIUS)
 		var stun_s := _talent_value("parry_shockwave", "stun", 1.2)
-		var wave_dmg := _talent_value("parry_shockwave", "damage", 20.0) * run.dmg_mult
+		var wave_dmg: float = _talent_value("parry_shockwave", "damage", 20.0) * float(run.dmg_mult)
 		var caught: int = arena.parry_shockwave(position, radius_v, self, stun_s, wave_dmg)
 		if caught > 0:
 			arena.fx_tag(position + Vector3(0, 3.1, 0), Loc.t("talents.proc.shockwave"), Color("5ef0c0"))
@@ -919,11 +919,11 @@ func die() -> void:
 		run.phoenix_used = true
 		var hp_frac := 0.4
 		var radius_v := 5.5
-		var wave_dmg := 40.0 * run.dmg_mult
+		var wave_dmg: float = 40.0 * float(run.dmg_mult)
 		if talent_revive:
 			hp_frac = _talent_value("phoenix_revive", "hp", 0.4)
 			radius_v = _talent_value("phoenix_revive", "radius", 5.5)
-			wave_dmg = _talent_value("phoenix_revive", "damage", 40.0) * maxf(1.0, run.dmg_mult)
+			wave_dmg = _talent_value("phoenix_revive", "damage", 40.0) * maxf(1.0, float(run.dmg_mult))
 		hp = max_hp * hp_frac
 		alive = true
 		state = "idle"

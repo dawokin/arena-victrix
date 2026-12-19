@@ -66,15 +66,6 @@ jobs:
           test "$(grep -h '^loop=' godot/assets/audio/sfx/*.ogg.import | sort -u)" = "loop=false"
           /tmp/godot-bin --headless --path godot --import 2>&1 | tail -3
 
-      - name: Parse check with the real engine
-        if: always()
-        run: |
-          mkdir -p .ci
-          /tmp/godot-bin --headless --path godot --check-only --script res://tools/SmokeTest.gd > /tmp/parse.log 2>&1 || true
-          echo "--- parse check ---"
-          cat /tmp/parse.log
-          cp /tmp/parse.log .ci/parse-log.txt
-
       - name: Headless smoke test
         run: |
           set -o pipefail

@@ -9,6 +9,8 @@ signal parry_window_closed()
 signal parried(attacker: Node)
 signal block_broken(attacker: Node)
 signal charge_changed(charged: bool)
+## Fired instead of `block_broken` while «Холодная ярость» holds the line.
+signal thorns_held(attacker: Node)
 
 const PARRY_WINDOW := 0.2
 const PARRY_COOLDOWN := 0.45
