@@ -385,7 +385,7 @@ func _build_talent(def: Dictionary) -> PanelContainer:
 	frame.content_margin_top = 6
 	frame.content_margin_bottom = 6
 	card.add_theme_stylebox_override("panel", frame)
-	card.custom_minimum_size = Vector2(0, 172)
+	card.custom_minimum_size = Vector2(0, 162)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
 	card.gui_input.connect(_on_talent_input.bind(id))
@@ -422,14 +422,16 @@ func _build_talent(def: Dictionary) -> PanelContainer:
 		head.add_child(Ui.badge(Loc.t("barracks.talents.keystone"), Color("3a2c10"), TALENT_GOLD, 8))
 	v.add_child(head)
 	v.add_child(Ui.label(str(def["latin_subtitle"]).to_upper(), 9, Ui.MUTED))
-	var effect = Ui.wrapped(Loc.l(def["effect"]), 10, Ui.TEXT)
-	effect.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_child(effect)
+	v.add_child(Ui.wrapped(Loc.l(def["effect"]), 10, Ui.TEXT))
 	# Round 27: the numbers say what it does, this line says why it is worth the
-	# laurels. One sentence, dim and warm, between the rule and the price.
+	# laurels. It sits right under the rule — its own paragraph, not a footnote
+	# pinned to the price — and the slack of the card falls between them.
 	var voice := Loc.l(def.get("flavor", ""))
 	if voice != "":
 		v.add_child(Ui.wrapped(voice, 9, TALENT_VOICE))
+	var slack := Control.new()
+	slack.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(slack)
 
 	var foot = HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 4)
