@@ -1,2 +1,4 @@
-=== checks: 442 failures: 0 ===
-SMOKE TEST PASSED
+  FAIL compiles: res://scripts/combat/PlayerShieldComponent.gd
+  FAIL compiles: res://scripts/game/GladiatorController.gd
+  FAIL all 50 scripts compile
+  FAIL player spawned (colosseum)
