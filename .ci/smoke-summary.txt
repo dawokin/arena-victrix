@@ -1,2 +1,6 @@
-=== checks: 442 failures: 0 ===
-SMOKE TEST PASSED
+  FAIL the burning steel leaves the target alight (0.0 dps)
+  FAIL a backstab resets the dash (4.00 s left)
+=== checks: 506 failures: 2 ===
+FAILED: the burning steel leaves the target alight (0.0 dps)
+FAILED: a backstab resets the dash (4.00 s left)
+SMOKE TEST FAILED
