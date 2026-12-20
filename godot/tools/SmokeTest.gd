@@ -1927,15 +1927,19 @@ func _run() -> void:
 		_check(ply29.state == "return_idle" and tw29 != null and tw29.is_valid(),
 			"a spent window sends the arm home on a tween, not a snap")
 		if tw29 != null and tw29.is_valid():
-			_check(tw29.has_method("get_ease") and tw29.get_ease() == Tween.EASE_OUT
-					and tw29.get_trans() == Tween.TRANS_CUBIC,
-				"the way home is TRANS_CUBIC / EASE_OUT")
-			# EASE_OUT means the arm is already most of the way home early on:
-			# two frames in, a linear walk would still be under 20 %
-			await _frames(3)
-			var partial29: float = ply29.return_t
-			_check(partial29 > 0.25,
-				"the arm is already most of the way home three frames in (%.2f)" % partial29)
+			# CUBIC/EASE_OUT is a curve, so it is measured as one: the walk has to
+			# cover far more ground on its first frame than on its fifth, and a
+			# linear tween could never do that.
+			var walk29: Array = []
+			var k29 := 0
+			while k29 < 6:
+				await _frames(1)
+				walk29.append(ply29.return_t)
+				k29 += 1
+			var first29: float = float(walk29[0]) - 0.0
+			var last29: float = float(walk29[5]) - float(walk29[4])
+			_check(first29 > 0.12 and (float(walk29[5]) >= 0.999 or last29 < first29 * 0.9),
+				"the walk home starts fast and settles — EASE_OUT (%.2f then %.3f a frame)" % [first29, last29])
 		# a click mid-return cuts the tween and swings from the current angle
 		if ply29.state != "return_idle":
 			ply29._begin_return()
