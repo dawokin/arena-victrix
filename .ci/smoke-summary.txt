@@ -1,2 +1,6 @@
-=== checks: 518 failures: 0 ===
-SMOKE TEST PASSED
+  FAIL the walk home starts fast and settles — EASE_OUT (0.09 then 0.069 a frame)
+  FAIL the knees flex out of phase (0.21 / 0.17)
+=== checks: 537 failures: 2 ===
+FAILED: the walk home starts fast and settles — EASE_OUT (0.09 then 0.069 a frame)
+FAILED: the knees flex out of phase (0.21 / 0.17)
+SMOKE TEST FAILED
