@@ -1,2 +1,4 @@
-=== checks: 518 failures: 0 ===
-SMOKE TEST PASSED
+  FAIL the way home is TRANS_CUBIC / EASE_OUT
+=== checks: 538 failures: 1 ===
+FAILED: the way home is TRANS_CUBIC / EASE_OUT
+SMOKE TEST FAILED
