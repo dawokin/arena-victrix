@@ -210,7 +210,21 @@ func _tick_timers(delta: float) -> void:
 			model.rotation.x = -hit_lean
 	if blocking:
 		block_time += delta
-	# state machine fallbacks (a telegraph component owns the wind-up instead)
+	# the blow's clock: three beats for everyone, and the gladiator overrides it
+	# with the full chain (wind-up, strike, hold, combo window, soft return)
+	_tick_attack_state(delta)
+	if state == "cast":
+		if state_t >= maxf(0.18, cast_time):
+			_set_state("idle")
+	elif state == "dash":
+		if state_t >= 0.22:
+			_set_state("idle")
+
+
+## The blow's own clock. The default is the plain three-beat swing every enemy
+## and every ability pose uses; a telegraph component owns the wind-up instead
+## when `telegraph_driven` is set.
+func _tick_attack_state(_delta: float) -> void:
 	if state == "windup":
 		if state_t >= attack_windup and not telegraph_driven:
 			_set_state("strike")
@@ -226,12 +240,25 @@ func _tick_timers(delta: float) -> void:
 			if arena != null and arena.has_method("buff_attack_speed"):
 				speed_up = maxf(0.2, float(arena.buff_attack_speed()))
 			attack_timer = attack_cd / speed_up
-	elif state == "cast":
-		if state_t >= maxf(0.18, cast_time):
-			_set_state("idle")
-	elif state == "dash":
-		if state_t >= 0.22:
-			_set_state("idle")
+
+
+## True while the fighter is committed to a blow. For the gladiator that is the
+## whole chain — wind-up, strike, the held follow-through, the combo window and
+## the soft walk home — because the arm is still in the fight in all of them.
+func in_attack() -> bool:
+	return state == "windup" or state == "strike" or state == "recover" \
+		or state == "recovery_hold" or state == "combo_window" or state == "return_idle"
+
+
+## Which side the current blow comes from: 0 = the pose table's own default
+## (enemies, abilities), 1 = right→left, −1 = left→right.
+func anim_side() -> int:
+	return 0
+
+
+## How far the blade has walked home during RETURN_TO_IDLE, 0..1.
+func anim_return() -> float:
+	return 0.0
 
 
 func _apply_bleed(delta: float) -> void:
@@ -277,6 +304,8 @@ func _animate(delta: float) -> void:
 		"berserk": berserk_t > 0.0,
 		"alive": alive,
 		"combo": attack_index,
+		"combo_side": anim_side(),
+		"return_t": anim_return(),
 		"cast": cast_kind,
 		"cast_time": cast_time,
 	})

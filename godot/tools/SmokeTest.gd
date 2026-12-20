@@ -1840,6 +1840,160 @@ func _run() -> void:
 				% [corpse_parts, chest_speed, hip_y, rad_to_deg(coil), rad_to_deg(absf(chest_yaw)), counter_gap])
 			ply22._set_state("idle")
 
+	# --- round 29: the chain — alternating sides, a held arc, a buffered click
+	print("phase: swing chain")
+	if c22 != null and c22.player != null and c22.player.animator != null:
+		var ply29 = c22.player
+		var anim29 = ply29.animator
+		ply29._set_state("idle")
+		ply29.combo = 0
+		ply29.combo_side = 1
+		ply29.attack_timer = 0.0
+		ply29.attack_buffered = false
+		ply29._try_attack()
+		_check(ply29.state == "windup" and ply29.combo_side == 1,
+			"one click opens the chain from the right side")
+		var w29: float = ply29.attack_windup
+		var s29: float = ply29.strike_time
+		var h29: float = ply29.hold_time
+		var win29: float = ply29.window_time
+		var ret29: float = ply29.return_time
+		_check(w29 >= 0.099 and w29 <= 0.161 and s29 >= 0.059 and s29 <= 0.091,
+			"wind-up %.2f s and strike %.2f s sit inside the spec" % [w29, s29])
+		_check(h29 >= 0.179 and h29 <= 0.281 and win29 >= 0.349 and win29 <= 0.451
+				and ret29 >= 0.219 and ret29 <= 0.301,
+			"hold %.2f s / window %.2f s / return %.2f s sit inside the spec" % [h29, win29, ret29])
+		# a single click walks the whole chain: windup → strike → hold
+		ply29._tick_timers(w29 + 0.005)
+		_check(ply29.state == "strike", "the coil hands over to the contact beat")
+		ply29._tick_timers(s29 + 0.005)
+		_check(ply29.state == "recovery_hold",
+			"the blow stops at the arc end instead of snapping back to guard")
+		var held29: Dictionary = anim29._attack_pose("recovery_hold", 0.12, w29, h29,
+			ply29.attack_index, ply29.combo_side)
+		var rest29: Dictionary = anim29._attack_pose("idle", 0.12, w29, h29,
+			ply29.attack_index, ply29.combo_side)
+		var hold_gap: float = Vector3(held29["arm"]).distance_to(RigData.STANCE_RIGHT_ARM)
+		_check(held29.has("arm") and not rest29.has("arm") and hold_gap > 20.0,
+			"the held pose is the weapon's, %.0f° off guard" % hold_gap)
+
+		# a click in the last half of the strike is kept, not eaten
+		ply29._set_state("idle")
+		ply29.attack_timer = 0.0
+		ply29.combo = 0
+		ply29.combo_side = 1
+		ply29.attack_buffered = false
+		ply29._try_attack()
+		ply29._tick_timers(ply29.attack_windup + 0.005)
+		ply29._try_attack()
+		_check(not ply29.attack_buffered,
+			"a click during the explosion of the strike is still a stray")
+		ply29._tick_timers(ply29.strike_time * 0.6)
+		var side_before: int = ply29.combo_side
+		ply29._try_attack()
+		_check(ply29.attack_buffered,
+			"a click on the follow-through is buffered for %0.2f s" % ply29.buffer_t)
+		ply29._tick_timers(ply29.strike_time * 0.5)
+		_check(ply29.state == "recovery_hold", "the strike lands in the hold")
+		ply29._tick_timers(ply29.hold_time + 0.005)
+		_check(ply29.state == "windup" and ply29.attack_index == 2
+				and ply29.combo_side == -side_before and not ply29.attack_buffered,
+			"the buffered click fires the reverse blow the instant the hold ends")
+
+		# silence instead: the window opens, then the arm walks home on a tween
+		ply29._set_state("idle")
+		ply29.attack_timer = 0.0
+		ply29.combo = 0
+		ply29.combo_side = 1
+		ply29.attack_buffered = false
+		ply29._try_attack()
+		ply29._tick_timers(ply29.attack_windup + 0.005)
+		ply29._tick_timers(ply29.strike_time + 0.005)
+		ply29._tick_timers(ply29.hold_time + 0.005)
+		_check(ply29.state == "combo_window", "silence opens the combo window at the arc end")
+		ply29._try_attack()
+		_check(ply29.state == "windup" and ply29.attack_index == 2,
+			"a click inside the window swings immediately, from the other side")
+		ply29._set_state("idle")
+		ply29.attack_timer = 0.0
+		ply29.combo = 0
+		ply29.combo_side = 1
+		ply29._try_attack()
+		ply29._tick_timers(ply29.attack_windup + 0.005)
+		ply29._tick_timers(ply29.strike_time + 0.005)
+		ply29._tick_timers(ply29.hold_time + 0.005)
+		ply29._tick_timers(ply29.window_time + 0.005)
+		var tw29: Tween = ply29._return_tween
+		_check(ply29.state == "return_idle" and tw29 != null and tw29.is_valid(),
+			"a spent window sends the arm home on a tween, not a snap")
+		if tw29 != null and tw29.is_valid():
+			_check(tw29.has_method("get_ease") and tw29.get_ease() == Tween.EASE_OUT
+					and tw29.get_trans() == Tween.TRANS_CUBIC,
+				"the way home is TRANS_CUBIC / EASE_OUT")
+			# EASE_OUT means the arm is already most of the way home early on:
+			# two frames in, a linear walk would still be under 20 %
+			await _frames(3)
+			var partial29: float = ply29.return_t
+			_check(partial29 > 0.25,
+				"the arm is already most of the way home three frames in (%.2f)" % partial29)
+		# a click mid-return cuts the tween and swings from the current angle
+		if ply29.state != "return_idle":
+			ply29._begin_return()
+		ply29.return_t = 0.35
+		ply29.attack_timer = 0.0
+		ply29._try_attack()
+		_check(ply29.state == "windup" and ply29._return_tween == null,
+			"a click mid-return kills the tween and starts the coil")
+		# ... and that coil starts where the interrupted return left the blade
+		var st29 := {"state": "return_idle", "state_t": 0.10, "windup": w29, "recover": h29,
+			"combo": 1, "combo_side": 1, "return_t": 0.45, "yaw": 0.0,
+			"vel": Vector3.ZERO, "max_speed": 5.0, "blocking": false}
+		anim29.update(0.016, st29)
+		var arm_mid29: Vector3 = (ply29.rig["arm_r"] as Node3D).rotation_degrees
+		st29["state"] = "windup"
+		st29["state_t"] = 0.0
+		st29["return_t"] = 0.0
+		anim29.update(0.016, st29)
+		var arm_new29: Vector3 = (ply29.rig["arm_r"] as Node3D).rotation_degrees
+		var jump29: float = arm_mid29.distance_to(arm_new29)
+		_check(jump29 < 8.0,
+			"the coil starts from the interrupted angle: no teleport (%.1f°)" % jump29)
+
+		# the pendulum: the chain's blows take the other side each time
+		ply29._set_state("idle")
+		ply29.combo = 0
+		ply29.combo_side = 1
+		var sides29: Array = []
+		var n29 := 0
+		while n29 < 4:
+			ply29._start_attack()
+			sides29.append(ply29.combo_side)
+			n29 += 1
+		_check(sides29[0] == 1 and sides29[1] == -1 and sides29[2] == 1,
+			"the chain alternates sides and the finisher resets the pendulum (%s)" % str(sides29))
+		var right29: Dictionary = anim29._attack_pose("windup", 0.13, 0.13, 0.2, 1, 1)
+		var left29: Dictionary = anim29._attack_pose("windup", 0.13, 0.13, 0.2, 1, -1)
+		_check(Vector3(right29["arm"]).distance_to(Vector3(left29["arm"])) > 20.0
+				and float(right29["twist"]) * float(left29["twist"]) < 0.0,
+			"the left-to-right coil is the mirror of the right-to-left one")
+		# the held pose breathes instead of freezing
+		var st29b := st29.duplicate()
+		st29b["state"] = "combo_window"
+		st29b["state_t"] = 0.10
+		anim29.update(0.016, st29b)
+		var arm_a29: Vector3 = (ply29.rig["arm_r"] as Node3D).rotation_degrees
+		anim29.update(0.016, st29b)
+		var arm_b29: Vector3 = (ply29.rig["arm_r"] as Node3D).rotation_degrees
+		_check(arm_a29.distance_to(arm_b29) < 10.0 and arm_a29.distance_to(RigData.STANCE_RIGHT_ARM) > 15.0,
+			"the held blade breathes in place (%.1f° of drift)" % arm_a29.distance_to(arm_b29))
+		ply29._set_state("idle")
+		ply29.combo = 0
+		ply29.combo_side = 1
+		ply29.attack_timer = 0.0
+		ply29.attack_buffered = false
+		print("round 29: windup %.2f s strike %.2f s hold %.2f s window %.2f s return %.2f s hold %.0f° jump %.1f°" \
+			% [w29, s29, h29, win29, ret29, hold_gap, jump29])
+
 	# --- round 24: a body for every ability, ranks, and a sand that cannot boil
 	print("phase: abilities and decals")
 	if c22 != null and c22.player != null and c22.player.animator != null:

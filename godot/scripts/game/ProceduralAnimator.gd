@@ -304,6 +304,11 @@ var is_humanoid_big: bool = false
 var t: float = 0.0
 var phase: float = 0.0
 var _prev_state: String = ""
+## Round 29: the pose the blade is in at the moment a new wind-up begins, and
+## the pose the previous frame asked for. A chained blow starts from the first,
+## which is how the reverse swing grows out of the previous arc end.
+var _from_pose: Dictionary = {}
+var _last_pose: Dictionary = {}
 var _prev_cast: String = ""
 var speed_norm: float = 0.0
 var forward_dot: float = 1.0
@@ -443,8 +448,21 @@ func update(delta: float, s: Dictionary) -> void:
 
 	# ---- base pose springs ----------------------------------------------
 	var combo := int(s.get("combo", 1))
+	var side := int(s.get("combo_side", 0))
+	var ret := float(s.get("return_t", 0.0))
+	# Round 29: a blow is never allowed to teleport into its coil. When a new
+	# wind-up starts — out of the held arc of the previous hit or out of a
+	# return tween that was cut short — it starts from the pose the blade is
+	# actually in right now.
+	if state == "windup" and _prev_state != "windup":
+		_from_pose = _last_pose.duplicate()
 	var attack := _attack_pose(state, state_t, float(s.get("windup", 0.6)),
-		float(s.get("recover", 0.7)), combo)
+		float(s.get("recover", 0.7)), combo, side, ret)
+	_last_pose = attack.duplicate()
+	# the whole chain is "swinging": the held arc and the walk home read as one
+	# movement, so the body keeps the attack's weight through all of it
+	var swinging: bool = state == "windup" or state == "strike" or state == "recover" \
+		or state == "recovery_hold" or state == "combo_window" or state == "return_idle"
 	# Round 24: abilities, the shield charge and the execution each get a real
 	# body: the same three-phase logic as a blow, driven by their own clock.
 	var casting: bool = state == "cast" or state == "bash" or state == "execute"
@@ -464,7 +482,7 @@ func update(delta: float, s: Dictionary) -> void:
 	var want_crouch := IDLE_CROUCH
 	if blocking:
 		want_crouch = IDLE_CROUCH + 0.035
-	if state == "windup" or state == "strike" or state == "recover":
+	if swinging:
 		# the pose table owns the weight: 8 cm down into the coil, up on contact
 		want_crouch = IDLE_CROUCH + float(attack.get("crouch", 0.0))
 	elif casting:
@@ -493,7 +511,7 @@ func update(delta: float, s: Dictionary) -> void:
 	# braking: the body sits back when the legs are stopping a run
 	if _accel < -2.0 and state == "idle":
 		_lean.target += deg_to_rad(clampf(-_accel * 1.6, 0.0, 9.0))
-	if state == "windup" or state == "strike" or state == "recover":
+	if swinging:
 		_lean.target = lerpf(_lean.target, deg_to_rad(float(attack.get("lean_deg", 0.0))), 0.85)
 	elif casting:
 		# the charge throws the chest into the board: the lean is what sells the
@@ -503,7 +521,7 @@ func update(delta: float, s: Dictionary) -> void:
 
 	# torso twist: pelvis leads, chest follows with a lag (counter-rotation)
 	var twist_target := 0.0
-	if state == "windup" or state == "strike" or state == "recover":
+	if swinging:
 		twist_target = float(attack.get("twist", 0.0))
 	_twist.target = twist_target
 	_twist.step(delta)
@@ -685,6 +703,12 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 		fore_r_deg = attack["fore"]
 	if state == "stagger":
 		arm_r_deg += Vector3(sin(t * 21.0) * 14.0, 0.0, sin(t * 17.0) * 10.0)
+	if state == "recovery_hold" or state == "combo_window":
+		# Round 29: a held pose still breathes. ±2° of inertia on the hand and
+		# the forearm keeps the blade alive at the arc end instead of freezing
+		# it, and it is small enough to read as weight, not as a new swing.
+		arm_r_deg += Vector3(sin(t * 3.1) * 2.0, sin(t * 1.7 + 0.8) * 1.2, sin(t * 2.3 + 2.0) * 1.8)
+		fore_r_deg += Vector3(sin(t * 2.6 + 0.4) * 1.2, 0.0, 0.0)
 	# Round 25: the arms run too. The shield arm swings freely against the legs;
 	# the sword arm only half-swings, because a fighter keeps the blade ready.
 	var pump: float = 0.0
@@ -791,12 +815,29 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 
 # --------------------------------------------------------- attack patterns
 
+## The blow's body. Round 29 turns it from a single three-beat swing into the
+## chain's pose source:
+##
+##   windup ......... coil, starting from whatever pose the blade is already in
+##                    (`_from_pose`) — after a chained hit that is the arc end
+##   strike ......... contact + the follow-through overshoot
+##   recovery_hold .. the arc end, held still: no snap to guard
+##   combo_window ... the same held pose (the click window is a timing read, not
+##                    a new body)
+##   return_idle .... the arc end mixed back into the stance by `ret`, which the
+##                    controller drives with a CUBIC/EASE_OUT tween
+##
+## `side` is the chain's `combo_side` (1 right→left, −1 left→right, 0 = callers
+## that predate the chain and still mirror on the second hit).
 func _attack_pose(state: String, state_t: float, windup: float, recover: float,
-		combo: int) -> Dictionary:
+		combo: int, side: int = 0, ret: float = 0.0) -> Dictionary:
 	var pat: Dictionary = _pose_for(combo)
 	var wind: Dictionary = pat["wind"]
 	var hit: Dictionary = pat["hit"]
-	if combo == 2:
+	var mirrored: bool = side < 0
+	if side == 0 and combo == 2:
+		mirrored = true
+	if mirrored and combo < 3:
 		# the reverse cut: everything the first blow did, mirrored across the body
 		wind = _mirror_pose(wind)
 		hit = _mirror_pose(hit)
@@ -824,14 +865,16 @@ func _attack_pose(state: String, state_t: float, windup: float, recover: float,
 		var k: float = clampf(state_t / maxf(windup, 0.01), 0.0, 1.0)
 		# anticipation: fast into the coil, a small settle at the peak
 		var e: float = _ease_out_back(k, 1.28)
-		out["arm"] = Rig.STANCE_RIGHT_ARM.lerp(wa, e)
-		out["fore"] = Rig.STANCE_RIGHT_FORE.lerp(wf, e)
-		out["twist"] = lerpf(0.0, wt, _ease_in_out_cubic(k))
-		out["lean_deg"] = rad_to_deg(float(wind["lean"])) * k
-		out["lunge"] = float(wind["lunge"]) * k
-		out["crouch"] = float(wind.get("crouch", 0.08)) * _ease_out_cubic(k)
-		out["shift"] = float(wind.get("shift", -0.04)) * k
-		out["shield"] = float(wind.get("shield", 0.3)) * k
+		var ec: float = _ease_in_out_cubic(k)
+		out["arm"] = _from_vec("arm", Rig.STANCE_RIGHT_ARM).lerp(wa, e)
+		out["fore"] = _from_vec("fore", Rig.STANCE_RIGHT_FORE).lerp(wf, e)
+		out["twist"] = lerpf(_from_float("twist", 0.0), wt, ec)
+		out["lean_deg"] = lerpf(_from_float("lean_deg", 0.0), rad_to_deg(float(wind["lean"])), k)
+		out["lunge"] = lerpf(_from_float("lunge", 0.0), float(wind["lunge"]), k)
+		out["crouch"] = lerpf(_from_float("crouch", 0.0),
+			float(wind.get("crouch", 0.08)) * _ease_out_cubic(k), k)
+		out["shift"] = lerpf(_from_float("shift", 0.0), float(wind.get("shift", -0.04)), k)
+		out["shield"] = lerpf(_from_float("shield", 0.0), float(wind.get("shield", 0.3)), k)
 	elif state == "strike":
 		# two beats: 75 ms of explosion, then the weapon's own inertia
 		var k2: float = clampf(state_t / STRIKE_EXPLODE, 0.0, 1.0)
@@ -846,6 +889,30 @@ func _attack_pose(state: String, state_t: float, windup: float, recover: float,
 		out["crouch"] = lerpf(float(wind.get("crouch", 0.08)), float(hit.get("crouch", -0.03)), e2)
 		out["shift"] = lerpf(float(wind.get("shift", -0.04)), float(hit.get("shift", 0.06)), e2)
 		out["shield"] = lerpf(float(wind.get("shield", 0.3)), float(hit.get("shield", 1.0)), e2)
+	elif state == "recovery_hold" or state == "combo_window":
+		# Round 29: the weapon stays where physics left it. The arm, the twist
+		# and the weight all sit at the arc end; `_arms` adds the ±2° breathing
+		# so it is a held pose, not a freeze-frame.
+		out["arm"] = ea
+		out["fore"] = ef
+		out["twist"] = et
+		out["lean_deg"] = rad_to_deg(float(hit["lean"]))
+		out["lunge"] = float(hit["lunge"])
+		out["crouch"] = float(hit.get("crouch", -0.03))
+		out["shift"] = float(hit.get("shift", 0.06))
+		out["shield"] = float(hit.get("shield", 1.0))
+	elif state == "return_idle":
+		# the walk home: `ret` arrives already eased by the tween (CUBIC/OUT),
+		# so this is a straight mix and the interrupt can be cut anywhere
+		var r: float = clampf(ret, 0.0, 1.0)
+		out["arm"] = ea.lerp(Rig.STANCE_RIGHT_ARM, r)
+		out["fore"] = ef.lerp(Rig.STANCE_RIGHT_FORE, r)
+		out["twist"] = lerpf(et, 0.0, r)
+		out["lean_deg"] = rad_to_deg(float(hit["lean"])) * (1.0 - r)
+		out["lunge"] = float(hit["lunge"]) * (1.0 - r)
+		out["crouch"] = float(hit.get("crouch", -0.03)) * (1.0 - r)
+		out["shift"] = float(hit.get("shift", 0.06)) * (1.0 - r)
+		out["shield"] = float(hit.get("shield", 1.0)) * (1.0 - r)
 	elif state == "recover":
 		# a short pause at the extreme (inertia), then the guard comes back
 		var k3: float = clampf((state_t - FOLLOW_HOLD) / maxf(recover - FOLLOW_HOLD, 0.01), 0.0, 1.0)
@@ -859,6 +926,20 @@ func _attack_pose(state: String, state_t: float, windup: float, recover: float,
 		out["shift"] = float(hit.get("shift", 0.06)) * (1.0 - e3)
 		out["shield"] = float(hit.get("shield", 1.0)) * (1.0 - e3)
 	return out
+
+
+## Where a new coil starts: the pose the blade was left in, or a fallback for
+## the very first blow out of guard.
+func _from_vec(key: String, fallback: Vector3) -> Vector3:
+	if _from_pose.has(key):
+		return _from_pose[key]
+	return fallback
+
+
+func _from_float(key: String, fallback: float) -> float:
+	if _from_pose.has(key):
+		return float(_from_pose[key])
+	return fallback
 
 
 ## Round 27 — the body of the shield charge. Three beats, in order:

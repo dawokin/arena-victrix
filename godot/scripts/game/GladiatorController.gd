@@ -21,6 +21,25 @@ var leech_t: float = 0.0
 var hurt_flash_t: float = 0.0
 var _regen_acc: float = 0.0
 var _attack_pending: bool = false
+## Round 29: 1 = right→left, −1 = left→right. The chain's second blow starts
+## from the arc end of the first, so the sign is what the arm reads.
+var combo_side: int = 1
+## A click that arrived too early to be the blow itself. It is kept for
+## CHAIN_BUFFER seconds instead of being dropped — a fighting game never eats
+## an input.
+var attack_buffered: bool = false
+var buffer_t: float = 0.0
+var strike_time: float = CHAIN_STRIKE_LIGHT
+var hold_time: float = CHAIN_HOLD_LIGHT
+var window_time: float = CHAIN_WINDOW_LIGHT
+var return_time: float = CHAIN_RETURN_LIGHT
+## 0..1, driven by the return Tween; the animator mixes the arc end into the
+## stance with it.
+var return_t: float = 0.0
+var _return_tween: Tween = null
+## True while the wind-up/strike belong to the chain. Abilities and the weapon
+## special also enter `windup`, but they keep the plain three beats.
+var _chain_active: bool = false
 var bash_cd: float = 0.0
 var _bash_dir: Vector3 = Vector3.FORWARD
 var _bash_hits: Array = []
@@ -46,6 +65,24 @@ const EXEC_HEAL := 0.18
 const COUNTER_WINDOW := 4.0
 const COUNTER_MULT := 2.5
 const PARRY_RADIUS := 3.4
+
+## Round 29 — the chain. One click is one blow, but a blow is not a snap back to
+## guard: the arm stops at the end of the arc, holds there with a little
+## breathing, offers a window and only then walks home. `combo_side` alternates
+## so the next click swings back the other way out of the pose the last one
+## ended in — a pendulum, not a reset.
+const CHAIN_WINDUP_MIN := 0.10
+const CHAIN_WINDUP_MAX := 0.16
+const CHAIN_STRIKE_LIGHT := 0.06
+const CHAIN_STRIKE_HEAVY := 0.09
+const CHAIN_HOLD_LIGHT := 0.18
+const CHAIN_HOLD_HEAVY := 0.28
+const CHAIN_WINDOW_LIGHT := 0.35
+const CHAIN_WINDOW_HEAVY := 0.45
+const CHAIN_RETURN_LIGHT := 0.22
+const CHAIN_RETURN_HEAVY := 0.30
+## How long a click stays "meant" while it waits for its turn.
+const CHAIN_BUFFER := 0.18
 
 
 func _ready() -> void:
@@ -157,10 +194,20 @@ func _think(delta: float) -> void:
 	guard_t = maxf(0.0, guard_t - delta)
 	leech_t = maxf(0.0, leech_t - delta)
 	combo_timer = maxf(0.0, combo_timer - delta)
+	# a queued click only stays meaningful for a moment — but while the blow is
+	# already committed to it, the intent is held until its turn comes
+	if attack_buffered:
+		if state == "strike" or state == "recovery_hold" or state == "combo_window":
+			buffer_t = CHAIN_BUFFER
+		else:
+			buffer_t = maxf(0.0, buffer_t - delta)
+			if buffer_t <= 0.0:
+				attack_buffered = false
 	ability_cd[0] = maxf(0.0, float(ability_cd[0]) - delta)
 	ability_cd[1] = maxf(0.0, float(ability_cd[1]) - delta)
 	if combo_timer <= 0.0:
 		combo = 0
+		combo_side = 1
 	if arena == null:
 		return
 	if bool(arena.input_locked):
@@ -227,37 +274,179 @@ func _think(delta: float) -> void:
 
 
 func _try_attack() -> void:
-	if state == "windup" or state == "strike" or state == "recover" or state == "dash" or state == "stagger":
+	if state == "dash" or state == "stagger":
 		return
-	if state == "bash" or state == "execute":
+	if state == "bash" or state == "execute" or state == "cast":
+		return
+	# Round 29: a blow already in flight is not a reason to eat the click. The
+	# click is read as "swing again" as soon as the current beat allows it.
+	if state == "windup":
+		return
+	if state == "strike":
+		# only the back half of the contact frame counts: a click during the
+		# explosion is a stray, a click on the follow-through is intent
+		if state_t >= strike_time * 0.5:
+			_buffer_swing()
+		return
+	if state == "recovery_hold":
+		# the arm is parked at the arc end: hold the click, the reverse blow
+		# fires the instant the hold is over
+		_buffer_swing()
+		return
+	if state == "combo_window":
+		# the window is open: no waiting, the reverse swing starts now
+		_buffer_swing()
+		_start_attack()
+		return
+	if state == "return_idle":
+		# the blade is on its way home — catch it where it is and swing from
+		# there instead of teleporting it back to the coil
+		_start_attack()
 		return
 	if attack_timer > 0.0:
 		return
-	var w: Dictionary = run.weapon()
+	_start_attack()
+
+
+## Keeps a click that arrived early: an input this genre must never swallow.
+func _buffer_swing() -> void:
+	attack_buffered = true
+	buffer_t = CHAIN_BUFFER
+
+
+## Throw the next blow. `combo` walks 1→2→3 (the third is the finisher) and
+## `combo_side` flips with every blow of the chain, so the pose table is asked
+## for a mirrored swing on the second one and the arm keeps its pendulum.
+func _start_attack() -> void:
+	if run == null:
+		return
+	_kill_return()
+	attack_buffered = false
+	buffer_t = 0.0
 	combo += 1
 	if combo > 3:
 		combo = 1
 	combo_timer = 1.1
 	attack_index = combo
-	# heavy steel has to be felt: a longer wind-up, then the whole mass lands
+	combo_side = 1 if combo == 1 else -combo_side
+	var w: Dictionary = run.weapon()
 	# the swing's timing follows the swing's weight: a labrys heaves, a spear snaps
 	var cls_now := AnimScript._pattern_for(str(w["id"]))
+	var heavy := cls_now == "chop"
 	var windup_factor := 0.22
-	if cls_now == "chop":
+	if heavy:
 		windup_factor = 0.30
 	elif cls_now == "thrust":
 		windup_factor = 0.17
-	attack_windup = clampf(float(w["cooldown"]) * windup_factor, 0.06, 0.24)
 	var speed: float = float(run.attack_speed_mult)
 	if berserk_t > 0.0:
 		speed *= 1.25
-	attack_recover = maxf(0.07, float(w["cooldown"]) * 0.55 / speed)
+	speed = clampf(speed, 0.5, 2.5)
+	attack_windup = clampf(float(w["cooldown"]) * windup_factor / speed,
+		CHAIN_WINDUP_MIN, CHAIN_WINDUP_MAX)
+	# 0 = light steel, 1 = a labrys; the chain's beats scale with it
+	var weight_k := 1.0 if heavy else 0.0
+	if cls_now == "thrust":
+		weight_k = 0.15
+	strike_time = lerpf(CHAIN_STRIKE_LIGHT, CHAIN_STRIKE_HEAVY, weight_k)
+	hold_time = clampf(lerpf(CHAIN_HOLD_LIGHT, CHAIN_HOLD_HEAVY, weight_k) / speed,
+		CHAIN_HOLD_LIGHT, CHAIN_HOLD_HEAVY)
+	window_time = clampf(lerpf(CHAIN_WINDOW_LIGHT, CHAIN_WINDOW_HEAVY, weight_k) / speed,
+		CHAIN_WINDOW_LIGHT, CHAIN_WINDOW_HEAVY)
+	return_time = clampf(lerpf(CHAIN_RETURN_LIGHT, CHAIN_RETURN_HEAVY, weight_k) / speed,
+		CHAIN_RETURN_LIGHT, CHAIN_RETURN_HEAVY)
+	# the base class only uses this for its own three beats; kept in step so a
+	# stray `recover` never runs longer than the hold it replaced
+	attack_recover = hold_time
+	return_t = 0.0
 	_set_state("windup")
+	_chain_active = true
 	state_t = 0.0
 	var wid := str(w.get("id", "gladius"))
 	# лёгкие/средние (гладиус, фальката, хаста, тризубец) — swing_light,
 	# тяжёлые (лабрис, булава) и третий удар серии — swing_heavy
 	SFXManager.weapon_swing_at(wid, position, -2.0 if combo == 3 else -4.0, 1.0, combo)
+
+
+## Round 29: the chain's own clock, replacing the base three beats.
+##
+##   WINDUP ............ coil, starting from wherever the blade already is
+##   STRIKE ............ contact; the last half of it accepts a buffered click
+##   RECOVERY_HOLD ..... the arc end is held (no snap to guard) — a click here
+##                       is queued and fires the instant the hold ends
+##   COMBO_WINDOW ...... still holding the arc end, but a click now swings
+##                       immediately; silence lets the window run out
+##   RETURN_TO_IDLE .... a CUBIC/EASE_OUT tween walks the arm home; a click
+##                       interrupts it from the current angle
+func _tick_attack_state(delta: float) -> void:
+	if not _chain_active:
+		# the weapon special and the abilities swing once, the old way
+		super._tick_attack_state(delta)
+		return
+	match state:
+		"windup":
+			if state_t >= attack_windup:
+				_set_state("strike")
+				_on_strike()
+		"strike":
+			if state_t >= strike_time:
+				_set_state("recovery_hold")
+		"recovery_hold":
+			if state_t >= hold_time:
+				if attack_buffered:
+					_start_attack()
+				else:
+					_set_state("combo_window")
+		"combo_window":
+			if state_t >= window_time:
+				_begin_return()
+		_:
+			pass
+
+
+## The arm walks home on a tween, not on a snap: TRANS_CUBIC/EASE_OUT starts
+## fast (the blade is still carrying the swing) and settles softly into guard.
+func _begin_return() -> void:
+	_kill_return()
+	_set_state("return_idle")
+	return_t = 0.0
+	_return_tween = create_tween()
+	_return_tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_return_tween.tween_property(self, "return_t", 1.0, maxf(return_time, 0.01))
+	_return_tween.tween_callback(_finish_return)
+
+
+func _kill_return() -> void:
+	if _return_tween != null and _return_tween.is_valid():
+		_return_tween.kill()
+	_return_tween = null
+
+
+func _finish_return() -> void:
+	_kill_return()
+	return_t = 1.0
+	if state != "return_idle":
+		return
+	_set_state("idle")
+	combo = 0
+	combo_timer = 0.0
+	combo_side = 1
+	_chain_active = false
+	attack_buffered = false
+	# the chain already owns the rhythm (hold + window + return), so the old
+	# full cooldown would double the wait: a short beat is enough
+	var speed_up: float = 1.0
+	if arena != null and arena.has_method("buff_attack_speed"):
+		speed_up = maxf(0.2, float(arena.buff_attack_speed()))
+	attack_timer = clampf(attack_cd * 0.4 / speed_up, 0.0, 0.35)
+
+
+func anim_side() -> int:
+	return combo_side
+
+
+func anim_return() -> float:
+	return return_t if state == "return_idle" else 0.0
 
 
 func _on_strike() -> void:
@@ -446,7 +635,7 @@ func _try_dash(move: Vector3) -> void:
 func _try_bash(move: Vector3) -> void:
 	if bash_cd > 0.0 or state == "bash" or state == "execute" or state == "stagger":
 		return
-	if state == "windup" or state == "strike" or state == "recover" or state == "dash":
+	if in_attack() or state == "dash":
 		return
 	var dir = move
 	if dir.length_squared() < 0.01:
@@ -630,7 +819,7 @@ func _try_special() -> void:
 		return
 	if special_cd > 0.0:
 		return
-	if state == "windup" or state == "strike" or state == "recover" or state == "stagger":
+	if in_attack() or state == "stagger":
 		return
 	var sp: Dictionary = run.special()
 	special_cd = float(sp["cooldown"]) * run.cd_mult
@@ -648,6 +837,8 @@ func _try_special() -> void:
 	attack_windup = 0.14
 	attack_recover = 0.3
 	combo = 0
+	combo_side = 1
+	_chain_active = false
 	arena.fx_ring(position, reach * 0.8, Color("ffd98a"))
 	arena.fx_shake(0.25)
 	SFXManager.play_at("brazier_burn", position, -8.0, 1.3)
@@ -802,8 +993,7 @@ func _try_shove() -> void:
 ## Round 24: play a body for the ability that just fired. The effect is
 ## instant (so combat stays responsive); the pose is the readable follow-through.
 func _cast(kind: String, time: float = 0.32) -> void:
-	if state == "windup" or state == "strike" or state == "recover" or state == "stagger" \
-			or state == "bash" or state == "execute":
+	if in_attack() or state == "stagger" or state == "bash" or state == "execute":
 		return
 	cast_kind = kind
 	cast_time = time
