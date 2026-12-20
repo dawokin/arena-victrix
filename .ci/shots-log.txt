@@ -24,11 +24,11 @@ WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using th
 WARNING: DoF blur is only available when using the Forward+ or Mobile renderers.
      at: camera_attributes_set_dof_blur (servers/rendering/storage/camera_attributes_storage.cpp:70)
   shot user://shots/03-arena.png 1600x900 err=0
-telegraph shot: parry arc verts=408 progress=0.92 wedge verts=147 kind=1 trail points=6
+telegraph shot: parry arc verts=408 progress=0.92 wedge verts=147 kind=1 trail points=8
   shot user://shots/08-telegraph.png 1600x900 err=0
-REPORT meshes=1644
-REPORT camera pos=(0.064522, 16.5, 12.8118) rot_deg=(-54.0, 0.0, 0.0) fov=42.0581817626953
-REPORT player pos=(0.057376, 0.0, -2.200916) scale=(1.0, 1.0, 1.0) visible=true
+REPORT meshes=1646
+REPORT camera pos=(-0.293652, 16.5, 12.6174) rot_deg=(-54.0, 0.0, 0.0) fov=42.0886001586914
+REPORT player pos=(-0.392129, 0.0, -2.417532) scale=(1.0, 1.0, 1.0) visible=true
 REPORT player mesh count=206
    player mesh PlayerRing local_size=(1.6, 0.14, 1.6) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.045, 0.0)
    player mesh PlayerChevron local_size=(0.34, 0.22, 0.12) scale=(1.0, 1.0, 1.0) pos=(0.0, 2.72, 0.0)
@@ -249,7 +249,11 @@ REPORT run wave=1 training=false loc={ "id": "colosseum", "order": 0, "name": { 
   shot user://shots/04-pause.png 1600x900 err=0
   shot user://shots/06-rig.png 1600x900 err=0
   shot user://shots/09-bash.png 1600x900 err=0
-  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(0.40491, 0.110233, -7.261847) victim_pos=(-0.223252, 0.0, -7.77947)
+  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(2.10247, 0.121949, -7.838185) victim_pos=(1.558057, 0.0, -8.411637)
   shot user://shots/07-ragdoll.png 1600x900 err=0
   shot user://shots/05-overhead.png 1600x900 err=0
 === shots: 10 ===
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
