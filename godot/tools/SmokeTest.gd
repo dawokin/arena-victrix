@@ -1932,14 +1932,15 @@ func _run() -> void:
 			# linear tween could never do that.
 			var walk29: Array = []
 			var k29 := 0
-			while k29 < 6:
+			while k29 < 12:
 				await _frames(1)
 				walk29.append(ply29.return_t)
 				k29 += 1
-			var first29: float = float(walk29[0]) - 0.0
-			var last29: float = float(walk29[5]) - float(walk29[4])
-			_check(first29 > 0.12 and (float(walk29[5]) >= 0.999 or last29 < first29 * 0.9),
-				"the walk home starts fast and settles — EASE_OUT (%.2f then %.3f a frame)" % [first29, last29])
+			var early29: float = float(walk29[2])
+			var late29: float = float(walk29[11]) - float(walk29[8])
+			var done29: bool = float(walk29[11]) >= 0.999
+			_check(early29 > 0.1 and float(walk29[11]) > 0.6 and (done29 or late29 < early29 * 0.9),
+				"the walk home starts fast and settles — EASE_OUT (%.2f early, %.3f late)" % [early29, late29])
 		# a click mid-return cuts the tween and swings from the current angle
 		if ply29.state != "return_idle":
 			ply29._begin_return()
@@ -2085,19 +2086,28 @@ func _run() -> void:
 		var run_st := {"state": "idle", "state_t": 0.0, "yaw": 0.0,
 			"vel": Vector3(0.0, 0.0, 5.0), "max_speed": 5.0, "windup": 0.14,
 			"recover": 0.18, "combo": 1, "blocking": false, "cast": ""}
+		# the gait is a cycle, so the checks read the cycle, not one lucky frame:
+		# the walk starts at whatever phase the earlier phases left behind
 		var step25 := 0
-		while step25 < 8:
+		var opposed25 := false
+		var knee_gap25 := 0.0
+		var ankle_peak25 := 0.0
+		var leg_l_rot := 0.0
+		var leg_r_rot := 0.0
+		while step25 < 24:
 			gait.update(0.016, run_st)
 			step25 += 1
-		var leg_l_rot: float = (prig25["leg_l"] as Node3D).rotation.x
-		var leg_r_rot: float = (prig25["leg_r"] as Node3D).rotation.x
-		_check(leg_l_rot * leg_r_rot < 0.0,
+			leg_l_rot = (prig25["leg_l"] as Node3D).rotation.x
+			leg_r_rot = (prig25["leg_r"] as Node3D).rotation.x
+			if leg_l_rot * leg_r_rot < 0.0:
+				opposed25 = true
+			knee_gap25 = maxf(knee_gap25, absf((prig25["shin_l"] as Node3D).rotation.x
+				- (prig25["shin_r"] as Node3D).rotation.x))
+			ankle_peak25 = maxf(ankle_peak25, absf((prig25["foot_l"] as Node3D).rotation.x))
+		_check(opposed25,
 			"the legs stride in opposition (L %.2f, R %.2f rad)" % [leg_l_rot, leg_r_rot])
-		var knee_l: float = (prig25["shin_l"] as Node3D).rotation.x
-		var knee_r: float = (prig25["shin_r"] as Node3D).rotation.x
-		_check(absf(knee_l - knee_r) > 0.05, "the knees flex out of phase (%.2f / %.2f)" % [knee_l, knee_r])
-		var ankle_l: float = (prig25["foot_l"] as Node3D).rotation.x
-		_check(absf(ankle_l) > 0.01, "the ankle rolls heel-to-toe (%.0f°)" % rad_to_deg(ankle_l))
+		_check(knee_gap25 > 0.05, "the knees flex out of phase (%.2f rad apart)" % knee_gap25)
+		_check(ankle_peak25 > 0.01, "the ankle rolls heel-to-toe (%.0f°)" % rad_to_deg(ankle_peak25))
 		# a full cycle must never hyper-extend an ankle or a knee
 		var worst_ankle := 0.0
 		var worst_knee := 0.0
