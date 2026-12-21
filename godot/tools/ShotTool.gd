@@ -284,8 +284,19 @@ func _run() -> void:
 		while hold32 < 26:
 			ply._animate(0.016)
 			hold32 += 1
-		cam.global_position = ply.position + fwd * 3.7 - side * 2.3 + Vector3(0, 1.9, 0)
-		cam.look_at(ply.position + Vector3(0, 1.12, 0), Vector3.UP)
+		# the sparring partner would stand between the lens and the board: the
+		# frame is about the gold rim, so he is sent to the far sand
+		if arena.fighters.size() > 1:
+			var spare = arena.fighters[1]
+			if spare != null and is_instance_valid(spare):
+				spare.position = ply.position + fwd * 9.0 - side * 7.0
+		# the camera moves to the SHIELD side: the scutum is what this frame is
+		# about, and from the sword side it is hidden behind the man
+		cam.global_position = ply.position + fwd * 3.1 + side * 2.7 + Vector3(0, 1.72, 0)
+		cam.look_at(ply.position + Vector3(0, 1.14, 0), Vector3.UP)
+		print("11-block glint: visible=%s alpha=%.2f" %
+			[str(ply.shield_glint != null and ply.shield_glint.visible),
+			ply.glint_mat.albedo_color.a if ply.glint_mat != null else -1.0])
 		await _wait(0.3)
 		ply._clear_flash()
 		await _shot("11-block")
