@@ -1,2 +1,22 @@
-=== checks: 574 failures: 0 ===
-SMOKE TEST PASSED
+  FAIL the blade leaves the fist in a guard — square to the arm and level with the chest: (-0.661732, 0.682521, -0.310283)
+  FAIL the guard blade points at the enemy (43° up, 0.68 forward)
+  FAIL no point of the gladius is inside the scutum in guard (2 samples)
+  FAIL the guard blade points 44° up and 0.22 across the chest (0.69 / 0.22)
+  FAIL and it looks the enemy in the chest, level with it (0.69 forward)
+  FAIL the swing base straightens the point at the enemy (61° off guard, 0.01 forward)
+  FAIL no fighter on the sand has his own weapon through his own board (2, @Node3D@49450)
+  FAIL the point stands forward and 45° up, with no sideways skew (0.65 / 0.26)
+  FAIL and the guard blade is clear of the scutum's face
+  FAIL the contact beat hits the whole ring (21 / 0 points off)
+=== checks: 606 failures: 10 ===
+FAILED: the blade leaves the fist in a guard — square to the arm and level with the chest: (-0.661732, 0.682521, -0.310283)
+FAILED: the guard blade points at the enemy (43° up, 0.68 forward)
+FAILED: no point of the gladius is inside the scutum in guard (2 samples)
+FAILED: the guard blade points 44° up and 0.22 across the chest (0.69 / 0.22)
+FAILED: and it looks the enemy in the chest, level with it (0.69 forward)
+FAILED: the swing base straightens the point at the enemy (61° off guard, 0.01 forward)
+FAILED: no fighter on the sand has his own weapon through his own board (2, @Node3D@49450)
+FAILED: the point stands forward and 45° up, with no sideways skew (0.65 / 0.26)
+FAILED: and the guard blade is clear of the scutum's face
+FAILED: the contact beat hits the whole ring (21 / 0 points off)
+SMOKE TEST FAILED
