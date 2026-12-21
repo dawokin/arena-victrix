@@ -49,6 +49,7 @@ const STANCE_KNEE_BACK := 0.115  # the braced leg carries a little less
 const STANCE_FOOT_FWD := -0.095  # left thigh: foot forward
 const STANCE_FOOT_BACK := 0.105  # right thigh: foot behind
 const STANCE_HIP_DROP := 0.05    # pelvis sits this far under full height
+                                 # (ProceduralAnimator.IDLE_CROUCH = this + 1 cm)
 const STANCE_FOOT_X := 0.20      # half stance width (feet a shoulder apart)
 
 # ---- proportions ---------------------------------------------------------

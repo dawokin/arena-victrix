@@ -39,7 +39,9 @@ const LOOK_CLAMP := 0.785        # 45°
 const WOUNDED_HP := 0.30
 const WOUNDED_BREATH_HZ := 1.6
 const WOUNDED_BREATH_AMP := 1.5
-const IDLE_CROUCH := 0.06        # hips drop from full height
+## Hips drop from full height: the rig owns the stance, the animator adds the
+## extra centimetre that makes the guard look loaded instead of relaxed.
+const IDLE_CROUCH := Rig.STANCE_HIP_DROP + 0.01
 const STANCE_PELVIS_YAW := 22.0  # pelvis bladed ~22° to the right
 const STANCE_CHEST_YAW := -10.0  # chest counter-rotates 10° (net ~12° open)
 const STANCE_TOE_OUT := 25.0     # back foot turned out
