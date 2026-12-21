@@ -723,8 +723,9 @@ func _run() -> void:
 			if wr != null:
 				var blade: Vector3 = (wr.global_transform.basis * Vector3(0, 1, 0)).normalized()
 				var facing: Vector3 = arena.player.forward()
-				_check(blade.dot(facing) > 0.72 and blade.y > -0.05,
-					"blade points along the fighter's facing and slightly up: " + str(blade) + " vs " + str(facing))
+				var chest: Vector3 = arena.player.model.global_transform.basis.z.normalized()
+				_check(blade.y > 0.40 and blade.dot(chest) > 0.15,
+					"the blade leaves the fist in a guard — raised and still towards the enemy: " + str(blade))
 			var rig_meshes: Array = []
 			_meshes_in(arena.player, rig_meshes)
 			var shadow_ok := false
@@ -854,8 +855,13 @@ func _run() -> void:
 				_check(lo.y < -0.10 and hi.y > 0.60 and absf(lo.y) < 0.30 and absf(hi.x) < 0.40,
 					"the sword is held by the grip: hilt spans %.2f .. %.2f m around the fist" % [lo.y, hi.y])
 				var blade_dir: Vector3 = socket.global_transform.basis.y.normalized()
-				_check(blade_dir.dot(fwd_p) > 0.85 and blade_dir.y > 0.10 and blade_dir.y < 0.55,
-					"the blade points forward and 17° up (dot %.2f, rise %.2f)" % [blade_dir.dot(fwd_p), blade_dir.y])
+				# round 31: the socket is the SWING base; at rest the wrist cants the
+				# blade up out of the fist, so the guard blade rises and still heads
+				# for the enemy instead of lying across the scutum
+				var chest_p: Vector3 = arena.player.model.global_transform.basis.z.normalized()
+				_check(blade_dir.dot(chest_p) > 0.15 and blade_dir.y > 0.40 and blade_dir.y < 0.92,
+					"the guard blade rises out of the fist (%.0f° up, %.2f forward)" %
+					[rad_to_deg(asin(clampf(blade_dir.y, -1.0, 1.0))), blade_dir.dot(chest_p)])
 			var sh_node: Node3D = arena.player.shield_node
 			if sh_node != null and sh_node.visible:
 				var face_dir: Vector3 = sh_node.global_transform.basis.z.normalized()
@@ -866,10 +872,12 @@ func _run() -> void:
 				_check(off.dot(fwd_p) > 0.18 and absf(off.dot(aside)) < 0.16,
 					"the shield hangs in front of the chest (%.2f m ahead, %.2f m aside)" %
 					[off.dot(fwd_p), off.dot(aside)])
-				# round 23: in guard the board sits to the FIGHTER'S RIGHT of the body
-				# centre line, so it stops hiding the cuirass; block brings it back
-				_check(off.dot(aside) < -0.04,
-					"the guard shield is offset right of the body centre (%.2f m)" % off.dot(aside))
+				# round 31: in guard the board hangs on the SHIELD side of the body
+				# centre line — the side the left arm is on — so the sword hand works
+				# in the open sector and the blade never crosses the board. Block
+				# brings it back to the centre line.
+				_check(off.dot(aside) > 0.04,
+					"the guard shield hangs on the shield side, off the sword hand (%.2f m)" % off.dot(aside))
 
 			# ---- sand rings and bronze braziers
 			var sand := arena.get_node_or_null("Colosseum/Sand") as MeshInstance3D
@@ -2310,43 +2318,6 @@ func _run() -> void:
 			"max_speed": 5.0, "windup": 0.14, "recover": 0.18, "combo": 1,
 			"blocking": false, "cast": "", "hp_frac": 1.0, "look": 0.0,
 			"micro_look": false}
-		# DIAG: measure the real rig instead of trusting a paper model
-		var diag_rig: Dictionary = RigData.build({"is_player": true, "weapon": "sword"})
-		var diag_model: Node3D = diag_rig["model"]
-		c22.add_child(diag_model)
-		diag_model.global_position = c22.player.global_position + Vector3(6.0, 0.0, 0.0)
-		diag_model.rotation.y = 0.0
-		var diag_anim = AnimData.new(diag_rig, "sword", true)
-		var diag_st := {"state": "idle", "state_t": 0.0, "yaw": 0.0, "vel": Vector3.ZERO,
-			"max_speed": 5.0, "windup": 0.14, "recover": 0.18, "combo": 1,
-			"blocking": false, "cast": "", "hp_frac": 1.0, "look": 0.0,
-			"micro_look": false}
-		var dgi := 0
-		while dgi < 40:
-			diag_anim.update(0.016, diag_st)
-			dgi += 1
-		var dw: Node3D = diag_rig["weapon_node"]
-		var dh: Node3D = diag_rig["hand_r"]
-		var ds: Node3D = diag_rig["shield_node"]
-		var dm: Node3D = diag_rig["model"]
-		var dbasis: AABB = _rig_aabb(dw, dw)
-		print("DIAG model_r=%.1f hand=%s board=%s model=%s blade_len=%.2f" %
-			[rad_to_deg(dm.global_rotation.y), str(dh.global_position - dm.global_position),
-			str(ds.global_position - dm.global_position), str(dm.global_position), dbasis.size.y])
-		for daim in [RigData.WEAPON_AIM, Vector3(-0.50, 0.75, 0.43), Vector3(0.50, 0.75, 0.43),
-				Vector3(-0.50, 0.60, 0.60), Vector3(0.50, 0.60, 0.60), Vector3(0.0, 0.75, 0.66),
-				Vector3(-0.75, 0.55, 0.36), Vector3(0.75, 0.55, 0.36)]:
-			dw.basis = RigData._socket_basis(RigData.STANCE_RIGHT_ARM,
-				RigData.STANCE_RIGHT_FORE, daim, RigData.WEAPON_FLAT)
-			var dd: Vector3 = dw.global_transform.basis.y.normalized()
-			var df: Vector3 = dm.global_transform.basis.z.normalized()
-			var dx: Vector3 = dm.global_transform.basis.x.normalized()
-			var dtip: Vector3 = dw.global_transform * Vector3(0.0, dbasis.size.y, 0.0)
-			print("DIAG aim=%s dir=(%.2f,%.2f,%.2f) dotZ=%.2f dotX=%.2f tip=(%.2f,%.2f,%.2f) tipVBoard=%.2f hits=%d" %
-				[str(daim), dd.x, dd.y, dd.z, dd.dot(df), dd.dot(dx),
-				dtip.x, dtip.y, dtip.z, (dtip - ds.global_position).dot(dx),
-				_rig_weapon_in_board(diag_rig)])
-		diag_model.queue_free()
 		var wnode31: Node3D = rig31["weapon_node"]
 		var snode31: Node3D = rig31["shield_node"]
 		var board31: AABB = _rig_aabb(snode31, snode31)
@@ -2359,8 +2330,11 @@ func _run() -> void:
 		while g31 < 40:
 			anim31.update(0.016, st31)
 			g31 += 1
-		var fwd31: Vector3 = Vector3(sin(ply31.yaw), 0.0, cos(ply31.yaw))
-		var side31: Vector3 = Vector3(cos(ply31.yaw), 0.0, -sin(ply31.yaw))
+		# the rig's own frame: +Z is the chest, +X is the shield side. The body
+		# yaw LAGS the input yaw, so the model's basis is the only honest one.
+		var m31: Node3D = ply31.model
+		var fwd31: Vector3 = m31.global_transform.basis.z.normalized()
+		var side31: Vector3 = m31.global_transform.basis.x.normalized()
 		var dir31: Vector3 = wnode31.global_transform.basis.y.normalized()
 		var out31: float = dir31.dot(side31)
 		var hits31: int = _weapon_in_board(ply31)
