@@ -886,6 +886,10 @@ func _try_special() -> void:
 	special_kind = "whirl"
 	if weapon_kind.to_lower() in AnimScript.SPECIAL_LUNGE_WEAPONS:
 		special_kind = "lunge"
+	if special_kind == "whirl":
+		# the blade goes all the way round, so it must also bite all the way
+		# round: the run's cone cannot leave the man behind you untouched
+		_special_arc = maxf(_special_arc, 340.0)
 	_special_fired = false
 	combo = 0
 	combo_side = 1

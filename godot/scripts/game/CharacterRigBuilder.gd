@@ -58,11 +58,11 @@ const WEAPON_AIM := Vector3(-0.09, 0.29, 0.95)
 # that is where the wrist goes, and it is what keeps a scutarius' point off his
 # own board. The animator blends the two (`grip_guard`) instead of baking one
 # compromise into the hand that looks wrong in both.
-const WEAPON_AIM_GUARD := Vector3(-0.25, 0.24, 0.94)     # legionary: forward, +14°
+const WEAPON_AIM_GUARD := Vector3(-0.12, 0.21, 0.97)     # legionary: forward, +12°
 const WEAPON_AIM_GUARD_POLE := Vector3(-0.35, 0.62, 0.70)   # shaft: up 38°, out
 ## Round 32: while the scutum is thrown out, the blade is drawn back behind the
 ## hip and canted outboard so a centred board never sits on the point.
-const WEAPON_AIM_BLOCK := Vector3(-0.45, 0.35, 0.82)
+const WEAPON_AIM_BLOCK := Vector3(-0.45, 0.32, 0.83)
 const POLE_WEAPONS := ["hasta", "trident", "spear", "pike"]
 const WEAPON_FLAT := Vector3(-1.0, 0.0, 0.0)     # blade flat faces the sword side
 const SHIELD_FACE := Vector3(0.18, 0.04, 1.0)    # scutum canted 10° off the chest
@@ -448,6 +448,28 @@ static func _build_glint(parent: Node3D) -> Array:
 	return [mi, m]
 
 
+## The forearm's own +Y in the frame `_socket_basis` works in — the direction
+## the fist pushes the blade. Same chain, so a derived aim is square to the arm
+## by construction instead of by a hand-tuned guess.
+static func _fore_y(arm_deg: Vector3, fore_deg: Vector3) -> Vector3:
+	return (Basis.from_euler(_deg_to_rad_vec(arm_deg)) \
+		* Basis.from_euler(_deg_to_rad_vec(fore_deg)) \
+		* Vector3(0.0, 1.0, 0.0)).normalized()
+
+
+## Round 32: a gripped sword leaves the fist SQUARE to the forearm. `want` says
+## where the point should look; the part of it that runs along the arm is
+## removed, so the blade cannot end up as an extension of the forearm no matter
+## what the elbow is doing.
+static func _square_to_arm(want: Vector3, arm_deg: Vector3, fore_deg: Vector3) -> Vector3:
+	var w: Vector3 = want.normalized()
+	var fy: Vector3 = _fore_y(arm_deg, fore_deg)
+	var aim: Vector3 = w - fy * fy.dot(w)
+	if aim.length() < 0.08:
+		return w
+	return aim.normalized()
+
+
 static func _socket_basis(arm_deg: Vector3, fore_deg: Vector3,
 		aim_up: Vector3, aim_face: Vector3) -> Basis:
 	var fore := Basis.from_euler(_deg_to_rad_vec(arm_deg)) \
@@ -829,15 +851,20 @@ static func build(cfg: Dictionary) -> Dictionary:
 	#                  the hip and canted outboard.
 	var pole: bool = str(cfg.get("weapon", "sword")).to_lower() in POLE_WEAPONS
 	var aim := WEAPON_AIM
-	var aim_guard: Vector3 = WEAPON_AIM_GUARD_POLE if pole else WEAPON_AIM_GUARD
+	# round 32: the guard and the block aim square to the arm, derived from the
+	# very Euler chain the socket is built from (a shaft keeps its own cant)
+	var aim_guard: Vector3 = WEAPON_AIM_GUARD_POLE if pole else \
+		_square_to_arm(WEAPON_AIM_GUARD, STANCE_RIGHT_ARM, STANCE_RIGHT_FORE)
 	weapon_node.basis = _socket_basis(REF_RIGHT_ARM, REF_RIGHT_FORE,
 		aim, WEAPON_FLAT)
 	var rest: Quaternion = weapon_node.basis.get_rotation_quaternion()
 	var guard_basis: Basis = _socket_basis(STANCE_RIGHT_ARM, STANCE_RIGHT_FORE,
 		aim_guard, WEAPON_FLAT)
 	var grip_guard: Quaternion = rest.inverse() * guard_basis.get_rotation_quaternion()
+	var aim_block: Vector3 = WEAPON_AIM_GUARD_POLE if pole else \
+		_square_to_arm(WEAPON_AIM_BLOCK, BLOCK_RIGHT_ARM, BLOCK_RIGHT_FORE)
 	var block_basis: Basis = _socket_basis(BLOCK_RIGHT_ARM, BLOCK_RIGHT_FORE,
-		WEAPON_AIM_BLOCK, WEAPON_FLAT)
+		aim_block, WEAPON_FLAT)
 	var grip_block: Quaternion = rest.inverse() * block_basis.get_rotation_quaternion()
 
 	var shield_node := Node3D.new()
@@ -891,6 +918,8 @@ static func build(cfg: Dictionary) -> Dictionary:
 		"weapon_basis": weapon_node.basis,
 		"grip_guard": grip_guard,
 		"grip_block": grip_block,
+		"aim_guard": aim_guard,
+		"aim_block": aim_block,
 		"shield_node": shield_node,
 		"shield_glint": glint_mi,
 		"glint_mat": glint_mat,

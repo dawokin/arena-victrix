@@ -1,26 +1,2 @@
-  FAIL the blade leaves the fist in a guard — raised and still towards the enemy: (-0.315623, 0.197176, -0.928172)
-  FAIL the guard blade rises out of the fist (11° up, 0.89 forward)
-  FAIL the guard blade points 11° up and -0.42 across the chest (0.20 / -0.42)
-  FAIL the swing base straightens the point at the enemy (58° off guard, 0.13 forward)
-  FAIL the blade leaves the fist square to the forearm (40°)
-  FAIL the point stands forward and 11° up, with no sideways skew (0.89 / -0.42)
-  FAIL the sword hand rests at the right hip (0.96 up, -0.31 outboard, 0.01 ahead)
-  FAIL it is thrown out in front of the chest (0.26 → -0.19 m)
-  FAIL the scutum settles back into the guard (-0.13 m)
-  FAIL a blow on the board springs it back (-0.13 → -0.09 m)
-  FAIL the contact beat hits the whole ring (0 / 12 points off)
-  FAIL and throws the caught foes away from the centre (0.00)
-=== checks: 606 failures: 12 ===
-FAILED: the blade leaves the fist in a guard — raised and still towards the enemy: (-0.315623, 0.197176, -0.928172)
-FAILED: the guard blade rises out of the fist (11° up, 0.89 forward)
-FAILED: the guard blade points 11° up and -0.42 across the chest (0.20 / -0.42)
-FAILED: the swing base straightens the point at the enemy (58° off guard, 0.13 forward)
-FAILED: the blade leaves the fist square to the forearm (40°)
-FAILED: the point stands forward and 11° up, with no sideways skew (0.89 / -0.42)
-FAILED: the sword hand rests at the right hip (0.96 up, -0.31 outboard, 0.01 ahead)
-FAILED: it is thrown out in front of the chest (0.26 → -0.19 m)
-FAILED: the scutum settles back into the guard (-0.13 m)
-FAILED: a blow on the board springs it back (-0.13 → -0.09 m)
-FAILED: the contact beat hits the whole ring (0 / 12 points off)
-FAILED: and throws the caught foes away from the centre (0.00)
-SMOKE TEST FAILED
+=== checks: 574 failures: 0 ===
+SMOKE TEST PASSED

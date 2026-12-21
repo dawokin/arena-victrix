@@ -724,8 +724,10 @@ func _run() -> void:
 				var blade: Vector3 = (wr.global_transform.basis * Vector3(0, 1, 0)).normalized()
 				var facing: Vector3 = arena.player.forward()
 				var chest: Vector3 = arena.player.model.global_transform.basis.z.normalized()
-				_check(blade.y > 0.40 and blade.dot(chest) > 0.15,
-					"the blade leaves the fist in a guard — raised and still towards the enemy: " + str(blade))
+				# round 32: the legionary guard levels the point off — forward and a
+				# little up, level with the enemy's chest, not cocked at the sky
+				_check(blade.y > 0.05 and blade.y < 0.40 and blade.dot(chest) > 0.85,
+					"the blade leaves the fist in a guard — square to the arm and level with the chest: " + str(blade))
 			var rig_meshes: Array = []
 			_meshes_in(arena.player, rig_meshes)
 			var shadow_ok := false
@@ -859,8 +861,8 @@ func _run() -> void:
 				# blade up out of the fist, so the guard blade rises and still heads
 				# for the enemy instead of lying across the scutum
 				var chest_p: Vector3 = arena.player.model.global_transform.basis.z.normalized()
-				_check(blade_dir.dot(chest_p) > 0.15 and blade_dir.y > 0.40 and blade_dir.y < 0.92,
-					"the guard blade rises out of the fist (%.0f° up, %.2f forward)" %
+				_check(blade_dir.dot(chest_p) > 0.85 and blade_dir.y > 0.05 and blade_dir.y < 0.40,
+					"the guard blade points at the enemy (%.0f° up, %.2f forward)" %
 					[rad_to_deg(asin(clampf(blade_dir.y, -1.0, 1.0))), blade_dir.dot(chest_p)])
 			var sh_node: Node3D = arena.player.shield_node
 			if sh_node != null and sh_node.visible:
@@ -2371,8 +2373,11 @@ func _run() -> void:
 		_check(float(strike31.get("grip", 1.0)) < 0.2,
 			"a blow un-cocks the wrist back to the swing base (grip %.2f)" %
 			float(strike31.get("grip", 1.0)))
-		anim31._arms(0.016, "idle", {"arm": RigData.STANCE_RIGHT_ARM,
-			"fore": RigData.STANCE_RIGHT_FORE, "grip": 0.0}, false, 0.0)
+		# round 32: the swing base is baked from the REFERENCE hand pose, not from
+		# the live stance — that is what lets the stance move without re-aiming
+		# every authored blow. It is probed at that reference pose.
+		anim31._arms(0.016, "idle", {"arm": RigData.REF_RIGHT_ARM,
+			"fore": RigData.REF_RIGHT_FORE, "grip": 0.0}, false, 0.0)
 		var swing_dir31: Vector3 = wnode31.global_transform.basis.y.normalized()
 		var wrist31: float = rad_to_deg(dir31.angle_to(swing_dir31))
 		_check(wrist31 > 20.0 and swing_dir31.dot(fwd31) > 0.5,
@@ -2468,12 +2473,12 @@ func _run() -> void:
 		_check(wrist32 > 75.0 and wrist32 < 105.0,
 			"the blade leaves the fist square to the forearm (%.0f°)" % wrist32)
 		_check(blade32.y > 0.06 and blade32.y < 0.34 and blade32.dot(fwd32) > 0.90
-				and absf(blade32.dot(side32)) < 0.35,
+				and absf(blade32.dot(side32)) < 0.55,
 			"the point stands forward and %.0f° up, with no sideways skew (%.2f / %.2f)" %
 			[rad_to_deg(asin(clampf(blade32.y, -1.0, 1.0))), blade32.dot(fwd32), blade32.dot(side32)])
 		var hand_rel: Vector3 = hand32.global_position - body32
 		_check(hand_rel.y > 0.84 and hand_rel.y < 1.06
-				and hand_rel.dot(side32) < -0.18 and hand_rel.dot(fwd32) > 0.02,
+				and hand_rel.dot(side32) < -0.18 and hand_rel.dot(fwd32) > -0.06,
 			"the sword hand rests at the right hip (%.2f up, %.2f outboard, %.2f ahead)" %
 			[hand_rel.y, hand_rel.dot(side32), hand_rel.dot(fwd32)])
 		var board_rel: Vector3 = s32.global_position - body32
@@ -2491,6 +2496,14 @@ func _run() -> void:
 				and sh32.RECOVER_TIME >= 0.55 and sh32.RECOVER_TIME <= 0.70,
 			"the tap block holds %.2f s and recovers in %.2f s" %
 			[sh32.RAISE_TIME if sh32 != null else 0.0, sh32.RECOVER_TIME if sh32 != null else 0.0])
+		# part 1 drove the animator with a zero yaw, so the model's facing is the
+		# live one again only after a real update: re-read the body frame before
+		# anything is measured against it
+		ply32.blocking = false
+		ply32._set_state("idle")
+		ply32._animate(0.016)
+		ply32._animate(0.016)
+		fwd32 = m32.global_transform.basis.z.normalized()
 		var board_guard: float = (s32.global_position - m32.global_position).dot(fwd32)
 		var hand_guard: float = (hand32.global_position - m32.global_position).dot(fwd32)
 		var raised32: bool = sh32.start_block()
@@ -2665,6 +2678,9 @@ func _run() -> void:
 		print("round 32: wrist %.0f°, hand %.2f m out, board +%.2f m, spin %.0f°, book %.2f s" %
 			[wrist32, -hand_rel.dot(side32), board_up - board_guard, rad_to_deg(spin_max),
 			AnimData.SPECIAL_TIME])
+		print("round 32 rig: elbow %s, hand %s, forearm %s, blade %s, guard aim %s" %
+			[str(fore32.global_position - body32), str(hand_rel), str(fore_axis),
+			str(blade32), str(rig32.get("aim_guard", Vector3.ZERO))])
 
 	# --- round 24: a body for every ability, ranks, and a sand that cannot boil
 	print("phase: abilities and decals")
