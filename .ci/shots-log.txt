@@ -26,10 +26,10 @@ WARNING: DoF blur is only available when using the Forward+ or Mobile renderers.
   shot user://shots/03-arena.png 1600x900 err=0
 telegraph shot: parry arc verts=408 progress=0.92 wedge verts=147 kind=1 trail points=5
   shot user://shots/08-telegraph.png 1600x900 err=0
-REPORT meshes=1644
-REPORT camera pos=(0.80111, 16.5, 12.55919) rot_deg=(-54.0, 0.0, 0.0) fov=42.2349586486816
-REPORT player pos=(0.825621, 0.0, -2.62846) scale=(1.0, 1.0, 1.0) visible=true
-REPORT player mesh count=206
+REPORT meshes=1648
+REPORT camera pos=(-0.339257, 16.5, 13.42837) rot_deg=(-54.0, 0.0, 0.0) fov=42.2242546081543
+REPORT player pos=(-0.234026, 0.0, -1.351815) scale=(1.0, 1.0, 1.0) visible=true
+REPORT player mesh count=207
    player mesh PlayerRing local_size=(1.6, 0.14, 1.6) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.045, 0.0)
    player mesh PlayerChevron local_size=(0.34, 0.22, 0.12) scale=(1.0, 1.0, 1.0) pos=(0.0, 2.72, 0.0)
    player mesh Joint local_size=(0.194986, 0.2, 0.194986) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.0)
@@ -136,7 +136,7 @@ REPORT player mesh count=206
    player mesh GripWrap2 local_size=(0.091, 0.013, 0.091) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.006, 0.0)
    player mesh GripWrap3 local_size=(0.091, 0.013, 0.091) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.052, 0.0)
    player mesh @MeshInstance3D@1652 local_size=(0.15, 0.045, 0.075) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.105, 0.0)
-   player mesh Pommel local_size=(0.104, 0.058, 0.104) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.128, 0.0)
+   player mesh Pommel local_size=(0.104, 0.058, 0.104) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.112, 0.0)
    player mesh @MeshInstance3D@1654 local_size=(0.06, 0.24, 0.06) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.135, 0.0)
    player mesh @MeshInstance3D@1655 local_size=(0.066295, 0.068, 0.066295) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.135, 0.0)
    player mesh Blade local_size=(0.148979, 0.93518, 0.044) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.155, 0.0)
@@ -158,6 +158,7 @@ REPORT player mesh count=206
    player mesh BracerTopL local_size=(0.19, 0.019053, 0.19) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.13, 0.0)
    player mesh BracerCuffL local_size=(0.186, 0.019053, 0.186) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.268, 0.0)
    player mesh LeftHand local_size=(0.1, 0.115, 0.125) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.325, 0.01)
+   player mesh RimGlint local_size=(0.574, 0.926, 0.00001) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.0)
    player mesh @MeshInstance3D@1660 local_size=(0.535064, 0.86, 0.119113) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, -0.24)
    player mesh @MeshInstance3D@1661 local_size=(0.546955, 0.056, 0.12176) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.43, -0.24)
    player mesh @MeshInstance3D@1662 local_size=(0.546955, 0.056, 0.12176) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.43, -0.24)
@@ -241,16 +242,21 @@ REPORT run wave=1 training=false loc={ "id": "colosseum", "order": 0, "name": { 
    biggest Cornice vol=1155 gpos=(0.0, 3.32, 0.0) local_aabb=(41.84, 0.66, 41.84) gscale=(1.0, 1.0, 1.0)
    biggest Sand vol=960 gpos=(0.0, -0.3, 0.0) local_aabb=(40.0, 0.6, 40.0) gscale=(1.0, 1.0, 1.0)
    biggest @MeshInstance3D@1079 vol=905 gpos=(0.0, 3.2, 0.0) local_aabb=(41.72, 0.52, 41.72) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1350 vol=65 gpos=(32.15, 2.5, 0.0) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1352 vol=65 gpos=(31.91559, 2.5, 3.875254) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1354 vol=65 gpos=(30.06077, 2.5, 11.40055) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1355 vol=65 gpos=(28.46741, 2.5, 14.94085) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1356 vol=65 gpos=(26.45893, 2.5, 18.26328) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1381 vol=65 gpos=(-32.15, 2.5, -0.0) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1380 vol=65 gpos=(-31.91559, 2.5, 3.875254) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1377 vol=65 gpos=(-30.06077, 2.5, 11.40055) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1376 vol=65 gpos=(-28.46741, 2.5, 14.94085) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1375 vol=65 gpos=(-26.45893, 2.5, 18.26328) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
   shot user://shots/04-pause.png 1600x900 err=0
   shot user://shots/06-rig.png 1600x900 err=0
   shot user://shots/10-stance.png 1600x900 err=0
+  shot user://shots/11-block.png 1600x900 err=0
   shot user://shots/09-bash.png 1600x900 err=0
-  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(1.603754, 0.116661, -8.225443) victim_pos=(0.982566, 0.0, -8.701882)
+  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(0.559333, 0.110668, -7.597516) victim_pos=(-0.092169, 0.0, -8.079905)
   shot user://shots/07-ragdoll.png 1600x900 err=0
   shot user://shots/05-overhead.png 1600x900 err=0
-=== shots: 11 ===
+=== shots: 12 ===
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
