@@ -15,7 +15,7 @@ var special_cd: float = 0.0
 ## Round 32 — the Q special is a real three-beat animation now, and the damage
 ## only fires when the blade crosses the front. These carry the payload from the
 ## press to that frame, so the numbers and the picture cannot drift apart.
-var special_kind: String = "whirl"
+## (`special_kind` itself lives on Fighter: the animator reads it from there.)
 var _special_fired: bool = false
 var _special_dmg: float = 0.0
 var _special_arc: float = 360.0
