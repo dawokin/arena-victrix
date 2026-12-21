@@ -290,10 +290,16 @@ func _run() -> void:
 			var spare = arena.fighters[1]
 			if spare != null and is_instance_valid(spare):
 				spare.position = ply.position + fwd * 9.0 - side * 7.0
-		# the camera moves to the SHIELD side: the scutum is what this frame is
-		# about, and from the sword side it is hidden behind the man
-		cam.global_position = ply.position + fwd * 3.1 + side * 2.7 + Vector3(0, 1.72, 0)
+		# the camera moves to the SHIELD side and to the FRONT of the model's own
+		# basis: the scutum is what this frame is about, and its glowing rim is on
+		# the convex face, so a lens behind the man would shoot the back of a board
+		var mf32: Vector3 = ply.model.global_transform.basis.z.normalized()
+		var ms32: Vector3 = ply.model.global_transform.basis.x.normalized()
+		cam.global_position = ply.position + mf32 * 3.0 + ms32 * 2.6 + Vector3(0, 1.70, 0)
 		cam.look_at(ply.position + Vector3(0, 1.14, 0), Vector3.UP)
+		# the pulse is a live 7 Hz sine; freeze it at its bright beat for the still
+		if ply.glint_mat != null:
+			ply.glint_mat.albedo_color = Color(1.0, 0.95, 0.62, 1.0)
 		print("11-block glint: visible=%s alpha=%.2f" %
 			[str(ply.shield_glint != null and ply.shield_glint.visible),
 			ply.glint_mat.albedo_color.a if ply.glint_mat != null else -1.0])
