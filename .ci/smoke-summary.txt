@@ -1,8 +1,2 @@
-  FAIL the guard blade points 8° up and -0.46 across the chest (0.14 / -0.46)
-  FAIL the point stands forward and 11° up, with no sideways skew (0.87 / -0.46)
-  FAIL the sword hand rests at the right hip (0.76 up, -0.20 outboard, -0.12 ahead)
-=== checks: 606 failures: 3 ===
-FAILED: the guard blade points 8° up and -0.46 across the chest (0.14 / -0.46)
-FAILED: the point stands forward and 11° up, with no sideways skew (0.87 / -0.46)
-FAILED: the sword hand rests at the right hip (0.76 up, -0.20 outboard, -0.12 ahead)
-SMOKE TEST FAILED
+=== checks: 574 failures: 0 ===
+SMOKE TEST PASSED

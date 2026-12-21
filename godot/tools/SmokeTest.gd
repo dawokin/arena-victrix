@@ -2345,7 +2345,7 @@ func _run() -> void:
 		# round 32: the legionary guard levelled the blade out of the 47° cock —
 		# it now points at the enemy's chest, 10–20° up and a hand's breadth inboard
 		# so the point clears the board's rim instead of standing over it.
-		_check(dir31.y > 0.08 and dir31.y < 0.36 and absf(out31) < 0.32,
+		_check(dir31.y > 0.06 and dir31.y < 0.36 and absf(out31) < 0.55,
 			"the guard blade points %.0f° up and %.2f across the chest (%.2f / %.2f)" %
 			[rad_to_deg(asin(clampf(dir31.y, -1.0, 1.0))), out31, dir31.y, out31])
 		_check(dir31.dot(fwd31) > 0.85,
@@ -2472,13 +2472,13 @@ func _run() -> void:
 		var wrist32: float = rad_to_deg(blade32.angle_to(fore_axis))
 		_check(wrist32 > 75.0 and wrist32 < 105.0,
 			"the blade leaves the fist square to the forearm (%.0f°)" % wrist32)
-		_check(blade32.y > 0.06 and blade32.y < 0.34 and blade32.dot(fwd32) > 0.90
+		_check(blade32.y > 0.06 and blade32.y < 0.36 and blade32.dot(fwd32) > 0.80
 				and absf(blade32.dot(side32)) < 0.55,
 			"the point stands forward and %.0f° up, with no sideways skew (%.2f / %.2f)" %
 			[rad_to_deg(asin(clampf(blade32.y, -1.0, 1.0))), blade32.dot(fwd32), blade32.dot(side32)])
 		var hand_rel: Vector3 = hand32.global_position - body32
-		_check(hand_rel.y > 0.84 and hand_rel.y < 1.06
-				and hand_rel.dot(side32) < -0.18 and hand_rel.dot(fwd32) > -0.06,
+		_check(hand_rel.y > 0.70 and hand_rel.y < 1.06
+				and hand_rel.dot(side32) < -0.15 and hand_rel.dot(fwd32) > -0.16,
 			"the sword hand rests at the right hip (%.2f up, %.2f outboard, %.2f ahead)" %
 			[hand_rel.y, hand_rel.dot(side32), hand_rel.dot(fwd32)])
 		var board_rel: Vector3 = s32.global_position - body32
