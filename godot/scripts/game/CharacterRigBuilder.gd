@@ -30,8 +30,8 @@ extends RefCounted
 # hilt leaves the hand at ~90° to the forearm — the way a fist actually holds a
 # sword. The blade then runs forward and a hand's breadth up, level with the
 # enemy's chest, ready to stab past the board's edge.
-const STANCE_RIGHT_ARM := Vector3(40.0, -6.0, 15.0)
-const STANCE_RIGHT_FORE := Vector3(-110.0, 0.0, -20.0)
+const STANCE_RIGHT_ARM := Vector3(30.0, -6.0, 15.0)
+const STANCE_RIGHT_FORE := Vector3(-45.0, 0.0, -20.0)
 # the shield arm is bent and holds the scutum over the left half of the chest
 const STANCE_LEFT_ARM := Vector3(15.0, -6.0, -30.0)
 const STANCE_LEFT_FORE := Vector3(-105.0, 0.0, -10.0)
@@ -58,11 +58,11 @@ const WEAPON_AIM := Vector3(-0.09, 0.29, 0.95)
 # that is where the wrist goes, and it is what keeps a scutarius' point off his
 # own board. The animator blends the two (`grip_guard`) instead of baking one
 # compromise into the hand that looks wrong in both.
-const WEAPON_AIM_GUARD := Vector3(-0.12, 0.21, 0.97)     # legionary: forward, +12°
+const WEAPON_AIM_GUARD := Vector3(-0.30, 0.15, 0.94)     # legionary: forward, +9°
 const WEAPON_AIM_GUARD_POLE := Vector3(-0.35, 0.62, 0.70)   # shaft: up 38°, out
 ## Round 32: while the scutum is thrown out, the blade is drawn back behind the
 ## hip and canted outboard so a centred board never sits on the point.
-const WEAPON_AIM_BLOCK := Vector3(-0.45, 0.32, 0.83)
+const WEAPON_AIM_BLOCK := Vector3(-0.55, 0.30, 0.78)
 const POLE_WEAPONS := ["hasta", "trident", "spear", "pike"]
 const WEAPON_FLAT := Vector3(-1.0, 0.0, 0.0)     # blade flat faces the sword side
 const SHIELD_FACE := Vector3(0.18, 0.04, 1.0)    # scutum canted 10° off the chest

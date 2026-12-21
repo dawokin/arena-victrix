@@ -889,7 +889,7 @@ func _try_special() -> void:
 	if special_kind == "whirl":
 		# the blade goes all the way round, so it must also bite all the way
 		# round: the run's cone cannot leave the man behind you untouched
-		_special_arc = maxf(_special_arc, 340.0)
+		_special_arc = 360.0
 	_special_fired = false
 	combo = 0
 	combo_side = 1
