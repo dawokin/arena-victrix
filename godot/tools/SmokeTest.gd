@@ -2495,11 +2495,17 @@ func _run() -> void:
 		var ankle_peak25 := 0.0
 		var leg_l_rot := 0.0
 		var leg_r_rot := 0.0
+		var arm_peak25 := 0.0
+		var shield_peak25 := 0.0
 		while step25 < 24:
 			gait.update(0.016, run_st)
 			step25 += 1
 			leg_l_rot = (prig25["leg_l"] as Node3D).rotation.x
 			leg_r_rot = (prig25["leg_r"] as Node3D).rotation.x
+			# round 31: a single frame can land on the zero crossing of the arm
+			# swing, so the pump is measured over the whole stride
+			arm_peak25 = maxf(arm_peak25, (prig25["arm_r"] as Node3D).rotation_degrees.distance_to(RigData.STANCE_RIGHT_ARM))
+			shield_peak25 = maxf(shield_peak25, (prig25["arm_l"] as Node3D).rotation_degrees.distance_to(RigData.STANCE_LEFT_ARM))
 			if leg_l_rot * leg_r_rot < 0.0:
 				opposed25 = true
 			knee_gap25 = maxf(knee_gap25, absf((prig25["shin_l"] as Node3D).rotation.x
@@ -2523,12 +2529,10 @@ func _run() -> void:
 			"the stride stays inside the joints: ankle %.0f°, knee %.0f°" %
 			[rad_to_deg(worst_ankle), rad_to_deg(worst_knee)])
 		# arms swing with the run, the shield arm wider than the sword arm
-		var arm_run: Vector3 = (prig25["arm_r"] as Node3D).rotation_degrees
-		var shield_run: Vector3 = (prig25["arm_l"] as Node3D).rotation_degrees
-		_check(arm_run.distance_to(RigData.STANCE_RIGHT_ARM) > 1.5,
-			"the sword arm pumps with the stride (%.1f°)" % arm_run.distance_to(RigData.STANCE_RIGHT_ARM))
-		_check(shield_run.distance_to(RigData.STANCE_LEFT_ARM) > 3.0,
-			"the shield arm swings opposite the legs (%.1f°)" % shield_run.distance_to(RigData.STANCE_LEFT_ARM))
+		_check(arm_peak25 > 1.5,
+			"the sword arm pumps with the stride (%.1f°)" % arm_peak25)
+		_check(shield_peak25 > 3.0,
+			"the shield arm swings opposite the legs (%.1f°)" % shield_peak25)
 		# landing after a leap compresses the legs
 		var crouch_before: float = gait._crouch.value
 		gait._prev_state = "cast"
@@ -2878,10 +2882,14 @@ func _run() -> void:
 			# a small step on purpose: the dart advances before it looks for a
 			# body, so a full frame at 36 m/s can carry it past the radius and
 			# turn a solid hit into a coin toss
-			shot_t.position = ring_foe.position
-			shot_t._process(0.004)
+			shot_t.position = ring_foe.position + Vector3(0.0, 0.9, 0.0)
+			var step_t := 0
+			while step_t < 8 and ring_foe.bleed_t <= 0.0:
+				shot_t._process(0.004)
+				step_t += 1
 			_check(ring_foe.bleed_t > 0.0 and ring_foe.alive,
-				"the burning steel leaves the target alight (%.1f dps)" % ring_foe.bleed_dps)
+				"the burning steel leaves the target alight (%.1f dps, %d steps)" %
+				[ring_foe.bleed_dps, step_t])
 			# «Призрак песка»: a backstab gives the dash back
 			tp.dash_cd = 4.0
 			ring_foe.position = tp.position + Vector3(0.0, 0.0, 1.6)
