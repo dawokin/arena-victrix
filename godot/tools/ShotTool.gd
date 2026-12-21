@@ -243,6 +243,23 @@ func _run() -> void:
 		cam.current = true
 		await _wait(0.5)
 		await _shot("06-rig")
+		# round 31: the guard itself, from the sword side. The scutum hangs on
+		# the shield side; the gladius rises out of the fist outside its rim and
+		# never crosses the board — the check that proves it is in SmokeTest, this
+		# is the frame a human can look at.
+		ply.set_process(false)
+		ply._set_state("idle")
+		ply.attack_buffered = false
+		var hold31 := 0
+		while hold31 < 48:
+			ply._animate(0.016)
+			hold31 += 1
+		cam.global_position = ply.position + fwd * 4.2 - side * 2.6 + Vector3(0, 1.75, 0)
+		cam.look_at(ply.position + Vector3(0, 1.02, 0), Vector3.UP)
+		await _wait(0.3)
+		ply._clear_flash()
+		await _shot("10-stance")
+		ply.set_process(true)
 		# round 27: the charge caught at the punch — the board driven out, the
 		# blade cutting from behind it, the shoulder behind both. The body is
 		# stepped by hand so the frame lands on the beat and not wherever the

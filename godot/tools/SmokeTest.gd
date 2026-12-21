@@ -79,6 +79,70 @@ func _test_wav(freq: float) -> AudioStreamWAV:
 	return wav
 
 
+## Round 31 — the geometry probe behind the guard checks. Every mesh under
+## `root`, boxed in the frame of `ref`, merged into one AABB. Used for the
+## weapon (thin, long) and the scutum (a curved sheet, so its box is the
+## convex volume of the board).
+func _rig_aabb(root: Node3D, ref: Node3D) -> AABB:
+	var out := AABB()
+	var started := false
+	var inv: Transform3D = ref.global_transform.affine_inverse()
+	var stack: Array = [root]
+	while not stack.is_empty():
+		var n = stack.pop_back()
+		var mi := n as MeshInstance3D
+		if mi != null and mi.mesh != null and mi.is_visible_in_tree():
+			var box: AABB = (inv * mi.global_transform) * mi.get_aabb()
+			if started:
+				out = out.merge(box)
+			else:
+				out = box
+				started = true
+		for c in n.get_children():
+			stack.append(c)
+	return out
+
+
+## Round 31 — how many points of the weapon sit INSIDE the shield slab. Both
+## bodies are expressed in the board's own frame and shrunk by 2 cm, so a blade
+## that merely grazes the rim does not count and a blade lying across the face
+## does. 0 is the only acceptable answer for a guard or a block.
+func _weapon_in_board(fighter) -> int:
+	if fighter == null or fighter.rig == null:
+		return 0
+	var wnode: Node3D = fighter.rig.get("weapon_node", null)
+	var snode: Node3D = fighter.rig.get("shield_node", null)
+	if wnode == null or snode == null or not snode.is_visible_in_tree():
+		return 0
+	var board: AABB = _rig_aabb(snode, snode)
+	if board.size.length() < 0.2:
+		return 0
+	var weapon: AABB = _rig_aabb(wnode, wnode)
+	if weapon.size.y < 0.05:
+		return 0
+	var into_board: Transform3D = snode.global_transform.affine_inverse() * wnode.global_transform
+	var mid: Vector3 = board.get_center()
+	var pts: Array = []
+	# the shaft: 24 samples down the weapon's own +Y, plus its eight corners
+	var i := 0
+	while i <= 24:
+		pts.append(Vector3(0.0, (float(i) / 24.0 - 0.5) * weapon.size.y, 0.0))
+		i += 1
+	for cx in [0.0, 1.0]:
+		for cy in [0.0, 1.0]:
+			for cz in [0.0, 1.0]:
+				pts.append(weapon.position + Vector3(weapon.size.x * cx, weapon.size.y * cy, weapon.size.z * cz))
+	var hits := 0
+	for p in pts:
+		var local: Vector3 = into_board * p
+		if absf(local.x) < board.size.x * 0.5 - 0.02 \
+				and absf(local.y - mid.y) < board.size.y * 0.5 - 0.02 \
+				and local.z > board.position.z + 0.02 \
+				and local.z < board.position.z + board.size.z - 0.02:
+			hits += 1
+	return hits
+
+
 func _check(condition: bool, message: String) -> void:
 	checks += 1
 	if condition:
@@ -2226,6 +2290,100 @@ func _run() -> void:
 		print("round 30: hips %.3f m blade %.0f° breath %.2f Hz sway %.2f Hz sagged %.2f stance %.2f m" %
 			[hips30.position.y, blade30, anim_idle._breath_hz, anim_idle._sway_hz,
 			anim_idle._hurt_sag, stance_w30])
+
+	# --- round 31: the guard. A blade is held in a fist, not nailed to the
+	# forearm: at rest the wrist cants it up and outboard so the point clears the
+	# scutum's silhouette (a scutarius keeps the sword OUTSIDE the board and only
+	# crosses it on the thrust); during a blow the wrist rolls back to the swing
+	# base the pose tables were authored for. The checks below measure the real
+	# meshes against the real board, in metres, with no animation knowledge.
+	print("phase: weapon guard")
+	if c22 != null and c22.player != null and c22.player.animator != null:
+		var ply31 = c22.player
+		var rig31: Dictionary = ply31.rig
+		var anim31 = ply31.animator
+		var st31 := {"state": "idle", "state_t": 0.0, "yaw": 0.0, "vel": Vector3.ZERO,
+			"max_speed": 5.0, "windup": 0.14, "recover": 0.18, "combo": 1,
+			"blocking": false, "cast": "", "hp_frac": 1.0, "look": 0.0,
+			"micro_look": false}
+		var wnode31: Node3D = rig31["weapon_node"]
+		var snode31: Node3D = rig31["shield_node"]
+		var board31: AABB = _rig_aabb(snode31, snode31)
+		# the probe has to see a board, or every check below passes for free
+		_check(board31.size.x > 0.5 and board31.size.y > 0.8,
+			"the guard probe sees a scutum %.2f x %.2f m" % [board31.size.x, board31.size.y])
+		ply31._set_state("idle")
+		ply31.attack_buffered = false
+		var g31 := 0
+		while g31 < 40:
+			anim31.update(0.016, st31)
+			g31 += 1
+		var fwd31: Vector3 = Vector3(sin(ply31.yaw), 0.0, cos(ply31.yaw))
+		var side31: Vector3 = Vector3(cos(ply31.yaw), 0.0, -sin(ply31.yaw))
+		var dir31: Vector3 = wnode31.global_transform.basis.y.normalized()
+		var out31: float = dir31.dot(side31)
+		var hits31: int = _weapon_in_board(ply31)
+		_check(hits31 == 0,
+			"no point of the gladius is inside the scutum in guard (%d samples)" % hits31)
+		_check(dir31.y > 0.35 and out31 < -0.15,
+			"the guard blade rises %.0f° and leans outboard (%.2f / %.2f)" %
+			[rad_to_deg(asin(clampf(dir31.y, -1.0, 1.0))), dir31.y, out31])
+		_check(dir31.dot(fwd31) > 0.2,
+			"and it still tips towards the enemy, it does not hang straight up (%.2f)" %
+			dir31.dot(fwd31))
+		var aside31: float = (snode31.global_position - ply31.global_position).dot(side31)
+		_check(aside31 > 0.03,
+			"the board hangs on the shield side, clear of the sword hand (%.2f m)" % aside31)
+		# block: the board squares up across the chest and the blade stays out
+		var bst31: Dictionary = st31.duplicate()
+		bst31["blocking"] = true
+		g31 = 0
+		while g31 < 30:
+			anim31.update(0.016, bst31)
+			g31 += 1
+		var block_hits31: int = _weapon_in_board(ply31)
+		_check(block_hits31 == 0,
+			"the blade stays outside a squared block too (%d samples)" % block_hits31)
+		_check(absf(anim31._shield_yaw) < 4.0,
+			"the block turns the board square to the enemy (%.1f°)" % anim31._shield_yaw)
+		# an attack rolls the wrist back into the swing: same fist, same stance,
+		# blade forward along the blow instead of canted up at guard
+		ply31._set_state("idle")
+		var strike31: Dictionary = anim31._attack_pose("strike", 0.06, 0.14, 0.18, 1)
+		_check(float(strike31.get("grip", 1.0)) < 0.2,
+			"a blow un-cocks the wrist back to the swing base (grip %.2f)" %
+			float(strike31.get("grip", 1.0)))
+		anim31._arms(0.016, "idle", {"arm": RigData.STANCE_RIGHT_ARM,
+			"fore": RigData.STANCE_RIGHT_FORE, "grip": 0.0}, false, 0.0)
+		var swing_dir31: Vector3 = wnode31.global_transform.basis.y.normalized()
+		var wrist31: float = rad_to_deg(dir31.angle_to(swing_dir31))
+		_check(wrist31 > 20.0 and swing_dir31.dot(fwd31) > 0.5,
+			"the swing base straightens the point at the enemy (%.0f° off guard, %.2f forward)" %
+			[wrist31, swing_dir31.dot(fwd31)])
+		# every shielded fighter on the sand, whatever the weapon
+		var worst31 := 0
+		var worst_name := ""
+		for f31 in c22.fighters:
+			if f31 == null or not is_instance_valid(f31) or not f31.is_alive():
+				continue
+			if f31.animator == null:
+				continue
+			f31._set_state("idle")
+			var k31 := 0
+			while k31 < 16:
+				f31.animator.update(0.016, st31)
+				k31 += 1
+			var h31: int = _weapon_in_board(f31)
+			if h31 > worst31:
+				worst31 = h31
+				worst_name = str(f31.name)
+		_check(worst31 == 0,
+			"no fighter on the sand has his own weapon through his own board (%d, %s)" %
+			[worst31, worst_name])
+		ply31._set_state("idle")
+		ply31.attack_buffered = false
+		print("round 31: blade %.2f up / %.2f out, board aside %.2f m, board %.2f x %.2f m" %
+			[dir31.y, out31, aside31, board31.size.x, board31.size.y])
 
 	# --- round 24: a body for every ability, ranks, and a sand that cannot boil
 	print("phase: abilities and decals")

@@ -32,8 +32,17 @@ const BLOCK_LEFT_FORE := Vector3(-120.0, -8.0, 0.0)
 # The sockets below are *derived* from the stance instead of being hand-tuned
 # Euler angles (the old `WEAPON_PITCH = 90` actually pointed the blade
 # backwards). `WEAPON_AIM` is where the blade's +Y should end up in the
-# fighter's own space: forward (+Z) lifted 17° and 5° towards the sword side.
+# fighter's own space.
 const WEAPON_AIM := Vector3(-0.09, 0.29, 0.95)
+# Round 31 — the SOCKET is the swing, the WRIST is the guard. `WEAPON_AIM` is
+# how the blade sits in the fist for a blow (forward, the way the pose tables
+# swing it). Held at guard, the same fist cants the blade UP and outboard —
+# that is where the wrist goes, and it is what keeps a scutarius' point off his
+# own board. The animator blends the two (`grip_guard`) instead of baking one
+# compromise into the hand that looks wrong in both.
+const WEAPON_AIM_GUARD := Vector3(-0.50, 0.75, 0.43)       # blade: up 48°, 39° out
+const WEAPON_AIM_GUARD_POLE := Vector3(-0.35, 0.62, 0.70)   # shaft: up 38°, out
+const POLE_WEAPONS := ["hasta", "trident", "spear", "pike"]
 const WEAPON_FLAT := Vector3(-1.0, 0.0, 0.0)     # blade flat faces the sword side
 const SHIELD_FACE := Vector3(0.18, 0.04, 1.0)    # scutum canted 10° off the chest
 const SHIELD_UP := Vector3(0.0, 1.0, 0.0)
@@ -745,8 +754,19 @@ static func build(cfg: Dictionary) -> Dictionary:
 	var weapon_node := Node3D.new()
 	weapon_node.name = "RightHandSocket"
 	hand_r.add_child(weapon_node)
+	# Round 31: two socket bases. `weapon_basis` is the fist as it is swung (the
+	# blade follows the blow); `grip_guard` is the wrist rotation that cants the
+	# same fist up into a guard. Both are derived from the stance, so a change to
+	# `STANCE_RIGHT_*` moves them together.
+	var pole: bool = str(cfg.get("weapon", "sword")).to_lower() in POLE_WEAPONS
+	var aim := WEAPON_AIM
+	var aim_guard: Vector3 = WEAPON_AIM_GUARD_POLE if pole else WEAPON_AIM_GUARD
 	weapon_node.basis = _socket_basis(STANCE_RIGHT_ARM, STANCE_RIGHT_FORE,
-		WEAPON_AIM, WEAPON_FLAT)
+		aim, WEAPON_FLAT)
+	var guard_basis: Basis = _socket_basis(STANCE_RIGHT_ARM, STANCE_RIGHT_FORE,
+		aim_guard, WEAPON_FLAT)
+	var grip_guard: Quaternion = weapon_node.basis.get_rotation_quaternion().inverse() \
+		* guard_basis.get_rotation_quaternion()
 
 	var shield_node := Node3D.new()
 	shield_node.name = "LeftForearmSocket"
@@ -789,6 +809,8 @@ static func build(cfg: Dictionary) -> Dictionary:
 		"cape_segs": cape_segs,
 		"crest_segs": head.get_meta("crest_segs", []),
 		"weapon_node": weapon_node,
+		"weapon_basis": weapon_node.basis,
+		"grip_guard": grip_guard,
 		"shield_node": shield_node,
 		"materials": _mats.duplicate(),
 		"base_colors": _base.duplicate(),

@@ -213,11 +213,15 @@ const FINISHERS := {
 
 ## The shield arm swings back as a counterweight while the sword arm crosses
 ## the body: the two arms are one mechanism, not two independent puppets.
-## Round 23: in guard the board no longer sits dead centre on the sternum —
-## it hangs 9 cm to the fighter's right of the body centre (screen-right from
-## the behind-the-back camera) and 2 cm further out, so the cuirass stays
-## readable; on block it squares up and slides back to the centre line.
-const SHIELD_ASIDE := -0.09
+## Round 23: in guard the board no longer sits dead centre on the sternum, and
+## on block it squares up and slides back to the centre line.
+## Round 31: it hangs 9 cm to the SHIELD side, where the left arm carries it. It
+## used to sit 9 cm the other way, on top of the sword hand, which is how the
+## gladius came out through its owner's own scutum. A scutum is worn on the left
+## and covers the left half of the body; the sword arm works in the open on the
+## other side — that is the gap Vegetius complains about, and the stance has to
+## show it instead of hiding the hand behind the board.
+const SHIELD_ASIDE := 0.09
 const SHIELD_AHEAD_GUARD := 0.27
 const SHIELD_AHEAD_BLOCK := 0.08
 
@@ -308,6 +312,9 @@ var _foot_r: Node3D
 var _shin_r: Node3D
 var _shield: Node3D
 var _hand_l: Node3D
+var _weapon: Node3D
+var _weapon_basis: Basis = Basis()
+var _grip_guard: Quaternion = Quaternion()
 var _cape_segs: Array = []
 var _crest_segs: Array = []
 
@@ -390,6 +397,9 @@ func _init(rig: Dictionary, p_weapon_kind: String, p_is_player: bool, p_is_ally:
 	_shin_r = rig.get("shin_r", null)
 	_shield = rig.get("shield_node", null)
 	_hand_l = rig.get("hand_l", null)
+	_weapon = rig.get("weapon_node", null)
+	_weapon_basis = rig.get("weapon_basis", Basis())
+	_grip_guard = rig.get("grip_guard", Quaternion())
 	_cape_segs = rig.get("cape_segs", [])
 	_crest_segs = rig.get("crest_segs", [])
 
@@ -864,6 +874,16 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 		_arm_r.rotation_degrees = arm_r_deg + Vector3(_twist.value * -12.0, 0.0, -_twist.value * 8.0)
 	if _fore_r != null:
 		_fore_r.rotation_degrees = fore_r_deg
+	# Round 31: the wrist, not the arm, decides where the blade points at rest.
+	# `weapon_basis` is the fist as the pose tables swing it (blade forward along
+	# the blow); `_grip_guard` cants the same fist up and outboard for a guard.
+	# An attack rolls the wrist back to the swing base and `return_idle` rolls it
+	# home again, so no state ever shows a compromise that fits neither.
+	if _weapon != null:
+		var gk: float = 1.0
+		if attack.has("arm"):
+			gk = clampf(float(attack.get("grip", 1.0)), 0.0, 1.0)
+		_weapon.basis = _weapon_basis * Basis(Quaternion().slerp(_grip_guard, gk))
 
 	# left arm = shield guard, blends into the block pose, and swings back as
 	# the counterweight of the sword arm during a blow
@@ -1020,6 +1040,8 @@ func _attack_pose(state: String, state_t: float, windup: float, recover: float,
 			float(wind.get("crouch", 0.08)) * _ease_out_cubic(k), k)
 		out["shift"] = lerpf(_from_float("shift", 0.0), float(wind.get("shift", -0.04)), k)
 		out["shield"] = lerpf(_from_float("shield", 0.0), float(wind.get("shield", 0.3)), k)
+		# round 31: the wrist un-cocks out of the guard into the swing base
+		out["grip"] = lerpf(_from_float("grip", 1.0), 0.0, ec)
 	elif state == "strike":
 		# two beats: 75 ms of explosion, then the weapon's own inertia
 		var k2: float = clampf(state_t / STRIKE_EXPLODE, 0.0, 1.0)
@@ -1034,6 +1056,7 @@ func _attack_pose(state: String, state_t: float, windup: float, recover: float,
 		out["crouch"] = lerpf(float(wind.get("crouch", 0.08)), float(hit.get("crouch", -0.03)), e2)
 		out["shift"] = lerpf(float(wind.get("shift", -0.04)), float(hit.get("shift", 0.06)), e2)
 		out["shield"] = lerpf(float(wind.get("shield", 0.3)), float(hit.get("shield", 1.0)), e2)
+		out["grip"] = 0.0
 	elif state == "recovery_hold" or state == "combo_window":
 		# Round 29: the weapon stays where physics left it. The arm, the twist
 		# and the weight all sit at the arc end; `_arms` adds the ±2° breathing
@@ -1046,6 +1069,7 @@ func _attack_pose(state: String, state_t: float, windup: float, recover: float,
 		out["crouch"] = float(hit.get("crouch", -0.03))
 		out["shift"] = float(hit.get("shift", 0.06))
 		out["shield"] = float(hit.get("shield", 1.0))
+		out["grip"] = 0.0
 	elif state == "return_idle":
 		# the walk home: `ret` arrives already eased by the tween (CUBIC/OUT),
 		# so this is a straight mix and the interrupt can be cut anywhere
@@ -1058,6 +1082,7 @@ func _attack_pose(state: String, state_t: float, windup: float, recover: float,
 		out["crouch"] = float(hit.get("crouch", -0.03)) * (1.0 - r)
 		out["shift"] = float(hit.get("shift", 0.06)) * (1.0 - r)
 		out["shield"] = float(hit.get("shield", 1.0)) * (1.0 - r)
+		out["grip"] = r
 	elif state == "recover":
 		# a short pause at the extreme (inertia), then the guard comes back
 		var k3: float = clampf((state_t - FOLLOW_HOLD) / maxf(recover - FOLLOW_HOLD, 0.01), 0.0, 1.0)
@@ -1070,6 +1095,7 @@ func _attack_pose(state: String, state_t: float, windup: float, recover: float,
 		out["crouch"] = float(hit.get("crouch", -0.03)) * (1.0 - e3)
 		out["shift"] = float(hit.get("shift", 0.06)) * (1.0 - e3)
 		out["shield"] = float(hit.get("shield", 1.0)) * (1.0 - e3)
+		out["grip"] = e3
 	return out
 
 
