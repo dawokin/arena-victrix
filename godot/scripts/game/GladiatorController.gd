@@ -449,6 +449,32 @@ func anim_return() -> float:
 	return return_t if state == "return_idle" else 0.0
 
 
+## Round 30 — the gladiator's eyes are on the cursor. If the mouse leaves the
+## sand (or the fight is elsewhere) he watches the closest thing still holding
+## a blade, so the head never stares at nothing while a man charges him.
+func anim_look() -> float:
+	if arena == null:
+		return 0.0
+	var target: Vector3 = aim_point
+	if position.distance_to(aim_point) > 9.0:
+		var near = null
+		var best := 1.0e9
+		for e in arena.hostiles_of(self):
+			if e == null or not is_instance_valid(e) or not e.is_alive():
+				continue
+			var dist: float = position.distance_to(e.position)
+			if dist < best:
+				best = dist
+				near = e
+		if near != null:
+			target = near.position
+	var to: Vector3 = target - position
+	to.y = 0.0
+	if to.length_squared() < 0.04:
+		return 0.0
+	return wrapf(atan2(to.x, to.z) - yaw, -PI, PI)
+
+
 func _on_strike() -> void:
 	if run == null or arena == null:
 		return

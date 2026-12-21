@@ -1999,6 +1999,234 @@ func _run() -> void:
 		print("round 29: windup %.2f s strike %.2f s hold %.2f s window %.2f s return %.2f s hold %.0f° jump %.1f°" \
 			% [w29, s29, h29, win29, ret29, hold_gap, jump29])
 
+	# --- round 30: the living idle — stance, layered breath, gaze, wounds, bars
+	print("phase: living idle")
+	if c22 != null and c22.player != null and c22.player.animator != null:
+		var ply30 = c22.player
+		var rig30: Dictionary = ply30.rig
+		var anim_idle = ply30.animator
+		# the phase must not depend on what the earlier waves left alive
+		var foes30: Array = c22.hostiles_of(ply30)
+		if foes30.size() == 0:
+			c22.spawn_enemy("pit_fighter", false, "", "enemy")
+			await _frames(2)
+			foes30 = c22.hostiles_of(ply30)
+		var idle_st := {"state": "idle", "state_t": 0.0, "yaw": 0.0, "vel": Vector3.ZERO,
+			"max_speed": 5.0, "windup": 0.14, "recover": 0.18, "combo": 1,
+			"blocking": false, "cast": "", "hp_frac": 1.0, "look": 0.0,
+			"micro_look": false}
+		# -- 1. a stance, not attention
+		var warm30 := 0
+		while warm30 < 40:
+			anim_idle.update(0.016, idle_st)
+			warm30 += 1
+		var hips30: Node3D = rig30["hips"]
+		var pelvis30: Node3D = rig30["pelvis"]
+		var leg_l30: Node3D = rig30["leg_l"]
+		var leg_r30: Node3D = rig30["leg_r"]
+		var shin_l30: Node3D = rig30["shin_l"]
+		var shin_r30: Node3D = rig30["shin_r"]
+		_check(hips30.position.y < RigData.HIP_Y - 0.05,
+			"the centre of gravity sits low (hips %.3f m)" % hips30.position.y)
+		var blade30: float = absf(rad_to_deg(pelvis30.rotation.y))
+		_check(blade30 > 18.0 and blade30 < 26.0,
+			"the pelvis stands bladed %.0f° off the target, not square" % blade30)
+		_check(shin_l30.rotation.x > 0.10 and shin_r30.rotation.x > 0.07,
+			"both knees are pre-bent under the armour (%.2f / %.2f rad)" % [shin_l30.rotation.x, shin_r30.rotation.x])
+		_check(leg_l30.rotation.x < -0.05 and leg_r30.rotation.x > 0.05,
+			"the left foot is forward, the right braces behind (%.2f / %.2f)" % [leg_l30.rotation.x, leg_r30.rotation.x])
+		var stance_w30: float = absf(leg_l30.position.x - leg_r30.position.x)
+		_check(stance_w30 > 0.34, "the feet stand about a shoulder apart (%.2f m)" % stance_w30)
+
+		# -- 2. the layers: chest, weight, and the arm that follows late
+		var chest_lo := 1.0e9
+		var chest_hi := -1.0e9
+		var hip_lo := 1.0e9
+		var hip_hi := -1.0e9
+		var k30 := 0
+		while k30 < 70:
+			anim_idle.update(0.016, idle_st)
+			var ty30: float = (rig30["torso"] as Node3D).position.y
+			chest_lo = minf(chest_lo, ty30)
+			chest_hi = maxf(chest_hi, ty30)
+			hip_lo = minf(hip_lo, hips30.position.x)
+			hip_hi = maxf(hip_hi, hips30.position.x)
+			k30 += 1
+		_check(chest_hi - chest_lo > 0.012,
+			"the chest rises and falls ±1.5 cm (%.3f m)" % (chest_hi - chest_lo))
+		_check(hip_hi - hip_lo > 0.012,
+			"the weight walks from foot to foot (%.3f m)" % (hip_hi - hip_lo))
+		_check(anim_idle._breath_hz >= 1.8 and anim_idle._breath_hz <= 2.2
+				and anim_idle._sway_hz >= 0.9 and anim_idle._sway_hz <= 1.1,
+			"breath %.2f Hz, weight shift %.2f Hz sit inside the brief" %
+			[anim_idle._breath_hz, anim_idle._sway_hz])
+
+		# -- 3. the crowd does not breathe in unison
+		if foes30.size() > 0 and foes30[0].animator != null:
+			var other = foes30[0].animator
+			var phase_gap: float = absf(wrapf(anim_idle._stance_phase - other._stance_phase, -PI, PI))
+			_check(phase_gap > 0.05,
+				"two fighters breathe out of step (%.2f rad apart)" % phase_gap)
+			_check(absf(anim_idle._breath_hz - other._breath_hz) > 0.0005,
+				"and on their own clocks (%.2f vs %.2f Hz)" % [anim_idle._breath_hz, other._breath_hz])
+
+		# -- 4. the sword hand runs 0.35 rad behind the chest
+		var lag_hz: float = anim_idle._breath_hz
+		var lag_ph: float = anim_idle._stance_phase
+		var tries30 := 0
+		var gap_sign := 0.0
+		while tries30 < 240:
+			anim_idle.update(0.016, idle_st)
+			var tt30: float = anim_idle.t
+			var bn30: float = sin(tt30 * TAU * lag_hz + lag_ph)
+			var bl30: float = sin(tt30 * TAU * lag_hz + lag_ph - AnimData.ARM_LAG_RAD)
+			gap_sign = bl30 - bn30
+			if absf(gap_sign) > 0.30:
+				break
+			tries30 += 1
+		var tt_lag: float = anim_idle.t
+		var br_now30: float = sin(tt_lag * TAU * lag_hz + lag_ph)
+		var br_lag30: float = sin(tt_lag * TAU * lag_hz + lag_ph - AnimData.ARM_LAG_RAD)
+		var arm_x30: float = (rig30["arm_r"] as Node3D).rotation_degrees.x
+		var actual30: float = arm_x30 - RigData.STANCE_RIGHT_ARM.x
+		var want_lag30: float = br_lag30 * 1.8 + anim_idle._stance_droop + anim_idle._sway_val * 1.4
+		var want_now30: float = br_now30 * 1.8 + anim_idle._stance_droop + anim_idle._sway_val * 1.4
+		_check(absf(actual30 - want_lag30) < absf(actual30 - want_now30),
+			"the sword hand follows the breath %.2f rad late (as steel should)" % AnimData.ARM_LAG_RAD)
+
+		# -- 5. gaze: the head finds the target, then stops at the neck's limit
+		var head30: Node3D = rig30["head"]
+		var look_st: Dictionary = idle_st.duplicate()
+		look_st["look"] = 0.6
+		var g30 := 0
+		while g30 < 30:
+			anim_idle.update(0.016, look_st)
+			g30 += 1
+		_check(head30.rotation.y > 0.45 and head30.rotation.y < AnimData.LOOK_CLAMP + 0.05,
+			"the head turns toward the target (%.0f°)" % rad_to_deg(head30.rotation.y))
+		look_st["look"] = 3.0
+		g30 = 0
+		while g30 < 40:
+			anim_idle.update(0.016, look_st)
+			g30 += 1
+		_check(absf(head30.rotation.y) <= AnimData.LOOK_CLAMP + 0.03,
+			"the neck stops at 45° instead of breaking (%.0f°)" % rad_to_deg(head30.rotation.y))
+		# micro-turns: a waiting enemy glances around
+		var micro_st: Dictionary = idle_st.duplicate()
+		micro_st["micro_look"] = true
+		anim_idle._micro_t = 6.0
+		anim_idle._micro_target = 0.25
+		g30 = 0
+		while g30 < 60:
+			anim_idle.update(0.016, micro_st)
+			g30 += 1
+		_check(head30.rotation.y > 0.12,
+			"an idle enemy glances around (%.0f° off his guard)" % rad_to_deg(head30.rotation.y))
+		var enemy_micro: bool = true
+		if foes30.size() > 0:
+			enemy_micro = foes30[0].anim_micro_look()
+		_check(not ply30.anim_micro_look() and enemy_micro,
+			"enemies glance around, the player's eyes stay on the cursor")
+
+		# -- 6. wounds: shorter, deeper breath and a sagged back
+		var hurt_st: Dictionary = idle_st.duplicate()
+		hurt_st["hp_frac"] = 0.05
+		g30 = 0
+		while g30 < 100:
+			anim_idle.update(0.016, hurt_st)
+			g30 += 1
+		_check(anim_idle._hurt_sag > 0.5,
+			"below 30 %% hp the body sags into the wound (%.2f)" % anim_idle._hurt_sag)
+		# the breath is a sine, so the posture is read as an average over a few
+		# cycles — one frame could be caught at either end of the chest rise
+		var lean_hurt := 0.0
+		g30 = 0
+		while g30 < 160:
+			anim_idle.update(0.016, hurt_st)
+			lean_hurt += (rig30["torso"] as Node3D).rotation.x
+			g30 += 1
+		lean_hurt /= 160.0
+		var lean_ok := 0.0
+		g30 = 0
+		while g30 < 160:
+			anim_idle.update(0.016, idle_st)
+			lean_ok += (rig30["torso"] as Node3D).rotation.x
+			g30 += 1
+		lean_ok /= 160.0
+		_check(lean_ok - lean_hurt > 0.02,
+			"a wounded fighter stands more hunched (%.1f° vs %.1f°)" %
+			[rad_to_deg(lean_ok), rad_to_deg(lean_hurt)])
+		# ... and the whole idle must fade out under a run, not fight it
+		var run_st30: Dictionary = idle_st.duplicate()
+		run_st30["vel"] = Vector3(0.0, 0.0, 5.0)
+		g30 = 0
+		while g30 < 6:
+			anim_idle.update(0.016, run_st30)
+			g30 += 1
+		_check(absf(anim_idle._breath_val) < 0.01 and absf(anim_idle._sway_val) < 0.01,
+			"the idle layers fade out under a run, they do not fight the stride")
+
+		# -- 7. the weapon picks the body
+		var heavy_rig: Dictionary = RigData.build({"is_player": false})
+		var light_rig: Dictionary = RigData.build({"is_player": false})
+		var heavy_anim = AnimData.new(heavy_rig, "war_hammer", false)
+		var light_anim = AnimData.new(light_rig, "dagger", false)
+		_check(heavy_anim.body_kind == "heavy" and light_anim.body_kind == "light",
+			"the weapon picks the body: hammer → heavy, dagger → light")
+		_check(heavy_anim._breath_hz < light_anim._breath_hz
+				and heavy_anim._sway_amp < light_anim._sway_amp,
+			"a heavyweight breathes slower and shifts less than a light blade (%.2f vs %.2f Hz)" %
+			[heavy_anim._breath_hz, light_anim._breath_hz])
+		var bh30 := 0
+		while bh30 < 70:
+			heavy_anim.update(0.016, idle_st)
+			light_anim.update(0.016, idle_st)
+			bh30 += 1
+		_check(heavy_anim._crouch.value > light_anim._crouch.value + 0.02,
+			"the heavy build sits lower (%.3f vs %.3f m)" %
+			[heavy_anim._crouch.value, light_anim._crouch.value])
+		_check(absf(heavy_anim._lean.value) > absf(light_anim._lean.value) + 0.03,
+			"and carries his chest over the front foot (%.1f° vs %.1f°)" %
+			[rad_to_deg(heavy_anim._lean.value), rad_to_deg(light_anim._lean.value)])
+
+		# -- 8. the health bars really follow the body
+		var hud30 = c22.hud
+		if hud30 != null and hud30.hp_bar != null:
+			var saved_hp: float = ply30.hp
+			ply30.hp = ply30.max_hp * 0.5
+			ply30._update_bar()
+			await _frames(2)
+			_check(absf(float(hud30.hp_bar.value) - 50.0) < 1.5,
+				"the HUD bar shows half the pool (%.0f %%)" % float(hud30.hp_bar.value))
+			_check(hud30.hp_label.text.contains(str(int(ceil(ply30.hp)))),
+				"and the readout agrees with it (%s)" % hud30.hp_label.text)
+			ply30.hp = saved_hp
+			ply30._update_bar()
+			await _frames(2)
+		if foes30.size() > 0 and foes30[0].bar_root != null:
+			var foe30 = foes30[0]
+			var bar_was: bool = foe30.bar_root.visible
+			var foe_hp: float = foe30.hp
+			foe30.hp = foe30.max_hp
+			foe30._update_bar()
+			_check(not foe30.bar_root.visible,
+				"a fighter at full health hides his bar (was %s)" % str(bar_was))
+			foe30.hp = foe30.max_hp * 0.3
+			foe30._update_bar()
+			var fill30: float = float(foe30.bar_mat.get_shader_parameter("fill"))
+			var tint30: Color = foe30.bar_mat.get_shader_parameter("tint")
+			_check(foe30.bar_root.visible and absf(fill30 - 0.3) < 0.03,
+				"a hurt fighter shows a bar a third full (%.2f)" % fill30)
+			_check(tint30.r > 0.8 and tint30.g < 0.6,
+				"and it turns crimson when the pool runs out (%s)" % tint30.to_html(false))
+			foe30.hp = foe_hp
+			foe30._update_bar()
+		ply30._set_state("idle")
+		ply30.attack_buffered = false
+		print("round 30: hips %.3f m blade %.0f° breath %.2f Hz sway %.2f Hz sagged %.2f stance %.2f m" %
+			[hips30.position.y, blade30, anim_idle._breath_hz, anim_idle._sway_hz,
+			anim_idle._hurt_sag, stance_w30])
+
 	# --- round 24: a body for every ability, ranks, and a sand that cannot boil
 	print("phase: abilities and decals")
 	if c22 != null and c22.player != null and c22.player.animator != null:

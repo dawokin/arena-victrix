@@ -115,6 +115,27 @@ func _is_parryable() -> bool:
 	return parryable
 
 
+## Round 30 — the enemy's head follows whoever he is about to kill. The body
+## turns at 8 rad/s, so the head does most of the tracking from a distance and
+## the micro-turns in `ProceduralAnimator` run on top of it when he waits.
+func anim_look() -> float:
+	var focus = target
+	if focus == null or not is_instance_valid(focus):
+		if arena != null and arena.player != null and is_instance_valid(arena.player):
+			focus = arena.player
+	if focus == null or not is_instance_valid(focus):
+		return 0.0
+	var to: Vector3 = focus.position - position
+	to.y = 0.0
+	if to.length_squared() < 0.04:
+		return 0.0
+	return wrapf(atan2(to.x, to.z) - yaw, -PI, PI)
+
+
+func anim_micro_look() -> bool:
+	return true
+
+
 func _think(delta: float) -> void:
 	_update_exec_marker(delta)
 	if _spawn_t > 0.0:

@@ -38,6 +38,19 @@ const WEAPON_FLAT := Vector3(-1.0, 0.0, 0.0)     # blade flat faces the sword si
 const SHIELD_FACE := Vector3(0.18, 0.04, 1.0)    # scutum canted 10° off the chest
 const SHIELD_UP := Vector3(0.0, 1.0, 0.0)
 
+# ---- the base fighting stance (round 30) ---------------------------------
+## A gladiator never stands to attention: the knees are pre-bent under his own
+## armour, the left foot is a hand's width forward, the right one braces behind
+## and the whole centre of gravity sits a finger lower than the rig's neutral
+## height. Both the builder and the animator read these, so the mesh and the
+## procedural idle can never disagree about how a fighter stands.
+const STANCE_KNEE := 0.155       # shin bend of the forward leg (rad)
+const STANCE_KNEE_BACK := 0.115  # the braced leg carries a little less
+const STANCE_FOOT_FWD := -0.095  # left thigh: foot forward
+const STANCE_FOOT_BACK := 0.105  # right thigh: foot behind
+const STANCE_HIP_DROP := 0.05    # pelvis sits this far under full height
+const STANCE_FOOT_X := 0.20      # half stance width (feet a shoulder apart)
+
 # ---- proportions ---------------------------------------------------------
 const HIP_Y := 0.92          # hip joint height
 const THIGH := 0.42          # hip -> knee
@@ -830,7 +843,7 @@ static func _polish_materials() -> void:
 static func _build_leg(node_name: String, side: float, hips: Node3D, skin: Color, tunic: Color) -> Node3D:
 	var leg := Node3D.new()
 	leg.name = node_name
-	leg.position = Vector3(0.145 * side, -0.02, 0)
+	leg.position = Vector3(STANCE_FOOT_X * side, -0.02, 0)
 	hips.add_child(leg)
 	# hip ball, tapered thigh, knee ball inside the shin pivot
 	_joint(0.100, skin.darkened(0.05), Vector3(0, 0.0, 0), leg)

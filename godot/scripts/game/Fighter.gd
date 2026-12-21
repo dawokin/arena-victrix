@@ -261,6 +261,19 @@ func anim_return() -> float:
 	return 0.0
 
 
+## Round 30 — where the head points while the body does something else, in
+## radians relative to the body's forward axis. The base fighter simply looks
+## straight ahead; the gladiator watches the mouse and the enemies watch him.
+func anim_look() -> float:
+	return 0.0
+
+
+## Waiting fighters glance around; the player's eyes are on the cursor already,
+## so his head must not wander off it.
+func anim_micro_look() -> bool:
+	return not is_player
+
+
 func _apply_bleed(delta: float) -> void:
 	var dmg = bleed_dps * delta
 	hp -= dmg
@@ -306,6 +319,10 @@ func _animate(delta: float) -> void:
 		"combo": attack_index,
 		"combo_side": anim_side(),
 		"return_t": anim_return(),
+		# round 30: the living idle — where the eyes go and how hurt the man is
+		"look": anim_look(),
+		"micro_look": anim_micro_look(),
+		"hp_frac": hp_fraction(),
 		"cast": cast_kind,
 		"cast_time": cast_time,
 	})

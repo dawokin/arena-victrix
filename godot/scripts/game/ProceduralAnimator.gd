@@ -23,7 +23,22 @@ extends RefCounted
 const Rig = preload("res://scripts/game/CharacterRigBuilder.gd")
 
 # ---- tuning --------------------------------------------------------------
-const IDLE_BREATH_HZ := 1.8      # chest rise/fall
+const IDLE_BREATH_HZ := 1.8      # chest rise/fall (per-fighter, round 30)
+## Round 30 — the idle is layered, and every layer gets its own clock.
+## Breathing: 1.8–2.2 Hz depending on the build. Weight shift: 0.9–1.1 Hz.
+## The arms and the weapon run 0.35 rad behind the chest, which is what makes
+## steel feel heavy instead of glued to the body.
+const IDLE_BREATH_MIN := 1.8
+const IDLE_BREATH_MAX := 2.2
+const IDLE_SWAY_MIN_HZ := 0.9
+const IDLE_SWAY_MAX_HZ := 1.1
+const ARM_LAG_RAD := 0.35
+## The head turns inside this cone; past it the neck would break.
+const LOOK_CLAMP := 0.785        # 45°
+## Wounded breathing: below 30 % hp the fighter pulls at the air.
+const WOUNDED_HP := 0.30
+const WOUNDED_BREATH_HZ := 1.6
+const WOUNDED_BREATH_AMP := 1.5
 const IDLE_CROUCH := 0.06        # hips drop from full height
 const STANCE_PELVIS_YAW := 22.0  # pelvis bladed ~22° to the right
 const STANCE_CHEST_YAW := -10.0  # chest counter-rotates 10° (net ~12° open)
@@ -304,6 +319,28 @@ var is_humanoid_big: bool = false
 var t: float = 0.0
 var phase: float = 0.0
 var _prev_state: String = ""
+## Round 30 — the living stance. `body_kind` is worked out from the weapon, so
+## a labrys carries itself low and slow while a retiarius is springy.
+var body_kind: String = "medium"
+var _breath_hz: float = IDLE_BREATH_HZ
+var _sway_hz: float = 1.0
+var _sway_amp: float = 1.0
+var _stance_drop: float = 0.0
+var _stance_lean: float = 0.0
+var _stance_droop: float = 0.0
+## Every fighter gets his own phase offsets: a crowd that breathes in unison
+## reads as a chorus line, not as men waiting to kill each other.
+var _stance_phase: float = 0.0
+var _sway_phase: float = 0.0
+var _breath_val: float = 0.0
+var _sway_val: float = 0.0
+## Gaze: smoothed head yaw plus the idle micro-turns (looking around).
+var _look_yaw: float = 0.0
+var _micro_t: float = 0.0
+var _micro_yaw: float = 0.0
+var _micro_target: float = 0.0
+## 0..1, how far the body has sagged into a wound.
+var _hurt_sag: float = 0.0
 ## Round 29: the pose the blade is in at the moment a new wind-up begins, and
 ## the pose the previous frame asked for. A chained blow starts from the first,
 ## which is how the reverse swing grows out of the previous arc end.
@@ -358,6 +395,7 @@ func _init(rig: Dictionary, p_weapon_kind: String, p_is_player: bool, p_is_ally:
 	is_player = p_is_player
 	is_ally = p_is_ally
 	pattern = _pattern_for(weapon_kind)
+	_setup_stance()
 
 	_swing = Spring.new(0.0, 190.0, 20.0)
 	_twist = Spring.new(0.0, 160.0, 18.0)
@@ -378,6 +416,44 @@ func _init(rig: Dictionary, p_weapon_kind: String, p_is_player: bool, p_is_ally:
 	while i < _crest_segs.size():
 		_crest.append(Spring.new(0.0, 170.0 - float(i) * 12.0, 13.0))
 		i += 1
+
+
+## Round 30 — the body the weapon asks for. Heavy steel is carried low, slowly
+## and with the chest over the front foot; a light man stands tall and springs
+## on the balls of his feet. Everything the idle does is scaled from here.
+func _setup_stance() -> void:
+	var heavy_names := ["greatsword", "war_hammer", "great_falx", "labrys", "mace", "hammer", "axe"]
+	var light_names := ["dagger", "twin_blades", "hasta", "trident", "spear", "pike", "bow"]
+	if weapon_kind in heavy_names or pattern == "chop":
+		body_kind = "heavy"
+	elif weapon_kind in light_names:
+		body_kind = "light"
+	else:
+		body_kind = "medium"
+	_stance_phase = randf() * TAU
+	_sway_phase = fposmod(_stance_phase * 1.7 + randf() * 0.9, TAU)
+	_micro_t = randf_range(0.8, 2.4)
+	if body_kind == "heavy":
+		_breath_hz = lerpf(1.80, 1.92, randf())
+		_sway_hz = lerpf(0.90, 0.97, randf())
+		_sway_amp = 0.80
+		_stance_drop = 0.035
+		_stance_lean = 5.0
+		_stance_droop = 5.0
+	elif body_kind == "light":
+		_breath_hz = lerpf(2.05, IDLE_BREATH_MAX, randf())
+		_sway_hz = lerpf(1.02, IDLE_SWAY_MAX_HZ, randf())
+		_sway_amp = 1.28
+		_stance_drop = -0.012
+		_stance_lean = -1.0
+		_stance_droop = -3.0
+	else:
+		_breath_hz = lerpf(1.85, 2.0, randf())
+		_sway_hz = lerpf(0.96, 1.04, randf())
+		_sway_amp = 1.0
+		_stance_drop = 0.0
+		_stance_lean = 2.0
+		_stance_droop = 1.0
 
 
 ## Pure id → attack class mapping, shared with the controller so a spear's
@@ -479,6 +555,29 @@ func update(delta: float, s: Dictionary) -> void:
 				dur = maxf(0.18, float(s.get("cast_time", 0.32)))
 				kind = str(s.get("cast", "shove"))
 			attack = _cast_pose(kind, clampf(state_t / dur, 0.0, 1.0))
+	# ---- living idle: breath, weight shift, wounds (round 30) -------------
+	# Three clocks, three amplitudes, one body: the chest breathes on its own
+	# frequency, the weight walks slowly from foot to foot, and the arms and
+	# the weapon run a fixed 0.35 rad behind the chest. Every fighter starts
+	# both sines at his own phase, so a crowd of them never breathes in step.
+	var idle_k: float = clampf(1.0 - speed_norm * 1.35, 0.0, 1.0)
+	var hp_frac: float = clampf(float(s.get("hp_frac", 1.0)), 0.0, 1.0)
+	var breath_hz: float = _breath_hz
+	var breath_amp: float = 1.0
+	var wounded: float = clampf((WOUNDED_HP - hp_frac) / WOUNDED_HP, 0.0, 1.0)
+	if wounded > 0.0:
+		# short, deep, a little too fast — and the shoulders come down over the
+		# wound instead of holding the guard up
+		breath_hz = lerpf(breath_hz, WOUNDED_BREATH_HZ, wounded)
+		breath_amp = lerpf(1.0, WOUNDED_BREATH_AMP, wounded)
+	_hurt_sag = lerpf(_hurt_sag, wounded, clampf(delta * 2.2, 0.0, 1.0))
+	var br: float = sin(t * TAU * breath_hz + _stance_phase) * breath_amp * idle_k
+	var br_lag: float = sin(t * TAU * breath_hz + _stance_phase - ARM_LAG_RAD) \
+		* breath_amp * idle_k
+	var sway: float = sin(t * TAU * _sway_hz + _sway_phase) * _sway_amp * idle_k
+	_breath_val = br
+	_sway_val = sway
+
 	var want_crouch := IDLE_CROUCH
 	if blocking:
 		want_crouch = IDLE_CROUCH + 0.035
@@ -491,6 +590,9 @@ func update(delta: float, s: Dictionary) -> void:
 		want_crouch = IDLE_CROUCH + 0.05
 	elif state == "stagger":
 		want_crouch = IDLE_CROUCH + 0.02
+	# the stance carries its own load: a murmillo sits lower, a retiarius rises
+	# a centimetre onto the balls of his feet
+	want_crouch += _stance_drop * idle_k + _hurt_sag * 0.02
 	want_crouch -= speed_norm * 0.02
 	_crouch.target = want_crouch
 	_crouch.step(delta)
@@ -499,6 +601,9 @@ func update(delta: float, s: Dictionary) -> void:
 	var lean_deg: float = speed_norm * RUN_LEAN_MAX * clampf(forward_dot, 0.0, 1.0)
 	if forward_dot < -0.3:
 		lean_deg = -6.0 * speed_norm           # backing away: sit back a little
+	# the build's own posture: a heavyset man carries his chest over the front
+	# foot even when he is doing nothing at all
+	lean_deg += _stance_lean * idle_k
 	_lean.target = deg_to_rad(lean_deg)
 	if state == "dash":
 		_dash.target = 1.0
@@ -544,27 +649,30 @@ func update(delta: float, s: Dictionary) -> void:
 	_prev_state = state
 	_prev_cast = str(s.get("cast", _prev_cast))
 
-	# ---- breathing -------------------------------------------------------
-	var br: float = sin(t * TAU * IDLE_BREATH_HZ) * (1.0 - speed_norm * 0.7)
-
 	# ---- hips ------------------------------------------------------------
 	var bob: float = 0.0
 	if speed_norm > 0.05:
 		bob = absf(sin(phase)) * 0.035 * speed_norm
 	if _hips != null:
-		_hips.position.y = Rig.HIP_Y - _crouch.value - bob + br * 0.004
+		_hips.position.y = Rig.HIP_Y - _crouch.value - bob + br * 0.004 - _hurt_sag * 0.012
 		_hips.position.z = _lunge.value
-		# a slow weight shift while standing still: the fighter is never a statue
-		_hips.position.x = sin(phase) * 0.012 * speed_norm + sin(t * 0.9) * 0.006 * (1.0 - speed_norm)
+		# the weight walks from one foot to the other: hips ±2 cm, pelvis roll
+		_hips.position.x = sin(phase) * 0.012 * speed_norm + sway * 0.02
 	if _pelvis != null:
 		_pelvis.rotation.y = deg_to_rad(STANCE_PELVIS_YAW) * (1.0 - speed_norm * 0.5) + _twist.value * 0.35
-		# the pelvis drops on the swing side and rolls with the stride
-		_pelvis.rotation.z = -_ang_vel * 0.06 + sin(phase) * 0.05 * speed_norm
+		# the pelvis drops on the swing side and rolls with the stride — and keeps
+		# rolling a little with the idle weight shift
+		_pelvis.rotation.z = -_ang_vel * 0.06 + sin(phase) * 0.05 * speed_norm + sway * 0.016
 		# pelvic tilt: a small double-frequency bob plus the lean of the run
 		_pelvis.rotation.x = sin(phase * 2.0) * 0.018 * speed_norm - _lean.value * 0.22
 
 	# ---- legs ------------------------------------------------------------
 	_locomotion(delta)
+	# the weight shift has to reach the legs or the hips slide on locked knees
+	if _shin_l != null:
+		_shin_l.rotation.x += sway * 0.035
+	if _shin_r != null:
+		_shin_r.rotation.x -= sway * 0.035
 	# the front foot steps into the blow: weight transfer the eye can read
 	if state == "strike":
 		var step: float = clampf(state_t / STRIKE_EXPLODE, 0.0, 1.0)
@@ -593,22 +701,44 @@ func update(delta: float, s: Dictionary) -> void:
 
 	# ---- torso / head ----------------------------------------------------
 	if _torso != null:
-		_torso.rotation.x = _lean.value + _hit.value * 0.11
-		_torso.rotation.y = deg_to_rad(STANCE_CHEST_YAW) + _twist.value * 0.62 - _sway_counter(speed_norm)
-		_torso.rotation.z = _ang_vel * 0.10 + sin(t * 1.3) * 0.006 + br * 0.004 \
+		# chest: the breath lifts and tips it (±1.5 cm, ±1.5°), the weight shift
+		# rolls it (±1.2°) and a wound folds it forward
+		_torso.rotation.x = _lean.value + _hit.value * 0.11 + deg_to_rad(1.5) * br \
+			- deg_to_rad(4.0) * _hurt_sag
+		_torso.rotation.y = deg_to_rad(STANCE_CHEST_YAW) + _twist.value * 0.62 \
+			- _sway_counter(speed_norm) + deg_to_rad(0.8) * sway
+		_torso.rotation.z = _ang_vel * 0.10 + sin(t * 1.3) * 0.006 + deg_to_rad(1.2) * sway \
 			+ sin(phase + PI) * 0.028 * speed_norm
 		# the sword shoulder retreats into the coil and drives through on contact
 		var sh: float = float(attack.get("shift", 0.0))
-		_torso.position = Vector3(sh, Rig.TORSO_Y + br * 0.004, -sh * 0.7)
+		_torso.position = Vector3(sh, Rig.TORSO_Y + br * 0.015, -sh * 0.7)
+	# ---- gaze ------------------------------------------------------------
+	# The head is not part of the breath cycle: it goes where the fight is.
+	# `look` is the body-relative yaw of the target (mouse for the player, the
+	# player for the enemies), clamped to a comfortable ±45°; on top of that
+	# the enemies add short micro-turns so a waiting fighter is never a statue.
 	if _head != null:
+		var body_yaw_now: float = (deg_to_rad(STANCE_CHEST_YAW) + _twist.value * 0.62
+			- _sway_counter(speed_norm))
+		var look_in: float = float(s.get("look", 0.0))
+		var want_look: float = clampf(wrapf(look_in - body_yaw_now, -PI, PI), -LOOK_CLAMP, LOOK_CLAMP)
+		if bool(s.get("micro_look", false)) and idle_k > 0.4:
+			_micro_t = maxf(0.0, _micro_t - delta)
+			if _micro_t <= 0.0:
+				# a glance at the gate, at a fallen man, at the crowd
+				_micro_t = randf_range(1.5, 3.6)
+				_micro_target = deg_to_rad(randf_range(-13.0, 13.0))
+			_micro_yaw = lerpf(_micro_yaw, _micro_target, clampf(delta * 2.4, 0.0, 1.0))
+			want_look = clampf(want_look + _micro_yaw, -LOOK_CLAMP, LOOK_CLAMP)
+		_look_yaw = lerp_angle(_look_yaw, want_look, clampf(delta * 6.5, 0.0, 1.0))
 		# the gaze stays level: the neck eats the run's bob and the chest's roll
 		_head.rotation.x = -_lean.value * 0.55 + _hit.value * 0.30 + sin(t * 2.1) * 0.012 \
-			- bob * 1.6
-		_head.rotation.y = -_twist.value * 0.35
+			- bob * 1.6 + deg_to_rad(2.0) * _hurt_sag
+		_head.rotation.y = -_twist.value * 0.35 + _look_yaw
 		_head.rotation.z = -(_torso.rotation.z if _torso != null else 0.0) * 0.55
 
 	# ---- arms ------------------------------------------------------------
-	_arms(delta, state, attack, blocking, br)
+	_arms(delta, state, attack, blocking, br_lag)
 
 	# ---- secondary motion ------------------------------------------------
 	_secondary(delta, berserk)
@@ -665,8 +795,10 @@ func _pose_leg(leg: Node3D, shin: Node3D, foot: Node3D, c: float, stride: float,
 		- deg_to_rad(7.0) * contact + deg_to_rad(5.0) * stance
 	ankle = clampf(ankle, deg_to_rad(-32.0), deg_to_rad(34.0))
 
-	var idle_thigh: float = -0.075 if left > 0.0 else 0.085
-	var idle_knee: float = 0.13 if left > 0.0 else 0.104
+	# the base stance lives in the rig (round 30): the left foot is forward, the
+	# right one braces behind, both knees are pre-bent under the armour
+	var idle_thigh: float = Rig.STANCE_FOOT_FWD if left > 0.0 else Rig.STANCE_FOOT_BACK
+	var idle_knee: float = Rig.STANCE_KNEE if left > 0.0 else Rig.STANCE_KNEE_BACK
 	var idle_yaw: float = deg_to_rad(-4.0) if left > 0.0 else deg_to_rad(STANCE_TOE_OUT)
 
 	leg.rotation.x = lerpf(idle_thigh, thigh, blend)
@@ -697,7 +829,14 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 	var arm_r_deg: Vector3 = Rig.STANCE_RIGHT_ARM
 	var fore_r_deg: Vector3 = Rig.STANCE_RIGHT_FORE
 	if state == "idle" or state == "stagger" or state == "dash":
-		arm_r_deg += Vector3(br * 0.9, 0.0, br * 0.6)
+		# `br` arrives already 0.35 rad behind the chest (round 30): the sword
+		# hand follows the breath late, which is what makes the blade feel like
+		# it weighs something. `_sway_val` adds the slow walk of the weight.
+		var guard_k: float = clampf(1.0 - speed_norm, 0.0, 1.0)
+		var droop: float = _stance_droop * guard_k
+		arm_r_deg += Vector3(br * 1.8 + droop + _sway_val * 1.4, _sway_val * 0.5,
+			br * 1.2 + _sway_val * 0.6)
+		fore_r_deg += Vector3(-droop * 1.1, 0.0, 0.0)
 	elif attack.has("arm"):
 		arm_r_deg = attack["arm"]
 		fore_r_deg = attack["fore"]
@@ -735,7 +874,7 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 	else:
 		la = la.lerp(SHIELD_COUNTER_ARM, counter)
 		lf = lf.lerp(SHIELD_COUNTER_FORE, counter)
-	la += Vector3(br * 0.7 - _block_kick.value * 3.0, _block_kick.value * 2.0, 0.0)
+	la += Vector3(br * 1.1 - _block_kick.value * 3.0, _block_kick.value * 2.0, _sway_val * 0.8)
 	lf += Vector3(0.0, -_block_kick.value * 2.0, 0.0)
 	if pump != 0.0:
 		# opposite arm to the leg on the same side: a real contralateral swing
@@ -776,7 +915,8 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 			- _lean.value * BOARD_LEAN_FOLLOW
 		reach = maxf(0.12, reach)
 		var centre: Vector3 = _model.global_position \
-			+ Vector3(0.0, 1.10 + 0.05 * _block - crouch_drop * 1.6 + 0.10 * drive, 0.0) \
+			+ Vector3(0.0, 1.10 + 0.05 * _block - crouch_drop * 1.6 + 0.10 * drive
+				+ _breath_val * 0.008, 0.0) \
 			+ ahead * reach \
 			+ side * (SHIELD_ASIDE * (1.0 - _block) + BASH_ASIDE_PUSH * drive)
 		# On the punch the board hangs off the fist, not off the chest: the grip
@@ -1084,20 +1224,22 @@ func _secondary(delta: float, berserk: bool) -> void:
 			continue
 		var seg: Node3D = _cape_segs[i]
 		seg.rotation.x = spr.step(delta)
-		seg.rotation.z = sin(t * 1.7 + float(i) * 0.9) * 0.03 + _ang_vel * 0.04
+		seg.rotation.z = sin(t * 1.7 + float(i) * 0.9 + _sway_phase) * 0.03 + _ang_vel * 0.04
 		i += 1
 
 	# Crest: plumes lag behind the head and flick on hits / hard turns.
 	i = 0
 	while i < _crest_segs.size():
 		var spr2: Spring = _crest[i]
-		spr2.target = -_lean.value * 0.55 - _ang_vel * 0.05
+		# the crest is the last thing to react: it lags the breath and the sway
+		spr2.target = -_lean.value * 0.55 - _ang_vel * 0.05 + _breath_val * 0.05 \
+			+ _sway_val * 0.03
 		if berserk:
 			spr2.target += sin(t * 30.0 + float(i)) * 0.05
 		if _crest_segs[i] != null:
 			var cseg: Node3D = _crest_segs[i]
 			cseg.rotation.x = spr2.step(delta)
-			cseg.rotation.z = sin(t * 2.6 + float(i) * 0.6) * 0.02
+			cseg.rotation.z = sin(t * 2.6 + float(i) * 0.6 + _stance_phase) * 0.02
 		i += 1
 
 
