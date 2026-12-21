@@ -112,12 +112,20 @@ var attack_index: int = 1
 ## execution — the animator reads these to play the matching body.
 var cast_kind: String = ""
 var cast_time: float = 0.32
+## Round 32: which shape the Q special takes — a turn of the blade or a lunge
+## with a shaft. The animator and the controller both read it.
+var special_kind: String = "whirl"
 var ragdoll: Node3D = null
 var _palette: Dictionary = {}
 var _death_dir: Vector3 = Vector3.ZERO
 ## Sword trail: the last few blade positions, drawn as one ribbon in world space.
 ## `top_level` keeps it out of the rig transform, so the smear stays where the
 ## blade actually swept instead of spinning with the arm.
+## Round 32: the gold ring on the scutum's rim. Shown only while the tap block
+## is up, so the 0.4 s window is something the player can SEE.
+var shield_glint: MeshInstance3D = null
+var glint_mat: StandardMaterial3D = null
+var _glint_t: float = 0.0
 var trail_mi: MeshInstance3D = null
 var _trail: Array = []
 const TRAIL_POINTS := 10
@@ -325,6 +333,8 @@ func _animate(delta: float) -> void:
 		"hp_frac": hp_fraction(),
 		"cast": cast_kind,
 		"cast_time": cast_time,
+		# round 32: the whirl and the shield glint
+		"special_kind": special_kind,
 	})
 
 	if state == "windup":
@@ -332,6 +342,23 @@ func _animate(delta: float) -> void:
 		_set_weapon_glow(Color("6bff9c") if parryable else Color("ff5a4a"), 0.9)
 	else:
 		_set_weapon_glow(Color("000000"), 0.0)
+	_update_shield_glint(delta)
+
+
+## Round 32: the rim of the scutum burns gold while the tap block holds. The
+## pulse is 7 Hz — fast enough to read as an alarm, slow enough to see.
+func _update_shield_glint(delta: float) -> void:
+	if shield_glint == null:
+		return
+	var on: bool = blocking and alive and is_player
+	shield_glint.visible = on
+	if not on:
+		_glint_t = 0.0
+		return
+	_glint_t += delta
+	var pulse: float = 0.55 + 0.45 * sin(_glint_t * TAU * 7.0)
+	if glint_mat != null:
+		glint_mat.albedo_color = Color(1.0, 0.80 + 0.12 * pulse, 0.28 + 0.22 * pulse, pulse)
 
 
 ## A thin smear that follows the blade through the swing: it appears as the arm
@@ -343,7 +370,8 @@ func _update_trail(delta: float) -> void:
 		return
 	# only the blow itself leaves a smear: during the wind-up the blade is held
 	# still, and a trail there read as a solid pink wedge hanging off the sword
-	var swinging := state == "strike" and state_t < TRAIL_SWING
+	var swinging := (state == "strike" and state_t < TRAIL_SWING) \
+		or (state == "special" and special_kind == "whirl")
 	var i = 0
 	while i < _trail.size():
 		var pt: Array = _trail[i]
@@ -369,6 +397,9 @@ func _update_trail(delta: float) -> void:
 func trail_color() -> Color:
 	if trail_tint.a > 0.01:
 		return trail_tint
+	if state == "special":
+		# round 32: the whirl paints a gold ring around the waist
+		return Color("ffd27a")
 	if is_player:
 		return Color("fff3c4")
 	if is_ally:
@@ -711,6 +742,8 @@ func _build_body(cfg: Dictionary) -> void:
 	fore_r = rig["fore_r"]
 	cape_node = rig["cape"]
 	weapon_node = rig["weapon_node"]
+	shield_glint = rig.get("shield_glint", null)
+	glint_mat = rig.get("glint_mat", null)
 	shield_node = rig["shield_node"]
 	flash_mats = rig["materials"]
 	_base_colors = rig["base_colors"]

@@ -23,12 +23,30 @@ extends RefCounted
 
 # ---- combat stance (degrees, local to each pivot) -------------------------
 # Left foot forward, right foot back, bladed torso: the classic gladiator guard.
-const STANCE_RIGHT_ARM := Vector3(38.0, -6.0, 14.0)
-const STANCE_RIGHT_FORE := Vector3(-52.0, 0.0, -4.0)
-const STANCE_LEFT_ARM := Vector3(0.0, -6.0, -9.0)
-const STANCE_LEFT_FORE := Vector3(-132.0, -16.0, 0.0)
-const BLOCK_LEFT_ARM := Vector3(-14.0, -4.0, -14.0)
-const BLOCK_LEFT_FORE := Vector3(-120.0, -8.0, 0.0)
+#
+# Round 32 — the legionary stance. The sword hand sits at the right hip, just
+# outside the scutum's rim; the elbow is high (the upper arm nearly level with
+# the shoulder) and the forearm hangs almost straight down to the fist, so the
+# hilt leaves the hand at ~90° to the forearm — the way a fist actually holds a
+# sword. The blade then runs forward and a hand's breadth up, level with the
+# enemy's chest, ready to stab past the board's edge.
+const STANCE_RIGHT_ARM := Vector3(40.0, -6.0, 15.0)
+const STANCE_RIGHT_FORE := Vector3(-110.0, 0.0, -20.0)
+# the shield arm is bent and holds the scutum over the left half of the chest
+const STANCE_LEFT_ARM := Vector3(15.0, -6.0, -30.0)
+const STANCE_LEFT_FORE := Vector3(-105.0, 0.0, -10.0)
+# round 32: the tap block. The shield goes up and the sword hand is thrown BACK
+# behind the hip (outboard, so the point clears the centred board) — the counter
+# is already loaded when the board takes the blow.
+const BLOCK_LEFT_ARM := Vector3(5.0, -6.0, -40.0)
+const BLOCK_LEFT_FORE := Vector3(-95.0, 0.0, -20.0)
+const BLOCK_RIGHT_ARM := Vector3(40.0, -6.0, 0.0)
+const BLOCK_RIGHT_FORE := Vector3(-60.0, 0.0, -30.0)
+## Round 32: the socket is derived from a fixed REFERENCE pose, never from the
+## live stance. Attacks were authored against this hand position, so re-posing
+## the stance must not re-aim every swing in the game.
+const REF_RIGHT_ARM := Vector3(38.0, -6.0, 14.0)
+const REF_RIGHT_FORE := Vector3(-52.0, 0.0, -4.0)
 # The sockets below are *derived* from the stance instead of being hand-tuned
 # Euler angles (the old `WEAPON_PITCH = 90` actually pointed the blade
 # backwards). `WEAPON_AIM` is where the blade's +Y should end up in the
@@ -40,8 +58,11 @@ const WEAPON_AIM := Vector3(-0.09, 0.29, 0.95)
 # that is where the wrist goes, and it is what keeps a scutarius' point off his
 # own board. The animator blends the two (`grip_guard`) instead of baking one
 # compromise into the hand that looks wrong in both.
-const WEAPON_AIM_GUARD := Vector3(-0.50, 0.75, 0.43)       # blade: up 48°, 39° out
+const WEAPON_AIM_GUARD := Vector3(-0.25, 0.24, 0.94)     # legionary: forward, +14°
 const WEAPON_AIM_GUARD_POLE := Vector3(-0.35, 0.62, 0.70)   # shaft: up 38°, out
+## Round 32: while the scutum is thrown out, the blade is drawn back behind the
+## hip and canted outboard so a centred board never sits on the point.
+const WEAPON_AIM_BLOCK := Vector3(-0.45, 0.35, 0.82)
 const POLE_WEAPONS := ["hasta", "trident", "spear", "pike"]
 const WEAPON_FLAT := Vector3(-1.0, 0.0, 0.0)     # blade flat faces the sword side
 const SHIELD_FACE := Vector3(0.18, 0.04, 1.0)    # scutum canted 10° off the chest
@@ -384,6 +405,49 @@ static func contact_shadow(radius_v: float, parent: Node3D) -> MeshInstance3D:
 ##                  / shield convex face)
 ##
 ## No magic Euler angles: change the stance and the grips follow.
+## Round 32 — the rim glint mesh. A ribbon that walks a superellipse inscribed
+## in the scutum's face (0.55 x 0.90 m), sitting 4 cm proud of the board so it
+## never z-fights with the painted bronze. Additive gold, no shadow, no light.
+static func _build_glint(parent: Node3D) -> Array:
+	var half := Vector2(0.275, 0.451)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	var n := 96
+	var i := 0
+	while i <= n:
+		var a: float = TAU * float(i) / float(n)
+		var ca: float = cos(a)
+		var sa: float = sin(a)
+		# superellipse p = 4: a rounded rectangle, not an oval
+		var p := Vector2(half.x * signf(ca) * pow(absf(ca), 0.5),
+			half.y * signf(sa) * pow(absf(sa), 0.5))
+		var nrm := Vector2(p.x / maxf(half.x * half.x, 0.0001),
+			p.y / maxf(half.y * half.y, 0.0001)).normalized()
+		var inner: Vector2 = p - nrm * 0.026
+		var outer: Vector2 = p + nrm * 0.012
+		st.set_color(Color(1.0, 0.92, 0.62, 0.20))
+		st.add_vertex(Vector3(inner.x, inner.y, 0.045))
+		st.set_color(Color(1.0, 0.78, 0.30, 1.0))
+		st.add_vertex(Vector3(outer.x, outer.y, 0.045))
+		i += 1
+	var mi := MeshInstance3D.new()
+	mi.name = "RimGlint"
+	mi.mesh = st.commit()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.vertex_color_use_as_albedo = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = Color(1.0, 0.82, 0.36, 1.0)
+	mi.material_override = m
+	mi.visible = false
+	parent.add_child(mi)
+	return [mi, m]
+
+
 static func _socket_basis(arm_deg: Vector3, fore_deg: Vector3,
 		aim_up: Vector3, aim_face: Vector3) -> Basis:
 	var fore := Basis.from_euler(_deg_to_rad_vec(arm_deg)) \
@@ -754,25 +818,40 @@ static func build(cfg: Dictionary) -> Dictionary:
 	var weapon_node := Node3D.new()
 	weapon_node.name = "RightHandSocket"
 	hand_r.add_child(weapon_node)
-	# Round 31: two socket bases. `weapon_basis` is the fist as it is swung (the
-	# blade follows the blow); `grip_guard` is the wrist rotation that cants the
-	# same fist up into a guard. Both are derived from the stance, so a change to
-	# `STANCE_RIGHT_*` moves them together.
+	# Round 31/32: three socket bases, all derived from hand poses.
+	#   weapon_basis — the fist as it is swung; baked from the REFERENCE pose so
+	#                  the pose tables of every attack keep the aim they were
+	#                  authored with, whatever the stance does;
+	#   grip_guard   — the wrist cant that turns the same fist into the legionary
+	#                  guard (blade forward and a little up, out of the board's
+	#                  way);
+	#   grip_block   — the wrist cant of the tap block, blade drawn back behind
+	#                  the hip and canted outboard.
 	var pole: bool = str(cfg.get("weapon", "sword")).to_lower() in POLE_WEAPONS
 	var aim := WEAPON_AIM
 	var aim_guard: Vector3 = WEAPON_AIM_GUARD_POLE if pole else WEAPON_AIM_GUARD
-	weapon_node.basis = _socket_basis(STANCE_RIGHT_ARM, STANCE_RIGHT_FORE,
+	weapon_node.basis = _socket_basis(REF_RIGHT_ARM, REF_RIGHT_FORE,
 		aim, WEAPON_FLAT)
+	var rest: Quaternion = weapon_node.basis.get_rotation_quaternion()
 	var guard_basis: Basis = _socket_basis(STANCE_RIGHT_ARM, STANCE_RIGHT_FORE,
 		aim_guard, WEAPON_FLAT)
-	var grip_guard: Quaternion = weapon_node.basis.get_rotation_quaternion().inverse() \
-		* guard_basis.get_rotation_quaternion()
+	var grip_guard: Quaternion = rest.inverse() * guard_basis.get_rotation_quaternion()
+	var block_basis: Basis = _socket_basis(BLOCK_RIGHT_ARM, BLOCK_RIGHT_FORE,
+		WEAPON_AIM_BLOCK, WEAPON_FLAT)
+	var grip_block: Quaternion = rest.inverse() * block_basis.get_rotation_quaternion()
 
 	var shield_node := Node3D.new()
 	shield_node.name = "LeftForearmSocket"
 	hand_l.add_child(shield_node)
 	shield_node.basis = _socket_basis(STANCE_LEFT_ARM, STANCE_LEFT_FORE,
 		SHIELD_UP, SHIELD_FACE)
+	# Round 32: the rim glint. A glowing gold outline hugging the scutum's rim,
+	# hidden until the tap block fires — the player has to SEE the 0.4 s window
+	# or the timing read is invisible. Additive, unshaded, a squircle that
+	# follows a rectangular board closely.
+	var glint: Array = _build_glint(shield_node)
+	var glint_mi: MeshInstance3D = glint[0]
+	var glint_mat: StandardMaterial3D = glint[1]
 
 	_polish_materials()
 
@@ -811,7 +890,10 @@ static func build(cfg: Dictionary) -> Dictionary:
 		"weapon_node": weapon_node,
 		"weapon_basis": weapon_node.basis,
 		"grip_guard": grip_guard,
+		"grip_block": grip_block,
 		"shield_node": shield_node,
+		"shield_glint": glint_mi,
+		"glint_mat": glint_mat,
 		"materials": _mats.duplicate(),
 		"base_colors": _base.duplicate(),
 		"palette": {

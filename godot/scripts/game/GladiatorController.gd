@@ -12,11 +12,25 @@ var combo: int = 0
 var combo_timer: float = 0.0
 var dash_cd: float = 0.0
 var special_cd: float = 0.0
+## Round 32 — the Q special is a real three-beat animation now, and the damage
+## only fires when the blade crosses the front. These carry the payload from the
+## press to that frame, so the numbers and the picture cannot drift apart.
+var special_kind: String = "whirl"
+var _special_fired: bool = false
+var _special_dmg: float = 0.0
+var _special_arc: float = 360.0
+var _special_reach: float = 2.4
+var _special_knock: float = 20.0
+var _special_stun: float = 0.5
 var shield: PlayerShieldComponent = null
 var ability_cd: Array = [0.0, 0.0]
 var shove_cd: float = 0.0
 var fury: float = 0.0
 var guard_t: float = 0.0
+## Round 32: the block button is read as an EDGE, not a level — a tap throws the
+## board out for RAISE_TIME and the timer takes it back, even if the mouse is
+## still down.
+var _rmb_down: bool = false
 var leech_t: float = 0.0
 var hurt_flash_t: float = 0.0
 var _regen_acc: float = 0.0
@@ -89,6 +103,10 @@ func _ready() -> void:
 	shield = PlayerShieldComponent.new()
 	shield.name = "Shield"
 	add_child(shield)
+	# Round 32: the tap block talks back — the body snaps out when the board goes
+	# up, rings when a blow lands on it, and settles when it drops.
+	shield.shield_raised.connect(_on_shield_raised)
+	shield.shield_hit.connect(_on_shield_hit)
 	_build_player_marker()
 
 
@@ -229,28 +247,33 @@ func _think(delta: float) -> void:
 		move = move.normalized()
 	desired_vel = move * move_speed
 
-	var blocking_now = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	# Round 32: a TAP, not a hold. The press throws the scutum out for 0.40 s; the
+	# shield component lowers it on its own and refuses the next tap for 0.62 s.
+	var rmb_down: bool = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	if rmb_down and not _rmb_down and shield != null:
+		shield.start_block()
+	_rmb_down = rmb_down
+	var blocking_now: bool = shield != null and shield.blocking
 	if blocking_now != blocking:
 		blocking = blocking_now
 		block_time = 0.0
-		if shield != null:
-			if blocking_now:
-				shield.start_block()
-			else:
-				shield.stop_block()
 
 	# shield up + dash = a shield charge instead of a dodge: standing your
-	# ground is the aggressive option in this arena.
-	if blocking and (Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_SPACE)):
+	# ground is the aggressive option in this arena. Round 32: the charge reads
+	# the raw button, so the timed block did not take the bash away from the
+	# player — it only took the infinite guard away.
+	if _rmb_down and (Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_SPACE)):
 		_try_bash(move)
 	elif Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not blocking:
 		_try_attack()
-	if not blocking and (Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_SPACE)):
+	if not _rmb_down and (Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_SPACE)):
 		_try_dash(move)
 	if state == "bash":
 		_bash_tick(delta)
 	elif state == "execute":
 		_execution_tick()
+	elif state == "special":
+		_special_tick()
 	if Input.is_key_pressed(KEY_Q):
 		_try_special()
 	if Input.is_key_pressed(KEY_E):
@@ -260,7 +283,7 @@ func _think(delta: float) -> void:
 	if Input.is_key_pressed(KEY_F):
 		_try_berserk()
 	if Input.is_key_pressed(KEY_G):
-		if blocking:
+		if _rmb_down or blocking:
 			_try_bash(move)
 		else:
 			_try_shove()
@@ -276,7 +299,7 @@ func _think(delta: float) -> void:
 func _try_attack() -> void:
 	if state == "dash" or state == "stagger":
 		return
-	if state == "bash" or state == "execute" or state == "cast":
+	if state == "bash" or state == "execute" or state == "cast" or state == "special":
 		return
 	# Round 29: a blow already in flight is not a reason to eat the click. The
 	# click is read as "swing again" as soon as the current beat allows it.
@@ -835,6 +858,9 @@ func _land_execution(target) -> void:
 	SFXManager.play_at("crowd_cheer", target.position, -8.0, 1.05)
 
 
+## Round 32 — Q is a real move now. The press spends the cooldown and starts the
+## three-beat animation; the damage waits for the frame the blade actually
+## crosses the front (`_special_tick`). No more "invisible damage around".
 func _try_special() -> void:
 	if run == null:
 		return
@@ -845,29 +871,106 @@ func _try_special() -> void:
 		return
 	if special_cd > 0.0:
 		return
-	if in_attack() or state == "stagger":
+	if in_attack() or state == "stagger" or state == "special" or state == "cast":
 		return
 	var sp: Dictionary = run.special()
 	special_cd = float(sp["cooldown"]) * run.cd_mult
-	var dmg = float(sp["damage"]) * run.dmg_mult
+	_special_dmg = float(sp["damage"]) * run.dmg_mult
 	if berserk_t > 0.0:
-		dmg *= 1.3
-	var arc = float(sp["arc"])
-	var reach = float(sp["range"])
-	var stun_t = float(sp["stun"])
-	var knock = float(sp["knock"])
-	for e in arena.hostiles_of(self):
-		if e != null and is_instance_valid(e) and in_arc(e, arc, reach):
-			_hit_enemy(e, dmg, knock, stun_t)
-	_set_state("windup")
-	attack_windup = 0.14
-	attack_recover = 0.3
+		_special_dmg *= 1.3
+	_special_arc = float(sp["arc"])
+	_special_reach = float(sp["range"])
+	_special_stun = float(sp["stun"])
+	_special_knock = float(sp["knock"])
+	# a blade turns, a shaft lunges (round 32)
+	special_kind = "whirl"
+	if weapon_kind.to_lower() in AnimScript.SPECIAL_LUNGE_WEAPONS:
+		special_kind = "lunge"
+	_special_fired = false
 	combo = 0
 	combo_side = 1
 	_chain_active = false
-	arena.fx_ring(position, reach * 0.8, Color("ffd98a"))
-	arena.fx_shake(0.25)
-	SFXManager.play_at("brazier_burn", position, -8.0, 1.3)
+	_set_state("special")
+	state_t = 0.0
+	# the telegraph: the gold coil at the feet and on the blade while the body
+	# winds up, so the hit that follows is announced instead of invisible
+	arena.fx_ring(position, 1.35, Color("ffd98a"))
+	arena.fx_ring(position, 0.9, Color("ffb066"))
+	arena.fx_sparks(position + Vector3(0.0, 1.1, 0.0), forward(), Color("ffd27a"))
+	SFXManager.play_at("brazier_burn", position, -9.0, 1.35)
+
+
+## The damage beat. Fires once, in the middle of the turn, exactly when the
+## blade is crossing the front of the body.
+func _special_tick() -> void:
+	if not _special_fired and state_t >= AnimScript.SPECIAL_HIT_AT:
+		_special_fired = true
+		_special_impact()
+	if state_t >= AnimScript.SPECIAL_TIME:
+		_set_state("idle")
+		combo = 0
+
+
+func _special_impact() -> void:
+	if arena == null:
+		return
+	var caught: int = 0
+	for e in arena.hostiles_of(self):
+		if e == null or not is_instance_valid(e):
+			continue
+		if not in_arc(e, _special_arc, _special_reach):
+			continue
+		# knocked AWAY FROM THE CENTRE: a whirlwind scatters the ring outward
+		var push: Vector3 = e.position - position
+		push.y = 0.0
+		if push.length_squared() < 0.0001:
+			push = forward()
+		e.knock_vel += push.normalized() * _special_knock
+		_hit_enemy(e, _special_dmg, _special_knock * 0.35, _special_stun)
+		caught += 1
+	if special_kind == "lunge":
+		# the shaft's version: a spear of dust down the lane it just stabbed
+		arena.fx_dust(position + forward() * 1.2)
+		arena.fx_ring(position + forward() * 0.9, _special_reach * 0.7, Color("ffb066"))
+		SFXManager.play_at("hit_pierce", position + forward() * 1.4, -2.0, 0.85)
+	else:
+		# the whirl: the gold ring is the blade's own path, laid on the sand
+		arena.fx_ring(position, _special_reach * 0.85, Color("ffd98a"))
+		arena.fx_ring(position, _special_reach * 0.55, Color("fff3c4"))
+		arena.fx_dust(position)
+		SFXManager.play_at("hit_slash", position + forward() * 0.8, -2.0, 0.8)
+	SFXManager.play_at("swing_heavy", position, -3.0, 0.72)
+	arena.fx_shake(0.30 + 0.06 * float(caught))
+	if caught > 0:
+		arena.hitstop(0.05)
+		arena.fx_tag(position + Vector3(0.0, 2.9, 0.0), Loc.t("combat.special"), Color("ffd98a"))
+
+
+## The board went up: the body snaps out with it.
+func _on_shield_raised() -> void:
+	if animator != null:
+		animator.shield_raised()
+	if arena != null:
+		# the ring blooms on the board itself, not in front of the man
+		var board: Vector3 = position + forward() * 0.45 + Vector3(0.0, 1.15, 0.0)
+		var sh_node = rig.get("shield_node", null) if rig != null else null
+		if sh_node != null and is_instance_valid(sh_node):
+			board = sh_node.global_position
+		arena.fx_ring(board, 0.55, Color("ffd27a"))
+	SFXManager.play_at("swing_heavy", position + forward() * 0.5, -12.0, 1.45)
+
+
+## A blow landed on the board: 8 cm of recoil, sparks at the contact, a clang.
+func _on_shield_hit(attacker, strength: float) -> void:
+	if animator != null:
+		animator.shield_hit(strength)
+	if arena != null:
+		var contact: Vector3 = position + forward() * 0.55 + Vector3(0.0, 1.25, 0.0)
+		if attacker != null and is_instance_valid(attacker):
+			contact = (contact + attacker.position + Vector3(0.0, 1.2, 0.0)) * 0.5
+		arena.fx_sparks(contact, forward(), Color("ffe9b0"))
+		arena.fx_ring(contact, 0.4, Color("ffd27a"))
+	SFXManager.play_at("shield_block", position + forward() * 0.6, -2.0, 1.06)
 
 
 func _try_ability(slot: int) -> void:

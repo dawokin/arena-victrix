@@ -215,7 +215,7 @@ func _build_right_panel() -> PanelContainer:
 	v.add_child(head)
 
 	var lines = [
-		"ЛКМ — атака · ПКМ — блок",
+		"ЛКМ — атака · ПКМ — щит (тап 0.4 с) · Q — вихрь",
 		"ПКМ + Shift — таран щитом",
 		"Shift — рывок · G — толчок",
 		"Q — спецудар · F — берсерк",
@@ -589,6 +589,13 @@ func _update_slots(run, player, _director) -> void:
 				ready = float(player.fury) >= 100.0
 			elif key == "LMB":
 				cd = float(player.attack_timer)
+			elif key == "RMB":
+				# round 32: the board is a timed tap now, so the square shows the
+				# arm cocking again instead of a hold that never ended
+				if player.shield != null:
+					cd = float(player.shield.cooldown_t)
+					if player.shield.raise_fraction() > 0.01:
+						cd = 0.0
 		if cd > 0.001:
 			ready = false
 		if not ready and text == "":

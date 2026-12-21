@@ -139,7 +139,10 @@ static func _grip(parent: Node3D, trim: Color) -> float:
 		Vector2(0.020, -0.026), Vector2(0.050, -0.010), Vector2(0.052, 0.012),
 		Vector2(0.028, 0.028), Vector2(0.0, 0.032),
 	], 12, Color.WHITE, Color.WHITE)
-	var pom_mi := _part(pommel, mat(GOLD, 0.30, 0.70), Vector3(0, -0.128, 0), parent)
+	# round 32: the pommel sits so the HILT is symmetric about the socket origin
+	# (guard +0.105, pommel -0.112): mesh (0,0,0) is the middle of the grip, i.e.
+	# exactly where the fist closes around it
+	var pom_mi := _part(pommel, mat(GOLD, 0.30, 0.70), Vector3(0, -0.112, 0), parent)
 	pom_mi.name = "Pommel"
 	return 0.125
 

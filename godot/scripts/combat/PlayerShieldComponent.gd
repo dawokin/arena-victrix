@@ -7,19 +7,33 @@ extends Node
 signal parry_window_opened()
 signal parry_window_closed()
 signal parried(attacker: Node)
+## Round 32: the board went up (a tap, not a hold) and came back down on its own.
+signal shield_raised()
+signal shield_lowered()
+## A blow landed on the board: carries the attack's weight for the recoil.
+signal shield_hit(attacker: Node, strength: float)
 signal block_broken(attacker: Node)
 signal charge_changed(charged: bool)
 ## Fired instead of `block_broken` while «Холодная ярость» holds the line.
 signal thorns_held(attacker: Node)
 
+## Round 32 — the tap block. Right mouse no longer holds the scutum up for as
+## long as the button is down: it throws the board out for a third of a second
+## and takes it back, and the button cannot be spammed.
+##   RAISE_TIME 0.40  the window itself (0.35–0.45); the board is down after it
+##   RECOVER_TIME 0.62 the arm needs to cock again (0.55–0.70)
+const RAISE_TIME := 0.40
+const RECOVER_TIME := 0.62
 const PARRY_WINDOW := 0.2
-const PARRY_COOLDOWN := 0.45
+const PARRY_COOLDOWN := 0.62
 const CHARGE_TIME := 4.0
 
 var fighter: Node3D = null
 var blocking: bool = false
 var parry_t: float = 0.0
 var cooldown_t: float = 0.0
+## Seconds of the raise still to run; the block ends when it hits zero.
+var raise_t: float = 0.0
 var stamina: float = 100.0
 var charge_t: float = 0.0
 var is_shield_charging: bool = false
@@ -32,6 +46,13 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if cooldown_t > 0.0:
 		cooldown_t = maxf(0.0, cooldown_t - delta)
+	if blocking:
+		# round 32: the window is a timer, not a button. Holding the mouse down
+		# no longer keeps the shield up — the board drops on its own schedule and
+		# the next tap has to wait for the arm.
+		raise_t = maxf(0.0, raise_t - delta)
+		if raise_t <= 0.0:
+			lower()
 	if parry_t > 0.0:
 		parry_t = maxf(0.0, parry_t - delta)
 		if parry_t <= 0.0:
@@ -42,21 +63,42 @@ func _process(delta: float) -> void:
 			charge_changed.emit(false)
 
 
-## Player pressed the block button: always blocks, and opens the parry window
-## when the cooldown allows it.
+## Round 32: the tap. Raises the board for `RAISE_TIME`, opens the perfect-parry
+## sub-window for the first `PARRY_WINDOW`, and refuses outright while the arm is
+## still recovering. Returns true when the board actually went up.
 func start_block() -> bool:
-	blocking = true
-	if cooldown_t > 0.0:
+	if blocking or cooldown_t > 0.0:
 		return false
+	blocking = true
+	raise_t = RAISE_TIME
+	cooldown_t = RECOVER_TIME
 	parry_t = PARRY_WINDOW
-	cooldown_t = PARRY_COOLDOWN
 	parry_window_opened.emit()
+	shield_raised.emit()
 	return true
 
 
-func stop_block() -> void:
+## The board comes down: by the timer, by a broken guard, or by death.
+func lower() -> void:
+	if not blocking and raise_t <= 0.0:
+		return
 	blocking = false
 	parry_t = 0.0
+	raise_t = 0.0
+	shield_lowered.emit()
+
+
+func stop_block() -> void:
+	lower()
+
+
+## 0..1 for the HUD: how much of the raise is left, and how much of the cooldown.
+func raise_fraction() -> float:
+	return clampf(raise_t / RAISE_TIME, 0.0, 1.0)
+
+
+func cooldown_fraction() -> float:
+	return clampf(cooldown_t / RECOVER_TIME, 0.0, 1.0)
 
 
 func parry_active() -> bool:
@@ -93,6 +135,12 @@ func resolve_hit(attacker: Node, attack: AttackData) -> String:
 			attacker.on_parried(attack)
 		return "parry"
 	if blocking:
+		# round 32: the board rings back from the blow — the controller turns this
+		# into 8 cm of recoil, sparks at the contact point and a metal clang
+		var weight: float = 1.0
+		if attack != null:
+			weight = clampf(1.0 - float(attack.damage) / 40.0, 0.25, 1.4)
+		shield_hit.emit(attacker, weight)
 		return "block"
 	return "hit"
 

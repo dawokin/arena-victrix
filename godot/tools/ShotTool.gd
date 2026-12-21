@@ -260,6 +260,42 @@ func _run() -> void:
 		ply._clear_flash()
 		await _shot("10-stance")
 		ply.set_process(true)
+		# round 32: the tap block, caught at the top of the raise. The board is
+		# thrown out ahead of the chest, the sword hand is already behind the hip
+		# for the answer, and the rim burns gold — the four-tenths-of-a-second
+		# window a player is meant to time, frozen for the docs.
+		ply.set_process(false)
+		ply._set_state("idle")
+		ply.attack_buffered = false
+		ply.invuln_t = 5.0
+		ply.flash_t = 0.0
+		ply._clear_flash()
+		ply.blocking = true
+		if ply.shield != null:
+			ply.shield.blocking = true
+			ply.shield.raise_t = ply.shield.RAISE_TIME
+			ply.shield.cooldown_t = ply.shield.RECOVER_TIME
+		ply.animator.shield_raised()
+		if ply.shield_glint != null:
+			ply.shield_glint.visible = true
+		if ply.glint_mat != null:
+			ply.glint_mat.albedo_color = Color(1.0, 0.92, 0.55, 1.0)
+		var hold32 := 0
+		while hold32 < 26:
+			ply._animate(0.016)
+			hold32 += 1
+		cam.global_position = ply.position + fwd * 3.7 - side * 2.3 + Vector3(0, 1.9, 0)
+		cam.look_at(ply.position + Vector3(0, 1.12, 0), Vector3.UP)
+		await _wait(0.3)
+		ply._clear_flash()
+		await _shot("11-block")
+		if ply.shield_glint != null:
+			ply.shield_glint.visible = false
+		if ply.shield != null:
+			ply.shield.blocking = false
+			ply.shield.raise_t = 0.0
+		ply.blocking = false
+		ply.set_process(true)
 		# round 27: the charge caught at the punch — the board driven out, the
 		# blade cutting from behind it, the shoulder behind both. The body is
 		# stepped by hand so the frame lands on the beat and not wherever the

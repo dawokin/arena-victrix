@@ -92,6 +92,48 @@ const PATTERNS := {
 	},
 }
 
+## Round 32 — the whirlwind special (Q). Three beats and one clock:
+##   charge 0 → 0.16   the body coils: deep crouch, chest wound back, blade and
+##                     board thrown wide;
+##   whirl  0.16 → 0.33 a full 360° turn on the spot, blade flat at hip height;
+##   stop   0.33 → 0.55 the knees take the landing, the ring of the turn fades.
+## The damage lands at the MIDDLE of the whirl (`SPECIAL_HIT_AT`), where the
+## blade is crossing the front — the controller reads these same constants, so
+## the hit and the picture can never drift apart.
+const SPECIAL_CHARGE := 0.16
+const SPECIAL_WHIRL := 0.17
+const SPECIAL_STOP := 0.22
+const SPECIAL_TIME := 0.55
+const SPECIAL_HIT_AT := 0.245
+## Which special a weapon gets: a blade turns, a shaft lunges.
+## A shaft cannot be swept in a circle without ending up in the sand: the pole
+## arms get a lunge-and-cone instead of the turn.
+const SPECIAL_LUNGE_WEAPONS := ["hasta", "trident", "spear", "pike"]
+const SPECIAL_POSES := {
+	"whirl": {
+		"charge": {"arm": Vector3(-16.0, -44.0, -36.0), "fore": Vector3(-74.0, 0.0, -12.0),
+			"twist": -1.90, "lean": -0.13, "lunge": -0.05,
+			"crouch": 0.11, "shift": -0.05, "shield": 0.45},
+		"sweep": {"arm": Vector3(6.0, 28.0, -44.0), "fore": Vector3(-28.0, 0.0, -8.0),
+			"twist": 0.55, "lean": 0.10, "lunge": 0.06,
+			"crouch": -0.01, "shift": 0.05, "shield": 0.85},
+		"stop": {"arm": Vector3(32.0, 10.0, 16.0), "fore": Vector3(-88.0, 0.0, -14.0),
+			"twist": 0.0, "lean": 0.17, "lunge": 0.02,
+			"crouch": 0.09, "shift": 0.0, "shield": 0.30},
+	},
+	"lunge": {
+		"charge": {"arm": Vector3(58.0, -12.0, 10.0), "fore": Vector3(-110.0, 0.0, 0.0),
+			"twist": -0.66, "lean": -0.15, "lunge": -0.10,
+			"crouch": 0.13, "shift": -0.06, "shield": 0.35},
+		"sweep": {"arm": Vector3(-66.0, 6.0, 2.0), "fore": Vector3(-4.0, 0.0, 0.0),
+			"twist": 0.50, "lean": 0.26, "lunge": 0.27,
+			"crouch": -0.06, "shift": 0.12, "shield": 1.0},
+		"stop": {"arm": Vector3(-22.0, 4.0, 6.0), "fore": Vector3(-66.0, 0.0, 0.0),
+			"twist": 0.10, "lean": 0.12, "lunge": 0.05,
+			"crouch": 0.08, "shift": 0.0, "shield": 0.50},
+	},
+}
+
 ## Round 24: every ability has a body. Two keys per kind — the coil and the
 ## release — and the animator blends stance → coil → release → stance over the
 ## cast time, so an ability is something the gladiator DOES, not a floating ring.
@@ -315,6 +357,7 @@ var _hand_l: Node3D
 var _weapon: Node3D
 var _weapon_basis: Basis = Basis()
 var _grip_guard: Quaternion = Quaternion()
+var _grip_block: Quaternion = Quaternion()
 var _cape_segs: Array = []
 var _crest_segs: Array = []
 
@@ -369,6 +412,8 @@ var _hit: Spring              # recoil from taking damage (radians)
 var _block_kick: Spring       # shield recoil (radians)
 var _dash: Spring             # dash lean blend
 var _shield_drive: Spring     # shield charge travel: 0 guard, 1 full punch
+var _shield_hit: Spring       # round 32: the board ringing back from a blow (m)
+var _spin: float = 0.0        # round 32: the whirl's extra yaw (rad), 0 when idle
 var _block: float = 0.0
 var _shield_yaw: float = 35.0
 var _cape: Array = []
@@ -400,6 +445,7 @@ func _init(rig: Dictionary, p_weapon_kind: String, p_is_player: bool, p_is_ally:
 	_weapon = rig.get("weapon_node", null)
 	_weapon_basis = rig.get("weapon_basis", Basis())
 	_grip_guard = rig.get("grip_guard", Quaternion())
+	_grip_block = rig.get("grip_block", Quaternion())
 	_cape_segs = rig.get("cape_segs", [])
 	_crest_segs = rig.get("crest_segs", [])
 
@@ -419,6 +465,8 @@ func _init(rig: Dictionary, p_weapon_kind: String, p_is_player: bool, p_is_ally:
 	_dash = Spring.new(0.0, 130.0, 15.0)
 	# snappy but not violent: the board leaves and comes home with a little weight
 	_shield_drive = Spring.new(0.0, 210.0, 21.0)
+	# round 32: stiff and quick — the board rings back 8 cm and is home in ~0.15 s
+	_shield_hit = Spring.new(0.0, 320.0, 15.0)
 
 	var i := 0
 	while i < _cape_segs.size():
@@ -553,6 +601,10 @@ func update(delta: float, s: Dictionary) -> void:
 		or state == "recovery_hold" or state == "combo_window" or state == "return_idle"
 	# Round 24: abilities, the shield charge and the execution each get a real
 	# body: the same three-phase logic as a blow, driven by their own clock.
+	var special: bool = state == "special"
+	var special_kind: String = str(s.get("special_kind", "whirl"))
+	if special:
+		attack = _special_pose(special_kind, state_t)
 	var casting: bool = state == "cast" or state == "bash" or state == "execute"
 	if casting:
 		var dur := 0.32
@@ -596,7 +648,7 @@ func update(delta: float, s: Dictionary) -> void:
 	if swinging:
 		# the pose table owns the weight: 8 cm down into the coil, up on contact
 		want_crouch = IDLE_CROUCH + float(attack.get("crouch", 0.0))
-	elif casting:
+	elif casting or special:
 		want_crouch = IDLE_CROUCH + float(attack.get("crouch", 0.0))
 	elif state == "dash":
 		want_crouch = IDLE_CROUCH + 0.05
@@ -634,11 +686,15 @@ func update(delta: float, s: Dictionary) -> void:
 		# the charge throws the chest into the board: the lean is what sells the
 		# weight behind the punch, so an ability's pose owns it too
 		_lean.target = lerpf(_lean.target, deg_to_rad(float(attack.get("lean_deg", 0.0))), 0.70)
+	elif special:
+		# round 32: the whirl owns the whole torso — a 360° turn has to be led by
+		# the chest, not decorated by it
+		_lean.target = lerpf(_lean.target, deg_to_rad(float(attack.get("lean_deg", 0.0))), 0.85)
 	_lean.step(delta)
 
 	# torso twist: pelvis leads, chest follows with a lag (counter-rotation)
 	var twist_target := 0.0
-	if swinging:
+	if swinging or special:
 		twist_target = float(attack.get("twist", 0.0))
 	_twist.target = twist_target
 	_twist.step(delta)
@@ -651,6 +707,7 @@ func update(delta: float, s: Dictionary) -> void:
 	# charge ended mid-punch) the target is 0 and the scutum eases home
 	_shield_drive.target = float(attack.get("shield_drive", 0.0))
 	_shield_drive.step(delta)
+	_shield_hit.step(delta)
 	# landing: the leap's cast ends in a compression, the dash in a short skid
 	if _prev_state != state:
 		if _prev_state == "cast" and _prev_cast == "leap" and state == "idle":
@@ -703,6 +760,27 @@ func update(delta: float, s: Dictionary) -> void:
 			_leg_r.rotation.x += 0.26 * recoil
 		if _leg_l != null:
 			_leg_l.rotation.x -= 0.14 * recoil
+	elif special:
+		# round 32: the whirl rides a pivot. The charge sits both knees down, the
+		# turn pushes the weight onto the front foot and pulls the back heel up,
+		# and the stop lands on two bent legs.
+		var t_s: float = state_t - SPECIAL_CHARGE - SPECIAL_WHIRL
+		if t_s < 0.0:
+			var load: float = clampf(state_t / maxf(SPECIAL_CHARGE, 0.01), 0.0, 1.0)
+			if _leg_l != null:
+				_leg_l.rotation.x -= 0.20 * load
+			if _leg_r != null:
+				_leg_r.rotation.x += 0.26 * load
+			if _shin_r != null:
+				_shin_r.rotation.x += 0.34 * load
+		else:
+			var land: float = clampf(t_s / maxf(SPECIAL_STOP, 0.01), 0.0, 1.0)
+			if _shin_l != null:
+				_shin_l.rotation.x += 0.26 * (1.0 - land * 0.5)
+			if _shin_r != null:
+				_shin_r.rotation.x += 0.30 * (1.0 - land * 0.5)
+			if _foot_r != null:
+				_foot_r.rotation.x += deg_to_rad(18.0) * (1.0 - land)
 	elif state == "cast" and str(s.get("cast", "")) == "leap":
 		# airborne tuck: knees come up under the chest, then plant on landing
 		var flight: float = 1.0 - absf(clampf(state_t / 0.32, 0.0, 1.0) * 2.0 - 1.0)
@@ -756,7 +834,18 @@ func update(delta: float, s: Dictionary) -> void:
 	_secondary(delta, berserk)
 
 	# ---- root ------------------------------------------------------------
-	_model.rotation.y = yaw
+	# Round 32: the whirl is a real turn of the MODEL, not a camera trick. The
+	# body keeps its logical facing (`yaw`, which the aim and the AI use), while
+	# `_spin` carries the visible 360°; a finished turn is a whole TAU, so it
+	# closes on the same angle it started from and nothing jumps.
+	var spin_target := 0.0
+	if special and special_kind == "whirl":
+		var w: float = clampf((state_t - SPECIAL_CHARGE) / SPECIAL_WHIRL, 0.0, 1.0)
+		spin_target = TAU * _ease_in_out_cubic(w)
+		_spin = spin_target
+	elif not special:
+		_spin = lerp_angle(_spin, 0.0, clampf(delta * 9.0, 0.0, 1.0))
+	_model.rotation.y = yaw + _spin
 	_model.rotation.z = -_ang_vel * 0.05
 	if berserk:
 		_model.rotation.z += sin(t * 34.0) * 0.012
@@ -839,6 +928,37 @@ static func _bump(u: float, center: float, width: float) -> float:
 
 # ------------------------------------------------------------------- arms
 
+## Round 32: the tap block owns the sword arm only when no strike pose is in
+## flight — a blow that starts inside the window keeps its own arms.
+func _block_pose_owned(attack: Dictionary) -> bool:
+	if _block <= 0.001:
+		return false
+	if attack.has("arm") or attack.has("arm_l"):
+		return false
+	return true
+
+
+## Round 32 — the raise itself. Called once, the frame the player taps block:
+## the board is thrown out, so the body answers with a hard half-step, a dip and
+## a shoulder turn instead of waiting for the blend to arrive.
+func shield_raised() -> void:
+	_lunge.kick(1.60)          # ~0.10 m half-step into the board
+	_crouch.kick(0.60)         # ~0.04 m dip
+	_twist.kick(-1.50)         # ~7° shoulder turn, shield side forward
+	_block_kick.kick(1.20)
+	_lean.kick(0.95)           # ~4.5° of chest over the board
+
+
+## Round 32 — a blow landed on the board: the arm springs back 8 cm, the chest
+## takes the ring of it and the board is home again inside a sixth of a second.
+func shield_hit(strength: float = 1.0) -> void:
+	var s: float = clampf(strength, 0.3, 2.0)
+	_shield_hit.kick(-1.7 * s)   # ~0.09 m of ring-back on the board
+	_hit.kick(0.9 * s)
+	_crouch.kick(0.30 * s)
+	_lunge.kick(-0.9 * s)
+
+
 func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: float) -> void:
 	# right arm = stance + breathing + attack pose
 	var arm_r_deg: Vector3 = Rig.STANCE_RIGHT_ARM
@@ -870,6 +990,13 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 		pump = sin(phase) * speed_norm
 		arm_r_deg += Vector3(-pump * 9.0, pump * 4.0, pump * 5.0)
 		fore_r_deg += Vector3(-absf(pump) * 7.0, 0.0, 0.0)
+	# Round 32: on the tap block the sword hand is thrown BACK behind the hip —
+	# the counter is loaded while the board takes the blow — and it returns with
+	# the same snap. `_block` owns the pose, so an attack that starts inside the
+	# window simply overrides it (`attack.has("arm")` sets the pose outright).
+	if _block_pose_owned(attack):
+		arm_r_deg = arm_r_deg.lerp(Rig.BLOCK_RIGHT_ARM, _block)
+		fore_r_deg = fore_r_deg.lerp(Rig.BLOCK_RIGHT_FORE, _block)
 	if _arm_r != null:
 		_arm_r.rotation_degrees = arm_r_deg + Vector3(_twist.value * -12.0, 0.0, -_twist.value * 8.0)
 	if _fore_r != null:
@@ -883,11 +1010,18 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 		var gk: float = 1.0
 		if attack.has("arm"):
 			gk = clampf(float(attack.get("grip", 1.0)), 0.0, 1.0)
-		_weapon.basis = _weapon_basis * Basis(Quaternion().slerp(_grip_guard, gk))
+		var q: Quaternion = Quaternion().slerp(_grip_guard, gk)
+		if _block > 0.001:
+			q = q.slerp(_grip_block, clampf(_block, 0.0, 1.0))
+		_weapon.basis = _weapon_basis * Basis(q)
 
 	# left arm = shield guard, blends into the block pose, and swings back as
-	# the counterweight of the sword arm during a blow
-	_block = move_toward(_block, 1.0 if blocking else 0.0, delta * 8.5)
+	# the counterweight of the sword arm during a blow.
+	# Round 32: the tap block is a SNAP, not a lean. 0.40 s is not long enough to
+	# watch a slow blend, so the board is up in ~0.07 s and comes down slower
+	# (0.14 s), which is what makes the window feel like a punch and not a pose.
+	var block_rate: float = 14.5 if blocking else 7.5
+	_block = move_toward(_block, 1.0 if blocking else 0.0, delta * block_rate)
 	var counter: float = clampf(float(attack.get("shield", 0.0)), 0.0, 1.0)
 	var la: Vector3 = Rig.STANCE_LEFT_ARM.lerp(Rig.BLOCK_LEFT_ARM, _block)
 	var lf: Vector3 = Rig.STANCE_LEFT_FORE.lerp(Rig.BLOCK_LEFT_FORE, _block)
@@ -937,7 +1071,8 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 		var reach: float = SHIELD_AHEAD_GUARD + SHIELD_AHEAD_BLOCK * _block \
 			+ BASH_REACH * drive \
 			+ _lunge.value * BOARD_LUNGE_FOLLOW \
-			- _lean.value * BOARD_LEAN_FOLLOW
+			- _lean.value * BOARD_LEAN_FOLLOW \
+			+ _shield_hit.value
 		reach = maxf(0.12, reach)
 		var centre: Vector3 = _model.global_position \
 			+ Vector3(0.0, 1.10 + 0.05 * _block - crouch_drop * 1.6 + 0.10 * drive
@@ -1165,6 +1300,43 @@ func _bash_pose(k: float) -> Dictionary:
 		out["shift"] = lerpf(0.11, 0.0, e3)
 		out["lunge"] = lerpf(0.20, 0.0, e3)
 		out["shield_drive"] = lerpf(1.0, 0.0, e3)
+	return out
+
+
+## Round 32 — the three beats of the whirlwind, read straight from the clock.
+## The return leg folds the stop pose back into the legionary stance so the frame
+## where the state flips to `idle` has nothing left to blend.
+func _special_pose(kind: String, state_t: float) -> Dictionary:
+	var tab: Dictionary = SPECIAL_POSES.get(kind, SPECIAL_POSES["whirl"])
+	var rest := {"arm": Rig.STANCE_RIGHT_ARM, "fore": Rig.STANCE_RIGHT_FORE,
+		"twist": 0.0, "lean": 0.0, "lunge": 0.0, "crouch": 0.0, "shift": 0.0,
+		"shield": 0.0, "grip": 1.0}
+	if state_t < SPECIAL_CHARGE:
+		var e: float = _ease_out_back(clampf(state_t / SPECIAL_CHARGE, 0.0, 1.0), 1.55)
+		return _mix_pose(rest, tab["charge"], e)
+	var t2: float = state_t - SPECIAL_CHARGE
+	if t2 < SPECIAL_WHIRL:
+		var e2: float = _ease_out_quint(clampf(t2 / SPECIAL_WHIRL, 0.0, 1.0))
+		return _mix_pose(tab["charge"], tab["sweep"], e2)
+	var t3: float = clampf((t2 - SPECIAL_WHIRL) / SPECIAL_STOP, 0.0, 1.0)
+	if t3 < 0.42:
+		# the landing: heavy, fast, knees take it
+		return _mix_pose(tab["sweep"], tab["stop"], _ease_out_cubic(t3 / 0.42))
+	# the walk home: everything that is left of the pose drains into the stance
+	return _mix_pose(tab["stop"], rest, _ease_in_out_cubic((t3 - 0.42) / 0.58))
+
+
+## Blend two pose dictionaries. Only the keys the tables share are mixed, so a
+## pose can carry `grip` (the wrist) and a plain stance entry cannot.
+func _mix_pose(p: Dictionary, q: Dictionary, k: float) -> Dictionary:
+	var kk: float = clampf(k, 0.0, 1.0)
+	var out: Dictionary = {}
+	out["arm"] = (p["arm"] as Vector3).lerp(q["arm"], kk)
+	out["fore"] = (p["fore"] as Vector3).lerp(q["fore"], kk)
+	for key in ["twist", "lean", "lunge", "crouch", "shift", "shield"]:
+		out[key] = lerpf(float(p.get(key, 0.0)), float(q.get(key, 0.0)), kk)
+	out["lean_deg"] = rad_to_deg(float(out["lean"]))
+	out["grip"] = lerpf(float(p.get("grip", 1.0)), float(q.get("grip", 1.0)), kk)
 	return out
 
 

@@ -2340,11 +2340,14 @@ func _run() -> void:
 		var hits31: int = _weapon_in_board(ply31)
 		_check(hits31 == 0,
 			"no point of the gladius is inside the scutum in guard (%d samples)" % hits31)
-		_check(dir31.y > 0.35 and out31 < -0.15,
-			"the guard blade rises %.0f° and leans outboard (%.2f / %.2f)" %
-			[rad_to_deg(asin(clampf(dir31.y, -1.0, 1.0))), dir31.y, out31])
-		_check(dir31.dot(fwd31) > 0.2,
-			"and it still tips towards the enemy, it does not hang straight up (%.2f)" %
+		# round 32: the legionary guard levelled the blade out of the 47° cock —
+		# it now points at the enemy's chest, 10–20° up and a hand's breadth inboard
+		# so the point clears the board's rim instead of standing over it.
+		_check(dir31.y > 0.08 and dir31.y < 0.36 and absf(out31) < 0.32,
+			"the guard blade points %.0f° up and %.2f across the chest (%.2f / %.2f)" %
+			[rad_to_deg(asin(clampf(dir31.y, -1.0, 1.0))), out31, dir31.y, out31])
+		_check(dir31.dot(fwd31) > 0.85,
+			"and it looks the enemy in the chest, level with it (%.2f forward)" %
 			dir31.dot(fwd31))
 		var aside31: float = (snode31.global_position - ply31.global_position).dot(side31)
 		_check(aside31 > 0.03,
@@ -2399,6 +2402,269 @@ func _run() -> void:
 		ply31.attack_buffered = false
 		print("round 31: blade %.2f up / %.2f out, board aside %.2f m, board %.2f x %.2f m" %
 			[dir31.y, out31, aside31, board31.size.x, board31.size.y])
+
+	# --- round 32: the tap block, the legionary grip and the whirlwind
+	print("phase: legionary guard")
+	if c22 != null and c22.player != null and c22.player.animator != null:
+		var ply32 = c22.player
+		var rig32: Dictionary = ply32.rig
+		var anim32 = ply32.animator
+		var st32 := {"state": "idle", "state_t": 0.0, "yaw": 0.0, "vel": Vector3.ZERO,
+			"max_speed": 5.0, "windup": 0.14, "recover": 0.18, "combo": 1,
+			"blocking": false, "cast": "", "hp_frac": 1.0, "look": 0.0,
+			"micro_look": false, "special_kind": "whirl"}
+		var w32: Node3D = rig32["weapon_node"]
+		var s32: Node3D = rig32["shield_node"]
+		var hand32: Node3D = rig32["hand_r"]
+		var fore32: Node3D = rig32["fore_r"]
+		var handl32: Node3D = rig32["hand_l"]
+		var m32: Node3D = ply32.model
+		ply32._set_state("idle")
+		ply32.attack_buffered = false
+		var k32 := 0
+		while k32 < 50:
+			anim32.update(0.016, st32)
+			k32 += 1
+		var fwd32: Vector3 = m32.global_transform.basis.z.normalized()
+		var side32: Vector3 = m32.global_transform.basis.x.normalized()
+		var body32: Vector3 = m32.global_position
+
+		# -- 1. the hilt sits in the fist, the blade stands off the forearm.
+		# The grip is the only part that is both short and centred on the origin;
+		# the blade is a metre long, so it cannot pollute the measurement.
+		var grip_lo := INF
+		var grip_hi := -INF
+		var pommel_y := 0.0
+		var guard_y := 0.0
+		var guard_w := 0.0
+		var saw_pommel := false
+		var stack32: Array = [w32]
+		while not stack32.is_empty():
+			var n32 = stack32.pop_back()
+			var mi32 := n32 as MeshInstance3D
+			if mi32 != null and mi32.mesh != null:
+				var b32: AABB = mi32.get_aabb()
+				if mi32.name == "Pommel":
+					pommel_y = mi32.position.y
+					saw_pommel = true
+				if absf(mi32.position.y) <= 0.16 and b32.size.x > guard_w:
+					guard_w = b32.size.x
+					guard_y = mi32.position.y
+				if absf(mi32.position.y) <= 0.06 and b32.size.y <= 0.25:
+					for kk in 8:
+						grip_lo = minf(grip_lo, mi32.position.y + b32.get_endpoint(kk).y)
+						grip_hi = maxf(grip_hi, mi32.position.y + b32.get_endpoint(kk).y)
+			for c32 in n32.get_children():
+				stack32.append(c32)
+		var grip_mid: float = (grip_lo + grip_hi) * 0.5
+		_check(absf(grip_mid) < 0.02 and grip_hi - grip_lo > 0.15,
+			"mesh (0,0,0) is the middle of the grip (spans %.3f .. %.3f m)" % [grip_lo, grip_hi])
+		_check(saw_pommel and absf(guard_y + pommel_y) < 0.02 and guard_w > 0.12,
+			"the hilt closes evenly round the fist: guard +%.3f, pommel %.3f m" %
+			[guard_y, pommel_y])
+		var blade32: Vector3 = w32.global_transform.basis.y.normalized()
+		var fore_axis: Vector3 = (hand32.global_position - fore32.global_position).normalized()
+		var wrist32: float = rad_to_deg(blade32.angle_to(fore_axis))
+		_check(wrist32 > 75.0 and wrist32 < 105.0,
+			"the blade leaves the fist square to the forearm (%.0f°)" % wrist32)
+		_check(blade32.y > 0.06 and blade32.y < 0.34 and blade32.dot(fwd32) > 0.90
+				and absf(blade32.dot(side32)) < 0.35,
+			"the point stands forward and %.0f° up, with no sideways skew (%.2f / %.2f)" %
+			[rad_to_deg(asin(clampf(blade32.y, -1.0, 1.0))), blade32.dot(fwd32), blade32.dot(side32)])
+		var hand_rel: Vector3 = hand32.global_position - body32
+		_check(hand_rel.y > 0.84 and hand_rel.y < 1.06
+				and hand_rel.dot(side32) < -0.18 and hand_rel.dot(fwd32) > 0.02,
+			"the sword hand rests at the right hip (%.2f up, %.2f outboard, %.2f ahead)" %
+			[hand_rel.y, hand_rel.dot(side32), hand_rel.dot(fwd32)])
+		var board_rel: Vector3 = s32.global_position - body32
+		var fist_to_board: float = (handl32.global_position - s32.global_position).length()
+		_check(board_rel.dot(side32) > 0.04 and fist_to_board < 0.30,
+			"the shield fist sits behind the board on the shield side (%.2f m off it)" % fist_to_board)
+		_check(_weapon_in_board(ply32) == 0,
+			"and the guard blade is clear of the scutum's face")
+
+		# -- 2. the tap block: a window, a cooldown and a snap.
+		# Everything here is stepped by hand at a fixed 0.016 s: the checks must
+		# not depend on how fast the headless clock happens to run.
+		var sh32 = ply32.shield
+		_check(sh32 != null and sh32.RAISE_TIME >= 0.35 and sh32.RAISE_TIME <= 0.45
+				and sh32.RECOVER_TIME >= 0.55 and sh32.RECOVER_TIME <= 0.70,
+			"the tap block holds %.2f s and recovers in %.2f s" %
+			[sh32.RAISE_TIME if sh32 != null else 0.0, sh32.RECOVER_TIME if sh32 != null else 0.0])
+		var board_guard: float = (s32.global_position - m32.global_position).dot(fwd32)
+		var hand_guard: float = (hand32.global_position - m32.global_position).dot(fwd32)
+		var raised32: bool = sh32.start_block()
+		_check(raised32, "a tap raises the scutum")
+		var refused32: bool = sh32.start_block()
+		_check(not refused32, "a second tap inside the cooldown is refused")
+		ply32.blocking = true
+		ply32._set_state("idle")
+		var step32 := 0
+		while step32 < 6:
+			ply32._animate(0.016)
+			step32 += 1
+		var board_up: float = (s32.global_position - m32.global_position).dot(fwd32)
+		var hand_block: float = (hand32.global_position - m32.global_position).dot(fwd32)
+		_check(anim32._block > 0.55,
+			"the board is up inside a tenth of a second (%.2f of the way)" % anim32._block)
+		_check(board_up > board_guard + 0.03,
+			"it is thrown out in front of the chest (%.2f → %.2f m)" % [board_guard, board_up])
+		_check(hand_block < hand_guard - 0.05,
+			"and the sword hand is thrown back behind the hip (%.2f → %.2f m)" %
+			[hand_guard, hand_block])
+		_check(ply32.shield_glint != null and ply32.shield_glint.visible,
+			"the rim of the board burns gold while the window is open")
+		_check(_weapon_in_board(ply32) == 0,
+			"the drawn-back blade still clears the centred board")
+		# the window closes on its own clock, with the "button" still down
+		var window32 := 0.0
+		while sh32.blocking and window32 < 1.2:
+			sh32._process(0.02)
+			window32 += 0.02
+		_check(not sh32.blocking and window32 > 0.34 and window32 < 0.52,
+			"the board drops by itself after %.2f s, button still held" % window32)
+		_check(sh32.raise_fraction() <= 0.0,
+			"the raise clock is spent (%.2f left)" % sh32.raise_fraction())
+		ply32.blocking = false
+		step32 = 0
+		while step32 < 14:
+			ply32._animate(0.016)
+			step32 += 1
+		_check(ply32.shield_glint == null or not ply32.shield_glint.visible,
+			"and the rim goes dark with it")
+		step32 = 0
+		while step32 < 22:
+			ply32._animate(0.016)
+			step32 += 1
+		var board_home: float = (s32.global_position - m32.global_position).dot(fwd32)
+		_check(absf(board_home - board_guard) < 0.05,
+			"the scutum settles back into the guard (%.2f m)" % board_home)
+
+		# -- 3. a blow on the board rings it back, then home
+		var hit_before: float = (s32.global_position - m32.global_position).dot(fwd32)
+		anim32.shield_hit(1.0)
+		step32 = 0
+		while step32 < 4:
+			ply32._animate(0.016)
+			step32 += 1
+		var hit_after: float = (s32.global_position - m32.global_position).dot(fwd32)
+		_check(hit_before - hit_after > 0.03,
+			"a blow on the board springs it back (%.2f → %.2f m)" % [hit_before, hit_after])
+		step32 = 0
+		while step32 < 34:
+			ply32._animate(0.016)
+			step32 += 1
+		var hit_home: float = (s32.global_position - m32.global_position).dot(fwd32)
+		_check(absf(hit_home - hit_before) < 0.035,
+			"and the arm recovers inside half a second (%.2f m)" % hit_home)
+		var cant32: float = rad_to_deg(anim32._grip_block.get_angle())
+		_check(cant32 > 15.0,
+			"the block cants the wrist %.0f° off the swing base" % cant32)
+
+		# -- 4. Q: the whirlwind, damage on the beat
+		var sst32: Dictionary = st32.duplicate()
+		sst32["state"] = "special"
+		sst32["special_kind"] = "whirl"
+		var spin_max := 0.0
+		var i32 := 0
+		while i32 < 140:
+			sst32["state_t"] = float(i32) * 0.005
+			anim32.update(0.005, sst32)
+			spin_max = maxf(spin_max, m32.rotation.y - float(sst32["yaw"]))
+			i32 += 1
+		_check(spin_max > TAU * 0.92,
+			"the whirl turns the body a full circle (%.0f°)" % rad_to_deg(spin_max))
+		var coil: Dictionary = anim32._special_pose("whirl", AnimData.SPECIAL_CHARGE * 0.95)
+		_check(float(coil.get("twist", 0.0)) < -1.2 and float(coil.get("crouch", 0.0)) > 0.05,
+			"the charge coils the chest %.0f° and sinks the hips" %
+			[rad_to_deg(absf(float(coil.get("twist", 0.0))))])
+		var lunge32: Dictionary = anim32._special_pose("lunge", AnimData.SPECIAL_HIT_AT)
+		_check(float(lunge32.get("lunge", 0.0)) > 0.12
+				and AnimData.SPECIAL_LUNGE_WEAPONS.has("trident"),
+			"a shaft gets a lunge instead of a spin (%.2f m of thrust)" % float(lunge32.get("lunge", 0.0)))
+		# two LIVE foes on opposite sides, inside the ring
+		var live32: Array = []
+		var tries32 := 0
+		while live32.size() < 2 and tries32 < 8:
+			live32 = []
+			for e32 in c22.hostiles_of(ply32):
+				if e32 != null and is_instance_valid(e32) and e32.alive:
+					live32.append(e32)
+			if live32.size() < 2:
+				c22.spawn_enemy("pit_fighter", false, "", "enemy")
+				await _frames(2)
+			tries32 += 1
+		if live32.size() < 2:
+			print("  !! round 32: could not put two live bodies on the sand")
+		var foe_a = live32[live32.size() - 1] if live32.size() > 0 else null
+		var foe_b = live32[0] if live32.size() > 1 else null
+		var has_two: bool = foe_a != null and foe_b != null
+		if has_two:
+			foe_a.position = ply32.position + fwd32 * 1.25
+			foe_b.position = ply32.position - fwd32 * 1.25
+		for f32 in [foe_a, foe_b]:
+			if f32 == null:
+				continue
+			# a pile of hit points instead of a normal bar: the whirl must be seen
+			# to hurt them without killing the bodies the later phases still use
+			f32.hp = 1000000.0
+			f32.spawn_invuln = 0.0
+			f32.spawn_grace = 0.0
+			f32.knock_vel = Vector3.ZERO
+			f32.stun_t = 0.0
+		var hp_a: float = foe_a.hp if foe_a != null else 0.0
+		var hp_b: float = foe_b.hp if foe_b != null else 0.0
+		ply32._set_state("idle")
+		ply32.special_cd = 0.0
+		if sh32 != null:
+			sh32.charge_t = 0.0
+			sh32.is_shield_charging = false
+		ply32._try_special()
+		_check(has_two and ply32.state == "special"
+				and is_equal_approx(foe_a.hp, hp_a) and is_equal_approx(foe_b.hp, hp_b),
+			"Q only winds up on the press — no invisible damage around")
+		_check(ply32.special_kind == "whirl", "a blade takes the whirl (kind %s)" % ply32.special_kind)
+		ply32.state_t = AnimData.SPECIAL_HIT_AT * 0.5
+		ply32._special_tick()
+		_check(has_two and is_equal_approx(foe_a.hp, hp_a),
+			"nothing is hurt before the blade crosses the front")
+		ply32.state_t = AnimData.SPECIAL_HIT_AT + 0.004
+		ply32._special_tick()
+		_check(has_two and foe_a.hp < hp_a and foe_b.hp < hp_b,
+			"the contact beat hits the whole ring (%d / %d points off)" %
+			[int(hp_a - (foe_a.hp if foe_a != null else 0.0)),
+			 int(hp_b - (foe_b.hp if foe_b != null else 0.0))])
+		var away_a: float = 0.0
+		if has_two and foe_a.knock_vel.length() > 0.05:
+			away_a = foe_a.knock_vel.normalized().dot((foe_a.position - ply32.position).normalized())
+		_check(away_a > 0.5, "and throws the caught foes away from the centre (%.2f)" % away_a)
+		ply32.state_t = AnimData.SPECIAL_TIME + 0.01
+		ply32._special_tick()
+		_check(ply32.state == "idle", "the whirl hands the body back to the stance")
+		ply32.trail_tint = Color(0, 0, 0, 0)
+		ply32._set_state("special")
+		var gold32: Color = ply32.trail_color()
+		_check(gold32.r > 0.9 and gold32.g > 0.7 and gold32.b < 0.6,
+			"the whirl paints the blade ribbon gold (%s)" % gold32.to_html(false))
+		ply32._set_state("idle")
+		ply32.attack_buffered = false
+		# hand the sand back the way it was found: live bodies, full bars, parked
+		# out in the far corners where no later probe looks
+		var park := 0
+		for f32 in [foe_a, foe_b]:
+			if f32 == null or not is_instance_valid(f32):
+				continue
+			f32.hp = f32.max_hp
+			f32.stun_t = 0.0
+			f32.knock_vel = Vector3.ZERO
+			f32.bleed_t = 0.0
+			f32.state = "idle"
+			f32.state_t = 0.0
+			f32.position = Vector3(-11.5, 0.0, -11.5) + Vector3(2.2 * park, 0.0, 0.0)
+			park += 1
+		print("round 32: wrist %.0f°, hand %.2f m out, board +%.2f m, spin %.0f°, book %.2f s" %
+			[wrist32, -hand_rel.dot(side32), board_up - board_guard, rad_to_deg(spin_max),
+			AnimData.SPECIAL_TIME])
 
 	# --- round 24: a body for every ability, ranks, and a sand that cannot boil
 	print("phase: abilities and decals")
