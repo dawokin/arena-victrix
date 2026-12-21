@@ -1,2 +1,8 @@
-=== checks: 564 failures: 0 ===
-SMOKE TEST PASSED
+  FAIL the sword arm pumps with the stride (0.6°)
+  FAIL the shield arm swings opposite the legs (1.0°)
+  FAIL the burning steel leaves the target alight (0.0 dps)
+=== checks: 574 failures: 3 ===
+FAILED: the sword arm pumps with the stride (0.6°)
+FAILED: the shield arm swings opposite the legs (1.0°)
+FAILED: the burning steel leaves the target alight (0.0 dps)
+SMOKE TEST FAILED
