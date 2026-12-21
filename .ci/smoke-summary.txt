@@ -1,14 +1,2 @@
-  FAIL blade points along the fighter's facing and slightly up: (0.139851, 0.687057, -0.713018) vs (-0.692871, 0.0, -0.721061)
-  FAIL the blade points forward and 17° up (dot 0.42, rise 0.69)
-  FAIL the guard shield is offset right of the body centre (0.09 m)
-  FAIL the guard blade rises 51° and leans outboard (0.78 / 0.61)
-  FAIL and it still tips towards the enemy, it does not hang straight up (0.14)
-  FAIL the swing base straightens the point at the enemy (52° off guard, -0.51 forward)
-=== checks: 574 failures: 6 ===
-FAILED: blade points along the fighter's facing and slightly up: (0.139851, 0.687057, -0.713018) vs (-0.692871, 0.0, -0.721061)
-FAILED: the blade points forward and 17° up (dot 0.42, rise 0.69)
-FAILED: the guard shield is offset right of the body centre (0.09 m)
-FAILED: the guard blade rises 51° and leans outboard (0.78 / 0.61)
-FAILED: and it still tips towards the enemy, it does not hang straight up (0.14)
-FAILED: the swing base straightens the point at the enemy (52° off guard, -0.51 forward)
-SMOKE TEST FAILED
+=== checks: 564 failures: 0 ===
+SMOKE TEST PASSED

@@ -110,8 +110,12 @@ func _rig_aabb(root: Node3D, ref: Node3D) -> AABB:
 func _weapon_in_board(fighter) -> int:
 	if fighter == null or fighter.rig == null:
 		return 0
-	var wnode: Node3D = fighter.rig.get("weapon_node", null)
-	var snode: Node3D = fighter.rig.get("shield_node", null)
+	return _rig_weapon_in_board(fighter.rig)
+
+
+func _rig_weapon_in_board(rig: Dictionary) -> int:
+	var wnode: Node3D = rig.get("weapon_node", null)
+	var snode: Node3D = rig.get("shield_node", null)
 	if wnode == null or snode == null or not snode.is_visible_in_tree():
 		return 0
 	var board: AABB = _rig_aabb(snode, snode)
@@ -2306,6 +2310,43 @@ func _run() -> void:
 			"max_speed": 5.0, "windup": 0.14, "recover": 0.18, "combo": 1,
 			"blocking": false, "cast": "", "hp_frac": 1.0, "look": 0.0,
 			"micro_look": false}
+		# DIAG: measure the real rig instead of trusting a paper model
+		var diag_rig: Dictionary = RigData.build({"is_player": true, "weapon": "sword"})
+		var diag_model: Node3D = diag_rig["model"]
+		c22.add_child(diag_model)
+		diag_model.global_position = c22.player.global_position + Vector3(6.0, 0.0, 0.0)
+		diag_model.rotation.y = 0.0
+		var diag_anim = AnimData.new(diag_rig, "sword", true)
+		var diag_st := {"state": "idle", "state_t": 0.0, "yaw": 0.0, "vel": Vector3.ZERO,
+			"max_speed": 5.0, "windup": 0.14, "recover": 0.18, "combo": 1,
+			"blocking": false, "cast": "", "hp_frac": 1.0, "look": 0.0,
+			"micro_look": false}
+		var dgi := 0
+		while dgi < 40:
+			diag_anim.update(0.016, diag_st)
+			dgi += 1
+		var dw: Node3D = diag_rig["weapon_node"]
+		var dh: Node3D = diag_rig["hand_r"]
+		var ds: Node3D = diag_rig["shield_node"]
+		var dm: Node3D = diag_rig["model"]
+		var dbasis: AABB = _rig_aabb(dw, dw)
+		print("DIAG model_r=%.1f hand=%s board=%s model=%s blade_len=%.2f" %
+			[rad_to_deg(dm.global_rotation.y), str(dh.global_position - dm.global_position),
+			str(ds.global_position - dm.global_position), str(dm.global_position), dbasis.size.y])
+		for daim in [RigData.WEAPON_AIM, Vector3(-0.50, 0.75, 0.43), Vector3(0.50, 0.75, 0.43),
+				Vector3(-0.50, 0.60, 0.60), Vector3(0.50, 0.60, 0.60), Vector3(0.0, 0.75, 0.66),
+				Vector3(-0.75, 0.55, 0.36), Vector3(0.75, 0.55, 0.36)]:
+			dw.basis = RigData._socket_basis(RigData.STANCE_RIGHT_ARM,
+				RigData.STANCE_RIGHT_FORE, daim, RigData.WEAPON_FLAT)
+			var dd: Vector3 = dw.global_transform.basis.y.normalized()
+			var df: Vector3 = dm.global_transform.basis.z.normalized()
+			var dx: Vector3 = dm.global_transform.basis.x.normalized()
+			var dtip: Vector3 = dw.global_transform * Vector3(0.0, dbasis.size.y, 0.0)
+			print("DIAG aim=%s dir=(%.2f,%.2f,%.2f) dotZ=%.2f dotX=%.2f tip=(%.2f,%.2f,%.2f) tipVBoard=%.2f hits=%d" %
+				[str(daim), dd.x, dd.y, dd.z, dd.dot(df), dd.dot(dx),
+				dtip.x, dtip.y, dtip.z, (dtip - ds.global_position).dot(dx),
+				_rig_weapon_in_board(diag_rig)])
+		diag_model.queue_free()
 		var wnode31: Node3D = rig31["weapon_node"]
 		var snode31: Node3D = rig31["shield_node"]
 		var board31: AABB = _rig_aabb(snode31, snode31)
