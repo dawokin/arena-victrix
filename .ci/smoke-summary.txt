@@ -1,2 +1,6 @@
-=== checks: 537 failures: 0 ===
-SMOKE TEST PASSED
+  FAIL both knees are pre-bent under the armour (0.08 / 0.19 rad)
+  FAIL the left foot is forward, the right braces behind (0.10 / -0.09)
+=== checks: 564 failures: 2 ===
+FAILED: both knees are pre-bent under the armour (0.08 / 0.19 rad)
+FAILED: the left foot is forward, the right braces behind (0.10 / -0.09)
+SMOKE TEST FAILED
