@@ -670,9 +670,9 @@ func update(delta: float, s: Dictionary) -> void:
 	_locomotion(delta)
 	# the weight shift has to reach the legs or the hips slide on locked knees
 	if _shin_l != null:
-		_shin_l.rotation.x += sway * 0.035
+		_shin_l.rotation.x += sway * 0.025
 	if _shin_r != null:
-		_shin_r.rotation.x -= sway * 0.035
+		_shin_r.rotation.x -= sway * 0.025
 	# the front foot steps into the blow: weight transfer the eye can read
 	if state == "strike":
 		var step: float = clampf(state_t / STRIKE_EXPLODE, 0.0, 1.0)
@@ -770,8 +770,11 @@ func _locomotion(delta: float) -> void:
 	var blend: float = clampf(n * 2.4, 0.0, 1.0)
 	var stride: float = (0.14 + 0.26 * n) * n
 	var side_swing: float = sin(phase) * 0.06 * n * right_dot
-	_pose_leg(_leg_l, _shin_l, _foot_l, phase, stride, blend, n, -1.0, side_swing)
-	_pose_leg(_leg_r, _shin_r, _foot_r, phase + PI, stride, blend, n, 1.0, -side_swing)
+	# `left` follows the node, not the old inverted habit: the shield side (+x)
+	# now leads. A scutarius stands behind his board, not beside it — the left
+	# foot is forward and the right one braces behind with the toes turned out.
+	_pose_leg(_leg_l, _shin_l, _foot_l, phase, stride, blend, n, 1.0, side_swing)
+	_pose_leg(_leg_r, _shin_r, _foot_r, phase + PI, stride, blend, n, -1.0, -side_swing)
 
 
 ## One leg of the cycle. `c` is that leg's own phase, `left` is +1 for the left
