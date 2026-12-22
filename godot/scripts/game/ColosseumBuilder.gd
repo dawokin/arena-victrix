@@ -31,6 +31,13 @@ static func mat(color: Color, rough: float = 0.9, metal: float = 0.0) -> Standar
 	return Layers.solid_mat(color, rough, metal)
 
 
+## Камень травертина — та же процедурная карта нормалей с мипмапами, что у стен
+## остальных арен: сколы и зерно вместо пластика.
+static func stone_mat(color: Color, rough: float = 0.93, freq: float = 1.1,
+		bump: float = 0.9, uv_scale: float = 3.0) -> StandardMaterial3D:
+	return Layers.stone_mat(color, rough, freq, bump, uv_scale)
+
+
 static func emissive(color: Color, energy: float) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color

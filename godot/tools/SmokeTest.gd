@@ -870,7 +870,9 @@ func _run() -> void:
 			var shadow_ok := false
 			for m in rig_meshes:
 				var mi: MeshInstance3D = m
-				if mi.get_parent() == arena.player and mi.mesh is CylinderMesh and mi.position.y < 0.03:
+				# round 37: контактная тень стоит на ступени SHADOW лестницы
+				if (mi.get_parent() == arena.player and mi.mesh is CylinderMesh
+						and absf(mi.position.y - LayersData.SHADOW_Y) < 0.005):
 					shadow_ok = true
 			_check(shadow_ok, "fighter has a contact shadow on the sand")
 			_check(arena.player.arc_health != null and arena.player.arc_stamina != null,
