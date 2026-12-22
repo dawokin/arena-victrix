@@ -36,31 +36,30 @@ WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using th
 WARNING: DoF blur is only available when using the Forward+ or Mobile renderers.
      at: camera_attributes_set_dof_blur (servers/rendering/storage/camera_attributes_storage.cpp:70)
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
-[MUSIC] state=COMBAT track=Tavern Mud-Pit Brawl.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=COMBAT track=Arena Victrix Combat.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
 [MUSIC] state=COMBAT track=Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
-[SFX] play_at brazier_burn @ (-8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
 [SFX] play_at brazier_burn @ (-8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
-[SFX] play_at brazier_burn @ (-8.3, 0.0, 8.3): debounced
+[SFX] play_at brazier_burn @ (8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
 [SFX] play_at brazier_burn @ (-8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
-[SFX] play_at brazier_burn @ (-8.3, 0.0, 8.3): debounced
-[SFX] play_at brazier_burn @ (-8.3, 0.0, 8.3): debounced
-[SFX] play_at brazier_burn @ (-8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
-[SFX] play_at brazier_burn @ (-8.3, 0.0, 8.3): debounced
-[SFX] play_at swing_light @ (-0.7, 0.0, -4.2) -10.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
+[SFX] play_at swing_light @ (2.1, 0.0, -3.0) -10.0 dB (world voice playing=true)
 [SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (-0.6, 0.0, -0.1) -10.0 dB (world voice playing=true)
+[SFX] play_at swing_light @ (-2.3, 0.0, -1.7) -10.0 dB (world voice playing=true)
 [SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (-2.4, 0.0, -2.0) -10.0 dB (world voice playing=true)
+[SFX] play_at swing_light @ (-0.1, 0.0, -0.5) -10.0 dB (world voice playing=true)
 [SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at swing_light @ (-1.7, 0.0, -3.3) -10.0 dB (world voice playing=true)
+[SFX] play_at swing_light @ (1.8, 0.0, -2.4) -10.0 dB (world voice playing=true)
 [SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
   shot user://shots/03-arena.png 1600x900 err=0
-telegraph shot: parry arc verts=408 progress=0.92 wedge verts=147 kind=1 trail points=5
+telegraph shot: parry arc verts=408 progress=0.92 wedge verts=147 kind=1 trail points=6
   shot user://shots/08-telegraph.png 1600x900 err=0
-REPORT meshes=1650
-REPORT camera pos=(0.969695, 16.5, 12.5217) rot_deg=(-54.0, 0.0, 0.0) fov=42.0848159790039
-REPORT player pos=(1.084534, 0.0, -2.502283) scale=(1.0, 1.0, 1.0) visible=true
+REPORT meshes=1636
+REPORT camera pos=(-0.369684, 16.5, 12.00188) rot_deg=(-54.0, 0.0, 0.0) fov=42.0197448730469
+REPORT player pos=(-0.393531, 0.0, -3.035995) scale=(1.0, 1.0, 1.0) visible=true
 REPORT player mesh count=207
    player mesh PlayerRing local_size=(1.6, 0.14, 1.6) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.035, 0.0)
    player mesh PlayerChevron local_size=(0.34, 0.22, 0.12) scale=(1.0, 1.0, 1.0) pos=(0.0, 2.72, 0.0)
@@ -274,29 +273,30 @@ REPORT run wave=1 training=false loc={ "id": "colosseum", "order": 0, "name": { 
    biggest Cornice vol=1155 gpos=(0.0, 3.32, 0.0) local_aabb=(41.84, 0.66, 41.84) gscale=(1.0, 1.0, 1.0)
    biggest Sand vol=960 gpos=(0.0, -0.3, 0.0) local_aabb=(40.0, 0.6, 40.0) gscale=(1.0, 1.0, 1.0)
    biggest @MeshInstance3D@1131 vol=905 gpos=(0.0, 3.21, 0.0) local_aabb=(41.72, 0.52, 41.72) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1434 vol=66 gpos=(-31.90368, 2.5, -3.873808) local_aabb=(3.9647, 5.04, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1433 vol=66 gpos=(-32.162, 2.5, -0.0) local_aabb=(3.9647, 5.04, 3.32) gscale=(1.0, 1.0, 1.0)
    biggest @MeshInstance3D@1432 vol=66 gpos=(-31.90368, 2.5, 3.873808) local_aabb=(3.9647, 5.04, 3.32) gscale=(1.0, 1.0, 1.0)
    biggest @MeshInstance3D@1429 vol=66 gpos=(-30.04955, 2.5, 11.39629) local_aabb=(3.9647, 5.04, 3.32) gscale=(1.0, 1.0, 1.0)
    biggest @MeshInstance3D@1428 vol=66 gpos=(-28.47804, 2.5, 14.94643) local_aabb=(3.9647, 5.04, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1427 vol=66 gpos=(-26.44905, 2.5, 18.25646) local_aabb=(3.9647, 5.04, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1425 vol=66 gpos=(-21.31144, 2.5, 24.05564) local_aabb=(3.9647, 5.04, 3.32) gscale=(1.0, 1.0, 1.0)
   shot user://shots/04-pause.png 1600x900 err=0
-[SFX] play_at swing_light @ (11.9, 0.0, 12.7) -10.0 dB (world voice playing=true)
+[SFX] play_at swing_light @ (12.0, 0.0, 12.6) -10.0 dB (world voice playing=true)
 [SFX] play_at brazier_burn @ (8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
   shot user://shots/06-rig.png 1600x900 err=0
   shot user://shots/10-stance.png 1600x900 err=0
 11-block glint: visible=true alpha=1.00
   shot user://shots/11-block.png 1600x900 err=0
   shot user://shots/09-bash.png 1600x900 err=0
-[SFX] play_at hit_backstab @ (1.0, 1.0, -8.7) -3.0 dB (world voice playing=true)
-[SFX] play_at crowd_cheer @ (1.0, 0.0, -8.7) -8.0 dB (world voice playing=true)
-[SFX] play_at swing_light @ (-1.8, 0.0, -9.5) -10.0 dB (world voice playing=true)
-[SFX] play_at swing_light @ (-2.1, 0.0, -8.6) -10.0 dB (world voice playing=true)
-  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(1.644228, 0.128446, -8.291551) victim_pos=(0.982057, 0.0, -8.700953)
+[SFX] play_at hit_backstab @ (0.0, 1.0, -8.400001) -3.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (0.0, 0.0, -8.400001) -8.0 dB (world voice playing=true)
+[SFX] play_at swing_light @ (-1.8, 0.0, -9.400001) -10.0 dB (world voice playing=true)
+[SFX] play_at swing_light @ (2.1, 0.0, -10.1) -10.0 dB (world voice playing=true)
+  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(0.634541, 0.113554, -8.03112) victim_pos=(-0.003013, 0.0, -8.413083)
   shot user://shots/07-ragdoll.png 1600x900 err=0
-[SFX] play_at swing_light @ (0.5, 0.0, -12.1) -10.0 dB (world voice playing=true)
+[SFX] play_at swing_light @ (-0.9, 0.0, -10.5) -10.0 dB (world voice playing=true)
   shot user://shots/05-overhead.png 1600x900 err=0
+[SFX] play_at swing_light @ (-1.5, 0.0, -11.9) -10.0 dB (world voice playing=true)
 === shots: 12 ===
 WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
      at: cleanup (core/object/object.cpp:2378)
-ERROR: 2 resources still in use at exit (run with --verbose for details).
+ERROR: 4 resources still in use at exit (run with --verbose for details).
    at: clear (core/io/resource.cpp:614)
