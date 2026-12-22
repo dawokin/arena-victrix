@@ -2925,6 +2925,12 @@ func _run() -> void:
 			f32.stun_t = 0.0
 		var hp_a: float = foe_a.hp if foe_a != null else 0.0
 		var hp_b: float = foe_b.hp if foe_b != null else 0.0
+		# Round 36: у гладиуса теперь свой двойной выпад, поэтому «вихрь» из
+		# раунда 32 проверяется на оружии, которое действительно оборачивается.
+		var whirl_run32 = ply32.run
+		var whirl_weapon32: String = str(whirl_run32.weapon_id) if whirl_run32 != null else "gladius"
+		if whirl_run32 != null:
+			whirl_run32.weapon_id = "great_falx"
 		ply32._set_state("idle")
 		ply32.special_cd = 0.0
 		if sh32 != null:
@@ -2959,6 +2965,8 @@ func _run() -> void:
 			"the whirl paints the blade ribbon gold (%s)" % gold32.to_html(false))
 		ply32._set_state("idle")
 		ply32.attack_buffered = false
+		if whirl_run32 != null:
+			whirl_run32.weapon_id = whirl_weapon32
 
 		# --- round 35: every Q lands on the middle of ITS OWN strike
 		var run32 = ply32.run
@@ -4044,6 +4052,13 @@ func _run() -> void:
 		ply36._set_state("idle")
 		ply36.berserk_t = 0.0
 		ply36.fury = 100.0
+		# F next to a broken body is a Glory Strike, not the rage: heal and wake
+		# the sand so this check measures the activation itself
+		for e36b in c36.hostiles_of(ply36):
+			if e36b != null and is_instance_valid(e36b):
+				e36b.stun_t = 0.0
+				e36b.root_t = 0.0
+				e36b.hp = maxf(float(e36b.hp), float(e36b.max_hp))
 		c36.decals.clear_all()
 		ply36._try_berserk()
 		_check(ply36.berserk_t > 0.0 and c36.decals.count_of("crater") > 0,
