@@ -299,7 +299,7 @@ xvfb-run -a godot --path godot --rendering-driver opengl3 -- --shots
 # файлы: ~/.local/share/Arena Victrix/shots/01…06.png
 ```
 
-### 3.2 Action Bar и противовес щита (раунд 34)
+### 3.3 Action Bar и противовес щита (раунд 34)
 
 Нижняя панель переехала на отдельную сцену `scenes/ui/AbilitySlot.tscn` (68×68 px)
 и скрипт `scripts/ui/AbilitySlot.gd`. Один слот — шесть слоёв снизу вверх:
