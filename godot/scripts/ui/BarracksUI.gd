@@ -382,8 +382,12 @@ func _build_talent(def: Dictionary) -> PanelContainer:
 		cat = "legend"
 		tint = TALENT_GOLD
 		tint_w = 2
-	elif legend:
-		cat = "offense"
+	# легендарный читается СИЛЬНЕЕ ключевого: легендарный кейстоун носит багрец,
+	# а не золото, иначе самый дорогой талант регистра выглядит как обычный
+	if legend:
+		# тяжёлую форму карточки берём у легендарного семейства (переливчатый
+		# ореол), а цвет — прежний багрец регистра
+		cat = "legend"
 		tint = TALENT_LEGEND
 		tint_w = 3
 	var built: Dictionary = CardFrames.card(cat, 8, tint, tint_w)
