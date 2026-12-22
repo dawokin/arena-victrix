@@ -160,6 +160,42 @@ SFXManager.hook_buttons(root, db)           # клик на все кнопки 
 | Событие | Звук | Пространство | Громкость |
 | --- | --- | --- | --- |
 | menu_click | `ui_economy` | 2D | -12.0 dB |
+### Каталог `assets/audio/sfx_mapping.json` (раунд 35)
+
+Раунд 35 убрал «звук по классу оружия» из кода и положил его в данные. Файл
+`res://assets/audio/sfx_mapping.json` — единственный каталог боевого звука:
+
+```json
+{
+  "weapons":  { "labrys": {"swing": "swing_heavy", "hit": "hit_slash", "heavy": "swing_heavy"}, ... },
+  "specials": { "net_catch": {"cast": "net_grapple", "hit": "hit_pierce", "db": -2.0}, ... }
+}
+```
+
+19 стволов (`swing/hit/heavy`) и 12 спецударов (`cast/hit/db`). `SFXManager`
+читает файл при старте: сначала пробует `ResourceLoader.load()` (так он
+находится и в экспортированной сборке), затем `FileAccess` (редактор и
+`--headless`). Каждая запись сверяется с уже загруженными потоками; если хоть
+одна не разрешается, `mapping_ok = false`, в лог уходит список
+`weapon.slot=sound`, а игра продолжает работать на таблицах констант
+(`HEAVY_SWING_WEAPONS`, `PIERCE_WEAPONS`, …). Лог старта печатает
+`[SFX] mapping: json -> 19 weapons, 12 specials`.
+
+Публичный API для боя — три метода, все «плоским фронт-голосом» (свои удары не
+глушит расстояние до камеры):
+
+| метод | что играет |
+|---|---|
+| `play_weapon_swing(id, combo, db, pitch)` | замах; третий удар серии всегда `swing_heavy` |
+| `play_weapon_hit(id, db, pitch)` | попадание — режущее / колющее / дробящее из карты |
+| `play_ability(id, "cast"\|"hit", db, pitch)` | спецудар: замах и контакт (громкость из `db`) |
+
+Соответствие спецударов: крюк — `swing_heavy`/`hit_slash`, натиск —
+`swing_light`/`hit_pierce`, сеть — `net_grapple`/`hit_pierce`, вихрь палача —
+`swing_heavy`/`hit_blunt`, сейсмический удар — `swing_heavy`/`hit_blunt`,
+апперкот — `swing_light`/`hit_blunt`. Смоук-тест проверяет и `mapping_ok`, и
+каждую пару.
+
 ## 4. Импорт: `loop=false` у всех тринадцати
 
 `tools/fix_sfx_imports.py` (аналог `fix_music_imports.py`) проходит по
