@@ -1038,7 +1038,7 @@ func update(delta: float, s: Dictionary) -> void:
 	# через ОБЕ руки, поэтому ориентация берётся из отрезка «правая кисть →
 	# левая кисть». Левая рука лежит на древке по построению, а не по удачной
 	# позе, и хват не ломается ни в замахе, ни в блоке, ни в спецударе.
-	_orient_two_hand(delta, state)
+	_orient_two_hand(delta, state, special_kind)
 
 	# ---- secondary motion ------------------------------------------------
 	_secondary(delta, berserk)
@@ -1184,14 +1184,14 @@ func shield_hit(strength: float = 1.0) -> void:
 ## на 1–2 кадра и не щёлкает между позами.
 ## Если руки сошлись так, что древко смотрит назад, направление подмешивается к
 ## взгляду бойца — так оружие никогда не окажется за спиной.
-func _orient_two_hand(delta: float, state: String) -> void:
+func _orient_two_hand(delta: float, state: String, kind: String) -> void:
 	if not two_hand or _weapon == null or _hand_l == null or _hand_r == null:
 		return
 	# Левая рука занята собой: бросок сети, любое колдовство. Тогда древко
 	# возвращается в сокет правой кисти, иначе трезубец проворачивался бы вслед
 	# за брошенной сетью. Захват сбрасывается, чтобы вернуться чётко.
 	var left_busy: bool = state == "cast" \
-		or (state == "special" and (special_kind == "net" or special_kind == "uppercut"))
+		or (state == "special" and (kind == "net" or kind == "uppercut"))
 	if left_busy:
 		_two_hand_ready = false
 		return
