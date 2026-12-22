@@ -56,17 +56,6 @@ mouse_filter = 2
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Badge" type="PanelContainer" parent="."]
-layout_mode = 0
-offset_left = 2.0
-offset_top = 2.0
-mouse_filter = 2
-
-[node name="Key" type="Label" parent="Badge"]
-layout_mode = 2
-mouse_filter = 2
-horizontal_alignment = 1
-
 [node name="Flash" type="ColorRect" parent="."]
 visible = false
 layout_mode = 1
@@ -77,3 +66,14 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 color = Color(1, 1, 1, 0)
+
+[node name="Badge" type="PanelContainer" parent="."]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 2.0
+mouse_filter = 2
+
+[node name="Key" type="Label" parent="Badge"]
+layout_mode = 2
+mouse_filter = 2
+horizontal_alignment = 1

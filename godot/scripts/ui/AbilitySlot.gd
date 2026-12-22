@@ -98,6 +98,12 @@ func _bind_layers() -> void:
 		_time_label = Label.new()
 		_time_label.name = "TimeLabel"
 		add_child(_time_label)
+	# порядок создания = порядок отрисовки: вспышка уходит под таймер и бейдж
+	_flash = get_node_or_null("Flash") as ColorRect
+	if _flash == null:
+		_flash = ColorRect.new()
+		_flash.name = "Flash"
+		add_child(_flash)
 	_badge = get_node_or_null("Badge") as PanelContainer
 	if _badge == null:
 		_badge = PanelContainer.new()
@@ -108,11 +114,6 @@ func _bind_layers() -> void:
 		_badge_label = Label.new()
 		_badge_label.name = "Key"
 		_badge.add_child(_badge_label)
-	_flash = get_node_or_null("Flash") as ColorRect
-	if _flash == null:
-		_flash = ColorRect.new()
-		_flash.name = "Flash"
-		add_child(_flash)
 
 	# 1. подложка на весь слот
 	_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
