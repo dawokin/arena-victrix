@@ -1,0 +1,290 @@
+name: Godot 4 checks
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "godot/**"
+      - ".github/workflows/godot-smoke.yml"
+  pull_request:
+    paths:
+      - "godot/**"
+      - ".github/workflows/godot-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  checks: write
+
+jobs:
+  smoke:
+    name: Compile every script + headless smoke test
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    env:
+      GODOT_VERSION: 4.4-stable
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install runtime libraries
+        run: |
+          sudo apt-get update -qq || true
+          sudo apt-get install -y --no-install-recommends \
+            libasound2 libpulse0 libxcursor1 libxinerama1 libxrandr2 \
+            libxi6 libgl1 libfontconfig1 libxkbcommon0 unzip curl || true
+
+      - name: Fetch the Godot 4 editor
+        run: |
+          set -euo pipefail
+          curl -sSL -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d /tmp/godot-unpack
+          mv "/tmp/godot-unpack/Godot_v${GODOT_VERSION}_linux.x86_64" /tmp/godot-bin
+          chmod +x /tmp/godot-bin
+          /tmp/godot-bin --version
+
+      - name: Import the project
+        run: /tmp/godot-bin --headless --path godot --import 2>&1 | tee /tmp/import.log
+
+      - name: Force seamless loops on the soundtrack
+        run: |
+          timeout 60 python3 godot/tools/fix_music_imports.py godot | tee /tmp/music-imports.log
+          echo "--- .import loop flags ---"
+          grep -H "^loop=" godot/assets/audio/music/*.ogg.import | sed 's#godot/assets/audio/music/##' | sort | tee /tmp/music-flags.log
+          mkdir -p .ci
+          { cat /tmp/music-imports.log; echo; echo "loop flags per .import:"; cat /tmp/music-flags.log; } > .ci/music-imports.txt
+          /tmp/godot-bin --headless --path godot --import 2>&1 | tail -3
+
+      - name: Force loop=false on the dry SFX
+        run: |
+          set -o pipefail
+          timeout 60 python3 godot/tools/fix_sfx_imports.py godot | tee /tmp/sfx-imports.log
+          echo "--- sfx loop flags ---"
+          grep -H "^loop=" godot/assets/audio/sfx/*.ogg.import | sed 's#godot/assets/audio/sfx/##' | sort | tee /tmp/sfx-flags.log
+          mkdir -p .ci
+          { cat /tmp/sfx-imports.log; echo; echo "loop flags per .import:"; cat /tmp/sfx-flags.log; } > .ci/sfx-imports.txt
+          test "$(grep -h '^loop=' godot/assets/audio/sfx/*.ogg.import | sort -u)" = "loop=false"
+          /tmp/godot-bin --headless --path godot --import 2>&1 | tail -3
+
+      - name: Parse every script and report
+        if: always()
+        run: |
+          set +e
+          : > /tmp/check.log
+          cd godot
+          for f in $(find scripts tools -name '*.gd' | sort); do
+            out=$(timeout 60 /tmp/godot-bin --headless --path . --check-only --script "res://$f" 2>&1)
+            # только синтаксис: «Identifier not found: Save» — это отсутствие
+            # автолоадов в режиме --check-only, а не ошибка скрипта
+            if echo "$out" | grep -qE "Parse Error"; then
+              { echo "=== $f"; echo "$out"; } >> /tmp/check.log
+            fi
+          done
+          cd ..
+          echo "--- parse report (non-empty means a script did not compile) ---"
+          cat /tmp/check.log
+
+      - name: Headless smoke test
+        run: |
+          set -o pipefail
+          timeout 420 /tmp/godot-bin --headless --path godot -- --smoke 2>&1 | tee /tmp/smoke.log
+          code=${PIPESTATUS[0]}
+          if grep -q "SMOKE TEST PASSED" /tmp/smoke.log; then
+            echo "Smoke test passed."
+            exit $code
+          fi
+          echo "--- full smoke log ---"
+          cat /tmp/smoke.log
+          exit 1
+
+      - name: Keep a readable summary of the smoke run in .ci/
+        if: always()
+        run: |
+          mkdir -p .ci
+          if [ -f /tmp/smoke.log ]; then
+            { grep -E "=== checks|SMOKE TEST|^  FAIL|^FAILED" /tmp/smoke.log || echo "no summary lines"; } > .ci/smoke-summary.txt
+            { echo "soundtrack mapping (file -> state -> biome -> length -> loop)"; sed -n '/soundtrack mapping/,/phase: arenas/p' /tmp/smoke.log | grep -E " -> " || echo "no tracks found"; } > .ci/music-mapping.txt
+            { echo "SFX triggers (event / sound / owner / space / level)"; sed -n '/SFX triggers/,/^  ok /p' /tmp/smoke.log | grep -E "dB" || echo "no triggers found"; } > .ci/sfx-triggers.txt
+            cp /tmp/smoke.log .ci/smoke-log.txt
+            # диагностика звука: [SFX]/[MUSIC] строки из консоли прогона
+            { grep -F -e "[SFX]" -e "[MUSIC]" /tmp/smoke.log || echo "no audio lines"; } > .ci/audio-log.txt
+          fi
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git add -f .ci
+          if git diff --cached --quiet; then
+            echo "summary unchanged, nothing to publish"
+            exit 0
+          fi
+          git commit -m "ci: smoke summary [skip ci]"
+          branch="${GITHUB_REF_NAME}"
+          for i in 1 2 3 4; do
+            if git push origin "HEAD:${branch}"; then echo pushed; break; fi
+            git fetch -q origin "${branch}"
+            git rebase -q "origin/${branch}" || git rebase --abort || true
+            sleep 4
+          done
+
+      - name: Publish full smoke log as a check run
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ ! -f /tmp/smoke.log ]; then echo "no log"; exit 0; fi
+          cat /tmp/check.log /tmp/smoke.log > /tmp/full.log 2>/dev/null || cp /tmp/smoke.log /tmp/full.log
+          gh api repos/${{ github.repository }}/check-runs \
+            -f name="smoke-log" \
+            -f head_sha="${{ github.sha }}" \
+            -f status=completed \
+            -f conclusion=neutral \
+            -f "output[title]=Headless smoke log" \
+            -f "output[summary]=Parse report + full smoke test output" \
+            -F "output[text]=@/tmp/full.log" > /dev/null && echo "log published" || echo "log publish failed"
+
+  export:
+    name: Export Linux build
+    runs-on: ubuntu-22.04
+    needs: smoke
+    timeout-minutes: 30
+    env:
+      GODOT_VERSION: 4.4-stable
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install runtime libraries
+        run: |
+          sudo apt-get update -qq || true
+          sudo apt-get install -y --no-install-recommends \
+            libasound2 libpulse0 libxcursor1 libxinerama1 libxrandr2 \
+            libxi6 libgl1 libfontconfig1 libxkbcommon0 unzip curl || true
+
+      - name: Fetch the Godot 4 editor and export templates
+        run: |
+          set -euo pipefail
+          curl -sSL -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d /tmp/godot-unpack
+          mv "/tmp/godot-unpack/Godot_v${GODOT_VERSION}_linux.x86_64" /tmp/godot-bin
+          chmod +x /tmp/godot-bin
+          curl -sSL -o /tmp/templates.tpz \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          mkdir -p /tmp/tpl
+          unzip -q /tmp/templates.tpz -d /tmp/tpl
+          mkdir -p ~/.local/share/godot/export_templates/4.4.stable
+          cp /tmp/tpl/templates/linux_release.x86_64 ~/.local/share/godot/export_templates/4.4.stable/
+          cp /tmp/tpl/templates/version.txt ~/.local/share/godot/export_templates/4.4.stable/ || true
+          /tmp/godot-bin --version
+
+      - name: Export the Linux binary
+        run: |
+          set -o pipefail
+          mkdir -p godot/build
+          /tmp/godot-bin --headless --path godot --import 2>&1 | tail -5
+          timeout 60 python3 godot/tools/fix_music_imports.py godot | tail -4
+          timeout 60 python3 godot/tools/fix_sfx_imports.py godot | tail -3
+          /tmp/godot-bin --headless --path godot --import 2>&1 | tail -3
+          /tmp/godot-bin --headless --path godot --export-release "Linux" "build/ArenaVictrix.x86_64" 2>&1 | tee /tmp/export.log
+          ls -la godot/build
+          test -s godot/build/ArenaVictrix.x86_64
+
+      - name: Package the build
+        run: |
+          cd godot/build
+          cp ArenaVictrix.x86_64 ArenaVictrix
+          chmod +x ArenaVictrix ArenaVictrix.x86_64
+          printf '%s\n' \
+            "Arena Victrix — Linux build" \
+            "" \
+            "1) chmod +x ArenaVictrix" \
+            "2) ./ArenaVictrix" \
+            "" \
+            "If Vulkan is missing: ./ArenaVictrix --rendering-driver opengl3" \
+            > README.txt
+          zip -q ArenaVictrix-linux-x86_64.zip ArenaVictrix ArenaVictrix.x86_64 README.txt
+          ls -la
+
+      - name: Upload the build
+        uses: actions/upload-artifact@v4
+        with:
+          name: ArenaVictrix-linux-x86_64
+          path: godot/build/ArenaVictrix-linux-x86_64.zip
+          if-no-files-found: error
+
+      - name: Publish the export log when something fails
+        if: failure()
+        run: |
+          mkdir -p .ci
+          cp /tmp/export.log .ci/export-log.txt 2>/dev/null || echo "no export log" > .ci/export-log.txt
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git add -f .ci
+          git commit -m "ci: export log [skip ci]" || true
+          branch="${GITHUB_REF_NAME}"
+          for i in 1 2 3; do
+            if git push origin "HEAD:${branch}"; then echo pushed; break; fi
+            git fetch -q origin "${branch}"
+            git rebase -q "origin/${branch}" || git rebase --abort || true
+            sleep 4
+          done
+
+  shots:
+    name: Render UI screenshots
+    runs-on: ubuntu-22.04
+    needs: smoke
+    timeout-minutes: 25
+    env:
+      GODOT_VERSION: 4.4-stable
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Xvfb + software GL
+        run: |
+          sudo apt-get update -qq || true
+          sudo apt-get install -y --no-install-recommends \
+            xvfb libgl1-mesa-dri libglx-mesa0 libasound2 libpulse0 libxcursor1 \
+            libxinerama1 libxrandr2 libxi6 libgl1 libfontconfig1 libxkbcommon0 \
+            unzip curl || true
+
+      - name: Fetch the Godot 4 editor
+        run: |
+          set -euo pipefail
+          curl -sSL -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d /tmp/godot-unpack
+          mv "/tmp/godot-unpack/Godot_v${GODOT_VERSION}_linux.x86_64" /tmp/godot-bin
+          chmod +x /tmp/godot-bin
+          /tmp/godot-bin --version
+
+      - name: Import and render screenshots
+        run: |
+          set -o pipefail
+          /tmp/godot-bin --headless --path godot --import 2>&1 | tail -3
+          timeout 300 xvfb-run -a -s "-screen 0 1600x900x24" \
+            /tmp/godot-bin --path godot --rendering-driver opengl3 --resolution 1600x900 -- --shots \
+            2>&1 | tee /tmp/shots.log
+          echo "--- captured ---"
+          ls -la "$HOME/.local/share/godot/app_userdata/Arena Victrix/shots" || true
+
+      - name: Store screenshots in .ci/shots
+        if: always()
+        run: |
+          mkdir -p .ci/shots
+          src="$HOME/.local/share/godot/app_userdata/Arena Victrix/shots"
+          if [ -d "$src" ]; then cp "$src"/*.png .ci/shots/ 2>/dev/null || true; fi
+          cp /tmp/shots.log .ci/shots-log.txt 2>/dev/null || echo "no shots log" > .ci/shots-log.txt
+          ls -la .ci/shots || true
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git add -f .ci
+          if git diff --cached --quiet; then
+            echo "no screenshot changes"
+            exit 0
+          fi
+          git commit -m "ci: render screenshots [skip ci]"
+          branch="${GITHUB_REF_NAME}"
+          for i in 1 2 3 4; do
+            if git push origin "HEAD:${branch}"; then echo pushed; break; fi
+            git fetch -q origin "${branch}"
+            git rebase -q "origin/${branch}" || git rebase --abort || true
+            sleep 4
+          done

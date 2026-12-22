@@ -1,0 +1,829 @@
+{
+ "pieces": [
+  {
+   "sheet": "ability_icons.png",
+   "region": [
+    0,
+    0,
+    256,
+    256
+   ],
+   "png": "assets/ui/icons/attack.png",
+   "tres": "assets/ui/icons/attack.tres"
+  },
+  {
+   "sheet": "ability_icons.png",
+   "region": [
+    0,
+    0,
+    256,
+    256
+   ],
+   "png": "assets/ui/icons/art/attack.png",
+   "tres": "assets/ui/icons/art/attack.tres"
+  },
+  {
+   "sheet": "ability_icons.png",
+   "region": [
+    256,
+    0,
+    256,
+    256
+   ],
+   "png": "assets/ui/icons/block.png",
+   "tres": "assets/ui/icons/block.tres"
+  },
+  {
+   "sheet": "ability_icons.png",
+   "region": [
+    256,
+    0,
+    256,
+    256
+   ],
+   "png": "assets/ui/icons/art/block.png",
+   "tres": "assets/ui/icons/art/block.tres"
+  },
+  {
+   "sheet": "ability_icons.png",
+   "region": [
+    512,
+    0,
+    256,
+    256
+   ],
+   "png": "assets/ui/icons/dash.png",
+   "tres": "assets/ui/icons/dash.tres"
+  },
+  {
+   "sheet": "ability_icons.png",
+   "region": [
+    512,
+    0,
+    256,
+    256
+   ],
+   "png": "assets/ui/icons/art/dash.png",
+   "tres": "assets/ui/icons/art/dash.tres"
+  },
+  {
+   "sheet": "ability_icons.png",
+   "region": [
+    768,
+    0,
+    256,
+    256
+   ],
+   "png": "assets/ui/icons/special.png",
+   "tres": "assets/ui/icons/special.tres"
+  },
+  {
+   "sheet": "ability_icons.png",
+   "region": [
+    768,
+    0,
+    256,
+    256
+   ],
+   "png": "assets/ui/icons/art/special.png",
+   "tres": "assets/ui/icons/art/special.tres"
+  },
+  {
+   "sheet": "ability_icons.png",
+   "region": [
+    0,
+    256,
+    256,
+    256
+   ],
+   "png": "assets/ui/icons/shove.png",
+   "tres": "assets/ui/icons/shove.tres"
+  },
+  {
+   "sheet": "ability_icons.png",
+   "region": [
+    0,
+    256,
+    256,
+    256
+   ],
+   "png": "assets/ui/icons/art/shove.png",
+   "tres": "assets/ui/icons/art/shove.tres"
+  },
+  {
+   "sheet": "ability_icons.png",
+   "region": [
+    256,
+    256,
+    256,
+    256
+   ],
+   "png": "assets/ui/icons/berserk.png",
+   "tres": "assets/ui/icons/berserk.tres"
+  },
+  {
+   "sheet": "ability_icons.png",
+   "region": [
+    256,
+    256,
+    256,
+    256
+   ],
+   "png": "assets/ui/icons/art/berserk.png",
+   "tres": "assets/ui/icons/art/berserk.tres"
+  },
+  {
+   "sheet": "ability_icons.png",
+   "region": [
+    512,
+    256,
+    256,
+    256
+   ],
+   "png": "assets/ui/icons/throw.png",
+   "tres": "assets/ui/icons/throw.tres"
+  },
+  {
+   "sheet": "ability_icons.png",
+   "region": [
+    512,
+    256,
+    256,
+    256
+   ],
+   "png": "assets/ui/icons/art/throw.png",
+   "tres": "assets/ui/icons/art/throw.tres"
+  },
+  {
+   "sheet": "ability_icons.png",
+   "region": [
+    768,
+    256,
+    256,
+    256
+   ],
+   "png": "assets/ui/icons/counterattack.png",
+   "tres": "assets/ui/icons/counterattack.tres"
+  },
+  {
+   "sheet": "ability_icons.png",
+   "region": [
+    768,
+    256,
+    256,
+    256
+   ],
+   "png": "assets/ui/icons/art/counterattack.png",
+   "tres": "assets/ui/icons/art/counterattack.tres"
+  },
+  {
+   "sheet": "ability_icons.png",
+   "region": [
+    0,
+    512,
+    256,
+    256
+   ],
+   "png": "assets/ui/icons/backstab.png",
+   "tres": "assets/ui/icons/backstab.tres"
+  },
+  {
+   "sheet": "ability_icons.png",
+   "region": [
+    0,
+    512,
+    256,
+    256
+   ],
+   "png": "assets/ui/icons/art/backstab.png",
+   "tres": "assets/ui/icons/art/backstab.tres"
+  },
+  {
+   "sheet": "ability_icons.png",
+   "region": [
+    256,
+    512,
+    256,
+    256
+   ],
+   "png": "assets/ui/icons/net.png",
+   "tres": "assets/ui/icons/net.tres"
+  },
+  {
+   "sheet": "ability_icons.png",
+   "region": [
+    256,
+    512,
+    256,
+    256
+   ],
+   "png": "assets/ui/icons/art/net.png",
+   "tres": "assets/ui/icons/art/net.tres"
+  },
+  {
+   "sheet": "ability_icons.png",
+   "region": [
+    512,
+    512,
+    256,
+    256
+   ],
+   "png": "assets/ui/icons/rage_jump.png",
+   "tres": "assets/ui/icons/rage_jump.tres"
+  },
+  {
+   "sheet": "ability_icons.png",
+   "region": [
+    512,
+    512,
+    256,
+    256
+   ],
+   "png": "assets/ui/icons/art/rage_jump.png",
+   "tres": "assets/ui/icons/art/rage_jump.tres"
+  },
+  {
+   "sheet": "ability_icons.png",
+   "region": [
+    768,
+    512,
+    256,
+    256
+   ],
+   "png": "assets/ui/icons/stamina.png",
+   "tres": "assets/ui/icons/stamina.tres"
+  },
+  {
+   "sheet": "ability_icons.png",
+   "region": [
+    768,
+    512,
+    256,
+    256
+   ],
+   "png": "assets/ui/icons/art/stamina.png",
+   "tres": "assets/ui/icons/art/stamina.tres"
+  },
+  {
+   "sheet": "ability_icons.png",
+   "region": [
+    0,
+    768,
+    256,
+    256
+   ],
+   "png": "assets/ui/icons/laurels.png",
+   "tres": "assets/ui/icons/laurels.tres"
+  },
+  {
+   "sheet": "ability_icons.png",
+   "region": [
+    0,
+    768,
+    256,
+    256
+   ],
+   "png": "assets/ui/icons/art/laurels.png",
+   "tres": "assets/ui/icons/art/laurels.tres"
+  },
+  {
+   "sheet": "ability_icons.png",
+   "region": [
+    256,
+    768,
+    256,
+    256
+   ],
+   "png": "assets/ui/icons/denarii.png",
+   "tres": "assets/ui/icons/denarii.tres"
+  },
+  {
+   "sheet": "ability_icons.png",
+   "region": [
+    256,
+    768,
+    256,
+    256
+   ],
+   "png": "assets/ui/icons/art/denarii.png",
+   "tres": "assets/ui/icons/art/denarii.tres"
+  },
+  {
+   "sheet": "ability_icons.png",
+   "region": [
+    512,
+    768,
+    256,
+    256
+   ],
+   "png": "assets/ui/icons/allies.png",
+   "tres": "assets/ui/icons/allies.tres"
+  },
+  {
+   "sheet": "ability_icons.png",
+   "region": [
+    512,
+    768,
+    256,
+    256
+   ],
+   "png": "assets/ui/icons/art/allies.png",
+   "tres": "assets/ui/icons/art/allies.tres"
+  },
+  {
+   "sheet": "ability_icons.png",
+   "region": [
+    768,
+    768,
+    256,
+    256
+   ],
+   "png": "assets/ui/icons/revive.png",
+   "tres": "assets/ui/icons/revive.tres"
+  },
+  {
+   "sheet": "ability_icons.png",
+   "region": [
+    768,
+    768,
+    256,
+    256
+   ],
+   "png": "assets/ui/icons/art/revive.png",
+   "tres": "assets/ui/icons/art/revive.tres"
+  },
+  {
+   "sheet": "barracks_cards.png",
+   "region": [
+    42,
+    96,
+    240,
+    196
+   ],
+   "png": "assets/ui/cards/might.png",
+   "tres": "assets/ui/cards/might.tres"
+  },
+  {
+   "sheet": "barracks_cards.png",
+   "region": [
+    55,
+    116,
+    61,
+    61
+   ],
+   "png": "assets/ui/cards/art/might.png",
+   "tres": "assets/ui/cards/art/might.tres"
+  },
+  {
+   "sheet": "barracks_cards.png",
+   "region": [
+    297,
+    96,
+    240,
+    196
+   ],
+   "png": "assets/ui/cards/sicarius.png",
+   "tres": "assets/ui/cards/sicarius.tres"
+  },
+  {
+   "sheet": "barracks_cards.png",
+   "region": [
+    310,
+    116,
+    61,
+    61
+   ],
+   "png": "assets/ui/cards/art/sicarius.png",
+   "tres": "assets/ui/cards/art/sicarius.tres"
+  },
+  {
+   "sheet": "barracks_cards.png",
+   "region": [
+    552,
+    96,
+    240,
+    196
+   ],
+   "png": "assets/ui/cards/fortuna.png",
+   "tres": "assets/ui/cards/fortuna.tres"
+  },
+  {
+   "sheet": "barracks_cards.png",
+   "region": [
+    565,
+    116,
+    61,
+    61
+   ],
+   "png": "assets/ui/cards/art/fortuna.png",
+   "tres": "assets/ui/cards/art/fortuna.tres"
+  },
+  {
+   "sheet": "barracks_cards.png",
+   "region": [
+    806,
+    96,
+    240,
+    196
+   ],
+   "png": "assets/ui/cards/fury.png",
+   "tres": "assets/ui/cards/fury.tres"
+  },
+  {
+   "sheet": "barracks_cards.png",
+   "region": [
+    819,
+    116,
+    61,
+    61
+   ],
+   "png": "assets/ui/cards/art/fury.png",
+   "tres": "assets/ui/cards/art/fury.tres"
+  },
+  {
+   "sheet": "barracks_cards.png",
+   "region": [
+    1061,
+    96,
+    240,
+    196
+   ],
+   "png": "assets/ui/cards/wrath.png",
+   "tres": "assets/ui/cards/wrath.tres"
+  },
+  {
+   "sheet": "barracks_cards.png",
+   "region": [
+    1074,
+    116,
+    61,
+    61
+   ],
+   "png": "assets/ui/cards/art/wrath.png",
+   "tres": "assets/ui/cards/art/wrath.tres"
+  },
+  {
+   "sheet": "barracks_cards.png",
+   "region": [
+    42,
+    313,
+    240,
+    196
+   ],
+   "png": "assets/ui/cards/vitality.png",
+   "tres": "assets/ui/cards/vitality.tres"
+  },
+  {
+   "sheet": "barracks_cards.png",
+   "region": [
+    55,
+    333,
+    61,
+    61
+   ],
+   "png": "assets/ui/cards/art/vitality.png",
+   "tres": "assets/ui/cards/art/vitality.tres"
+  },
+  {
+   "sheet": "barracks_cards.png",
+   "region": [
+    297,
+    313,
+    240,
+    196
+   ],
+   "png": "assets/ui/cards/ward.png",
+   "tres": "assets/ui/cards/ward.tres"
+  },
+  {
+   "sheet": "barracks_cards.png",
+   "region": [
+    310,
+    333,
+    61,
+    61
+   ],
+   "png": "assets/ui/cards/art/ward.png",
+   "tres": "assets/ui/cards/art/ward.tres"
+  },
+  {
+   "sheet": "barracks_cards.png",
+   "region": [
+    552,
+    313,
+    240,
+    196
+   ],
+   "png": "assets/ui/cards/recovery.png",
+   "tres": "assets/ui/cards/recovery.tres"
+  },
+  {
+   "sheet": "barracks_cards.png",
+   "region": [
+    565,
+    333,
+    61,
+    61
+   ],
+   "png": "assets/ui/cards/art/recovery.png",
+   "tres": "assets/ui/cards/art/recovery.tres"
+  },
+  {
+   "sheet": "barracks_cards.png",
+   "region": [
+    806,
+    313,
+    240,
+    196
+   ],
+   "png": "assets/ui/cards/swiftness.png",
+   "tres": "assets/ui/cards/swiftness.tres"
+  },
+  {
+   "sheet": "barracks_cards.png",
+   "region": [
+    819,
+    333,
+    61,
+    61
+   ],
+   "png": "assets/ui/cards/art/swiftness.png",
+   "tres": "assets/ui/cards/art/swiftness.tres"
+  },
+  {
+   "sheet": "barracks_cards.png",
+   "region": [
+    1061,
+    313,
+    240,
+    196
+   ],
+   "png": "assets/ui/cards/alacrity.png",
+   "tres": "assets/ui/cards/alacrity.tres"
+  },
+  {
+   "sheet": "barracks_cards.png",
+   "region": [
+    1074,
+    333,
+    61,
+    61
+   ],
+   "png": "assets/ui/cards/art/alacrity.png",
+   "tres": "assets/ui/cards/art/alacrity.tres"
+  },
+  {
+   "sheet": "barracks_cards.png",
+   "region": [
+    42,
+    526,
+    240,
+    196
+   ],
+   "png": "assets/ui/cards/grip.png",
+   "tres": "assets/ui/cards/grip.tres"
+  },
+  {
+   "sheet": "barracks_cards.png",
+   "region": [
+    55,
+    546,
+    61,
+    61
+   ],
+   "png": "assets/ui/cards/art/grip.png",
+   "tres": "assets/ui/cards/art/grip.tres"
+  },
+  {
+   "sheet": "barracks_cards.png",
+   "region": [
+    297,
+    526,
+    240,
+    196
+   ],
+   "png": "assets/ui/cards/lanista.png",
+   "tres": "assets/ui/cards/lanista.tres"
+  },
+  {
+   "sheet": "barracks_cards.png",
+   "region": [
+    310,
+    546,
+    61,
+    61
+   ],
+   "png": "assets/ui/cards/art/lanista.png",
+   "tres": "assets/ui/cards/art/lanista.tres"
+  },
+  {
+   "sheet": "barracks_cards.png",
+   "region": [
+    552,
+    526,
+    240,
+    196
+   ],
+   "png": "assets/ui/cards/greed.png",
+   "tres": "assets/ui/cards/greed.tres"
+  },
+  {
+   "sheet": "barracks_cards.png",
+   "region": [
+    565,
+    546,
+    61,
+    61
+   ],
+   "png": "assets/ui/cards/art/greed.png",
+   "tres": "assets/ui/cards/art/greed.tres"
+  },
+  {
+   "sheet": "barracks_cards.png",
+   "region": [
+    806,
+    526,
+    240,
+    196
+   ],
+   "png": "assets/ui/cards/growth.png",
+   "tres": "assets/ui/cards/growth.tres"
+  },
+  {
+   "sheet": "barracks_cards.png",
+   "region": [
+    819,
+    546,
+    61,
+    61
+   ],
+   "png": "assets/ui/cards/art/growth.png",
+   "tres": "assets/ui/cards/art/growth.tres"
+  },
+  {
+   "sheet": "barracks_cards.png",
+   "region": [
+    1061,
+    526,
+    240,
+    196
+   ],
+   "png": "assets/ui/cards/purse.png",
+   "tres": "assets/ui/cards/purse.tres"
+  },
+  {
+   "sheet": "barracks_cards.png",
+   "region": [
+    1074,
+    546,
+    61,
+    61
+   ],
+   "png": "assets/ui/cards/art/purse.png",
+   "tres": "assets/ui/cards/art/purse.tres"
+  },
+  {
+   "sheet": "menu_ui.png",
+   "region": [
+    35,
+    86,
+    303,
+    138
+   ],
+   "png": "assets/ui/previews/colosseum.png",
+   "tres": "assets/ui/previews/colosseum.tres"
+  },
+  {
+   "sheet": "menu_ui.png",
+   "region": [
+    358,
+    86,
+    303,
+    138
+   ],
+   "png": "assets/ui/previews/carthage.png",
+   "tres": "assets/ui/previews/carthage.tres"
+  },
+  {
+   "sheet": "menu_ui.png",
+   "region": [
+    681,
+    86,
+    303,
+    138
+   ],
+   "png": "assets/ui/previews/germania.png",
+   "tres": "assets/ui/previews/germania.tres"
+  },
+  {
+   "sheet": "menu_ui.png",
+   "region": [
+    1004,
+    86,
+    303,
+    138
+   ],
+   "png": "assets/ui/previews/training.png",
+   "tres": "assets/ui/previews/training.tres"
+  },
+  {
+   "sheet": "hud.png",
+   "region": [
+    32,
+    118,
+    431,
+    392
+   ],
+   "png": "assets/ui/hud/wave_panel.png",
+   "tres": "assets/ui/hud/wave_panel.tres"
+  },
+  {
+   "sheet": "hud.png",
+   "region": [
+    466,
+    175,
+    766,
+    80
+   ],
+   "png": "assets/ui/hud/boss_bar.png",
+   "tres": "assets/ui/hud/boss_bar.tres"
+  },
+  {
+   "sheet": "hud.png",
+   "region": [
+    478,
+    318,
+    238,
+    144
+   ],
+   "png": "assets/ui/hud/contract_card.png",
+   "tres": "assets/ui/hud/contract_card.tres"
+  },
+  {
+   "sheet": "hud.png",
+   "region": [
+    913,
+    328,
+    389,
+    120
+   ],
+   "png": "assets/ui/hud/controls.png",
+   "tres": "assets/ui/hud/controls.tres"
+  },
+  {
+   "sheet": "hud.png",
+   "region": [
+    890,
+    470,
+    420,
+    220
+   ],
+   "png": "assets/ui/hud/popups.png",
+   "tres": "assets/ui/hud/popups.tres"
+  },
+  {
+   "sheet": "hud.png",
+   "region": [
+    996,
+    88,
+    304,
+    38
+   ],
+   "png": "assets/ui/hud/menu_buttons.png",
+   "tres": "assets/ui/hud/menu_buttons.tres"
+  },
+  {
+   "sheet": "hud.png",
+   "region": [
+    930,
+    660,
+    104,
+    84
+   ],
+   "png": "assets/ui/hud/ring_health.png",
+   "tres": "assets/ui/hud/ring_health.tres"
+  },
+  {
+   "sheet": "hud.png",
+   "region": [
+    1058,
+    660,
+    104,
+    84
+   ],
+   "png": "assets/ui/hud/ring_stamina.png",
+   "tres": "assets/ui/hud/ring_stamina.tres"
+  },
+  {
+   "sheet": "hud.png",
+   "region": [
+    1180,
+    645,
+    118,
+    114
+   ],
+   "png": "assets/ui/hud/ring_rage.png",
+   "tres": "assets/ui/hud/ring_rage.tres"
+  }
+ ]
+}

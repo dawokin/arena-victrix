@@ -1,0 +1,38 @@
+  Arena Victrix Boss.ogg: loop=true
+  Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg: loop=true
+  Arena Victrix Combat.ogg: loop=true
+  Arena Victrix Prelude.ogg: loop=true
+  Barbarian Warlord Boss.ogg: loop=true
+  Desert Warlord Boss.ogg: loop=true
+  Exotic Beast Hunt.ogg: loop=true
+  Final Colossus Boss.ogg: loop=true
+  Imperial Palace Duel.ogg: loop=true
+  Noble Roman Hero.ogg: loop=true
+  Nocturnal Ancient Ruins.ogg: loop=true
+  Nordic Frost Boss.ogg: loop=true
+  Roman Catacombs.ogg: loop=true
+  Roman Naval Battle.ogg: loop=true
+  Tavern Mud-Pit Brawl.ogg: loop=true
+  Training Courtyard.ogg: loop=true
+soundtrack: 19 tracks, patched=16, already_ok=3, no_import=0
+
+loop flags per .import:
+Arena Defeat Stinger.ogg.import:loop=false
+Arena Victory Fanfare.ogg.import:loop=false
+Arena Victrix Boss.ogg.import:loop=true
+Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg.import:loop=true
+Arena Victrix Combat.ogg.import:loop=true
+Arena Victrix Prelude.ogg.import:loop=true
+Barbarian Warlord Boss.ogg.import:loop=true
+Boss Intro Stinger.ogg.import:loop=false
+Desert Warlord Boss.ogg.import:loop=true
+Exotic Beast Hunt.ogg.import:loop=true
+Final Colossus Boss.ogg.import:loop=true
+Imperial Palace Duel.ogg.import:loop=true
+Noble Roman Hero.ogg.import:loop=true
+Nocturnal Ancient Ruins.ogg.import:loop=true
+Nordic Frost Boss.ogg.import:loop=true
+Roman Catacombs.ogg.import:loop=true
+Roman Naval Battle.ogg.import:loop=true
+Tavern Mud-Pit Brawl.ogg.import:loop=true
+Training Courtyard.ogg.import:loop=true

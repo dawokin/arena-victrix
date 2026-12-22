@@ -1,0 +1,17 @@
+sfx folder: 13 ogg -> berserk_dash.ogg, brazier_burn.ogg, crowd_cheer.ogg, hit_backstab.ogg, hit_blunt.ogg, hit_pierce.ogg, hit_slash.ogg, net_grapple.ogg, parry_perfect.ogg, shield_block.ogg, swing_heavy.ogg, swing_light.ogg, ui_economy.ogg
+sfx imports: 13 samples, patched=0, already_ok=13, no_import=0, stray=0, missing=0, folders=0
+
+loop flags per .import:
+berserk_dash.ogg.import:loop=false
+brazier_burn.ogg.import:loop=false
+crowd_cheer.ogg.import:loop=false
+hit_backstab.ogg.import:loop=false
+hit_blunt.ogg.import:loop=false
+hit_pierce.ogg.import:loop=false
+hit_slash.ogg.import:loop=false
+net_grapple.ogg.import:loop=false
+parry_perfect.ogg.import:loop=false
+shield_block.ogg.import:loop=false
+swing_heavy.ogg.import:loop=false
+swing_light.ogg.import:loop=false
+ui_economy.ogg.import:loop=false

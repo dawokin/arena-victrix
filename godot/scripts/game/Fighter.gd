@@ -1,0 +1,1017 @@
+extends Node3D
+## Base gladiator: a body built from primitives, procedural animation, damage,
+## knockback, blocking, bleeding and death. Player and Enemy extend this.
+
+const CharacterRig = preload("res://scripts/game/CharacterRigBuilder.gd")
+const WeaponMesh = preload("res://scripts/game/WeaponMeshBuilder.gd")
+const Animator = preload("res://scripts/game/ProceduralAnimator.gd")
+const RagdollScript = preload("res://scripts/game/Ragdoll.gd")
+const FxScript = preload("res://scripts/game/Fx.gd")
+const ArsenalData = preload("res://scripts/data/Arsenal.gd")
+
+signal died(fighter)
+
+var arena = null
+var faction: String = "enemy"
+var is_player: bool = false
+var is_ally: bool = false
+var display_name: String = ""
+
+var max_hp: float = 100.0
+var hp: float = 100.0
+var damage: float = 10.0
+var move_speed: float = 5.0
+var radius: float = 0.55
+var attack_range: float = 2.2
+var attack_arc: float = 100.0
+var attack_windup: float = 0.6
+## Round 35: how long the STRIKE beat lasts for THIS body — the animator's
+## explosion scales with it, so 0 (unset) falls back to the old 75 ms.
+var attack_strike: float = 0.0
+var attack_recover: float = 0.7
+var attack_cd: float = 1.5
+var telegraph_driven: bool = false
+var crit_chance: float = 0.05
+var backstab_mult: float = 1.8
+var armor_ward: float = 0.0
+var body_scale: float = 1.0
+var shield_capable: bool = false
+
+var vel: Vector3 = Vector3.ZERO
+var desired_vel: Vector3 = Vector3.ZERO
+var knock_vel: Vector3 = Vector3.ZERO
+var yaw: float = 0.0
+var state: String = "idle"
+var state_t: float = 0.0
+var attack_timer: float = 0.0
+var stun_t: float = 0.0
+var slow_t: float = 0.0
+const HOP_GRAVITY := 22.0
+
+var slow_factor: float = 1.0
+## Round 35: 0 = free, > 0 = planted by a net (still able to swing).
+var root_t: float = 0.0
+## Round 35: подброс — вертикальная скорость тела для сейсмического удара и
+## апперкота. Живёт на МОДЕЛИ, а не на `position`: логика боя остаётся на
+## песке, а рэгдолл-подобный полёт виден.
+var hop_y: float = 0.0
+var hop_vel: float = 0.0
+var bleed_t: float = 0.0
+var bleed_dps: float = 0.0
+var invuln_t: float = 0.0
+var blocking: bool = false
+var block_time: float = 0.0
+var berserk_t: float = 0.0
+var alive: bool = true
+var death_t: float = 0.0
+var elite: bool = false
+var trait_id: String = ""
+var is_boss: bool = false
+
+var model: Node3D
+var torso: Node3D
+var head: Node3D
+var leg_l: Node3D
+var leg_r: Node3D
+var arm_l: Node3D
+var arm_r: Node3D
+var weapon_node: Node3D
+var shield_node: Node3D
+var fore_l: Node3D
+var fore_r: Node3D
+var cape_node: Node3D
+var shadow_disc: MeshInstance3D
+var arc_health: MeshInstance3D
+var arc_stamina: MeshInstance3D
+var _shield_yaw: float = 35.0
+var _block_blend: float = 0.0
+var _arc_hp_last: float = -1.0
+var _arc_fury_last: float = -1.0
+var weapon_mat: StandardMaterial3D
+var bar_root: Node3D
+var bar_fill: MeshInstance3D
+var bar_mat: ShaderMaterial
+var bar_width: float = 1.25
+var ring_node: Node3D
+var flash_mats: Array = []
+var flash_t: float = 0.0
+## Seconds of hazard immunity after a spawn: a fighter that materialises next to
+## a brazier keeps a full pool, but a deliberate blow still lands.
+var spawn_grace: float = 0.0
+## Seconds of spawn invulnerability. Unlike `spawn_grace` (hazards only) this
+## also swallows environment blows — a brazier collision, another body's hitbox
+## — but a deliberate weapon strike still lands, so a fresh spawn is not a ghost.
+var spawn_invuln: float = 0.0
+## Colour of the hit flash and of the body recoil. Set by `hit_flash()`: white-hot
+## for a crit or a parry, orange-red for an ordinary blow.
+var flash_color: Color = Color(1.0, 0.35, 0.25)
+var _flash_dur: float = 0.1
+var hit_lean: float = 0.0
+const FLASH_TIME := 0.1
+## The last blow that landed was a brazier's fire. The «Пироман Колизея» talent
+## reads this in `die()`: a body that burns to death explodes into sparks.
+var last_hit_brazier: bool = false
+
+var _run_phase: float = 0.0
+var _base_colors: Array = []
+var _fade_t: float = 0.0
+var rig: Dictionary = {}
+var animator = null
+var weapon_kind: String = "sword"
+## Round 35 — профиль оружия из Arsenal (темп, хват, шлейф, спецудар) и то,
+## чем занята левая рука: щит, древко или второй кулак.
+var weapon_profile: Dictionary = {}
+var left_mode: String = "shield"
+var two_hand: bool = false
+## Which blow of the three-hit chain is next (1..3). The animator turns it into
+## the right cut: right-to-left, the reverse, or the overhead finisher.
+var attack_index: int = 1
+## Round 24: a short "cast" state for abilities, the shield charge and the
+## execution — the animator reads these to play the matching body.
+var cast_kind: String = ""
+var cast_time: float = 0.32
+## Round 32: which shape the Q special takes — a turn of the blade or a lunge
+## with a shaft. The animator and the controller both read it.
+var special_kind: String = "whirl"
+var ragdoll: Node3D = null
+var _palette: Dictionary = {}
+var _death_dir: Vector3 = Vector3.ZERO
+## Sword trail: the last few blade positions, drawn as one ribbon in world space.
+## `top_level` keeps it out of the rig transform, so the smear stays where the
+## blade actually swept instead of spinning with the arm.
+## Round 32: the gold ring on the scutum's rim. Shown only while the tap block
+## is up, so the 0.4 s window is something the player can SEE.
+var shield_glint: MeshInstance3D = null
+var glint_mat: StandardMaterial3D = null
+var _glint_t: float = 0.0
+var trail_mi: MeshInstance3D = null
+var _trail: Array = []
+const TRAIL_POINTS := 10
+## Colour the ribbon is painted with: warm gold-white for a plain swing, emerald
+## for the empowered counter, crimson in berserk. Transparent = faction default.
+var trail_tint: Color = Color(0, 0, 0, 0)
+## How long the blade keeps leaving a smear, and how long a smear lives.
+const TRAIL_SWING := 0.16
+const TRAIL_LIFE := 0.16
+const TRAIL_ALPHA := 0.34
+
+
+func setup(cfg: Dictionary) -> void:
+	faction = str(cfg.get("faction", "enemy"))
+	is_player = bool(cfg.get("is_player", false))
+	is_ally = bool(cfg.get("is_ally", false))
+	display_name = str(cfg.get("name", ""))
+	max_hp = float(cfg.get("hp", 100.0))
+	hp = max_hp
+	damage = float(cfg.get("damage", 10.0))
+	move_speed = float(cfg.get("speed", 5.0))
+	radius = float(cfg.get("radius", 0.55))
+	attack_range = float(cfg.get("range", 2.2))
+	attack_arc = float(cfg.get("arc", 100.0))
+	attack_windup = float(cfg.get("windup", 0.6))
+	attack_recover = float(cfg.get("recover", 0.7))
+	attack_cd = float(cfg.get("cooldown", 1.5))
+	crit_chance = float(cfg.get("crit", 0.05))
+	backstab_mult = float(cfg.get("backstab", 1.8))
+	armor_ward = float(cfg.get("ward", 0.0))
+	shield_capable = bool(cfg.get("shield", false))
+	body_scale = float(cfg.get("scale", 1.0))
+	trait_id = str(cfg.get("trait_key", ""))
+	elite = bool(cfg.get("elite", false))
+	is_boss = bool(cfg.get("boss", false))
+	yaw = float(cfg.get("yaw", 0.0))
+	_build_body(cfg)
+	_update_bar()
+
+
+func _process(delta: float) -> void:
+	if not alive:
+		_death_tick(delta)
+		return
+	_tick_timers(delta)
+	_think(delta)
+	_move(delta)
+	_animate(delta)
+	_update_bar()
+	_update_floor_arcs()
+
+
+func _tick_timers(delta: float) -> void:
+	attack_timer = maxf(0.0, attack_timer - delta)
+	invuln_t = maxf(0.0, invuln_t - delta)
+	state_t += delta
+	if stun_t > 0.0:
+		stun_t = maxf(0.0, stun_t - delta)
+		if stun_t <= 0.0 and state == "stagger":
+			_set_state("idle")
+	if root_t > 0.0:
+		root_t = maxf(0.0, root_t - delta)
+	if hop_vel > 0.0 or hop_y > 0.0:
+		hop_y = maxf(0.0, hop_y + hop_vel * delta)
+		hop_vel -= HOP_GRAVITY * delta
+		if hop_y <= 0.0:
+			hop_y = 0.0
+			hop_vel = 0.0
+		if model != null and alive:
+			model.position.y = hop_y
+	if slow_t > 0.0:
+		slow_t = maxf(0.0, slow_t - delta)
+		if slow_t <= 0.0:
+			slow_factor = 1.0
+	if bleed_t > 0.0:
+		bleed_t = maxf(0.0, bleed_t - delta)
+		_apply_bleed(delta)
+	if berserk_t > 0.0:
+		berserk_t = maxf(0.0, berserk_t - delta)
+	if spawn_grace > 0.0:
+		spawn_grace = maxf(0.0, spawn_grace - delta)
+	if spawn_invuln > 0.0:
+		spawn_invuln = maxf(0.0, spawn_invuln - delta)
+	if flash_t > 0.0:
+		flash_t = maxf(0.0, flash_t - delta)
+		if flash_t <= 0.0:
+			_clear_flash()
+		else:
+			# smooth decay instead of a hard cut back to the base colour
+			var k: float = clampf(flash_t / maxf(_flash_dur, 0.001), 0.0, 1.0)
+			var i_m = 0
+			while i_m < flash_mats.size():
+				var mat: StandardMaterial3D = flash_mats[i_m]
+				if i_m < _base_colors.size():
+					mat.albedo_color = (_base_colors[i_m] as Color).lerp(flash_color, k * 0.85)
+				i_m += 1
+	if hit_lean > 0.0:
+		hit_lean = maxf(0.0, hit_lean - delta * 3.6)
+		if model != null:
+			model.rotation.x = -hit_lean
+	if blocking:
+		block_time += delta
+	# the blow's clock: three beats for everyone, and the gladiator overrides it
+	# with the full chain (wind-up, strike, hold, combo window, soft return)
+	_tick_attack_state(delta)
+	if state == "cast":
+		if state_t >= maxf(0.18, cast_time):
+			_set_state("idle")
+	elif state == "dash":
+		if state_t >= 0.22:
+			_set_state("idle")
+
+
+## The blow's own clock. The default is the plain three-beat swing every enemy
+## and every ability pose uses; a telegraph component owns the wind-up instead
+## when `telegraph_driven` is set.
+func _tick_attack_state(_delta: float) -> void:
+	if state == "windup":
+		if state_t >= attack_windup and not telegraph_driven:
+			_set_state("strike")
+			_on_strike()
+	elif state == "strike":
+		if state_t >= 0.16:
+			_set_state("recover")
+	elif state == "recover":
+		if state_t >= attack_recover:
+			_set_state("idle")
+			# a frenzy (kill streak, blessing) shortens the swing recovery
+			var speed_up: float = 1.0
+			if arena != null and arena.has_method("buff_attack_speed"):
+				speed_up = maxf(0.2, float(arena.buff_attack_speed()))
+			attack_timer = attack_cd / speed_up
+
+
+## True while the fighter is committed to a blow. For the gladiator that is the
+## whole chain — wind-up, strike, the held follow-through, the combo window and
+## the soft walk home — because the arm is still in the fight in all of them.
+func in_attack() -> bool:
+	return state == "windup" or state == "strike" or state == "recover" \
+		or state == "recovery_hold" or state == "combo_window" or state == "return_idle"
+
+
+## Which side the current blow comes from: 0 = the pose table's own default
+## (enemies, abilities), 1 = right→left, −1 = left→right.
+func anim_side() -> int:
+	return 0
+
+
+## Round 35 — длительность фазы STRIKE у этого бойца. Аниматор растягивает
+## «взрыв» клинка ровно на неё, поэтому кулачный удар в 0.05 с не режется
+## пополам, а лабрис в 0.09 с не успевает «схлопнуться».
+func anim_strike() -> float:
+	# Round 35: у врага и у гейм-мастера фаза удара одна — базовая;
+	# игрок подменяет её темпом текущего оружия (см. GladiatorController).
+	return attack_strike if attack_strike > 0.0 else 0.075
+
+
+## How far the blade has walked home during RETURN_TO_IDLE, 0..1.
+func anim_return() -> float:
+	return 0.0
+
+
+## Round 30 — where the head points while the body does something else, in
+## radians relative to the body's forward axis. The base fighter simply looks
+## straight ahead; the gladiator watches the mouse and the enemies watch him.
+func anim_look() -> float:
+	return 0.0
+
+
+## Waiting fighters glance around; the player's eyes are on the cursor already,
+## so his head must not wander off it.
+func anim_micro_look() -> bool:
+	return not is_player
+
+
+func _apply_bleed(delta: float) -> void:
+	var dmg = bleed_dps * delta
+	hp -= dmg
+	if hp <= 0.0:
+		hp = 0.0
+		die()
+	elif not is_player and hp < max_hp:
+		pass
+
+
+func _move(delta: float) -> void:
+	if stun_t > 0.0 or root_t > 0.0:
+		desired_vel = Vector3.ZERO
+	var speed_mul = slow_factor
+	if berserk_t > 0.0:
+		speed_mul *= 1.22
+	var walk = desired_vel * speed_mul
+	var total = walk + knock_vel
+	position += total * delta
+	position.y = 0.0
+	knock_vel = knock_vel.move_toward(Vector3.ZERO, 24.0 * delta)
+	if arena != null and arena.has_method("clamp_position"):
+		position = arena.clamp_position(position, radius)
+
+
+func _animate(delta: float) -> void:
+	if model == null:
+		return
+	_update_trail(delta)
+	if animator == null:
+		animator = Animator.new(rig, weapon_kind, is_player, is_ally, weapon_profile)
+	animator.update(delta, {
+		"state": state,
+		"state_t": state_t,
+		"blocking": blocking,
+		"vel": Vector3(desired_vel.x + knock_vel.x, 0.0, desired_vel.z + knock_vel.z),
+		"max_speed": move_speed,
+		"yaw": yaw,
+		"windup": attack_windup,
+		"strike": anim_strike(),
+		"recover": attack_recover,
+		"berserk": berserk_t > 0.0,
+		"alive": alive,
+		"combo": attack_index,
+		"combo_side": anim_side(),
+		"return_t": anim_return(),
+		# round 30: the living idle — where the eyes go and how hurt the man is
+		"look": anim_look(),
+		"micro_look": anim_micro_look(),
+		"hp_frac": hp_fraction(),
+		"cast": cast_kind,
+		"cast_time": cast_time,
+		# round 32: the whirl and the shield glint
+		"special_kind": special_kind,
+	})
+
+	if state == "windup":
+		var parryable = _is_parryable()
+		_set_weapon_glow(Color("6bff9c") if parryable else Color("ff5a4a"), 0.9)
+	else:
+		_set_weapon_glow(Color("000000"), 0.0)
+	_update_shield_glint(delta)
+
+
+## Round 32: the rim of the scutum burns gold while the tap block holds. The
+## pulse is 7 Hz — fast enough to read as an alarm, slow enough to see.
+func _update_shield_glint(delta: float) -> void:
+	if shield_glint == null:
+		return
+	var on: bool = blocking and alive and is_player
+	shield_glint.visible = on
+	if not on:
+		_glint_t = 0.0
+		return
+	_glint_t += delta
+	var pulse: float = 0.55 + 0.45 * sin(_glint_t * TAU * 7.0)
+	if glint_mat != null:
+		glint_mat.albedo_color = Color(1.0, 0.80 + 0.12 * pulse, 0.28 + 0.22 * pulse, pulse)
+
+
+## A thin smear that follows the blade through the swing: it appears as the arm
+## comes down, lives for a fraction of a second and fades point by point.
+func _update_trail(delta: float) -> void:
+	if trail_mi == null:
+		_build_trail()
+	if trail_mi == null or weapon_node == null:
+		return
+	# only the blow itself leaves a smear: during the wind-up the blade is held
+	# still, and a trail there read as a solid pink wedge hanging off the sword
+	var swinging := (state == "strike" and state_t < TRAIL_SWING)
+	if state == "special" and special_kind != "net":
+		# Round 35: лента идёт ровно там, где идёт лезвие — от начала удара
+		# спецудара до его конца, а не «пока стоит сцена special».
+		var tl: Dictionary = ArsenalData.special_timeline(special_kind)
+		var from_t: float = float(tl["charge"])
+		var to_t: float = from_t + float(tl["strike"])
+		swinging = state_t >= from_t and state_t <= to_t
+	var i = 0
+	while i < _trail.size():
+		var pt: Array = _trail[i]
+		pt[2] = float(pt[2]) + delta
+		# keep at least four samples while the blade is moving: on a slow frame
+		# a single 0.16 s window would otherwise leave a one-pixel sliver
+		if float(pt[2]) > TRAIL_LIFE and (not swinging or _trail.size() > 4):
+			_trail.remove_at(i)
+		else:
+			i += 1
+	if swinging:
+		var xf: Transform3D = weapon_node.global_transform
+		var blade: float = 0.9
+		_trail.append([xf * Vector3(0.0, blade * 0.25, 0.0), xf * Vector3(0.0, blade, 0.0), 0.0])
+		while _trail.size() > TRAIL_POINTS:
+			_trail.remove_at(0)
+	_rebuild_trail()
+	trail_mi.visible = _trail.size() >= 2
+
+
+## The ribbon's colour: the gladiator's own tint wins, otherwise the faction
+## palette (warm gold for the player, ember for enemies, steel-blue for allies).
+func trail_color() -> Color:
+	if trail_tint.a > 0.01:
+		return trail_tint
+	if state == "special":
+		# round 32: the whirl paints a gold ring around the waist
+		return Color("ffd27a")
+	if is_player:
+		# Round 35: у каждого ствола свой след — фальката багровая, трезубец
+		# ледяной, лабрис багряно-золотой.
+		if weapon_profile.has("trail"):
+			var trd: Variant = weapon_profile["trail"]
+			if typeof(trd) == TYPE_DICTIONARY and (trd as Dictionary).has("color"):
+				return Color(str((trd as Dictionary)["color"]))
+		return Color("fff3c4")
+	if is_ally:
+		return Color("9fd8ff")
+	return Color("ffb08a")
+
+
+func _build_trail() -> void:
+	trail_mi = MeshInstance3D.new()
+	trail_mi.name = "SwordTrail"
+	trail_mi.top_level = true
+	trail_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	trail_mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	trail_mi.mesh = ImmediateMesh.new()
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.vertex_color_use_as_albedo = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.albedo_color = Color(1, 1, 1, 1)
+	trail_mi.material_override = mat
+	trail_mi.visible = false
+	add_child(trail_mi)
+
+
+func _rebuild_trail() -> void:
+	if trail_mi == null:
+		return
+	var im: ImmediateMesh = trail_mi.mesh
+	im.clear_surfaces()
+	if _trail.size() < 2:
+		return
+	var base_col: Color = trail_color()
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	var i = 0
+	while i < _trail.size():
+		var pt: Array = _trail[i]
+		var fade: float = clampf(1.0 - float(pt[2]) / TRAIL_LIFE, 0.0, 1.0)
+		# a soft haze, not a painted triangle: transparent at the hilt, faint at
+		# the blade, and gone within a tenth of a second
+		im.surface_set_color(Color(base_col.r, base_col.g, base_col.b, 0.0))
+		im.surface_add_vertex(pt[0])
+		im.surface_set_color(Color(base_col.r, base_col.g, base_col.b, TRAIL_ALPHA * fade))
+		im.surface_add_vertex(pt[1])
+		i += 1
+	im.surface_end()
+
+
+func notify_hit_reaction(blocked: bool, strength: float = 1.0) -> void:
+	if animator == null:
+		return
+	if blocked:
+		animator.on_block_hit(strength)
+	else:
+		animator.on_damage(strength)
+
+
+func _death_tick(delta: float) -> void:
+	death_t += delta
+	if model != null and model.visible:
+		var k = clampf(death_t / 0.45, 0.0, 1.0)
+		model.rotation.x = -PI * 0.47 * ease(k, 0.6)
+		model.position.y = -0.25 * k
+	_fade_t += delta
+	if _fade_t > 5.0:
+		queue_free()
+
+
+func _think(_delta: float) -> void:
+	desired_vel = Vector3.ZERO
+
+
+func _on_strike() -> void:
+	pass
+
+
+func _is_parryable() -> bool:
+	return true
+
+
+# ---------------------------------------------------------------- combat
+
+func forward() -> Vector3:
+	return Vector3(sin(yaw), 0.0, cos(yaw))
+
+
+func face_towards(point: Vector3) -> void:
+	var d = point - position
+	d.y = 0.0
+	if d.length_squared() < 0.0001:
+		return
+	yaw = atan2(d.x, d.z)
+
+
+func turn_towards(point: Vector3, delta: float, speed: float = 9.0) -> void:
+	var d = point - position
+	d.y = 0.0
+	if d.length_squared() < 0.0001:
+		return
+	var target = atan2(d.x, d.z)
+	yaw = lerp_angle(yaw, target, clampf(speed * delta, 0.0, 1.0))
+
+
+func in_arc(target: Node3D, arc_deg: float, reach: float) -> bool:
+	if target == null:
+		return false
+	var d = target.position - position
+	d.y = 0.0
+	var dist = d.length()
+	var extra = 0.0
+	if "radius" in target:
+		extra = float(target.get("radius"))
+	if dist > reach + extra:
+		return false
+	if arc_deg >= 359.0:
+		return true
+	var dir = d.normalized()
+	var ang = rad_to_deg(forward().angle_to(dir))
+	return ang <= arc_deg * 0.5
+
+
+func take_damage(amount: float, from_pos: Vector3, attacker = null, opts: Dictionary = {}) -> Dictionary:
+	var res = {"damage": 0.0, "blocked": false, "parried": false}
+	last_hit_brazier = bool(opts.get("brazier", false))
+	if not alive or invuln_t > 0.0:
+		return res
+	# environment damage (hazard ticks, body collisions) can never shave a
+	# bar that just spawned; a weapon blow from a fighter still lands
+	if spawn_invuln > 0.0 and (attacker == null or attacker == self):
+		return res
+	var dmg = amount
+	var dir = from_pos - position
+	dir.y = 0.0
+	var frontal = false
+	if dir.length_squared() > 0.0001:
+		frontal = forward().dot(dir.normalized()) > 0.1
+	if blocking and frontal and not bool(opts.get("ignore_block", false)):
+		if _check_parry(attacker):
+			res["parried"] = true
+			if attacker != null and attacker.has_method("on_parried"):
+				attacker.on_parried(self)
+			_spawn_parry_fx()
+			return res
+		dmg *= 1.0 - block_reduction()
+		res["blocked"] = true
+	dmg *= 1.0 - clampf(armor_ward, 0.0, 0.8)
+	hp -= dmg
+	res["damage"] = dmg
+	# secondary motion: shield recoil when blocking, torso recoil on a clean hit
+	notify_hit_reaction(bool(res["blocked"]), clampf(dmg / 18.0, 0.45, 2.0))
+	if dir.length_squared() > 0.0001:
+		_death_dir = -dir.normalized()   # knock the corpse away from the blow
+	var hot: bool = bool(opts.get("crit", false)) or bool(opts.get("backstab", false))
+	hit_flash(Color(1.0, 0.95, 0.7) if hot else Color(1.0, 0.35, 0.25))
+	# the body gives way: a short backward recoil that settles on its own
+	hit_lean = clampf(dmg / 26.0, 0.30, 1.0) * 0.30
+	var knock = float(opts.get("knock", 0.0))
+	if knock > 0.0 and dir.length_squared() > 0.0001:
+		knock_vel += dir.normalized() * -knock
+	var stun = float(opts.get("stun", 0.0))
+	if stun > 0.0:
+		stun(stun)
+	if arena != null and arena.has_method("on_fighter_damaged"):
+		arena.on_fighter_damaged(self, dmg, from_pos, res)
+	if hp <= 0.0:
+		hp = 0.0
+		die()
+	return res
+
+
+func _check_parry(_attacker) -> bool:
+	return false
+
+
+func block_reduction() -> float:
+	return 0.55 if shield_capable else 0.35
+
+
+func _spawn_parry_fx() -> void:
+	if arena != null and arena.has_method("fx_parry"):
+		arena.fx_parry(position + Vector3(0, 1.2, 0))
+
+
+func on_parried(_by) -> void:
+	stun(0.9)
+
+
+## Round 35 — подброс: тело получает вертикальный импульс и падает обратно.
+func launch(power: float) -> void:
+	if power <= 0.0:
+		return
+	hop_vel = maxf(hop_vel, power)
+
+
+func stun(seconds: float) -> void:
+	if seconds <= 0.0:
+		return
+	stun_t = maxf(stun_t, seconds)
+	blocking = false
+	_set_state("stagger")
+	state_t = 0.0
+
+
+## Round 35 — сеть. `root` не станит: боец продолжает драться, но с места не
+## сходит, пока сеть на нём. Отдельно от `slow`, потому что `slow` уже
+## ограничен снизу множителем 0.15 и до нуля его не опустить.
+func root(seconds: float) -> void:
+	root_t = maxf(root_t, seconds)
+
+
+func slow(seconds: float, factor: float) -> void:
+	slow_t = maxf(slow_t, seconds)
+	slow_factor = minf(slow_factor, clamped_factor(factor))
+
+
+func clamped_factor(value: float) -> float:
+	return clampf(value, 0.15, 1.0)
+
+
+func apply_bleed(dps: float, seconds: float) -> void:
+	bleed_dps = maxf(bleed_dps, dps)
+	bleed_t = maxf(bleed_t, seconds)
+
+
+func heal(amount: float) -> void:
+	if not alive:
+		return
+	hp = minf(max_hp, hp + amount)
+	_update_bar()
+
+
+func set_blocking(value: bool) -> void:
+	if not alive:
+		blocking = false
+		return
+	if value and blocking:
+		return
+	blocking = value
+	block_time = 0.0
+	if value:
+		_set_state("block")
+		state_t = 0.0
+
+
+func _set_state(next: String) -> void:
+	state = next
+	state_t = 0.0
+
+
+func die() -> void:
+	if not alive:
+		return
+	alive = false
+	blocking = false
+	death_t = 0.0
+	_fade_t = 0.0
+	state = "dead"
+	bar_root.visible = false
+	# hand the body over to physics: the procedural model is hidden and eleven
+	# jointed rigid bodies take its place, inheriting the killing blow
+	if ragdoll == null and model != null and arena != null:
+		# a soft shove, not a launch: the ragdoll clamps this to 2.0..5.5 and
+		# applies it to the chest alone, so the body topples instead of exploding
+		var push: Vector3 = _death_dir * 1.6 + Vector3(0.0, 0.5, 0.0)
+		ragdoll = RagdollScript.spawn(arena, rig, push, _palette)
+	model.visible = false
+	if shadow_disc != null:
+		shadow_disc.visible = false
+	if ring_node != null:
+		ring_node.visible = false
+	if arc_health != null:
+		arc_health.visible = false
+	if arc_stamina != null:
+		arc_stamina.visible = false
+	# своя смерть — плоским голосом (камера в ~20 м, 3D-голос там глохнет)
+	if is_player:
+		SFXManager.play_front("hit_backstab", -3.0, 0.94)
+	else:
+		SFXManager.play_at("hit_backstab", position + Vector3(0, 1.0, 0), -3.0, 0.94)
+	died.emit(self)
+	if arena != null and arena.has_method("on_fighter_died"):
+		arena.on_fighter_died(self)
+
+
+## Оружие, которым боец бьёт: по нему выбирается звук попадания.
+func sound_weapon_id() -> String:
+	return weapon_kind
+
+
+func is_alive() -> bool:
+	return alive
+
+
+func hp_fraction() -> float:
+	if max_hp <= 0.0:
+		return 0.0
+	return clampf(hp / max_hp, 0.0, 1.0)
+
+
+# ---------------------------------------------------------------- visuals
+
+func _mesh_of(mesh: Mesh, color: Color, pos: Vector3, parent: Node3D) -> MeshInstance3D:
+	var mi = MeshInstance3D.new()
+	mi.mesh = mesh
+	var mat = StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = 0.85
+	mat.metallic = 0.05
+	mi.material_override = mat
+	mi.position = pos
+	parent.add_child(mi)
+	flash_mats.append(mat)
+	_base_colors.append(color)
+	return mi
+
+
+func _capsule(radius_v: float, height_v: float, color: Color, pos: Vector3, parent: Node3D) -> MeshInstance3D:
+	var m = CapsuleMesh.new()
+	m.radius = radius_v
+	m.height = height_v
+	m.radial_segments = 10
+	m.rings = 4
+	return _mesh_of(m, color, pos, parent)
+
+
+func _box(size: Vector3, color: Color, pos: Vector3, parent: Node3D) -> MeshInstance3D:
+	var m = BoxMesh.new()
+	m.size = size
+	return _mesh_of(m, color, pos, parent)
+
+
+func _sphere(radius_v: float, color: Color, pos: Vector3, parent: Node3D) -> MeshInstance3D:
+	var m = SphereMesh.new()
+	m.radius = radius_v
+	m.height = radius_v * 2.0
+	m.radial_segments = 12
+	m.rings = 6
+	return _mesh_of(m, color, pos, parent)
+
+
+func _build_body(cfg: Dictionary) -> void:
+	var trim = Color(str(cfg.get("trim", "d9c8a8")))
+	var weapon_len = float(cfg.get("weapon_len", 0.95))
+
+	weapon_kind = str(cfg.get("weapon", "sword"))
+	weapon_profile = cfg.get("profile", {}) if typeof(cfg.get("profile", {})) == TYPE_DICTIONARY else {}
+	left_mode = str(cfg.get("left", CharacterRig.left_mode_for(weapon_kind)))
+	two_hand = bool(cfg.get("two_hand", left_mode == "grip"))
+	rig = CharacterRig.build(cfg)
+	model = rig["model"]
+	model.scale = Vector3.ONE * body_scale
+	add_child(model)
+
+	torso = rig["torso"]
+	head = rig["head"]
+	leg_l = rig["leg_l"]
+	leg_r = rig["leg_r"]
+	arm_l = rig["arm_l"]
+	arm_r = rig["arm_r"]
+	fore_l = rig["fore_l"]
+	fore_r = rig["fore_r"]
+	cape_node = rig["cape"]
+	weapon_node = rig["weapon_node"]
+	shield_glint = rig.get("shield_glint", null)
+	glint_mat = rig.get("glint_mat", null)
+	shield_node = rig["shield_node"]
+	flash_mats = rig["materials"]
+	_base_colors = rig["base_colors"]
+	_palette = rig.get("palette", {})
+	# The corpse rebuilds the shield from the palette, so the fighter's own board
+	# colour has to travel with it: a dead ally keeps a blue scutum, a dead enemy
+	# the regulation crimson instead of a white slab.
+	if is_ally:
+		_palette["shield"] = Color("1e3a8a")
+	else:
+		_palette["shield"] = WeaponMesh.SCUTUM_RED
+
+	# ---- weapon in the right palm
+	weapon_mat = StandardMaterial3D.new()
+	weapon_mat.albedo_color = Color("b9c6d8")
+	weapon_mat.metallic = 0.85
+	weapon_mat.roughness = 0.26
+	weapon_mat.emission_enabled = true
+	weapon_mat.emission = Color(0, 0, 0)
+	weapon_mat.emission_energy_multiplier = 0.0
+	flash_mats.append(weapon_mat)
+	_base_colors.append(Color("b9c6d8"))
+	WeaponMesh.build_weapon(weapon_kind, weapon_len, weapon_node, weapon_mat, trim)
+
+	# ---- shield in the left hand (round 35: только если левая рука свободна)
+	var has_shield: bool = (shield_capable or is_player) and left_mode == "shield" and not two_hand
+	if has_shield:
+		var shield_style = "parma" if weapon_kind == "trident" or weapon_kind == "bow" else "scutum"
+		var cloth = Color("00000000")
+		if is_player:
+			cloth = Color("b3121a")
+		elif is_ally:
+			cloth = Color("1e3a8a")
+		WeaponMesh.build_shield(shield_style, shield_node, cloth)
+	else:
+		shield_node.visible = false
+	# ---- цестус: накладка на левый кулак, второй рукой бьют так же
+	if left_mode == "fist":
+		var left_hand: Node3D = rig.get("hand_l", null)
+		if left_hand != null:
+			WeaponMesh.build_cestus(left_hand, Color(str(cfg.get("skin", "c9986a"))), trim)
+
+	# ---- contact shadow keeps the fighter planted on the sand
+	shadow_disc = CharacterRig.contact_shadow(radius * 1.15, self)
+
+	# ---- floor arcs under the player (health + stamina)
+	if is_player:
+		_arc_hp_last = -1.0
+		_arc_fury_last = -1.0
+		arc_health = _make_arc(Color("22c55e"), 0.86)
+		arc_stamina = _make_arc(Color("38bdf8"), 1.02)
+
+	# ---- hit ring used for elites / bosses
+	ring_node = Node3D.new()
+	var ring = TorusMesh.new()
+	ring.inner_radius = 0.62
+	ring.outer_radius = 0.72
+	ring.rings = 16
+	ring.ring_segments = 6
+	var rm = MeshInstance3D.new()
+	rm.mesh = ring
+	var rmat = StandardMaterial3D.new()
+	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rmat.albedo_color = Color("ff5a4a")
+	rmat.emission_enabled = true
+	rmat.emission = Color("ff5a4a")
+	rmat.emission_energy_multiplier = 1.4
+	rm.material_override = rmat
+	rm.position = Vector3(0, 0.05, 0)
+	rm.scale = Vector3(1, 0.6, 1)
+	ring_node.add_child(rm)
+	ring_node.visible = elite or is_boss
+	if is_boss:
+		rmat.albedo_color = Color("ffcc4d")
+		rmat.emission = Color("ffcc4d")
+	add_child(ring_node)
+
+	_build_health_bar()
+
+
+func _make_arc(color: Color, radius_v: float) -> MeshInstance3D:
+	var mi = MeshInstance3D.new()
+	var m = StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = color
+	m.emission_enabled = true
+	m.emission = color
+	m.emission_energy_multiplier = 0.9
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	m.render_priority = FxScript.PRIO_ARC
+	mi.mesh = CharacterRig.arc_ribbon(radius_v, 0.11, TAU)
+	mi.position = Vector3(0, FxScript.Y_ARC, 0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	return mi
+
+
+func _update_floor_arcs() -> void:
+	if arc_health == null or arc_stamina == null:
+		return
+	var hp_frac = hp_fraction()
+	if absf(hp_frac - _arc_hp_last) > 0.03:
+		_arc_hp_last = hp_frac
+		arc_health.mesh = CharacterRig.arc_ribbon(0.86, 0.11, TAU * clampf(hp_frac, 0.001, 1.0))
+	var fury_frac = 0.0
+	if is_player and arena != null and arena.player != null:
+		fury_frac = clampf(float(arena.player.fury) / 100.0, 0.0, 1.0)
+	if absf(fury_frac - _arc_fury_last) > 0.03:
+		_arc_fury_last = fury_frac
+		arc_stamina.mesh = CharacterRig.arc_ribbon(1.02, 0.11, TAU * clampf(fury_frac, 0.001, 1.0))
+
+
+func _set_weapon_glow(color: Color, energy: float) -> void:
+	if weapon_mat == null:
+		return
+	weapon_mat.emission = color
+	weapon_mat.emission_energy_multiplier = energy
+
+
+func _build_health_bar() -> void:
+	bar_root = Node3D.new()
+	bar_root.position = Vector3(0, 2.25 + (0.35 if is_boss else 0.0), 0)
+	# the camera is a fixed 75° rig, so the plate simply leans back to face it;
+	# no billboarding means no basis rewrite and no drift of the fill
+	bar_root.rotation_degrees = Vector3(-75.0, 0.0, 0.0)
+	add_child(bar_root)
+	bar_width = 1.45 if is_boss else 1.15
+
+	var quad := QuadMesh.new()
+	quad.size = Vector2(bar_width, 0.17)
+	var plate := MeshInstance3D.new()
+	plate.name = "HealthPlate"
+	plate.mesh = quad
+	bar_mat = ShaderMaterial.new()
+	var shader: Shader = load("res://shaders/health_bar.gdshader") as Shader
+	if shader != null:
+		bar_mat.shader = shader
+	bar_mat.set_shader_parameter("fill", 1.0)
+	bar_mat.set_shader_parameter("tint", _bar_tint())
+	plate.material_override = bar_mat
+	plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bar_root.add_child(plate)
+	bar_fill = plate
+	bar_root.visible = false
+
+
+func _bar_tint() -> Color:
+	if is_boss:
+		return Color("ffcc4d")
+	if is_ally or is_player:
+		return Color("7fd07f")
+	return Color("e0553f")
+
+
+## Re-asserts the bar after the spawn modifiers are applied: max_hp first, then
+## hp, then the UI. Called by the arena right after `configure`.
+func refresh_health_bar() -> void:
+	hp = clampf(hp, 0.0, max_hp)
+	_update_bar()
+
+
+## Fill is a shader uniform, so it always matches hp / max_hp exactly: the old
+## bar scaled a billboarded quad, whose basis is rewritten every frame, and the
+## fill drifted away from the real value.
+func _update_bar() -> void:
+	if bar_mat == null:
+		return
+	var frac: float = hp_fraction()
+	bar_mat.set_shader_parameter("fill", frac)
+	bar_mat.set_shader_parameter("tint", Color("ff7a5a") if frac < 0.34 and not is_boss else _bar_tint())
+	if bar_root != null:
+		bar_root.visible = alive and (not is_player) and (frac < 0.999 or is_boss or is_ally)
+
+
+func _apply_flash() -> void:
+	for i in flash_mats.size():
+		var mat: StandardMaterial3D = flash_mats[i]
+		mat.albedo_color = flash_color
+
+
+## White-hot or orange-red hit flash with a smooth fade. `take_damage` picks the
+## colour; anything else (parry, execute) can call it directly.
+func hit_flash(color: Color, duration: float = FLASH_TIME) -> void:
+	flash_color = color
+	_flash_dur = maxf(0.02, duration)
+	flash_t = _flash_dur
+	_apply_flash()
+
+
+func _clear_flash() -> void:
+	for i in flash_mats.size():
+		var mat: StandardMaterial3D = flash_mats[i]
+		if i < _base_colors.size():
+			mat.albedo_color = _base_colors[i]
+
+
+func flash() -> void:
+	hit_flash(Color(1.0, 0.82, 0.72))
