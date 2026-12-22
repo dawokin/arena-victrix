@@ -66,6 +66,22 @@ jobs:
           test "$(grep -h '^loop=' godot/assets/audio/sfx/*.ogg.import | sort -u)" = "loop=false"
           /tmp/godot-bin --headless --path godot --import 2>&1 | tail -3
 
+      - name: Parse every script and report
+        if: always()
+        run: |
+          set +e
+          : > /tmp/check.log
+          cd godot
+          for f in $(find scripts tools -name '*.gd' | sort); do
+            out=$(timeout 60 /tmp/godot-bin --headless --path . --check-only --script "res://$f" 2>&1)
+            if echo "$out" | grep -qE "SCRIPT ERROR|Parse Error|Compile Error"; then
+              { echo "=== $f"; echo "$out"; } >> /tmp/check.log
+            fi
+          done
+          cd ..
+          echo "--- parse report (non-empty means a script did not compile) ---"
+          cat /tmp/check.log
+
       - name: Headless smoke test
         run: |
           set -o pipefail
@@ -113,14 +129,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ ! -f /tmp/smoke.log ]; then echo "no log"; exit 0; fi
+          cat /tmp/check.log /tmp/smoke.log > /tmp/full.log 2>/dev/null || cp /tmp/smoke.log /tmp/full.log
           gh api repos/${{ github.repository }}/check-runs \
             -f name="smoke-log" \
             -f head_sha="${{ github.sha }}" \
             -f status=completed \
             -f conclusion=neutral \
             -f "output[title]=Headless smoke log" \
-            -f "output[summary]=Full smoke test output" \
-            -F "output[text]=@/tmp/smoke.log" > /dev/null && echo "log published" || echo "log publish failed"
+            -f "output[summary]=Parse report + full smoke test output" \
+            -F "output[text]=@/tmp/full.log" > /dev/null && echo "log published" || echo "log publish failed"
 
   export:
     name: Export Linux build

@@ -81,7 +81,10 @@ func spawn(kind: String, pos: Vector3, opts: Dictionary = {}) -> Node3D:
 	mat.render_priority = int(PRIO.get(key, 12))
 	# у продолговатых следов мягкая кромка из общей точки, у колец и сетки —
 	# честная геометрия, там текстура только размазала бы рисунок
-	mat.albedo_texture = FxScript.soft_dot() if key in ["groove", "trench", "line", "smear", "print", "soot"] else null
+	if key in ["groove", "trench", "line", "smear", "print", "soot"]:
+		mat.albedo_texture = FxScript.soft_dot()
+	else:
+		mat.albedo_texture = null
 	var life: float = clampf(float(opts.get("life", 2.5)), 0.35, 6.0)
 	var hold: float = clampf(float(opts.get("hold", 0.55)), 0.0, 0.95)
 	var grow: float = float(opts.get("grow", 0.0))

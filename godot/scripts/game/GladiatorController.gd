@@ -922,10 +922,10 @@ func _bash_tick(delta: float) -> void:
 func _schedule_landing_print(e) -> void:
 	if arena == null or e == null or not is_instance_valid(e):
 		return
-	var tree := arena.get_tree()
+	var tree: SceneTree = arena.get_tree()
 	if tree == null:
 		return
-	var ref := weakref(e)
+	var ref: WeakRef = weakref(e)
 	tree.create_timer(0.55).timeout.connect(_on_landing_print.bind(ref))
 
 
