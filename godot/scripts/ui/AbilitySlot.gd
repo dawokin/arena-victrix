@@ -54,7 +54,10 @@ var ready_flashes: int = 0
 var _was_cooling: bool = false
 var _flash_tween: Tween = null
 var _pulse_tween: Tween = null
-static var _disc_cache: Texture2D = null
+## Диск «часиков» живёт на слоте, а не в статике: статический ресурс держал бы
+## текстуру живой после выхода из игры (движок пишет тогда «resources still in
+## use at exit»), поэтому каждый слот держит свой 16-килобайтный диск.
+var _disc_tex: Texture2D = null
 
 
 func _ready() -> void:
@@ -133,7 +136,7 @@ func _bind_layers() -> void:
 	_clock.min_value = 0.0
 	_clock.texture_under = null
 	if _clock.texture_progress == null:
-		_clock.texture_progress = disc_texture()
+		_clock.texture_progress = _disc()
 	# 4. таймер по центру
 	_time_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_time_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -178,10 +181,16 @@ func _apply_styles() -> void:
 		_clock.modulate = Color(1, 1, 1, 1)
 
 
-## Тёмный диск «часиков»: генерируется один раз на всю панель (64×64, alpha 0.75).
+## Диск этого слота: 64×64, alpha 0.75, генерируется один раз при сборке.
+func _disc() -> Texture2D:
+	if _disc_tex == null:
+		_disc_tex = disc_texture()
+	return _disc_tex
+
+
+## Тёмный диск «часиков» (64×64, alpha 0.75). Чистая функция: новый ресурс на
+## каждый вызов, чтобы ничто не жило дольше самого слота.
 static func disc_texture(size: int = 64) -> Texture2D:
-	if _disc_cache != null:
-		return _disc_cache
 	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	var c := (float(size) - 1.0) * 0.5
@@ -197,8 +206,7 @@ static func disc_texture(size: int = 64) -> Texture2D:
 				img.set_pixel(x, y, Color(SHADE.r, SHADE.g, SHADE.b, SHADE.a * edge))
 			x += 1
 		y += 1
-	_disc_cache = ImageTexture.create_from_image(img)
-	return _disc_cache
+	return ImageTexture.create_from_image(img)
 
 
 # ------------------------------------------------------------------- API
@@ -312,9 +320,7 @@ func play_ready_flash() -> void:
 			_flash_tween.kill()
 		_flash_tween = create_tween()
 		_flash_tween.tween_property(_flash, "color", Color(1.0, 1.0, 1.0, 0.0), FLASH_TIME)
-		_flash_tween.tween_callback(func() -> void:
-			if _flash != null:
-				_flash.visible = false)
+		_flash_tween.tween_callback(_hide_flash)
 	pivot_offset = size * 0.5
 	scale = Vector2(PULSE_SCALE, PULSE_SCALE)
 	if _pulse_tween != null and _pulse_tween.is_valid():
@@ -323,6 +329,11 @@ func play_ready_flash() -> void:
 	_pulse_tween.set_trans(Tween.TRANS_BACK)
 	_pulse_tween.set_ease(Tween.EASE_OUT)
 	_pulse_tween.tween_property(self, "scale", Vector2.ONE, FLASH_TIME)
+
+
+func _hide_flash() -> void:
+	if _flash != null:
+		_flash.visible = false
 
 
 func _set_cooling_visual(on: bool) -> void:

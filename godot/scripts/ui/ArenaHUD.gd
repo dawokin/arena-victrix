@@ -315,6 +315,8 @@ func _ability_square(spec: Array) -> AbilitySlot:
 		var prepared: TextureRect = Art.icon_picture(icon_name, SLOT_SIDE - SLOT_INSET * 2)
 		if prepared != null:
 			icon = prepared.texture
+			# временный TextureRect нужен только ради текстуры — узел не в дереве
+			prepared.free()
 	var tip := "%s — %s" % [key_text, title]
 	slot.setup(key_text, title, icon, accent_c, tip)
 	slot.tooltip_text = tip
@@ -550,8 +552,11 @@ func _update_slots(run, player, _director) -> void:
 			var icon_name := str(ABILITY_ICONS_BY_ID.get(ability_id, "special"))
 			if str(s.get("icon_name", "")) != icon_name:
 				var prepared: TextureRect = Art.icon_picture(icon_name, SLOT_SIDE - SLOT_INSET * 2)
-				slot.setup(key, title, prepared.texture if prepared != null else null,
-					Color("b98cff"), _slot_tip(key, title, ability_id))
+				var icon_tex: Texture2D = null
+				if prepared != null:
+					icon_tex = prepared.texture
+					prepared.free()
+				slot.setup(key, title, icon_tex, Color("b98cff"), _slot_tip(key, title, ability_id))
 				s["icon_name"] = icon_name
 		var entry: Dictionary = snapshot.get(key, {})
 		var left: float = float(entry.get("left", 0.0))

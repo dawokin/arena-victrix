@@ -1657,7 +1657,7 @@ func _run() -> void:
 		_check(probe_slot.charge_mode and label.text == "50%",
 			"the berserk slot shows a charge, not a countdown")
 		probe_slot.queue_free()
-		await _frames(1)
+		await _frames(2)
 
 	# --- round 34: HUD кормит слоты снимком откатов из контроллера
 	if training != null and training.player != null and training.hud != null:
