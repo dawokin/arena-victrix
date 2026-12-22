@@ -1,7 +1,4 @@
-  FAIL compiles: res://scripts/game/ProceduralAnimator.gd
-  FAIL all 51 scripts compile
-  FAIL the shield faces the enemy, convex side out (dot -0.83)
-  FAIL the shield hangs in front of the chest (-0.22 m ahead, 0.12 m aside)
-  FAIL shield board is anchored in front of the chest: (0.061355, 1.134331, 0.239554)
-  FAIL combat idle lowers the hips: 0.9200000166893
-  FAIL the fighter owns a procedural animator
+  FAIL the grip holds through the swing (0.70)
+=== checks: 681 failures: 1 ===
+FAILED: the grip holds through the swing (0.70)
+SMOKE TEST FAILED
