@@ -35,28 +35,29 @@ WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using th
 WARNING: DoF blur is only available when using the Forward+ or Mobile renderers.
      at: camera_attributes_set_dof_blur (servers/rendering/storage/camera_attributes_storage.cpp:70)
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
-[MUSIC] state=COMBAT track=Tavern Mud-Pit Brawl.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=COMBAT track=Arena Victrix Combat.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
-[MUSIC] state=COMBAT track=Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
-[SFX] play_at brazier_burn @ (-8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
+[MUSIC] state=COMBAT track=Roman Naval Battle.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 [SFX] play_at brazier_burn @ (8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
 [SFX] play_at brazier_burn @ (8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
 [SFX] play_at brazier_burn @ (8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
-[SFX] play_at brazier_burn @ (8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
-[SFX] play_at swing_light @ (1.8, 0.0, -2.3) -10.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (-8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
+[SFX] play_at swing_light @ (0.9, 0.0, -4.9) -10.0 dB (world voice playing=true)
 [SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (0.0, 0.0, -0.8) -10.0 dB (world voice playing=true)
+[SFX] play_at swing_light @ (1.2, 0.0, -3.8) -10.0 dB (world voice playing=true)
 [SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (-0.7, 0.0, -1.0) -10.0 dB (world voice playing=true)
+[SFX] play_at swing_light @ (-0.6, 0.0, 0.0) -10.0 dB (world voice playing=true)
 [SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at swing_light @ (0.2, 0.0, -1.5) -10.0 dB (world voice playing=true)
+[SFX] play_at swing_light @ (0.3, 0.0, 0.6) -10.0 dB (world voice playing=true)
 [SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
+[SFX] play_at swing_light @ (0.5, 0.0, -0.6) -10.0 dB (world voice playing=true)
+[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
   shot user://shots/03-arena.png 1600x900 err=0
 telegraph shot: parry arc verts=408 progress=0.92 wedge verts=147 kind=1 trail points=5
   shot user://shots/08-telegraph.png 1600x900 err=0
-REPORT meshes=1638
-REPORT camera pos=(-0.60036, 16.5, 11.31152) rot_deg=(-54.0, 0.0, 0.0) fov=42.0054740905762
-REPORT player pos=(-0.602317, 0.0, -3.726437) scale=(1.0, 1.0, 1.0) visible=true
+REPORT meshes=1648
+REPORT camera pos=(-0.52089, 16.5, 12.22559) rot_deg=(-54.0, 0.0, 0.0) fov=42.2000198364258
+REPORT player pos=(-0.626447, 0.0, -2.931689) scale=(1.0, 1.0, 1.0) visible=true
 REPORT player mesh count=207
    player mesh PlayerRing local_size=(1.6, 0.14, 1.6) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.045, 0.0)
    player mesh PlayerChevron local_size=(0.34, 0.22, 0.12) scale=(1.0, 1.0, 1.0) pos=(0.0, 2.72, 0.0)
@@ -260,7 +261,7 @@ REPORT player mesh count=207
    player mesh CapeFold3_1 local_size=(0.03, 0.2668, 0.02) scale=(1.0, 1.0, 1.0) pos=(0.1079, -0.1334, 0.012)
    player mesh CapeHem local_size=(0.555, 0.035, 0.03) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.27, 0.02)
    player mesh @MeshInstance3D@1682 local_size=(1.334, 0.005, 1.334) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.017, 0.0)
-   player mesh @MeshInstance3D@1683 local_size=(1.829197, 0.00001, 1.828616) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.023, 0.0)
+   player mesh @MeshInstance3D@1683 local_size=(1.829881, 0.00001, 1.785187) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.023, 0.0)
    player mesh @MeshInstance3D@1684 local_size=(0.110019, 0.00001, 0.006754) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.023, 0.0)
    player mesh @MeshInstance3D@1685 local_size=(1.44, 0.086603, 1.44) scale=(1.0, 0.6, 1.0) pos=(0.0, 0.05, 0.0)
    player mesh HealthPlate local_size=(1.15, 0.17, 0.0) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.0)
@@ -276,22 +277,22 @@ REPORT run wave=1 training=false loc={ "id": "colosseum", "order": 0, "name": { 
    biggest @MeshInstance3D@1377 vol=65 gpos=(-30.06077, 2.5, 11.40055) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
    biggest @MeshInstance3D@1376 vol=65 gpos=(-28.46741, 2.5, 14.94085) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
   shot user://shots/04-pause.png 1600x900 err=0
+[SFX] play_at swing_light @ (12.0, 0.0, 12.6) -10.0 dB (world voice playing=true)
 [SFX] play_at brazier_burn @ (8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
   shot user://shots/06-rig.png 1600x900 err=0
-[SFX] play_at swing_light @ (-2.1, 0.0, -10.1) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
   shot user://shots/10-stance.png 1600x900 err=0
 11-block glint: visible=true alpha=1.00
   shot user://shots/11-block.png 1600x900 err=0
   shot user://shots/09-bash.png 1600x900 err=0
-[SFX] play_at hit_backstab @ (0.0, 1.0, -7.8) -3.0 dB (world voice playing=true)
-[SFX] play_at crowd_cheer @ (0.0, 0.0, -7.8) -8.0 dB (world voice playing=true)
-[SFX] play_at swing_light @ (0.0, 0.0, -7.8) -10.0 dB (world voice playing=true)
-[SFX] play_at swing_light @ (-0.3, 0.0, -7.4) -10.0 dB (world voice playing=true)
-[SFX] play_at swing_light @ (-1.6, 0.0, -10.1) -10.0 dB (world voice playing=true)
-  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(0.623958, 0.110578, -7.344876) victim_pos=(-0.022677, 0.0, -7.821931)
+[SFX] play_at hit_backstab @ (0.0, 1.0, -8.400001) -3.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (0.0, 0.0, -8.400001) -8.0 dB (world voice playing=true)
+[SFX] play_at swing_light @ (0.0, 0.0, -8.1) -10.0 dB (world voice playing=true)
+[SFX] play_at swing_light @ (2.3, 0.0, -10.1) -10.0 dB (world voice playing=true)
+[SFX] play_at swing_light @ (1.5, 0.0, -9.400001) -10.0 dB (world voice playing=true)
+[SFX] play_at swing_light @ (-0.8, 0.0, -9.3) -10.0 dB (world voice playing=true)
+  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(0.647972, 0.112507, -8.018879) victim_pos=(0.006948, 0.0, -8.401291)
   shot user://shots/07-ragdoll.png 1600x900 err=0
-[SFX] play_at swing_light @ (-0.6, 0.0, -10.4) -10.0 dB (world voice playing=true)
+[SFX] play_at swing_light @ (-1.8, 0.0, -8.8) -10.0 dB (world voice playing=true)
   shot user://shots/05-overhead.png 1600x900 err=0
 === shots: 12 ===
 WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
