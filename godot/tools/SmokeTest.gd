@@ -3755,6 +3755,10 @@ func _run() -> void:
 		if RigData.left_mode_for(str(gw)) != str(grips[gw]):
 			grip_bad.append("%s=%s" % [gw, RigData.left_mode_for(str(gw))])
 	_check(grip_bad.is_empty(), "the left hand follows the weapon (shield / grip / fist) %s" % str(grip_bad))
+	var lab_shove: float = float(ArsenalData.get_weapon("labrys").get("shove", 0.0))
+	var fist_shove: float = float(ArsenalData.get_weapon("cestus").get("shove", 0.0))
+	_check(lab_shove > fist_shove * 2.0,
+		"a labrys shoves what a fist cannot (%.1f vs %.1f m/s)" % [lab_shove, fist_shove])
 	_check(ArsenalData.get_weapon("labrys")["two_hand"] and not ArsenalData.get_weapon("labrys")["shield"]
 			and not ArsenalData.get_weapon("cestus")["shield"]
 			and ArsenalData.get_weapon("hasta")["shield"],
