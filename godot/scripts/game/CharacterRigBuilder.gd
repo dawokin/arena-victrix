@@ -42,6 +42,32 @@ const BLOCK_LEFT_ARM := Vector3(5.0, -6.0, -40.0)
 const BLOCK_LEFT_FORE := Vector3(-95.0, 0.0, -20.0)
 const BLOCK_RIGHT_ARM := Vector3(40.0, -6.0, 0.0)
 const BLOCK_RIGHT_FORE := Vector3(-60.0, 0.0, -30.0)
+
+# ---------------------------------------------------------------- противовес
+# Round 34: щит — не декорация на левой руке, а противовес клинку. Пока правая
+# рука уводит меч назад, левая выносит доску вперёд-вправо и прикрывает корпус;
+# в момент контакта доска уходит назад-влево и освобождает дугу клинка. Позы
+# живут здесь, рядом со стойкой и блоком, чтобы рег и аниматор читали одни и те
+# же числа. Оси те же, что у стойки: X — вперёд/назад, Z — приведение к корпусу
+# (отрицательное) и отведение в сторону (положительное).
+## замах справа→налево: щит выведен вперёд и вправо, по дуге перед грудью
+const COUNTER_COVER_ARM := Vector3(-4.0, -4.0, -36.0)
+const COUNTER_COVER_FORE := Vector3(-92.0, 0.0, -14.0)
+## контакт справа→налево: щит энергично отведён назад и влево, плечо развёрнуто
+const COUNTER_SWING_ARM := Vector3(34.0, 6.0, -4.0)
+const COUNTER_SWING_FORE := Vector3(-112.0, -12.0, -6.0)
+## замах слева→направо: щит отведён в сторону от будущей дуги
+const COUNTER_OPEN_ARM := Vector3(26.0, 2.0, -12.0)
+const COUNTER_OPEN_FORE := Vector3(-104.0, -6.0, -8.0)
+## контакт слева→направо: щит подтянут к груди и вверх — баланс скручивания
+const COUNTER_TUCK_ARM := Vector3(8.0, -8.0, -46.0)
+const COUNTER_TUCK_FORE := Vector3(-126.0, 6.0, -14.0)
+## вихрь (Q): доска прижата к левому плечу и боку — компактный силуэт
+const COUNTER_HUG_ARM := Vector3(26.0, 0.0, -20.0)
+const COUNTER_HUG_FORE := Vector3(-128.0, 0.0, -4.0)
+## выход из вихря: инерция отводит доску в сторону, плечо раскрывается
+const COUNTER_KICK_ARM := Vector3(14.0, 4.0, 6.0)
+const COUNTER_KICK_FORE := Vector3(-100.0, -8.0, 0.0)
 ## Round 32: the socket is derived from a fixed REFERENCE pose, never from the
 ## live stance. Attacks were authored against this hand position, so re-posing
 ## the stance must not re-aim every swing in the game.

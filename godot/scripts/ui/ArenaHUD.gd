@@ -6,6 +6,9 @@ const Ui = preload("res://scripts/ui/Ui.gd")
 const Art = preload("res://scripts/ui/UiArt.gd")
 const Arsenal = preload("res://scripts/data/Arsenal.gd")
 const Waves = preload("res://scripts/data/Waves.gd")
+## Round 34: слот панели способностей — отдельная сцена, а не код в HUD.
+const AbilitySlotScene = preload("res://scenes/ui/AbilitySlot.tscn")
+const Slot = preload("res://scripts/ui/AbilitySlot.gd")
 
 var arena = null
 var root: Control
@@ -248,8 +251,21 @@ func _build_right_panel() -> PanelContainer:
 ## One ability square. Everything is layered on the same 64 x 64 rect — the
 ## icon fills it, the cooldown shades it, the hot key sits in the corner — so no
 ## text container can ever squeeze the artwork into a strip.
-const SLOT_SIDE := 64
+const SLOT_SIDE := 68
 const SLOT_INSET := 4
+## Длинные описания живут в тултипе: на слоте 68 px помещается только клавиша,
+## иконка и таймер, а «Круговой шквал 360°, режущий всех вокруг» — нет.
+const ABILITY_ICONS_BY_ID := {
+	"whirlwind": "special",
+	"war_cry": "rage_jump",
+	"seismic_slam": "shove",
+	"pilum_volley": "throw",
+	"testudo": "block",
+	"bloodthirst": "revive",
+	"sand_blast": "net",
+	"greek_fire": "throw",
+	"rally_conscripts": "allies",
+}
 
 
 func _build_bottom_bar() -> Control:
@@ -285,71 +301,26 @@ func _build_bottom_bar() -> Control:
 	return center
 
 
-## A single layered square: panel, icon, cooldown shade, hot key.
-func _ability_square(spec: Array) -> Control:
-	var accent_c: Color = spec[2]
+## Round 34 — слот панели: переиспользуемая сцена `AbilitySlot.tscn`.
+## HUD только передаёт ключ, иконку, акцент и тултип; слои (подложка, иконка,
+## радиальные «часики», таймер, бейдж, вспышка) живут в самой сцене.
+func _ability_square(spec: Array) -> AbilitySlot:
 	var key_text := str(spec[0])
 	var title := str(spec[1])
-	var slot = Control.new()
-	slot.custom_minimum_size = Vector2(SLOT_SIDE, SLOT_SIDE)
-	slot.size_flags_vertical = Control.SIZE_SHRINK_END
-	slot.mouse_filter = Control.MOUSE_FILTER_STOP
-	slot.tooltip_text = "%s — %s" % [key_text, title]
-
-	var bg = Panel.new()
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bg_style = Ui.sb(Color(0.055, 0.045, 0.032, 0.72),
-		Color(accent_c.r * 0.6, accent_c.g * 0.6, accent_c.b * 0.6, 0.8), 1, 6)
-	bg.add_theme_stylebox_override("panel", bg_style)
-	slot.add_child(bg)
-
-	# the artwork owns the whole square, inset by four pixels: never squeezed
-	var glyph: TextureRect = Art.icon_picture(str(spec[3]), SLOT_SIDE - SLOT_INSET * 2)
-	glyph.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	glyph.offset_left = SLOT_INSET
-	glyph.offset_top = SLOT_INSET
-	glyph.offset_right = -SLOT_INSET
-	glyph.offset_bottom = -SLOT_INSET
-	glyph.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	glyph.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	glyph.size_flags_horizontal = Control.SIZE_FILL
-	glyph.size_flags_vertical = Control.SIZE_FILL
-	slot.add_child(glyph)
-
-	# cooldown: a shade that drains from the top as the ability comes back
-	var shade := ColorRect.new()
-	shade.color = Color(0.02, 0.015, 0.01, 0.55)
-	shade.anchor_left = 0.0
-	shade.anchor_right = 1.0
-	shade.anchor_top = 1.0
-	shade.anchor_bottom = 1.0
-	shade.offset_left = 1.0
-	shade.offset_right = -1.0
-	shade.offset_top = 0.0
-	shade.offset_bottom = 0.0
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	slot.add_child(shade)
-
-	# the hot key: 10 px, dark outline, bottom-right corner, over the picture
-	var key_l = Ui.label(key_text, 10, Color(1.0, 0.94, 0.82))
-	key_l.add_theme_color_override("font_outline_color", Color(0.04, 0.03, 0.02, 0.95))
-	key_l.add_theme_constant_override("outline_size", 4)
-	key_l.anchor_left = 1.0
-	key_l.anchor_right = 1.0
-	key_l.anchor_top = 1.0
-	key_l.anchor_bottom = 1.0
-	key_l.offset_left = -40.0
-	key_l.offset_right = -4.0
-	key_l.offset_top = -18.0
-	key_l.offset_bottom = -1.0
-	key_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	key_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	slot.add_child(key_l)
-
+	var accent_c: Color = spec[2]
+	var icon_name := str(spec[3])
+	var slot: AbilitySlot = AbilitySlotScene.instantiate()
+	var icon: Texture2D = null
+	if icon_name != "":
+		var prepared: TextureRect = Art.icon_picture(icon_name, SLOT_SIDE - SLOT_INSET * 2)
+		if prepared != null:
+			icon = prepared.texture
+	var tip := "%s — %s" % [key_text, title]
+	slot.setup(key_text, title, icon, accent_c, tip)
+	slot.tooltip_text = tip
 	slot_labels.append({
-		"key": key_text, "title": title, "cl": slot, "glyph": glyph,
-		"shade": shade, "peak": 0.0, "ready": true,
+		"key": key_text, "title": title, "cl": slot, "slot": slot,
+		"icon_name": icon_name, "ready": true,
 	})
 	return slot
 
@@ -552,77 +523,70 @@ func _update_contract(run) -> void:
 	contract_box.add_child(Ui.label(reward, 10, Color("fbbf24")))
 
 
-## Drives the eight squares: the cooldown shade drains as the ability comes
-## back, the glyph greys out while it is unavailable, and the tooltip carries
-## the long description that used to be printed inside the card.
+## Round 34 — ведёт восемь слотов. Все откаты приходят одним снимком из
+## контроллера (`cooldown_snapshot()`), поэтому HUD не знает, откуда взялось
+## число: он только передаёт `(time_left, max_cooldown)` в слот, а тот сам
+## рисует «часики», формат таймера и вспышку готовности.
 func _update_slots(run, player, _director) -> void:
+	if run == null:
+		return
+	var snapshot: Dictionary = {}
+	if player != null and is_instance_valid(player) and player.has_method("cooldown_snapshot"):
+		snapshot = player.cooldown_snapshot()
 	var i = 0
 	while i < slot_labels.size():
 		var s: Dictionary = slot_labels[i]
 		var key = str(s["key"])
 		var title = str(s["title"])
-		var text = ""
-		var ready := true
-		var cd := 0.0
-		if player != null and is_instance_valid(player):
-			if key == "Q":
-				cd = float(player.special_cd)
-			elif key == "E":
-				if run.abilities.size() > 0:
-					title = Arsenal.ability_name(str(run.abilities[0]))
-					cd = float(player.ability_cd[0])
-				else:
-					ready = false
-			elif key == "R":
-				if run.abilities.size() > 1:
-					title = Arsenal.ability_name(str(run.abilities[1]))
-					cd = float(player.ability_cd[1])
-				else:
-					ready = false
-			elif key == "SHIFT":
-				cd = float(player.dash_cd)
-			elif key == "G":
-				cd = float(player.shove_cd)
-			elif key == "F":
-				cd = 0.0
-				text = "%d%%" % int(float(player.fury))
-				ready = float(player.fury) >= 100.0
-			elif key == "LMB":
-				cd = float(player.attack_timer)
-			elif key == "RMB":
-				# round 32: the board is a timed tap now, so the square shows the
-				# arm cocking again instead of a hold that never ended
-				if player.shield != null:
-					cd = float(player.shield.cooldown_t)
-					if player.shield.raise_fraction() > 0.01:
-						cd = 0.0
-		if cd > 0.001:
-			ready = false
-		if not ready and text == "":
-			text = "%.1f" % cd if cd > 0.001 else Loc.t("hud.locked")
-		if text == "":
-			text = Loc.t("hud.ready") if ready else ""
-		var glyph: TextureRect = s["glyph"]
-		var shade: ColorRect = s["shade"]
-		# the shade keeps the shape of the longest cooldown this slot has shown,
-		# so it drains smoothly instead of jumping when the timer restarts
-		var peak: float = maxf(float(s["peak"]), cd)
-		s["peak"] = peak
-		var frac := 0.0
-		if cd > 0.001 and peak > 0.001:
-			frac = clampf(cd / peak, 0.0, 1.0)
-		shade.offset_top = -SLOT_SIDE * frac
-		shade.visible = frac > 0.02
-		glyph.modulate = Color(1, 1, 1, 1) if ready else Color(0.58, 0.54, 0.48, 0.92)
-		var panel: Control = s["cl"]
-		var tip := "%s — %s" % [key, title]
-		if not ready and cd > 0.001:
-			tip += "  ·  %.1f" % cd
-		panel.tooltip_text = tip
+		var slot: AbilitySlot = s["slot"]
+		# слоты E и R живут на драфте: имя, иконка и описание приходят из Arsen.
+		var ability_id := ""
+		if key == "E" and run.abilities.size() > 0:
+			ability_id = str(run.abilities[0])
+		elif key == "R" and run.abilities.size() > 1:
+			ability_id = str(run.abilities[1])
+		if ability_id != "":
+			title = Arsenal.ability_name(ability_id)
+			var icon_name := str(ABILITY_ICONS_BY_ID.get(ability_id, "special"))
+			if str(s.get("icon_name", "")) != icon_name:
+				var prepared: TextureRect = Art.icon_picture(icon_name, SLOT_SIDE - SLOT_INSET * 2)
+				slot.setup(key, title, prepared.texture if prepared != null else null,
+					Color("b98cff"), _slot_tip(key, title, ability_id))
+				s["icon_name"] = icon_name
+		var entry: Dictionary = snapshot.get(key, {})
+		var left: float = float(entry.get("left", 0.0))
+		var total: float = float(entry.get("max", 1.0))
+		var locked: bool = bool(entry.get("locked", false))
+		if locked:
+			# слот без выбранной способности: пустая плашка и подпись «заблокировано»
+			slot.set_locked()
+			slot.tooltip_text = "%s — %s" % [key, Loc.t("hud.locked")]
+			s["title"] = title
+			s["ready"] = false
+			i += 1
+			continue
+		if key == "F" and entry.has("charge"):
+			slot.update_charge(float(entry["charge"]), total)
+		else:
+			slot.update_cooldown(left, total)
+		slot.tooltip_text = _slot_tip(key, title, ability_id)
 		s["title"] = title
-		s["ready"] = ready
-		s["cd_text"] = text
+		s["ready"] = bool(slot.is_ready())
 		i += 1
+
+
+## Тултип слота: клавиша, название, длинное описание способности и подсказка
+## о состоянии. Всё длинное живёт здесь, а не на 68-пиксельной иконке.
+func _slot_tip(key: String, title: String, ability_id: String) -> String:
+	var tip := "%s — %s" % [key, title]
+	if ability_id != "":
+		var ab: Dictionary = Arsenal.get_ability(ability_id)
+		var desc := str(Loc.l(ab.get("desc", "")))
+		if desc != "":
+			tip += "\n" + desc
+		if ab.has("cooldown"):
+			tip += "\n" + Loc.tf("hud.cooldown", ["%.0f" % float(ab["cooldown"])])
+	return tip
 
 
 func _update_hints(run) -> void:

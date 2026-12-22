@@ -1576,26 +1576,111 @@ func _run() -> void:
 			var compact := slots.size() == 8
 			var gloss := false
 			var tooltips := true
+			var clocks := 0
+			var badges := 0
 			for s in slots:
-				var slot: Control = s["cl"]
-				if absf(slot.custom_minimum_size.x - 64.0) > 0.5 \
-						or absf(slot.custom_minimum_size.y - 64.0) > 0.5:
+				var slot: AbilitySlot = s["cl"]
+				if absf(slot.custom_minimum_size.x - AbilitySlot.SLOT_SIZE) > 0.5 \
+						or absf(slot.custom_minimum_size.y - AbilitySlot.SLOT_SIZE) > 0.5:
 					compact = false
-				var glyph: TextureRect = s["glyph"]
+				var layers: Dictionary = slot.debug_layers()
+				var glyph: TextureRect = layers["icon"]
 				if glyph.stretch_mode != TextureRect.STRETCH_KEEP_ASPECT_CENTERED \
 						or glyph.expand_mode != TextureRect.EXPAND_IGNORE_SIZE:
 					compact = false
-				var bg := slot.get_child(0) as Panel
+				if absf(glyph.offset_left - AbilitySlot.ICON_INSET) > 0.5:
+					compact = false
+				var bg := layers["frame"] as Panel
 				var box := bg.get_theme_stylebox("panel") as StyleBoxFlat if bg != null else null
 				if box != null and absf(box.bg_color.a - 0.72) < 0.03:
 					gloss = true
-				if not (s["shade"] is ColorRect):
-					compact = false
+				var clock := layers["clock"] as TextureProgressBar
+				if clock != null and clock.fill_mode == TextureProgressBar.FILL_CLOCKWISE:
+					clocks += 1
+				var badge := layers["badge"] as PanelContainer
+				if badge != null and (layers["badge_label"] as Label) != null \
+						and str((layers["badge_label"] as Label).text) == str(s["key"]):
+					badges += 1
 				if not str(slot.tooltip_text).contains("—"):
 					tooltips = false
-			_check(compact, "eight compact 72 px ability squares, no tall cards")
+			_check(compact, "eight compact %d px ability slots, no tall cards" % int(AbilitySlot.SLOT_SIZE))
 			_check(gloss, "the ability bar is translucent (alpha 0.72): the sand reads through")
 			_check(tooltips, "the long ability text moved into a hover tooltip")
+			_check(clocks == 8, "every slot carries a radial cooldown clock (%d/8)" % clocks)
+			_check(badges == 8, "every slot carries its hot-key badge (%d/8)" % badges)
+
+	# --- round 34: AbilitySlot — слои, радиальные «часики», формат таймера, вспышка
+	print("phase: ability slot")
+	_check(ResourceLoader.exists("res://scenes/ui/AbilitySlot.tscn"),
+		"the ability slot is its own reusable scene")
+	var slot_scene: PackedScene = load("res://scenes/ui/AbilitySlot.tscn") if ResourceLoader.exists(
+		"res://scenes/ui/AbilitySlot.tscn") else null
+	var probe_slot: AbilitySlot = slot_scene.instantiate() if slot_scene != null else null
+	_check(probe_slot != null, "AbilitySlot.tscn instantiates")
+	if probe_slot != null:
+		add_child(probe_slot)
+		await _frames(1)
+		probe_slot.setup("Q", "Whirl", null, Ui.GOLD, "Q \u2014 Whirl")
+		var layers: Dictionary = probe_slot.debug_layers()
+		var clock: TextureProgressBar = layers["clock"]
+		var icon: TextureRect = layers["icon"]
+		var label: Label = layers["time_label"]
+		var flash: ColorRect = layers["flash"]
+		_check(clock != null and clock.fill_mode == TextureProgressBar.FILL_CLOCKWISE
+			and absf(clock.step - 0.01) < 0.0001 and clock.texture_progress != null,
+			"the clock fills clockwise over a generated dark disc")
+		_check(icon != null and absf(icon.offset_left - 4.0) < 0.01 and absf(icon.offset_top - 4.0) < 0.01,
+			"the icon is inset 4 px from the frame and never cropped")
+		_check(AbilitySlot.format_time(5.2) == "6" and AbilitySlot.format_time(3.0) == "3",
+			"above 2.5 s the timer ceil()s to whole seconds: 5.2 -> 6, 3.0 -> 3")
+		_check(AbilitySlot.format_time(2.4) == "2.4" and AbilitySlot.format_time(0.42) == "0.4",
+			"the last seconds read as tenths: 2.4 and 0.4")
+		_check(AbilitySlot.format_time(0.0) == "", "a ready slot shows no digits")
+		probe_slot.update_cooldown(4.0, 6.0)
+		_check(probe_slot.cooling and absf(clock.value - 4.0) < 0.01 and absf(clock.max_value - 6.0) < 0.01,
+			"update_cooldown() drives value/max_value from the snapshot")
+		_check(label.text == "4" and label.visible, "the label prints 4 on an exact 4 s cooldown")
+		_check(icon.modulate.is_equal_approx(AbilitySlot.ICON_COOLING),
+			"the icon is dimmed to 0.45 while the ability cools")
+		probe_slot.update_cooldown(1.8, 6.0)
+		_check(label.text == "1.8", "the same slot reads 1.8 a moment later")
+		var flashes_before: int = probe_slot.ready_flashes
+		probe_slot.update_cooldown(0.0, 6.0)
+		_check(probe_slot.ready_flashes == flashes_before + 1, "coming off cooldown fires the ready flash")
+		_check(not probe_slot.cooling and icon.modulate.is_equal_approx(AbilitySlot.ICON_READY)
+			and not clock.visible, "a ready slot: full-colour icon, clock off")
+		_check(flash.visible, "the white flash covers the slot the moment it is ready")
+		await _wait(0.25)
+		_check(not flash.visible and absf(probe_slot.scale.x - 1.0) < 0.01,
+			"the flash fades to nothing and the pulse settles at 1.0")
+		probe_slot.update_charge(0.5, 100.0)
+		_check(probe_slot.charge_mode and label.text == "50%",
+			"the berserk slot shows a charge, not a countdown")
+		probe_slot.queue_free()
+		await _frames(1)
+
+	# --- round 34: HUD кормит слоты снимком откатов из контроллера
+	if training != null and training.player != null and training.hud != null:
+		var ply34 = training.player
+		ply34.special_cd = 5.0
+		ply34._special_cd_max = 5.0
+		ply34.dash_cd = 0.0
+		ply34.fury = 64.0
+		training.hud._update_slots(training.run, ply34, training.director)
+		var by_key := {}
+		for sl in training.hud.slot_labels:
+			by_key[str(sl["key"])] = sl
+		var q_slot: AbilitySlot = by_key["Q"]["cl"]
+		var q_clock: TextureProgressBar = q_slot.debug_layers()["clock"]
+		_check(q_slot.cooling and absf(q_clock.value - 5.0) < 0.35
+			and absf(q_clock.max_value - 5.0) < 0.05,
+			"the Q slot mirrors the special cooldown (%.1f / %.1f s)" % [q_clock.value, q_clock.max_value])
+		var f_slot: AbilitySlot = by_key["F"]["cl"]
+		_check(f_slot.charge_mode and f_slot.debug_time_text() == "64%",
+			"the berserk slot packs fury into a charge (64%)")
+		ply34.special_cd = 0.0
+		ply34.fury = 0.0
+		training.hud._update_slots(training.run, ply34, training.director)
 
 	# --- round 20: shield charge, parry shockwave, executions, weight
 	print("phase: heavy combat")
@@ -2176,6 +2261,62 @@ func _run() -> void:
 		var arm_b29: Vector3 = (ply29.rig["arm_r"] as Node3D).rotation_degrees
 		_check(arm_a29.distance_to(arm_b29) < 10.0 and arm_a29.distance_to(RigData.STANCE_RIGHT_ARM) > 15.0,
 			"the held blade breathes in place (%.1f° of drift)" % arm_a29.distance_to(arm_b29))
+
+		# --- round 34: противовес щита на каждом такте удара -------------------
+		var w_pose: Dictionary = anim29._attack_pose("windup", w29, w29, h29, 1, 1)
+		var s_pose: Dictionary = anim29._attack_pose("strike", s29, w29, h29, 1, 1)
+		var r_pose: Dictionary = anim29._attack_pose("recovery_hold", 0.12, w29, h29, 1, 1)
+		var c_pose: Dictionary = anim29._attack_pose("combo_window", 0.12, w29, h29, 1, 1)
+		var phases_keyed := w_pose.has("arm_l") and w_pose.has("board") \
+			and s_pose.has("arm_l") and s_pose.has("board") \
+			and r_pose.has("arm_l") and r_pose.has("board") \
+			and c_pose.has("arm_l") and c_pose.has("board")
+		_check(phases_keyed, "the shield arm is keyed in coil, contact, hold and window")
+		var cover_off: Vector3 = w_pose["board"]
+		var swing_off: Vector3 = s_pose["board"]
+		_check(swing_off.z < cover_off.z - 0.08 and swing_off.x > cover_off.x + 0.08,
+			"the right-to-left blow throws the board back and out (%.2f m back, %.2f m wide)"
+			% [cover_off.z - swing_off.z, swing_off.x - cover_off.x])
+		var mirror_pose: Dictionary = anim29._attack_pose("strike", s29, w29, h29, 1, -1)
+		var m_off: Vector3 = mirror_pose["board"]
+		_check(m_off.y > 0.05 and m_off.x < 0.0 and m_off.distance_to(swing_off) > 0.15,
+			"the left-to-right blow tucks the board to the chest (+%.2f m up, %.2f m in)"
+			% [m_off.y, absf(m_off.x)])
+		var hold_gap_l: float = Vector3(r_pose["arm_l"]).distance_to(Vector3(w_pose["arm_l"]))
+		_check(hold_gap_l > 10.0 and Vector3(c_pose["board"]).distance_to(Vector3(r_pose["board"])) < 0.12,
+			"the retracted board holds through the window instead of snapping home (%.0f°)"
+			% hold_gap_l)
+		# живой прогон: доска реально уезжает от груди между замахом и контактом
+		var st34 := {"state": "windup", "state_t": w29, "windup": w29, "recover": h29,
+			"combo": 1, "combo_side": 1, "return_t": 0.0, "yaw": 0.0,
+			"vel": Vector3.ZERO, "max_speed": 5.0, "blocking": false}
+		var k34 := 0
+		while k34 < 8:
+			anim29.update(0.016, st34)
+			k34 += 1
+		var shield_node: Node3D = ply29.rig["shield_node"] as Node3D
+		var wind_pos: Vector3 = shield_node.global_position
+		st34["state"] = "strike"
+		st34["state_t"] = s29
+		k34 = 0
+		while k34 < 8:
+			anim29.update(0.016, st34)
+			k34 += 1
+		var hit_pos: Vector3 = shield_node.global_position
+		var travel: float = wind_pos.distance_to(hit_pos)
+		_check(travel > 0.06, "the scutum itself travels %.2f m from the coil to the contact" % travel)
+		var counter: Dictionary = anim29.shield_counter()
+		_check(Vector3(counter["offset"]).z < -0.03 and absf(float(counter["yaw"])) > 1.0,
+			"the board lags the hand with a live counterweight offset (%.2f m back)"
+			% absf(Vector3(counter["offset"]).z))
+		st34["state"] = "idle"
+		st34["state_t"] = 0.0
+		k34 = 0
+		while k34 < 40:
+			anim29.update(0.016, st34)
+			k34 += 1
+		var rest_off: Vector3 = Vector3(anim29.shield_counter()["offset"])
+		_check(rest_off.length() < 0.06, "at rest the counterweight offset dies out (%.2f m)" % rest_off.length())
 		ply29._set_state("idle")
 		ply29.combo = 0
 		ply29.combo_side = 1

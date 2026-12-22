@@ -22,6 +22,9 @@ var _special_arc: float = 360.0
 var _special_reach: float = 2.4
 var _special_knock: float = 20.0
 var _special_stun: float = 0.5
+## Максимумы откатов для радиальной индикации (см. `cooldown_snapshot`).
+var _attack_lock_max: float = ATTACK_LOCK_MAX
+var _special_cd_max: float = 1.0
 var shield: PlayerShieldComponent = null
 var ability_cd: Array = [0.0, 0.0]
 var shove_cd: float = 0.0
@@ -72,6 +75,12 @@ var _exec_done: bool = false
 const BASH_TIME := 0.28
 const BASH_REACH := 2.2
 const BASH_COOLDOWN := 2.6
+## Round 34: полные откаты, которые Action Bar показывает радиальным «часикам».
+## Хранятся константами (а не пиками за сессию), чтобы круг всегда означал одно
+## и то же: полный оборот = способность полностью восстановилась.
+const DASH_COOLDOWN := 1.1
+const SHOVE_COOLDOWN := 3.0
+const ATTACK_LOCK_MAX := 0.35
 const EXEC_HP := 0.25
 const EXEC_REACH := 3.2
 const EXEC_TIME := 0.32
@@ -459,7 +468,8 @@ func _finish_return() -> void:
 	var speed_up: float = 1.0
 	if arena != null and arena.has_method("buff_attack_speed"):
 		speed_up = maxf(0.2, float(arena.buff_attack_speed()))
-	attack_timer = clampf(attack_cd * 0.4 / speed_up, 0.0, 0.35)
+	attack_timer = clampf(attack_cd * 0.4 / speed_up, 0.0, ATTACK_LOCK_MAX)
+	_attack_lock_max = maxf(0.05, attack_timer)
 
 
 func anim_side() -> int:
@@ -468,6 +478,45 @@ func anim_side() -> int:
 
 func anim_return() -> float:
 	return return_t if state == "return_idle" else 0.0
+
+
+## Round 34 — один снимок всех откатов для Action Bar.
+##
+## `left` — сколько секунд ещё ждать, `max` — полная длительность отката
+## (её и берёт радиальный индикатор как `max_value`), `charge` — доля заряда
+## для способностей, которые копятся, а не остывают (Берсерк: ярость 0..100).
+## HUD больше не разбирает восемь веток `if` по клавишам: он спрашивает этот
+## словарь, поэтому новая способность появляется в панели одной строкой.
+func cooldown_snapshot() -> Dictionary:
+	var out: Dictionary = {}
+	out["LMB"] = {"left": maxf(0.0, attack_timer), "max": maxf(0.05, _attack_lock_max)}
+	var shield_left: float = 0.0
+	if shield != null:
+		shield_left = maxf(0.0, float(shield.cooldown_t))
+		if float(shield.raise_fraction()) > 0.01:
+			shield_left = 0.0
+	out["RMB"] = {"left": shield_left, "max": PlayerShieldComponent.RECOVER_TIME}
+	out["SHIFT"] = {"left": maxf(0.0, dash_cd), "max": DASH_COOLDOWN}
+	out["Q"] = {"left": maxf(0.0, special_cd), "max": maxf(0.05, _special_cd_max)}
+	out["G"] = {"left": maxf(0.0, shove_cd),
+		"max": SHOVE_COOLDOWN * (float(run.shove_cd_mult) if run != null else 1.0)}
+	var cd_mult: float = float(run.cd_mult) if run != null else 1.0
+	var keys := ["E", "R"]
+	var slot := 0
+	while slot < keys.size():
+		var key: String = keys[slot]
+		var entry := {"left": 0.0, "max": 1.0, "locked": true}
+		if run != null and run.abilities.size() > slot:
+			var ab: Dictionary = Arsenal.get_ability(str(run.abilities[slot]))
+			entry["locked"] = false
+			entry["left"] = maxf(0.0, float(ability_cd[slot]))
+			entry["max"] = maxf(0.05, float(ab.get("cooldown", 10.0)) * cd_mult)
+		out[key] = entry
+		slot += 1
+	# Берсерк не остывает: он наполняется яростью, поэтому панель показывает
+	# не «часики», а долю заряда (обратное заполнение — см. AbilitySlot).
+	out["F"] = {"left": 0.0, "max": 100.0, "charge": clampf(fury, 0.0, 100.0) / 100.0}
+	return out
 
 
 ## Round 30 — the gladiator's eyes are on the cursor. If the mouse leaves the
@@ -672,7 +721,7 @@ func _try_dash(move: Vector3) -> void:
 		dir = to_aim.normalized()
 	if dir.length_squared() < 0.01:
 		return
-	dash_cd = 1.1
+	dash_cd = DASH_COOLDOWN
 	invuln_t = 0.34
 	_set_state("dash")
 	state_t = 0.0
@@ -878,6 +927,7 @@ func _try_special() -> void:
 		return
 	var sp: Dictionary = run.special()
 	special_cd = float(sp["cooldown"]) * run.cd_mult
+	_special_cd_max = maxf(0.05, special_cd)
 	_special_dmg = float(sp["damage"]) * run.dmg_mult
 	if berserk_t > 0.0:
 		_special_dmg *= 1.3
@@ -1102,7 +1152,7 @@ func _try_berserk() -> void:
 func _try_shove() -> void:
 	if shove_cd > 0.0:
 		return
-	shove_cd = 3.0 * run.shove_cd_mult
+	shove_cd = SHOVE_COOLDOWN * run.shove_cd_mult
 	_cast("shove", 0.30)
 	var reach = 2.4
 	var dir = forward()
