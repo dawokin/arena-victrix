@@ -255,6 +255,23 @@ const SLOT_SIDE := 68
 const SLOT_INSET := 4
 ## Длинные описания живут в тултипе: на слоте 68 px помещается только клавиша,
 ## иконка и таймер, а «Круговой шквал 360°, режущий всех вокруг» — нет.
+## Round 35 — иконка Q-слота на каждый спецудар. Слот больше не «висит» на
+## одном рисунке: взял лабрис — увидел вихрь, взял трезубец — увидел сеть.
+const SPECIAL_ICONS := {
+	"hook_rend": "backstab",
+	"lance_charge": "dash",
+	"net_catch": "net",
+	"hangman_whirl": "special",
+	"seismic_slam": "shove",
+	"uppercut": "attack",
+	"shield_bash": "block",
+	"whirl_edge": "special",
+	"spear_sweep": "counterattack",
+	"blade_flurry": "attack",
+	"quake_slam": "shove",
+	"reaper_sweep": "special",
+}
+
 const ABILITY_ICONS_BY_ID := {
 	"whirlwind": "special",
 	"war_cry": "rage_jump",
@@ -543,6 +560,26 @@ func _update_slots(run, player, _director) -> void:
 		var slot: AbilitySlot = s["slot"]
 		# слоты E и R живут на драфте: имя, иконка и описание приходят из Arsen.
 		var ability_id := ""
+		var q_special: Dictionary = {}
+		if key == "Q":
+			# Round 35: Q — это спецудар ТЕКУЩЕГО оружия. Сменил оружие в
+			# забеге — слот сам переоденется: имя, иконка, цвет, подсказка.
+			q_special = run.special()
+			var sp_id := str(q_special.get("id", ""))
+			var sp_name := str(Loc.l(q_special.get("name", {})))
+			if sp_name != "":
+				title = sp_name
+			var q_icon := str(SPECIAL_ICONS.get(sp_id, "special"))
+			if str(s.get("icon_name", "")) != q_icon or str(s.get("special_id", "")) != sp_id:
+				var q_prep: TextureRect = Art.icon_picture(q_icon, SLOT_SIDE - SLOT_INSET * 2)
+				var q_tex: Texture2D = null
+				if q_prep != null:
+					q_tex = q_prep.texture
+					q_prep.free()
+				var q_accent := Color(str(q_special.get("ring", "ffb066")))
+				slot.setup(key, title, q_tex, q_accent, _slot_tip(key, title, "", q_special))
+				s["icon_name"] = q_icon
+				s["special_id"] = sp_id
 		if key == "E" and run.abilities.size() > 0:
 			ability_id = str(run.abilities[0])
 		elif key == "R" and run.abilities.size() > 1:
@@ -574,7 +611,7 @@ func _update_slots(run, player, _director) -> void:
 			slot.update_charge(float(entry["charge"]), total)
 		else:
 			slot.update_cooldown(left, total)
-		slot.tooltip_text = _slot_tip(key, title, ability_id)
+		slot.tooltip_text = _slot_tip(key, title, ability_id, q_special)
 		if key == "F":
 			# Берсерк копится яростью: тултип показывает, сколько уже набрано
 			slot.tooltip_text += "\n" + Loc.tf("hud.charge",
@@ -586,8 +623,15 @@ func _update_slots(run, player, _director) -> void:
 
 ## Тултип слота: клавиша, название, длинное описание способности и подсказка
 ## о состоянии. Всё длинное живёт здесь, а не на 68-пиксельной иконке.
-func _slot_tip(key: String, title: String, ability_id: String) -> String:
+func _slot_tip(key: String, title: String, ability_id: String,
+		special: Dictionary = {}) -> String:
 	var tip := "%s — %s" % [key, title]
+	if not special.is_empty():
+		var sp_desc := str(Loc.l(special.get("desc", {})))
+		if sp_desc != "":
+			tip += "\n" + sp_desc
+		if special.has("cooldown"):
+			tip += "\n" + Loc.tf("hud.cooldown", ["%.0f" % float(special["cooldown"])])
 	if ability_id != "":
 		var ab: Dictionary = Arsenal.get_ability(ability_id)
 		var desc := str(Loc.l(ab.get("desc", "")))

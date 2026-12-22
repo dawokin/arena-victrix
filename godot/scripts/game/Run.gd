@@ -234,9 +234,14 @@ func apply_boon(id: String) -> void:
 			berserk_bonus += 2.0
 		"phoenix":
 			phoenix = true
-		"weapon_hasta", "weapon_twin", "weapon_hammer", "weapon_falx":
-			weapon_id = str(def.get("weapon", weapon_id))
 		_:
+			# Round 35: любая карта оружия просто подменяет id — десять
+			# стволов арсенала больше не требуют правки этого match.
+			if str(def.get("kind", "")) == "weapon":
+				var wid := str(def.get("weapon", ""))
+				if wid != "" and wid != weapon_id:
+					weapon_id = wid
+				return
 			if str(def.get("kind", "")) == "ability":
 				var aid = str(def.get("ability", ""))
 				if aid == "":

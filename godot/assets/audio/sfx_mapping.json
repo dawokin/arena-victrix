@@ -1,0 +1,38 @@
+{
+  "_comment": "Round 35 - единая карта звуков Arsenal Victrix. Всё, что играет в бою, берётся отсюда: SFXManager читает файл при старте и строит по нему таблицы замахов, попаданий и способностей. Файлы лежат в res://assets/audio/sfx/*.ogg, имена - без расширения.",
+  "weapons": {
+    "falcata": {"swing": "swing_light", "hit": "hit_slash", "heavy": "swing_heavy"},
+    "hasta": {"swing": "swing_light", "hit": "hit_pierce", "heavy": "swing_heavy"},
+    "trident": {"swing": "swing_light", "hit": "hit_pierce", "heavy": "swing_heavy"},
+    "labrys": {"swing": "swing_heavy", "hit": "hit_slash", "heavy": "swing_heavy"},
+    "mace": {"swing": "swing_heavy", "hit": "hit_blunt", "heavy": "swing_heavy"},
+    "cestus": {"swing": "swing_light", "hit": "hit_blunt", "heavy": "swing_heavy"},
+    "gladius": {"swing": "swing_light", "hit": "hit_slash", "heavy": "swing_heavy"},
+    "twin_blades": {"swing": "swing_light", "hit": "hit_slash", "heavy": "swing_heavy"},
+    "war_hammer": {"swing": "swing_heavy", "hit": "hit_blunt", "heavy": "swing_heavy"},
+    "great_falx": {"swing": "swing_heavy", "hit": "hit_slash", "heavy": "swing_heavy"},
+    "sword": {"swing": "swing_light", "hit": "hit_slash", "heavy": "swing_heavy"},
+    "dagger": {"swing": "swing_light", "hit": "hit_slash", "heavy": "swing_heavy"},
+    "spear": {"swing": "swing_light", "hit": "hit_pierce", "heavy": "swing_heavy"},
+    "pike": {"swing": "swing_light", "hit": "hit_pierce", "heavy": "swing_heavy"},
+    "axe": {"swing": "swing_heavy", "hit": "hit_slash", "heavy": "swing_heavy"},
+    "hammer": {"swing": "swing_heavy", "hit": "hit_blunt", "heavy": "swing_heavy"},
+    "greatsword": {"swing": "swing_heavy", "hit": "hit_slash", "heavy": "swing_heavy"},
+    "fist": {"swing": "swing_light", "hit": "hit_blunt", "heavy": "swing_heavy"},
+    "bow": {"swing": "swing_light", "hit": "hit_pierce", "heavy": "swing_heavy"}
+  },
+  "specials": {
+    "hook_rend": {"cast": "swing_heavy", "hit": "hit_slash", "db": -2.0},
+    "lance_charge": {"cast": "swing_light", "hit": "hit_pierce", "db": -2.0},
+    "net_catch": {"cast": "net_grapple", "hit": "hit_pierce", "db": -2.0},
+    "hangman_whirl": {"cast": "swing_heavy", "hit": "hit_blunt", "db": -1.0},
+    "seismic_slam": {"cast": "swing_heavy", "hit": "hit_blunt", "db": -1.0},
+    "uppercut": {"cast": "swing_light", "hit": "hit_blunt", "db": -2.0},
+    "whirl_edge": {"cast": "brazier_burn", "hit": "hit_slash", "db": -2.0},
+    "shield_bash": {"cast": "brazier_burn", "hit": "hit_slash", "db": -2.0},
+    "spear_sweep": {"cast": "swing_heavy", "hit": "hit_pierce", "db": -2.0},
+    "blade_flurry": {"cast": "swing_light", "hit": "hit_slash", "db": -2.0},
+    "quake_slam": {"cast": "swing_heavy", "hit": "hit_blunt", "db": -1.0},
+    "reaper_sweep": {"cast": "swing_heavy", "hit": "hit_slash", "db": -2.0}
+  }
+}

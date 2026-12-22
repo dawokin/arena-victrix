@@ -90,6 +90,38 @@ const WEAPON_AIM_GUARD_POLE := Vector3(-0.35, 0.62, 0.70)   # shaft: up 38°, ou
 ## hip and canted outboard so a centred board never sits on the point.
 const WEAPON_AIM_BLOCK := Vector3(-0.55, 0.30, 0.78)
 const POLE_WEAPONS := ["hasta", "trident", "spear", "pike"]
+## Round 35 — стойки для не-щитовых рук.
+##   BOX_*  — боксёрская стойка цестуса: оба кулака у подбородка;
+##   GRIP_* — двуручный хват: правая кисть у бедра, левая выдвинута на древко.
+## Аниматор берёт их как базу, когда левая рука занята не щитом; позы ударов
+## по-прежнему приходят из таблиц оружия.
+const BOX_GUARD_RIGHT_ARM := Vector3(44.0, -18.0, 14.0)
+const BOX_GUARD_RIGHT_FORE := Vector3(-116.0, -6.0, 0.0)
+const BOX_GUARD_LEFT_ARM := Vector3(38.0, -12.0, 12.0)
+const BOX_GUARD_LEFT_FORE := Vector3(-122.0, -6.0, 0.0)
+const GRIP_RIGHT_ARM := Vector3(30.0, -14.0, 10.0)
+const GRIP_RIGHT_FORE := Vector3(-92.0, -4.0, 0.0)
+const GRIP_LEFT_ARM := Vector3(6.0, -30.0, 8.0)
+const GRIP_LEFT_FORE := Vector3(-38.0, -6.0, 0.0)
+## Round 35 — кто держит древко двумя руками, а кто выходит на кулаках.
+## Эти два списка — единственный источник истины: риг, аниматор и контроллер
+## спрашивают `left_mode_for()`, поэтому хват не может разойтись между ними.
+const TWO_HAND_KINDS := ["labrys", "trident", "great_falx", "war_hammer",
+	"greatsword", "axe", "hammer", "maul", "pike"]
+const CESTUS_KINDS := ["cestus", "fist", "unarmed", "caestus"]
+
+
+static func left_mode_for(kind: String) -> String:
+	var k := kind.to_lower()
+	if k in CESTUS_KINDS:
+		return "fist"
+	if k in TWO_HAND_KINDS:
+		return "grip"
+	return "shield"
+
+
+static func is_two_handed(kind: String) -> bool:
+	return left_mode_for(kind) == "grip"
 const WEAPON_FLAT := Vector3(-1.0, 0.0, 0.0)     # blade flat faces the sword side
 const SHIELD_FACE := Vector3(0.18, 0.04, 1.0)    # scutum canted 10° off the chest
 const SHIELD_UP := Vector3(0.0, 1.0, 0.0)
@@ -875,14 +907,29 @@ static func build(cfg: Dictionary) -> Dictionary:
 	#                  way);
 	#   grip_block   — the wrist cant of the tap block, blade drawn back behind
 	#                  the hip and canted outboard.
-	var pole: bool = str(cfg.get("weapon", "sword")).to_lower() in POLE_WEAPONS
+	var weapon_kind_now := str(cfg.get("weapon", "sword")).to_lower()
+	var left_mode := str(cfg.get("left", left_mode_for(weapon_kind_now)))
+	var two_hand := bool(cfg.get("two_hand", left_mode == "grip"))
+	# Round 35 — хват в сокете. Каждый профиль оружия задаёт свой доворот кисти
+##  (фальката загибает остриё вперёд, копьё выравнивает древко, булава
+##  опускает навершие). Это жёсткий поворот оружия в кулаке: он одинаков для
+##  стойки, блока и удара, поэтому не ломает ни одну позу из таблиц.
+	var grip_cant := Basis()
+	var grip_cfg: Variant = cfg.get("grip", {})
+	if typeof(grip_cfg) == TYPE_DICTIONARY:
+		var gd: Dictionary = grip_cfg
+		grip_cant = Basis.from_euler(Vector3(
+			deg_to_rad(float(gd.get("pitch", 0.0))),
+			deg_to_rad(float(gd.get("yaw", 0.0))),
+			deg_to_rad(float(gd.get("roll", 0.0)))))
+	var pole: bool = weapon_kind_now in POLE_WEAPONS
 	var aim := WEAPON_AIM
 	# round 32: the guard and the block aim square to the arm, derived from the
 	# very Euler chain the socket is built from (a shaft keeps its own cant)
 	var aim_guard: Vector3 = WEAPON_AIM_GUARD_POLE if pole else \
 		_square_to_arm(WEAPON_AIM_GUARD, STANCE_RIGHT_ARM, STANCE_RIGHT_FORE)
 	weapon_node.basis = _socket_basis(REF_RIGHT_ARM, REF_RIGHT_FORE,
-		aim, WEAPON_FLAT)
+		aim, WEAPON_FLAT) * grip_cant
 	var rest: Quaternion = weapon_node.basis.get_rotation_quaternion()
 	var guard_basis: Basis = _socket_basis(STANCE_RIGHT_ARM, STANCE_RIGHT_FORE,
 		aim_guard, WEAPON_FLAT)
@@ -942,6 +989,9 @@ static func build(cfg: Dictionary) -> Dictionary:
 		"crest_segs": head.get_meta("crest_segs", []),
 		"weapon_node": weapon_node,
 		"weapon_basis": weapon_node.basis,
+		"grip_cant": grip_cant,
+		"two_hand": two_hand,
+		"left_mode": left_mode,
 		"grip_guard": grip_guard,
 		"grip_block": grip_block,
 		"aim_guard": aim_guard,

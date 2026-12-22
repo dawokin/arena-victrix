@@ -151,6 +151,17 @@ const TRIGGERS := [
 	{"event": "phoenix_revive", "sound": "ui_economy", "owner": "GladiatorController", "space": "3d", "db": -1.0},
 ]
 
+## Round 35 — карта звуков оружия и спецударов лежит в данных, а не в коде:
+## `res://assets/audio/sfx_mapping.json`. Её читает `_load_mapping()`, а если
+## файла нет (обрезанная сборка) — остаются таблицы констант выше, поэтому
+## звук никогда не пропадает целиком.
+const MAPPING_PATH := "res://assets/audio/sfx_mapping.json"
+
+var mapping_ok: bool = false
+var mapping_source: String = ""
+var _map_weapons: Dictionary = {}
+var _map_specials: Dictionary = {}
+
 var _ui_pool: Array[AudioStreamPlayer] = []
 var _front_pool: Array[AudioStreamPlayer] = []
 var _world_pool: Array[AudioStreamPlayer3D] = []
@@ -173,6 +184,7 @@ func _ready() -> void:
 	ensure_buses()
 	_build_pool()
 	_load_library()
+	_load_mapping()
 	apply_volume()
 	report_library()
 
@@ -342,6 +354,137 @@ func swing_for_player(weapon_id: String, combo: int = 0) -> String:
 	if combo >= 3:
 		return "swing_heavy"
 	return swing_sound(weapon_id)
+
+
+# ------------------------------------------------------ карта звуков (JSON)
+
+## Читает `assets/audio/sfx_mapping.json`. Формат:
+##   { "weapons": { "<id оружия>": {"swing": "<id звука>", "hit": "...",
+##                                 "heavy": "..."} },
+##     "specials": { "<id спецудара>": {"cast": "...", "hit": "...",
+##                                      "db": -2.0} } }
+## Любой промах в файле не ломает игру: битый JSON — предупреждение в лог и
+## работающие таблицы констант.
+func _load_mapping() -> void:
+	_map_weapons = {}
+	_map_specials = {}
+	mapping_ok = false
+	mapping_source = MAPPING_PATH
+	var parsed: Variant = null
+	# 1) как ресурс: так файл находится и в экспортированной сборке
+	if ResourceLoader.exists(MAPPING_PATH):
+		var res: Resource = load(MAPPING_PATH)
+		if res is JSON:
+			parsed = (res as JSON).data
+	# 2) как текст: редактор и `godot --path` видят исходник напрямую
+	if parsed == null and FileAccess.file_exists(MAPPING_PATH):
+		parsed = JSON.parse_string(FileAccess.get_file_as_string(MAPPING_PATH))
+	if typeof(parsed) != TYPE_DICTIONARY:
+		_log("mapping: %s is missing or not valid JSON, using the built-in tables" % MAPPING_PATH)
+		return
+	var root: Dictionary = parsed
+	var weapons: Variant = root.get("weapons", {})
+	if typeof(weapons) == TYPE_DICTIONARY:
+		for id in (weapons as Dictionary).keys():
+			var entry: Variant = (weapons as Dictionary)[id]
+			if typeof(entry) == TYPE_DICTIONARY:
+				_map_weapons[str(id).to_lower()] = entry
+	var specials: Variant = root.get("specials", {})
+	if typeof(specials) == TYPE_DICTIONARY:
+		for id in (specials as Dictionary).keys():
+			var entry2: Variant = (specials as Dictionary)[id]
+			if typeof(entry2) == TYPE_DICTIONARY:
+				_map_specials[str(id).to_lower()] = entry2
+	# каждая запись обязана указывать на реально загруженный поток
+	var bad: Array = []
+	for wid in _map_weapons.keys():
+		for slot in ["swing", "hit"]:
+			var snd := str((_map_weapons[wid] as Dictionary).get(slot, ""))
+			if snd == "" or not _cache.has(_resolve(snd)):
+				bad.append("%s.%s=%s" % [wid, slot, snd])
+	for sid in _map_specials.keys():
+		for slot2 in ["cast", "hit"]:
+			var snd2 := str((_map_specials[sid] as Dictionary).get(slot2, ""))
+			if snd2 == "" or not _cache.has(_resolve(snd2)):
+				bad.append("%s.%s=%s" % [sid, slot2, snd2])
+	mapping_ok = bad.is_empty()
+	_log("mapping: %s -> %d weapons, %d specials%s" %
+		["json", _map_weapons.size(), _map_specials.size(),
+		"" if mapping_ok else (", unresolved: " + str(bad))])
+
+
+## Звук замаха конкретного оружия по карте (с фолбэком на таблицы).
+func mapped_swing(weapon_id: String, combo: int = 0) -> String:
+	var w := weapon_id.to_lower()
+	if combo >= 3:
+		var heavy_entry: Dictionary = _map_weapons.get(w, {})
+		var hv := str(heavy_entry.get("heavy", "swing_heavy"))
+		if _cache.has(_resolve(hv)):
+			return hv
+		return "swing_heavy"
+	if _map_weapons.has(w):
+		var snd := str((_map_weapons[w] as Dictionary).get("swing", ""))
+		if snd != "" and _cache.has(_resolve(snd)):
+			return snd
+	return swing_sound(w)
+
+
+## Звук попадания конкретного оружия по карте.
+func mapped_hit(weapon_id: String) -> String:
+	var w := weapon_id.to_lower()
+	if _map_weapons.has(w):
+		var snd := str((_map_weapons[w] as Dictionary).get("hit", ""))
+		if snd != "" and _cache.has(_resolve(snd)):
+			return snd
+	return hit_sound(w)
+
+
+## Спецудар: `slot` — "cast" (замах/бросок) или "hit" (контакт).
+func mapped_special(special_id: String, slot: String) -> String:
+	var sid := special_id.to_lower()
+	if _map_specials.has(sid):
+		var snd := str((_map_specials[sid] as Dictionary).get(slot, ""))
+		if snd != "" and _cache.has(_resolve(snd)):
+			return snd
+	return "swing_heavy" if slot == "cast" else "hit_slash"
+
+
+## Громкость спецудара из карты (по умолчанию −2 дБ).
+func mapped_special_db(special_id: String) -> float:
+	var sid := special_id.to_lower()
+	if _map_specials.has(sid):
+		return float((_map_specials[sid] as Dictionary).get("db", -2.0))
+	return -2.0
+
+
+# ---------------------------------------------------- публичный API раунда 35
+
+## Замах оружия игрока. Плоский фронт-голос: свои удары не глушит камера.
+func play_weapon_swing(weapon_id: String, combo: int = 0, volume_db: float = -4.0,
+		pitch: float = 1.0) -> void:
+	play_front(mapped_swing(weapon_id, combo), volume_db if combo < 3 else -2.0, pitch)
+
+
+## Попадание оружием игрока.
+func play_weapon_hit(weapon_id: String, volume_db: float = -2.0, pitch: float = 1.0) -> void:
+	play_front(mapped_hit(weapon_id), volume_db, pitch)
+
+
+## Спецудар: замах (`slot = "cast"`) или контакт (`slot = "hit"`).
+func play_ability(special_id: String, slot: String = "hit", volume_db: float = 0.0,
+		pitch: float = 1.0) -> void:
+	var db: float = mapped_special_db(special_id) if volume_db == 0.0 else volume_db
+	play_front(mapped_special(special_id, slot), db, pitch)
+
+
+func play_weapon_swing_at(weapon_id: String, pos: Vector3, volume_db: float = -4.0,
+		pitch: float = 1.0, combo: int = 0) -> void:
+	play_at(mapped_swing(weapon_id, combo), pos, volume_db, pitch)
+
+
+func play_weapon_hit_at(weapon_id: String, pos: Vector3, volume_db: float = -2.0,
+		pitch: float = 1.0) -> void:
+	play_at(mapped_hit(weapon_id), pos, volume_db, pitch)
 
 
 # ------------------------------------------------------------ проигрывание

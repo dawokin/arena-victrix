@@ -98,6 +98,31 @@ const LIST := [
 		"desc": {"ru": "Дуга 220° и сильное кровотечение", "en": "A 220° arc and heavy bleeding"},
 	},
 	{
+		"id": "weapon_falcata", "kind": "weapon", "weapon": "falcata", "max": 1, "accent": "e8b04a",
+		"title": {"ru": "Фальката", "en": "Falcata"},
+		"desc": {"ru": "Агрессивный низкий хват: крюк рвёт щиты и подтягивает врагов", "en": "An aggressive low grip: the hook pierces shields and drags foes in"},
+	},
+	{
+		"id": "weapon_trident", "kind": "weapon", "weapon": "trident", "max": 1, "accent": "cfe0ff",
+		"title": {"ru": "Трезубец", "en": "Trident"},
+		"desc": {"ru": "Двуручный хват, три зубца и сеть, что приковывает на 2 с", "en": "Two-handed, three prongs and a net that pins for 2s"},
+	},
+	{
+		"id": "weapon_labrys", "kind": "weapon", "weapon": "labrys", "max": 1, "accent": "d96a4a",
+		"title": {"ru": "Лабрис", "en": "Labrys"},
+		"desc": {"ru": "Двуручный топор: широкий разворот и вихрь палача на 360°", "en": "A two-handed axe: wide sweeps and a 360° hangman's whirl"},
+	},
+	{
+		"id": "weapon_mace", "kind": "weapon", "weapon": "mace", "max": 1, "accent": "b7a05a",
+		"title": {"ru": "Булава", "en": "Mace"},
+		"desc": {"ru": "Тяжёлый хват у пятки: удар о песок оглушает всех в 3 м", "en": "A heavy end-grip: the sand-slam stuns everyone within 3m"},
+	},
+	{
+		"id": "weapon_cestus", "kind": "weapon", "weapon": "cestus", "max": 1, "accent": "ffd2b0",
+		"title": {"ru": "Цестус", "en": "Cestus"},
+		"desc": {"ru": "Кулачный бой: самый быстрый темп и апперкот, что подбрасывает", "en": "Fist fighting: the fastest tempo and an uppercut that launches"},
+	},
+	{
 		"id": "ability_whirlwind", "kind": "ability", "ability": "whirlwind", "max": 3, "accent": "f0b64b",
 		"title": {"ru": "Вихрь клинков", "en": "Whirlwind"},
 		"desc": {"ru": "Способность [E]: круговой шквал", "en": "Ability [E]: a circular storm"},

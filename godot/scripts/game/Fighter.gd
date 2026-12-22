@@ -7,6 +7,7 @@ const WeaponMesh = preload("res://scripts/game/WeaponMeshBuilder.gd")
 const Animator = preload("res://scripts/game/ProceduralAnimator.gd")
 const RagdollScript = preload("res://scripts/game/Ragdoll.gd")
 const FxScript = preload("res://scripts/game/Fx.gd")
+const ArsenalData = preload("res://scripts/data/Arsenal.gd")
 
 signal died(fighter)
 
@@ -24,6 +25,9 @@ var radius: float = 0.55
 var attack_range: float = 2.2
 var attack_arc: float = 100.0
 var attack_windup: float = 0.6
+## Round 35: how long the STRIKE beat lasts for THIS body — the animator's
+## explosion scales with it, so 0 (unset) falls back to the old 75 ms.
+var attack_strike: float = 0.0
 var attack_recover: float = 0.7
 var attack_cd: float = 1.5
 var telegraph_driven: bool = false
@@ -42,7 +46,16 @@ var state_t: float = 0.0
 var attack_timer: float = 0.0
 var stun_t: float = 0.0
 var slow_t: float = 0.0
+const HOP_GRAVITY := 22.0
+
 var slow_factor: float = 1.0
+## Round 35: 0 = free, > 0 = planted by a net (still able to swing).
+var root_t: float = 0.0
+## Round 35: подброс — вертикальная скорость тела для сейсмического удара и
+## апперкота. Живёт на МОДЕЛИ, а не на `position`: логика боя остаётся на
+## песке, а рэгдолл-подобный полёт виден.
+var hop_y: float = 0.0
+var hop_vel: float = 0.0
 var bleed_t: float = 0.0
 var bleed_dps: float = 0.0
 var invuln_t: float = 0.0
@@ -105,6 +118,11 @@ var _fade_t: float = 0.0
 var rig: Dictionary = {}
 var animator = null
 var weapon_kind: String = "sword"
+## Round 35 — профиль оружия из Arsenal (темп, хват, шлейф, спецудар) и то,
+## чем занята левая рука: щит, древко или второй кулак.
+var weapon_profile: Dictionary = {}
+var left_mode: String = "shield"
+var two_hand: bool = false
 ## Which blow of the three-hit chain is next (1..3). The animator turns it into
 ## the right cut: right-to-left, the reverse, or the overhead finisher.
 var attack_index: int = 1
@@ -186,6 +204,16 @@ func _tick_timers(delta: float) -> void:
 		stun_t = maxf(0.0, stun_t - delta)
 		if stun_t <= 0.0 and state == "stagger":
 			_set_state("idle")
+	if root_t > 0.0:
+		root_t = maxf(0.0, root_t - delta)
+	if hop_vel > 0.0 or hop_y > 0.0:
+		hop_y = maxf(0.0, hop_y + hop_vel * delta)
+		hop_vel -= HOP_GRAVITY * delta
+		if hop_y <= 0.0:
+			hop_y = 0.0
+			hop_vel = 0.0
+		if model != null and alive:
+			model.position.y = hop_y
 	if slow_t > 0.0:
 		slow_t = maxf(0.0, slow_t - delta)
 		if slow_t <= 0.0:
@@ -264,6 +292,15 @@ func anim_side() -> int:
 	return 0
 
 
+## Round 35 — длительность фазы STRIKE у этого бойца. Аниматор растягивает
+## «взрыв» клинка ровно на неё, поэтому кулачный удар в 0.05 с не режется
+## пополам, а лабрис в 0.09 с не успевает «схлопнуться».
+func anim_strike() -> float:
+	# Round 35: у врага и у гейм-мастера фаза удара одна — базовая;
+	# игрок подменяет её темпом текущего оружия (см. GladiatorController).
+	return attack_strike if attack_strike > 0.0 else 0.075
+
+
 ## How far the blade has walked home during RETURN_TO_IDLE, 0..1.
 func anim_return() -> float:
 	return 0.0
@@ -293,7 +330,7 @@ func _apply_bleed(delta: float) -> void:
 
 
 func _move(delta: float) -> void:
-	if stun_t > 0.0:
+	if stun_t > 0.0 or root_t > 0.0:
 		desired_vel = Vector3.ZERO
 	var speed_mul = slow_factor
 	if berserk_t > 0.0:
@@ -312,7 +349,7 @@ func _animate(delta: float) -> void:
 		return
 	_update_trail(delta)
 	if animator == null:
-		animator = Animator.new(rig, weapon_kind, is_player, is_ally)
+		animator = Animator.new(rig, weapon_kind, is_player, is_ally, weapon_profile)
 	animator.update(delta, {
 		"state": state,
 		"state_t": state_t,
@@ -321,6 +358,7 @@ func _animate(delta: float) -> void:
 		"max_speed": move_speed,
 		"yaw": yaw,
 		"windup": attack_windup,
+		"strike": anim_strike(),
 		"recover": attack_recover,
 		"berserk": berserk_t > 0.0,
 		"alive": alive,
@@ -370,8 +408,14 @@ func _update_trail(delta: float) -> void:
 		return
 	# only the blow itself leaves a smear: during the wind-up the blade is held
 	# still, and a trail there read as a solid pink wedge hanging off the sword
-	var swinging := (state == "strike" and state_t < TRAIL_SWING) \
-		or (state == "special" and special_kind == "whirl")
+	var swinging := (state == "strike" and state_t < TRAIL_SWING)
+	if state == "special" and special_kind != "net":
+		# Round 35: лента идёт ровно там, где идёт лезвие — от начала удара
+		# спецудара до его конца, а не «пока стоит сцена special».
+		var tl: Dictionary = ArsenalData.special_timeline(special_kind)
+		var from_t: float = float(tl["charge"])
+		var to_t: float = from_t + float(tl["strike"])
+		swinging = state_t >= from_t and state_t <= to_t
 	var i = 0
 	while i < _trail.size():
 		var pt: Array = _trail[i]
@@ -401,6 +445,12 @@ func trail_color() -> Color:
 		# round 32: the whirl paints a gold ring around the waist
 		return Color("ffd27a")
 	if is_player:
+		# Round 35: у каждого ствола свой след — фальката багровая, трезубец
+		# ледяной, лабрис багряно-золотой.
+		if weapon_profile.has("trail"):
+			var trd: Variant = weapon_profile["trail"]
+			if typeof(trd) == TYPE_DICTIONARY and (trd as Dictionary).has("color"):
+				return Color(str((trd as Dictionary)["color"]))
 		return Color("fff3c4")
 	if is_ally:
 		return Color("9fd8ff")
@@ -587,6 +637,13 @@ func on_parried(_by) -> void:
 	stun(0.9)
 
 
+## Round 35 — подброс: тело получает вертикальный импульс и падает обратно.
+func launch(power: float) -> void:
+	if power <= 0.0:
+		return
+	hop_vel = maxf(hop_vel, power)
+
+
 func stun(seconds: float) -> void:
 	if seconds <= 0.0:
 		return
@@ -594,6 +651,13 @@ func stun(seconds: float) -> void:
 	blocking = false
 	_set_state("stagger")
 	state_t = 0.0
+
+
+## Round 35 — сеть. `root` не станит: боец продолжает драться, но с места не
+## сходит, пока сеть на нём. Отдельно от `slow`, потому что `slow` уже
+## ограничен снизу множителем 0.15 и до нуля его не опустить.
+func root(seconds: float) -> void:
+	root_t = maxf(root_t, seconds)
 
 
 func slow(seconds: float, factor: float) -> void:
@@ -731,6 +795,9 @@ func _build_body(cfg: Dictionary) -> void:
 	var weapon_len = float(cfg.get("weapon_len", 0.95))
 
 	weapon_kind = str(cfg.get("weapon", "sword"))
+	weapon_profile = cfg.get("profile", {}) if typeof(cfg.get("profile", {})) == TYPE_DICTIONARY else {}
+	left_mode = str(cfg.get("left", CharacterRig.left_mode_for(weapon_kind)))
+	two_hand = bool(cfg.get("two_hand", left_mode == "grip"))
 	rig = CharacterRig.build(cfg)
 	model = rig["model"]
 	model.scale = Vector3.ONE * body_scale
@@ -772,8 +839,9 @@ func _build_body(cfg: Dictionary) -> void:
 	_base_colors.append(Color("b9c6d8"))
 	WeaponMesh.build_weapon(weapon_kind, weapon_len, weapon_node, weapon_mat, trim)
 
-	# ---- shield in the left hand
-	if shield_capable or is_player:
+	# ---- shield in the left hand (round 35: только если левая рука свободна)
+	var has_shield: bool = (shield_capable or is_player) and left_mode == "shield" and not two_hand
+	if has_shield:
 		var shield_style = "parma" if weapon_kind == "trident" or weapon_kind == "bow" else "scutum"
 		var cloth = Color("00000000")
 		if is_player:
@@ -783,6 +851,11 @@ func _build_body(cfg: Dictionary) -> void:
 		WeaponMesh.build_shield(shield_style, shield_node, cloth)
 	else:
 		shield_node.visible = false
+	# ---- цестус: накладка на левый кулак, второй рукой бьют так же
+	if left_mode == "fist":
+		var left_hand: Node3D = rig.get("hand_l", null)
+		if left_hand != null:
+			WeaponMesh.build_cestus(left_hand, Color(str(cfg.get("skin", "c9986a"))), trim)
 
 	# ---- contact shadow keeps the fighter planted on the sand
 	shadow_disc = CharacterRig.contact_shadow(radius * 1.15, self)

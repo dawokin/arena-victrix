@@ -21,6 +21,7 @@ extends RefCounted
 ##                    and angular velocity, plus hit and block recoil impulses.
 
 const Rig = preload("res://scripts/game/CharacterRigBuilder.gd")
+const ArsenalData = preload("res://scripts/data/Arsenal.gd")
 
 # ---- tuning --------------------------------------------------------------
 const IDLE_BREATH_HZ := 1.8      # chest rise/fall (per-fighter, round 30)
@@ -133,6 +134,84 @@ const SPECIAL_POSES := {
 			"board": Vector3(0.22, 0.0, -0.10), "board_yaw": 18.0, "board_pitch": -4.0,
 			"board_follow": 0.50},
 	},
+	# Round 35 — новые спецудары. Тот же скелет «заряд → выпад → остановка»,
+	# но своя пластика: крюк идёт дугой, натиск — линией, сеть бросает ЛЕВАЯ
+	# рука, лабрис делает два оборота, булава падает в песок, апперкот идёт снизу.
+	"hook": {
+		"charge": {"arm": Vector3(40.0, -78.0, 26.0), "fore": Vector3(-88.0, -18.0, 12.0),
+			"twist": -0.92, "lean": -0.08, "lunge": -0.06,
+			"crouch": 0.13, "shift": -0.08, "shield": 0.60},
+		"sweep": {"arm": Vector3(-12.0, 66.0, -28.0), "fore": Vector3(-24.0, 10.0, 0.0),
+			"twist": 0.84, "lean": 0.26, "lunge": 0.24,
+			"crouch": -0.04, "shift": 0.12, "shield": 1.0},
+		"stop": {"arm": Vector3(6.0, 44.0, -18.0), "fore": Vector3(-46.0, 4.0, 0.0),
+			"twist": 0.42, "lean": 0.12, "lunge": 0.06,
+			"crouch": 0.06, "shift": 0.04, "shield": 0.55},
+	},
+	"charge": {
+		"charge": {"arm": Vector3(62.0, -18.0, 12.0), "fore": Vector3(-112.0, -6.0, 0.0),
+			"twist": -0.70, "lean": -0.18, "lunge": -0.12,
+			"crouch": 0.15, "shift": -0.10, "shield": 0.55},
+		"sweep": {"arm": Vector3(-66.0, 6.0, 2.0), "fore": Vector3(-4.0, 0.0, 0.0),
+			"twist": 0.46, "lean": 0.30, "lunge": 0.30,
+			"crouch": -0.05, "shift": 0.16, "shield": 0.90},
+		"stop": {"arm": Vector3(-34.0, 2.0, 6.0), "fore": Vector3(-42.0, 0.0, 0.0),
+			"twist": 0.16, "lean": 0.16, "lunge": 0.08,
+			"crouch": 0.08, "shift": 0.06, "shield": 0.60},
+	},
+	"net": {
+		"charge": {"arm": Vector3(30.0, -20.0, 14.0), "fore": Vector3(-96.0, -6.0, 0.0),
+			"twist": -0.36, "lean": -0.04, "lunge": -0.04,
+			"crouch": 0.10, "shift": -0.05, "shield": 0.0,
+			"arm_l": Vector3(64.0, -14.0, 22.0), "fore_l": Vector3(-104.0, -10.0, 6.0)},
+		"sweep": {"arm": Vector3(44.0, -8.0, 8.0), "fore": Vector3(-88.0, 0.0, 0.0),
+			"twist": -0.10, "lean": 0.06, "lunge": 0.04,
+			"crouch": 0.04, "shift": 0.0, "shield": 0.0,
+			"arm_l": Vector3(-54.0, 24.0, -18.0), "fore_l": Vector3(-14.0, 6.0, 0.0)},
+		"stop": {"arm": Vector3(-58.0, 10.0, 4.0), "fore": Vector3(-10.0, 0.0, 0.0),
+			"twist": 0.44, "lean": 0.20, "lunge": 0.18,
+			"crouch": -0.02, "shift": 0.10, "shield": 0.0,
+			"arm_l": Vector3(-26.0, 14.0, 6.0), "fore_l": Vector3(-18.0, 0.0, 0.0)},
+	},
+	"whirl2": {
+		"charge": {"arm": Vector3(6.0, -88.0, 32.0), "fore": Vector3(-66.0, -20.0, 14.0),
+			"twist": -1.95, "lean": -0.12, "lunge": -0.06,
+			"crouch": 0.14, "shift": -0.06, "shield": 0.0,
+			"arm_l": Vector3(-6.0, -74.0, 28.0), "fore_l": Vector3(-60.0, -16.0, 10.0)},
+		"sweep": {"arm": Vector3(2.0, 84.0, -32.0), "fore": Vector3(-20.0, 14.0, 0.0),
+			"twist": 1.10, "lean": 0.18, "lunge": 0.10,
+			"crouch": -0.02, "shift": 0.08, "shield": 0.0,
+			"arm_l": Vector3(8.0, 68.0, -26.0), "fore_l": Vector3(-22.0, 12.0, 0.0)},
+		"stop": {"arm": Vector3(18.0, 20.0, 10.0), "fore": Vector3(-78.0, 0.0, -8.0),
+			"twist": 0.0, "lean": 0.20, "lunge": 0.02,
+			"crouch": 0.12, "shift": 0.0, "shield": 0.0,
+			"arm_l": Vector3(16.0, 12.0, 8.0), "fore_l": Vector3(-92.0, 0.0, 0.0)},
+	},
+	"slam": {
+		"charge": {"arm": Vector3(-128.0, -8.0, 8.0), "fore": Vector3(-34.0, 0.0, 0.0),
+			"twist": -0.30, "lean": -0.20, "lunge": -0.06,
+			"crouch": 0.16, "shift": -0.06, "shield": 0.40},
+		"sweep": {"arm": Vector3(64.0, 0.0, 2.0), "fore": Vector3(-8.0, 0.0, 0.0),
+			"twist": 0.18, "lean": 0.46, "lunge": 0.16,
+			"crouch": 0.22, "shift": 0.06, "shield": 0.95},
+		"stop": {"arm": Vector3(44.0, 4.0, 6.0), "fore": Vector3(-34.0, 0.0, 0.0),
+			"twist": 0.06, "lean": 0.28, "lunge": 0.04,
+			"crouch": 0.18, "shift": 0.02, "shield": 0.55},
+	},
+	"uppercut": {
+		"charge": {"arm": Vector3(48.0, -30.0, 20.0), "fore": Vector3(-120.0, -8.0, 0.0),
+			"twist": -0.52, "lean": -0.06, "lunge": -0.05,
+			"crouch": 0.14, "shift": -0.06, "shield": 0.0,
+			"arm_l": Vector3(30.0, -18.0, 12.0), "fore_l": Vector3(-126.0, -8.0, 0.0)},
+		"sweep": {"arm": Vector3(-56.0, 18.0, -14.0), "fore": Vector3(-16.0, 4.0, 0.0),
+			"twist": 0.60, "lean": 0.06, "lunge": 0.14,
+			"crouch": -0.06, "shift": 0.06, "shield": 0.0,
+			"arm_l": Vector3(24.0, -26.0, 14.0), "fore_l": Vector3(-124.0, -8.0, 0.0)},
+		"stop": {"arm": Vector3(-40.0, 10.0, -8.0), "fore": Vector3(-40.0, 0.0, 0.0),
+			"twist": 0.30, "lean": -0.04, "lunge": 0.04,
+			"crouch": 0.04, "shift": 0.02, "shield": 0.0,
+			"arm_l": Vector3(22.0, -22.0, 12.0), "fore_l": Vector3(-120.0, -8.0, 0.0)},
+	},
 	"lunge": {
 		"charge": {"arm": Vector3(58.0, -12.0, 10.0), "fore": Vector3(-110.0, 0.0, 0.0),
 			"twist": -0.66, "lean": -0.15, "lunge": -0.10,
@@ -235,6 +314,80 @@ const CAST_POSES := {
 			"twist": 0.10, "lean": -0.20, "crouch": -0.06, "shift": 0.0, "shield": 0.15},
 	},
 }
+
+## Round 35 — ХАРАКТЕР ОРУЖИЯ.
+##
+## Класс движения (`PATTERNS`) отвечает на вопрос «рубящий / тяжёлый / колющий /
+## кулачный», но внутри класса фальката и лабрис бьют совершенно по-разному:
+## у одной кисть уходит в крюк над плечом, у другого топор проносится по
+## горизонтали. Здесь у каждого оружия свои `wind` и `hit`; второй удар серии
+## берётся зеркалом (`_mirror_pose`), третий — финisher класса.
+##
+## Ключи левой руки: `arm_l`/`fore_l` — вторая рука на древке (двуручный хват)
+## или второй кулак (цестус); `board`/`board_yaw`/`board_pitch` — щит.
+const WEAPON_POSES := {
+	"falcata": {
+		# крюковой клинок: кисть уходит высоко за плечо, удар — диагональ вниз
+		"wind": {"arm": Vector3(46.0, -58.0, 18.0), "fore": Vector3(-96.0, -16.0, 10.0),
+			"twist": -0.78, "lean": -0.06, "lunge": -0.04,
+			"crouch": 0.09, "shift": -0.06, "shield": 0.55},
+		"hit": {"arm": Vector3(-16.0, 50.0, -26.0), "fore": Vector3(-18.0, 6.0, 0.0),
+			"twist": 0.72, "lean": 0.17, "lunge": 0.12,
+			"crouch": -0.03, "shift": 0.07, "shield": 1.0},
+	},
+	"hasta": {
+		# фаланга: щит впереди, копьё вылетает из-за него по прямой
+		"wind": {"arm": Vector3(58.0, -20.0, 14.0), "fore": Vector3(-104.0, -8.0, 0.0),
+			"twist": -0.55, "lean": -0.05, "lunge": -0.07,
+			"crouch": 0.08, "shift": -0.08, "shield": 0.70},
+		"hit": {"arm": Vector3(-64.0, 8.0, 2.0), "fore": Vector3(-4.0, 0.0, 0.0),
+			"twist": 0.42, "lean": 0.20, "lunge": 0.20,
+			"crouch": -0.02, "shift": 0.12, "shield": 0.95},
+	},
+	"trident": {
+		# двуручное древко: обе руки уходят вперёд одним рывком
+		"wind": {"arm": Vector3(52.0, -26.0, 18.0), "fore": Vector3(-98.0, -10.0, 4.0),
+			"twist": -0.62, "lean": -0.06, "lunge": -0.08,
+			"crouch": 0.09, "shift": -0.08, "shield": 0.0,
+			"arm_l": Vector3(34.0, -30.0, 18.0), "fore_l": Vector3(-86.0, -8.0, 0.0)},
+		"hit": {"arm": Vector3(-58.0, 12.0, 4.0), "fore": Vector3(-8.0, 0.0, 0.0),
+			"twist": 0.50, "lean": 0.22, "lunge": 0.22,
+			"crouch": -0.03, "shift": 0.12, "shield": 0.0,
+			"arm_l": Vector3(-26.0, 14.0, 6.0), "fore_l": Vector3(-18.0, 0.0, 0.0)},
+	},
+	"labrys": {
+		# топор прорыва: полное скручивание и горизонтальный размах
+		"wind": {"arm": Vector3(10.0, -84.0, 30.0), "fore": Vector3(-70.0, -18.0, 12.0),
+			"twist": -0.95, "lean": -0.10, "lunge": -0.06,
+			"crouch": 0.12, "shift": -0.08, "shield": 0.0,
+			"arm_l": Vector3(-8.0, -70.0, 26.0), "fore_l": Vector3(-64.0, -14.0, 8.0)},
+		"hit": {"arm": Vector3(4.0, 78.0, -30.0), "fore": Vector3(-22.0, 12.0, 0.0),
+			"twist": 0.86, "lean": 0.24, "lunge": 0.14,
+			"crouch": -0.05, "shift": 0.10, "shield": 0.0,
+			"arm_l": Vector3(10.0, 62.0, -24.0), "fore_l": Vector3(-24.0, 10.0, 0.0)},
+	},
+	"mace": {
+		# булава: замах сверху-слева, удар падает по диагонали под весом навершия
+		"wind": {"arm": Vector3(-96.0, -30.0, 16.0), "fore": Vector3(-56.0, -6.0, 0.0),
+			"twist": -0.70, "lean": -0.14, "lunge": -0.05,
+			"crouch": 0.11, "shift": -0.06, "shield": 0.45},
+		"hit": {"arm": Vector3(52.0, 10.0, 4.0), "fore": Vector3(-14.0, 0.0, 0.0),
+			"twist": 0.34, "lean": 0.30, "lunge": 0.13,
+			"crouch": -0.04, "shift": 0.09, "shield": 1.0},
+	},
+	"cestus": {
+		# бокс: правый кросс, левый кулак держит подбородок
+		"wind": {"arm": Vector3(34.0, -34.0, 16.0), "fore": Vector3(-118.0, -6.0, 0.0),
+			"twist": -0.44, "lean": -0.03, "lunge": -0.04,
+			"crouch": 0.07, "shift": -0.05, "shield": 0.0,
+			"arm_l": Vector3(26.0, -20.0, 10.0), "fore_l": Vector3(-124.0, -8.0, 0.0)},
+		"hit": {"arm": Vector3(-6.0, 30.0, -14.0), "fore": Vector3(-12.0, 0.0, 0.0),
+			"twist": 0.52, "lean": 0.14, "lunge": 0.10,
+			"crouch": -0.02, "shift": 0.08, "shield": 0.0,
+			"arm_l": Vector3(22.0, -24.0, 12.0), "fore_l": Vector3(-128.0, -8.0, 0.0)},
+	},
+}
+
 
 ## The finisher (third LMB) is its own blow, not a bigger first one: an
 ## overhead smash for slashing and heavy steel, a full-body lunge for a spear.
@@ -374,6 +527,7 @@ var _foot_r: Node3D
 var _shin_r: Node3D
 var _shield: Node3D
 var _hand_l: Node3D
+var _hand_r: Node3D
 var _weapon: Node3D
 var _weapon_basis: Basis = Basis()
 var _grip_guard: Quaternion = Quaternion()
@@ -385,6 +539,18 @@ var _crest_segs: Array = []
 var weapon_kind: String = "sword"
 var pattern: String = "slash"
 var is_player: bool = false
+## Round 35 — профиль оружия (Arsenal), его id и роль левой руки.
+var profile: Dictionary = {}
+var weapon_id: String = ""
+var left_mode: String = "shield"
+var two_hand: bool = false
+## Жёсткий доворот оружия в кулаке (из профиля): применяется поверх сокета и
+## поверх двуручной ориентации, поэтому хват одинаков в стойке, блоке и ударе.
+var grip_cant: Basis = Basis()
+var _two_hand_q: Quaternion = Quaternion()
+var _two_hand_ready: bool = false
+## Длительность фазы STRIKE в этом кадре — «взрыв» клинка масштабируется по ней.
+var strike_dur: float = STRIKE_TIME
 var is_ally: bool = false
 var is_humanoid_big: bool = false
 
@@ -450,7 +616,8 @@ var _prev_speed: float = 0.0
 var _accel: float = 0.0
 
 
-func _init(rig: Dictionary, p_weapon_kind: String, p_is_player: bool, p_is_ally: bool = false) -> void:
+func _init(rig: Dictionary, p_weapon_kind: String, p_is_player: bool, p_is_ally: bool = false,
+		p_profile: Dictionary = {}) -> void:
 	_model = rig.get("model", null)
 	_hips = rig.get("hips", null)
 	_pelvis = rig.get("pelvis", null)
@@ -468,6 +635,7 @@ func _init(rig: Dictionary, p_weapon_kind: String, p_is_player: bool, p_is_ally:
 	_shin_r = rig.get("shin_r", null)
 	_shield = rig.get("shield_node", null)
 	_hand_l = rig.get("hand_l", null)
+	_hand_r = rig.get("hand_r", null)
 	_weapon = rig.get("weapon_node", null)
 	_weapon_basis = rig.get("weapon_basis", Basis())
 	_grip_guard = rig.get("grip_guard", Quaternion())
@@ -478,7 +646,14 @@ func _init(rig: Dictionary, p_weapon_kind: String, p_is_player: bool, p_is_ally:
 	weapon_kind = p_weapon_kind
 	is_player = p_is_player
 	is_ally = p_is_ally
-	pattern = _pattern_for(weapon_kind)
+	# Round 35: профиль оружия из Arsenal несёт характер (pattern), темп и то,
+	# чем занята левая рука. Без профиля (враги) работает старая таблица по виду.
+	profile = p_profile.duplicate(true) if not p_profile.is_empty() else {}
+	weapon_id = str(profile.get("id", ""))
+	left_mode = str(profile.get("left", rig.get("left_mode", Rig.left_mode_for(weapon_kind))))
+	two_hand = bool(profile.get("two_hand", rig.get("two_hand", left_mode == "grip")))
+	pattern = str(profile.get("pattern", _pattern_for(weapon_kind)))
+	grip_cant = rig.get("grip_cant", Basis())
 	_setup_stance()
 
 	_swing = Spring.new(0.0, 190.0, 20.0)
@@ -612,6 +787,10 @@ func update(delta: float, s: Dictionary) -> void:
 	var combo := int(s.get("combo", 1))
 	var side := int(s.get("combo_side", 0))
 	var ret := float(s.get("return_t", 0.0))
+	# Round 35: «взрыв» клинка масштабируется по реальной длине фазы STRIKE.
+	# Кулак (0.05 с) и лабрис (0.09 с) получают каждый свой темп, а не общий
+	# 75-миллисекундный шаблон, из-за которого быстрые удары обрывались.
+	strike_dur = clampf(float(s.get("strike", STRIKE_TIME)), 0.03, 0.45)
 	# Round 29: a blow is never allowed to teleport into its coil. When a new
 	# wind-up starts — out of the held arc of the previous hit or out of a
 	# return tween that was cut short — it starts from the pose the blade is
@@ -855,6 +1034,11 @@ func update(delta: float, s: Dictionary) -> void:
 
 	# ---- arms ------------------------------------------------------------
 	_arms(delta, state, attack, blocking, br_lag)
+	# Round 35: двуручный хват. Древко не «прибито» к кисти — оно проходит
+	# через ОБЕ руки, поэтому ориентация берётся из отрезка «правая кисть →
+	# левая кисть». Левая рука лежит на древке по построению, а не по удачной
+	# позе, и хват не ломается ни в замахе, ни в блоке, ни в спецударе.
+	_orient_two_hand(delta, state)
 
 	# ---- secondary motion ------------------------------------------------
 	_secondary(delta, berserk)
@@ -865,9 +1049,11 @@ func update(delta: float, s: Dictionary) -> void:
 	# `_spin` carries the visible 360°; a finished turn is a whole TAU, so it
 	# closes on the same angle it started from and nothing jumps.
 	var spin_target := 0.0
-	if special and special_kind == "whirl":
-		var w: float = clampf((state_t - SPECIAL_CHARGE) / SPECIAL_WHIRL, 0.0, 1.0)
-		spin_target = TAU * _ease_in_out_cubic(w)
+	if special and (special_kind == "whirl" or special_kind == "whirl2"):
+		var tl_spin: Dictionary = ArsenalData.special_timeline(special_kind)
+		var turns: float = 2.0 if special_kind == "whirl2" else 1.0
+		var w: float = clampf((state_t - float(tl_spin["charge"])) / maxf(float(tl_spin["strike"]), 0.01), 0.0, 1.0)
+		spin_target = TAU * turns * _ease_in_out_cubic(w)
 		_spin = spin_target
 	elif not special:
 		_spin = lerp_angle(_spin, 0.0, clampf(delta * 9.0, 0.0, 1.0))
@@ -992,10 +1178,67 @@ func shield_hit(strength: float = 1.0) -> void:
 	_lunge.kick(-0.9 * s)
 
 
+## Round 35 — двуручное древко. Оружие ориентируется по отрезку «правая кисть →
+## левая кисть»: +Y меша (древко) смотрит вдоль него, Z — в плоскость лезвий.
+## Поворот идёт через кватернион с инерцией (18/с), поэтому древко догоняет руки
+## на 1–2 кадра и не щёлкает между позами.
+## Если руки сошлись так, что древко смотрит назад, направление подмешивается к
+## взгляду бойца — так оружие никогда не окажется за спиной.
+func _orient_two_hand(delta: float, state: String) -> void:
+	if not two_hand or _weapon == null or _hand_l == null or _hand_r == null:
+		return
+	# Левая рука занята собой: бросок сети, любое колдовство. Тогда древко
+	# возвращается в сокет правой кисти, иначе трезубец проворачивался бы вслед
+	# за брошенной сетью. Захват сбрасывается, чтобы вернуться чётко.
+	var left_busy: bool = state == "cast" \
+		or (state == "special" and (special_kind == "net" or special_kind == "uppercut"))
+	if left_busy:
+		_two_hand_ready = false
+		return
+	var from_p: Vector3 = _hand_r.global_position
+	var to_p: Vector3 = _hand_l.global_position
+	var axis: Vector3 = to_p - from_p
+	if axis.length() < 0.08:
+		return
+	axis = axis.normalized()
+	# модель смотрит вдоль +Z своей локальной оси; для двуручного хвата древко
+	# должно уходить вперёд-вверх, а не назад за спину
+	var ahead: Vector3 = _model.global_basis.z
+	ahead.y = 0.0
+	if ahead.length() < 0.01:
+		ahead = Vector3.FORWARD
+	ahead = ahead.normalized()
+	var fwd: float = axis.dot(ahead)
+	if fwd < 0.35:
+		axis = (axis + ahead * (0.35 - fwd)).normalized()
+	var up_ref := Vector3.UP if absf(axis.dot(Vector3.UP)) < 0.9 else Vector3.FORWARD
+	var side_v: Vector3 = axis.cross(up_ref)
+	if side_v.length() < 0.01:
+		side_v = Vector3.RIGHT
+	side_v = side_v.normalized()
+	var plane_v: Vector3 = side_v.cross(axis).normalized()
+	var want: Basis = Basis(side_v, axis, plane_v) * grip_cant
+	var q_want: Quaternion = want.get_rotation_quaternion()
+	if not _two_hand_ready:
+		_two_hand_q = q_want
+		_two_hand_ready = true
+	else:
+		_two_hand_q = _two_hand_q.slerp(q_want, clampf(delta * 18.0, 0.0, 1.0))
+	_weapon.global_basis = Basis(_two_hand_q).orthonormalized()
+
+
 func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: float) -> void:
 	# right arm = stance + breathing + attack pose
 	var arm_r_deg: Vector3 = Rig.STANCE_RIGHT_ARM
 	var fore_r_deg: Vector3 = Rig.STANCE_RIGHT_FORE
+	# Round 35: без щита руки стоят иначе — боксёрский кулак у подбородка или
+	# двуручный хват. Удары по-прежнему перекрывают базу своей позой.
+	if left_mode == "fist":
+		arm_r_deg = Rig.BOX_GUARD_RIGHT_ARM
+		fore_r_deg = Rig.BOX_GUARD_RIGHT_FORE
+	elif left_mode == "grip":
+		arm_r_deg = Rig.GRIP_RIGHT_ARM
+		fore_r_deg = Rig.GRIP_RIGHT_FORE
 	if state == "idle" or state == "stagger" or state == "dash":
 		# `br` arrives already 0.35 rad behind the chest (round 30): the sword
 		# hand follows the breath late, which is what makes the blade feel like
@@ -1056,8 +1299,16 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 	var block_rate: float = 14.5 if blocking else 7.5
 	_block = move_toward(_block, 1.0 if blocking else 0.0, delta * block_rate)
 	var counter: float = clampf(float(attack.get("shield", 0.0)), 0.0, 1.0)
-	var la: Vector3 = Rig.STANCE_LEFT_ARM.lerp(Rig.BLOCK_LEFT_ARM, _block)
-	var lf: Vector3 = Rig.STANCE_LEFT_FORE.lerp(Rig.BLOCK_LEFT_FORE, _block)
+	var l_base: Vector3 = Rig.STANCE_LEFT_ARM
+	var lf_base: Vector3 = Rig.STANCE_LEFT_FORE
+	if left_mode == "fist":
+		l_base = Rig.BOX_GUARD_LEFT_ARM
+		lf_base = Rig.BOX_GUARD_LEFT_FORE
+	elif left_mode == "grip":
+		l_base = Rig.GRIP_LEFT_ARM
+		lf_base = Rig.GRIP_LEFT_FORE
+	var la: Vector3 = l_base.lerp(Rig.BLOCK_LEFT_ARM, _block if left_mode == "shield" else 0.0)
+	var lf: Vector3 = lf_base.lerp(Rig.BLOCK_LEFT_FORE, _block if left_mode == "shield" else 0.0)
 	if attack.has("arm_l"):
 		# the charge: the shield arm is the weapon, so the pose owns it outright
 		# instead of swinging it back as a counterweight. Round 34: the same path
@@ -1282,10 +1533,12 @@ func _attack_pose(state: String, state_t: float, windup: float, recover: float,
 		# round 31: the wrist un-cocks out of the guard into the swing base
 		out["grip"] = lerpf(_from_float("grip", 1.0), 0.0, ec)
 	elif state == "strike":
-		# two beats: 75 ms of explosion, then the weapon's own inertia
-		var k2: float = clampf(state_t / STRIKE_EXPLODE, 0.0, 1.0)
+		# two beats: the first half is the explosion, the second is inertia
+		var total: float = maxf(strike_dur, 0.03)
+		var explode: float = clampf(total * 0.5, 0.02, total * 0.9)
+		var k2: float = clampf(state_t / explode, 0.0, 1.0)
 		var e2: float = _ease_out_quint(k2)
-		var over: float = clampf((state_t - STRIKE_EXPLODE) / maxf(STRIKE_TIME - STRIKE_EXPLODE, 0.01), 0.0, 1.0)
+		var over: float = clampf((state_t - explode) / maxf(total - explode, 0.01), 0.0, 1.0)
 		over = _ease_out_cubic(over)
 		out["arm"] = wa.lerp(ha, e2).lerp(ea, over)
 		out["fore"] = wf.lerp(hf, e2).lerp(ef, over)
@@ -1447,14 +1700,21 @@ func _special_pose(kind: String, state_t: float) -> Dictionary:
 		"arm_l": Rig.STANCE_LEFT_ARM, "fore_l": Rig.STANCE_LEFT_FORE,
 		"board": Vector3.ZERO, "board_yaw": 0.0, "board_pitch": 0.0,
 		"board_follow": 0.0}
-	if state_t < SPECIAL_CHARGE:
-		var e: float = _ease_out_back(clampf(state_t / SPECIAL_CHARGE, 0.0, 1.0), 1.55)
+	# Round 35: у каждого вида спецудара свой таймлайн (заряд / удар / выход),
+	# и контроллер считает урон по ТЕМ ЖЕ числам из Arsenal — картинка и урон
+	# не могут разойтись.
+	var tl: Dictionary = ArsenalData.special_timeline(kind)
+	var charge_t: float = maxf(0.01, float(tl["charge"]))
+	var strike_t: float = maxf(0.01, float(tl["strike"]))
+	var recover_t: float = maxf(0.01, float(tl["recover"]))
+	if state_t < charge_t:
+		var e: float = _ease_out_back(clampf(state_t / charge_t, 0.0, 1.0), 1.55)
 		return _mix_pose(rest, tab["charge"], e)
-	var t2: float = state_t - SPECIAL_CHARGE
-	if t2 < SPECIAL_WHIRL:
-		var e2: float = _ease_out_quint(clampf(t2 / SPECIAL_WHIRL, 0.0, 1.0))
+	var t2: float = state_t - charge_t
+	if t2 < strike_t:
+		var e2: float = _ease_out_quint(clampf(t2 / strike_t, 0.0, 1.0))
 		return _mix_pose(tab["charge"], tab["sweep"], e2)
-	var t3: float = clampf((t2 - SPECIAL_WHIRL) / SPECIAL_STOP, 0.0, 1.0)
+	var t3: float = clampf((t2 - strike_t) / recover_t, 0.0, 1.0)
 	if t3 < 0.42:
 		# the landing: heavy, fast, knees take it
 		return _mix_pose(tab["sweep"], tab["stop"], _ease_out_cubic(t3 / 0.42))
@@ -1537,7 +1797,15 @@ func _cast_pose(kind: String, k: float) -> Dictionary:
 ## finisher, everything else follows the weapon class.
 func _pose_for(combo: int) -> Dictionary:
 	if combo >= 3:
+		# третий удар — всегда «финишер» класса движения, но оружие может
+		# прислать свой: тогда он и решает
+		if profile.has("finisher"):
+			return profile["finisher"]
 		return FINISHERS.get(pattern, FINISHERS["slash"])
+	if WEAPON_POSES.has(weapon_id):
+		return WEAPON_POSES[weapon_id]
+	if profile.has("poses"):
+		return profile["poses"]
 	return PATTERNS.get(pattern, PATTERNS["slash"])
 
 
@@ -1555,6 +1823,19 @@ static func _mirror_pose(src: Dictionary) -> Dictionary:
 	out["crouch"] = float(src.get("crouch", 0.08))
 	out["shift"] = -float(src.get("shift", -0.04))
 	out["shield"] = float(src.get("shield", 0.3))
+	# Round 35: вторая рука зеркалится вместе с корпусом — иначе на обратном
+	# ударе двуручный хват остался бы на прежней стороне и древко бы вывернулось.
+	if src.has("arm_l"):
+		var la: Vector3 = src["arm_l"]
+		out["arm_l"] = Vector3(la.x, -la.y, -la.z)
+		var lf: Vector3 = src.get("fore_l", Rig.STANCE_LEFT_FORE)
+		out["fore_l"] = Vector3(lf.x, -lf.y, -lf.z)
+	if src.has("board"):
+		var bd: Vector3 = src["board"]
+		out["board"] = Vector3(-bd.x, bd.y, bd.z)
+		out["board_yaw"] = -float(src.get("board_yaw", 0.0))
+		out["board_pitch"] = float(src.get("board_pitch", 0.0))
+		out["board_follow"] = float(src.get("board_follow", 0.0))
 	return out
 
 

@@ -22,6 +22,27 @@ var _special_arc: float = 360.0
 var _special_reach: float = 2.4
 var _special_knock: float = 20.0
 var _special_stun: float = 0.5
+## Round 35 — полный профиль спецудара (Arsenal.special_profile): вид, таймлайн,
+## флаги «по линии», «подтянуть», «подбросить», кровотечение, сеть, шаг вперёд.
+var _special: Dictionary = {}
+var _special_hit_at: float = 0.245
+var _special_time: float = 0.55
+var _special_line: bool = false
+var _special_pierce: bool = false
+var _special_pull: float = 0.0
+var _special_launch: float = 0.0
+var _special_bleed: Dictionary = {}
+var _special_slow: Dictionary = {}
+var _special_net_r: float = 0.0
+var _special_turns: float = 1.0
+## Второй проход лабриса: каждый проход бьёт каждого один раз, поэтому лезвие
+## «режет, пока идёт», а не выдаёт одно кольцо урона.
+var _special_pass: int = 0
+var _special_pass_hits: Dictionary = {}
+## Шаг вперёд распределён по замаху: ноги идут, а не телепорт.
+var _special_dash_from: Vector3 = Vector3.ZERO
+var _special_dash_dir: Vector3 = Vector3.ZERO
+var _special_dash_total: float = 0.0
 ## Максимумы откатов для радиальной индикации (см. `cooldown_snapshot`).
 var _attack_lock_max: float = ATTACK_LOCK_MAX
 var _special_cd_max: float = 1.0
@@ -166,6 +187,10 @@ func configure(run_ref) -> void:
 		"ward": run.ward, "shield": bool(w["shield"]),
 		"color": "7b2d2a", "trim": "d8b45a", "skin": "c9986a",
 		"weapon": _weapon_kind(str(w["id"])), "weapon_len": float(w["blade"]),
+		# Round 35: аниматору нужен ПОЛНЫЙ профиль оружия (паттерн, хват, темп,
+		# чем занята левая рука), иначе он снова угадывал бы всё по мешу.
+		"profile": w, "left": str(w["left"]), "two_hand": bool(w["two_hand"]),
+		"grip": w["grip"],
 		"yaw": 0.0, "scale": 1.0,
 	}
 	setup(cfg)
@@ -178,15 +203,22 @@ func configure(run_ref) -> void:
 var hit_sfx: bool = true
 
 
+## Round 35: меш строится по id оружия — у фалькаты крюк, у лабриса два
+## полотна, у булавы ребристое навершие, у цестуса накладка на кулак. Меч
+## остался только запасным вариантом для незнакомого id.
+const MESH_KINDS := ["trident", "hasta", "labrys", "mace", "cestus", "falcata",
+	"bow", "dagger", "greatsword", "sword"]
+
 func _weapon_kind(id: String) -> String:
-	if id == "hasta":
-		return "trident"
-	if id == "war_hammer":
-		return "greatsword"
-	if id == "great_falx":
-		return "greatsword"
-	if id == "twin_blades":
-		return "dagger"
+	match id:
+		"war_hammer", "great_falx", "maul", "hammer", "axe":
+			return "greatsword"
+		"twin_blades", "sica":
+			return "dagger"
+		"fist", "unarmed", "caestus":
+			return "cestus"
+	if id in MESH_KINDS:
+		return id
 	return "sword"
 
 
@@ -346,6 +378,13 @@ func _buffer_swing() -> void:
 	buffer_t = CHAIN_BUFFER
 
 
+## Один такт серии, растянутый/сжатый скоростью. Спешка НЕ режет такт ниже
+## авторского: серия читается по таблице оружия, а не по баффам. Замедление
+## растягивает её, но не больше чем на 15 %.
+func _beat(base: float, speed: float) -> float:
+	return clampf(base / maxf(speed, 0.01), base, base * 1.15)
+
+
 ## Throw the next blow. `combo` walks 1→2→3 (the third is the finisher) and
 ## `combo_side` flips with every blow of the chain, so the pose table is asked
 ## for a mirrored swing on the second one and the arm keeps its pendulum.
@@ -362,34 +401,27 @@ func _start_attack() -> void:
 	attack_index = combo
 	combo_side = 1 if combo == 1 else -combo_side
 	var w: Dictionary = run.weapon()
-	# the swing's timing follows the swing's weight: a labrys heaves, a spear snaps
-	var cls_now := AnimScript._pattern_for(str(w["id"]))
-	var heavy := cls_now == "chop"
-	var windup_factor := 0.22
-	if heavy:
-		windup_factor = 0.30
-	elif cls_now == "thrust":
-		windup_factor = 0.17
+	# Round 35: такты серии больше не «угадываются» по классу замаха — они
+	# приходят из таблицы самого оружия (`Arsenal.combo`). Фальката режет
+	# 0.10/0.06/0.18, лабрис валит 0.20/0.09/0.30, цестус бьёт 0.07/0.05/0.12:
+	# одно место правды и для картинки, и для урона.
+	var prof: Dictionary = Arsenal.profile(w)
+	var beats: Dictionary = prof["combo"]
 	var speed: float = float(run.attack_speed_mult)
 	if berserk_t > 0.0:
 		speed *= 1.25
 	speed = clampf(speed, 0.5, 2.5)
-	attack_windup = clampf(float(w["cooldown"]) * windup_factor / speed,
-		CHAIN_WINDUP_MIN, CHAIN_WINDUP_MAX)
-	# 0 = light steel, 1 = a labrys; the chain's beats scale with it
-	var weight_k := 1.0 if heavy else 0.0
-	if cls_now == "thrust":
-		weight_k = 0.15
-	strike_time = lerpf(CHAIN_STRIKE_LIGHT, CHAIN_STRIKE_HEAVY, weight_k)
-	hold_time = clampf(lerpf(CHAIN_HOLD_LIGHT, CHAIN_HOLD_HEAVY, weight_k) / speed,
-		CHAIN_HOLD_LIGHT, CHAIN_HOLD_HEAVY)
-	window_time = clampf(lerpf(CHAIN_WINDOW_LIGHT, CHAIN_WINDOW_HEAVY, weight_k) / speed,
-		CHAIN_WINDOW_LIGHT, CHAIN_WINDOW_HEAVY)
-	return_time = clampf(lerpf(CHAIN_RETURN_LIGHT, CHAIN_RETURN_HEAVY, weight_k) / speed,
-		CHAIN_RETURN_LIGHT, CHAIN_RETURN_HEAVY)
+	# ускорение срезает такт, но не больше четверти и не больше чем на треть
+	attack_windup = _beat(float(beats["windup"]), speed)
+	strike_time = _beat(float(beats["strike"]), speed)
+	hold_time = _beat(float(beats["hold"]), speed)
+	window_time = _beat(float(beats["window"]), speed)
+	return_time = _beat(float(beats["return"]), speed)
 	# the base class only uses this for its own three beats; kept in step so a
 	# stray `recover` never runs longer than the hold it replaced
 	attack_recover = hold_time
+	# and the animator stretches its strike explosion to exactly this beat
+	attack_strike = strike_time
 	return_t = 0.0
 	_set_state("windup")
 	_chain_active = true
@@ -553,7 +585,7 @@ func _on_strike() -> void:
 	# взмах в фазе STRIKE: лёгкие/средние (гладиус, фальката, хаста, тризубец) —
 	# swing_light, тяжёлые (лабрис, булава) и третий удар серии — swing_heavy.
 	# Плоский голос: свои звуки не глушит расстояние до камеры (~20 м).
-	SFXManager.play_front(SFXManager.swing_for_player(wid, combo), -2.0 if combo == 3 else -4.0)
+	SFXManager.play_weapon_swing(wid, combo, -2.0 if combo == 3 else -4.0)
 	var reach = float(w["range"])
 	var arc = float(w["arc"])
 	if combo == 3:
@@ -570,13 +602,16 @@ func _on_strike() -> void:
 	if combo == 3:
 		knock *= 1.6
 	var empowered := counter_charge > 1.0
-	# the ribbon tells the mode without a painted floor: gold, emerald, crimson
+	# the ribbon tells the mode without a painted floor: gold, emerald, crimson.
+	# Round 35: без бешенства и без усиленного парирования лента красится в цвет
+	# САМОГО оружия из Arsenal, а не в общий золотистый.
 	if berserk_t > 0.0:
 		trail_tint = Color("e0402f")
 	elif empowered:
 		trail_tint = Color("7dffa8")
 	else:
-		trail_tint = Color("fff3c4")
+		var prof_tr: Dictionary = w["trail"]
+		trail_tint = Color(str(prof_tr.get("color", "fff3c4")))
 	var hit_any = false
 	for e in arena.hostiles_of(self):
 		if e == null or not is_instance_valid(e):
@@ -592,12 +627,13 @@ func _on_strike() -> void:
 		arena.fx_tag(position + Vector3(0, 2.9, 0), Loc.t("combat.counter"), Color("9be07a"))
 	if not hit_any:
 		# промах: тот же взмах, но тише и выше — слышно, что сталь прошла мимо
-		SFXManager.play_front(SFXManager.swing_for_player(wid, combo), -10.0, 1.08)
+		SFXManager.play_weapon_swing(wid, combo, -10.0, 1.08)
 	if combo == 3:
 		arena.fx_ring(position, reach * 0.9, Color("f0b64b"))
 
 
-func _hit_enemy(e, base_dmg: float, knock: float, stun_time: float) -> void:
+func _hit_enemy(e, base_dmg: float, knock: float, stun_time: float,
+		extra: Dictionary = {}) -> void:
 	var to_me = position - e.position
 	to_me.y = 0.0
 	var back = false
@@ -619,8 +655,10 @@ func _hit_enemy(e, base_dmg: float, knock: float, stun_time: float) -> void:
 		arena.fx_tag(e.position + Vector3(0, 2.5, 0), Loc.t("combat.backstab"), Color("f472b6"))
 	elif crit:
 		arena.fx_tag(e.position + Vector3(0, 2.5, 0), Loc.t("combat.crit"), Color("fbbf24"))
-	var res: Dictionary = e.take_damage(dmg, position, self,
-		{"knock": knock, "stun": stun_time, "crit": crit, "backstab": back})
+	var opts: Dictionary = {"knock": knock, "stun": stun_time, "crit": crit, "backstab": back}
+	for k in extra:
+		opts[k] = extra[k]
+	var res: Dictionary = e.take_damage(dmg, position, self, opts)
 	var dealt = float(res.get("damage", 0.0))
 	if empowered and dealt > 0.0:
 		counter_charge = 1.0
@@ -653,9 +691,9 @@ func _hit_enemy(e, base_dmg: float, knock: float, stun_time: float) -> void:
 		SFXManager.play_front("hit_backstab", -3.0, 1.08)
 	else:
 		var wid := str(run.weapon().get("id", "gladius")) if run != null else "gladius"
-		# режущее (гладиус, фальката, лабрис) / колющее (хаста, тризубец) /
-		# дробящее (булава, цестус) — таблица живёт в SFXManager
-		SFXManager.play_front(SFXManager.hit_sound(wid), -2.0)
+		# режущее / колющее / дробящее берётся из sfx_mapping.json: один
+		# каталог на всю игру, а не таблица в коде
+		SFXManager.play_weapon_hit(wid, -2.0)
 	if dealt > 0.0:
 		add_fury(dealt * 0.55 * run.rage_mult)
 		if run.lifesteal > 0.0 or leech_t > 0.0:
@@ -926,6 +964,7 @@ func _try_special() -> void:
 	if in_attack() or state == "stagger" or state == "special" or state == "cast":
 		return
 	var sp: Dictionary = run.special()
+	_special = sp
 	special_cd = float(sp["cooldown"]) * run.cd_mult
 	_special_cd_max = maxf(0.05, special_cd)
 	_special_dmg = float(sp["damage"]) * run.dmg_mult
@@ -935,72 +974,354 @@ func _try_special() -> void:
 	_special_reach = float(sp["range"])
 	_special_stun = float(sp["stun"])
 	_special_knock = float(sp["knock"])
-	# a blade turns, a shaft lunges (round 32)
-	special_kind = "whirl"
-	if weapon_kind.to_lower() in AnimScript.SPECIAL_LUNGE_WEAPONS:
-		special_kind = "lunge"
-	if special_kind == "whirl":
+	# Round 35: вид удара едет ИЗ ТАБЛИЦЫ, а не из класса оружия. Крюк,
+	# натиск, сеть, двойной вихрь, удар о песок и апперкот — у каждого свой
+	# таймлайн, и урон встанет ровно в середину его STRIKE.
+	special_kind = str(sp.get("kind", "whirl"))
+	_special_hit_at = float(sp.get("hit_at", AnimScript.SPECIAL_HIT_AT))
+	_special_time = float(sp.get("time", AnimScript.SPECIAL_TIME))
+	_special_line = bool(sp.get("line", false))
+	_special_pierce = bool(sp.get("pierce_block", false))
+	_special_pull = float(sp.get("pull", 0.0))
+	_special_launch = float(sp.get("launch", 0.0))
+	_special_bleed = sp.get("bleed", {})
+	_special_slow = sp.get("slow", {})
+	_special_net_r = float(sp.get("net_radius", 0.0))
+	_special_turns = float(sp.get("turns", 1.0))
+	if special_kind == "whirl" or special_kind == "whirl2":
 		# the blade goes all the way round, so it must also bite all the way
 		# round: the run's cone cannot leave the man behind you untouched
 		_special_arc = 360.0
 	_special_fired = false
+	_special_pass = 0
+	_special_pass_hits = {}
+	_special_dash_total = float(sp.get("dash", 0.0))
+	_special_dash_from = position
+	_special_dash_dir = _aim_flat()
 	combo = 0
 	combo_side = 1
 	_chain_active = false
 	_set_state("special")
 	state_t = 0.0
-	# the telegraph: the gold coil at the feet and on the blade while the body
-	# winds up, so the hit that follows is announced instead of invisible
-	arena.fx_ring(position, 1.35, Color("ffd98a"))
-	arena.fx_ring(position, 0.9, Color("ffb066"))
-	arena.fx_sparks(position + Vector3(0.0, 1.1, 0.0), forward(), Color("ffd27a"))
-	SFXManager.play_front("brazier_burn", -9.0, 1.35)
+	# the telegraph: the coiled ring at the feet while the body winds up, so the
+	# hit that follows is announced instead of invisible
+	var ring_c: Color = Color(str(sp.get("ring", "ffd98a")))
+	arena.fx_ring(position, 1.35, ring_c)
+	arena.fx_ring(position, 0.9, ring_c.darkened(0.25))
+	arena.fx_sparks(position + Vector3(0.0, 1.1, 0.0), _aim_flat(), ring_c)
+	SFXManager.play_ability(str(sp.get("id", "")), "cast", -6.0)
 
 
-## The damage beat. Fires once, in the middle of the turn, exactly when the
-## blade is crossing the front of the body.
+## The damage beat. Each kind owns its own clock (`Arsenal.special_timeline`):
+## the numbers land in the middle of ITS strike, never on the key press.
 func _special_tick() -> void:
-	if not _special_fired and state_t >= AnimScript.SPECIAL_HIT_AT:
+	# шаг вперёд идёт вместе с замахом: тело доезжает до цели к моменту удара
+	if arena != null and _special_dash_total > 0.0:
+		var kd: float = clampf(state_t / maxf(_special_hit_at, 0.05), 0.0, 1.0)
+		position = arena.clamp_position(
+			_special_dash_from + _special_dash_dir * (_special_dash_total * kd), radius)
+	if special_kind == "whirl2":
+		_spin_tick()
+	elif not _special_fired and state_t >= _special_hit_at:
 		_special_fired = true
 		_special_impact()
-	if state_t >= AnimScript.SPECIAL_TIME:
+	if state_t >= _special_time:
 		_set_state("idle")
 		combo = 0
+		_special_dash_total = 0.0
+
+
+## «Вихрь палача»: два оборота — два прохода лезвия. Каждый проход бьёт
+## каждого ровно один раз, поэтому урон идёт ВОЛНОЙ по кольцу, а не одной
+## вспышкой; отбрасывание — на первом проходе.
+func _spin_tick() -> void:
+	var charge: float = float(_special.get("charge", 0.20))
+	var strike: float = float(_special.get("strike", 0.36))
+	var fracs := [0.28, 0.78]
+	var i := 0
+	while i < fracs.size():
+		var at: float = charge + strike * float(fracs[i])
+		if state_t >= at and _special_pass <= i:
+			_special_pass = i + 1
+			_special_pass_hits = {}
+			_special_sweep(i == 0)
+		i += 1
+	if not _special_fired and state_t >= _special_time - 0.02:
+		_special_fired = true
+
+
+## Один проход кольца. `first` — проход, который ещё и расшвыривает.
+func _special_sweep(first: bool) -> void:
+	if arena == null:
+		return
+	var fwd: Vector3 = _aim_flat()
+	var caught: int = 0
+	for e in arena.hostiles_of(self):
+		if e == null or not is_instance_valid(e):
+			continue
+		if not _in_special_arc(e, fwd, 360.0, _special_reach):
+			continue
+		var key: int = int(e.get_instance_id())
+		if _special_pass_hits.has(key):
+			continue
+		_special_pass_hits[key] = true
+		if first:
+			var push: Vector3 = e.position - position
+			push.y = 0.0
+			if push.length_squared() < 0.0001:
+				push = fwd
+			e.knock_vel += push.normalized() * _special_knock
+		_special_hit(e, 1.0, 0.35 if first else 0.0)
+		caught += 1
+	# багрово-золотое кольцо едет за лезвием
+	var edge: float = 0.0 if first else 0.5
+	arena.fx_arc(position, _special_reach, 150.0, Color("ff7a4a"), 0.26, 0.5, rad_to_deg(edge * TAU))
+	arena.fx_arc(position, _special_reach * 0.96, 150.0, Color("ffd98a"), 0.24, 0.34, rad_to_deg(edge * TAU))
+	if first:
+		arena.fx_dust(position)
+		arena.fx_shake(0.34)
+	else:
+		arena.fx_shake(0.26)
+	if caught > 0:
+		arena.hitstop(0.055)
 
 
 func _special_impact() -> void:
 	if arena == null:
 		return
+	var fwd: Vector3 = _aim_flat()
+	var caught: int = 0
+	match special_kind:
+		"hook":
+			caught = _special_hook(fwd)
+		"charge":
+			caught = _special_lance(fwd)
+		"net":
+			caught = _special_net(fwd)
+		"slam":
+			caught = _special_slam(fwd)
+		"uppercut":
+			caught = _special_uppercut(fwd)
+		"lunge":
+			caught = _special_ring(fwd, false)
+		_:
+			caught = _special_ring(fwd, true)
+	var sp_id := str(_special.get("id", ""))
+	SFXManager.play_ability(sp_id, "hit", -2.0)
+	arena.fx_shake(0.30 + 0.06 * float(caught))
+	if caught > 0:
+		arena.hitstop(0.05)
+		arena.fx_tag(position + Vector3(0.0, 2.9, 0.0), Loc.t("combat.special"),
+			Color(str(_special.get("ring", "ffd98a"))))
+
+
+## «Крюк разрыва»: широкий зацеп вперёд. Пробивает щиты, подтягивает к себе и
+## рвёт на кровотечение — крюк не отбрасывает, он ЛОВИТ.
+func _special_hook(fwd: Vector3) -> int:
+	var caught: int = 0
+	var tint := Color(str(_special.get("trail", "e8b04a")))
+	for e in arena.hostiles_of(self):
+		if e == null or not is_instance_valid(e):
+			continue
+		if not _in_special_arc(e, fwd, _special_arc, _special_reach):
+			continue
+		_special_hit(e, 1.0, 0.2, {"ignore_block": true})
+		# подтяжка: крюк тянет к себе, а не от себя
+		var to_me: Vector3 = position - e.position
+		to_me.y = 0.0
+		if to_me.length_squared() > 0.0001:
+			e.knock_vel = to_me.normalized() * (_special_pull * 6.0)
+		if not _special_bleed.is_empty():
+			e.apply_bleed(float(_special_bleed.get("dps", 6.0)), float(_special_bleed.get("sec", 3.0)))
+		caught += 1
+	arena.fx_arc(position, _special_reach * 0.92, _special_arc, tint, 0.34, 0.62, -_special_arc * 0.5)
+	arena.fx_arc(position, _special_reach * 0.7, _special_arc * 0.8, Color("ff8a5a"), 0.30, 0.4, -_special_arc * 0.4)
+	arena.fx_sparks(position + fwd * 1.4 + Vector3(0.0, 1.2, 0.0), fwd, tint)
+	if caught > 0:
+		arena.fx_scar(position + fwd * 1.2, fwd)
+	return caught
+
+
+## «Сокрушительный натиск»: три метра по прямой. Бьёт ТОЛЬКО по линии —
+## никакого кругового урона: щит в сторону не спасёт, а шаг в бок спасёт.
+func _special_lance(fwd: Vector3) -> int:
 	var caught: int = 0
 	for e in arena.hostiles_of(self):
 		if e == null or not is_instance_valid(e):
 			continue
-		if not in_arc(e, _special_arc, _special_reach):
+		if not _in_special_line(e, fwd, _special_reach, 1.05):
 			continue
-		# knocked AWAY FROM THE CENTRE: a whirlwind scatters the ring outward
+		e.knock_vel += fwd * _special_knock
+		_special_hit(e, 1.0, 0.0, {"ignore_block": true})
+		caught += 1
+	var tail: Vector3 = position + fwd * _special_reach
+	arena.fx_beam(position + Vector3(0.0, 0.9, 0.0), tail + Vector3(0.0, 0.9, 0.0),
+		Color(str(_special.get("trail", "fff0b8"))), 0.24, 0.13)
+	arena.fx_dust(position + fwd * 0.8)
+	arena.fx_dust(position + fwd * 1.8)
+	arena.fx_ring(tail, 1.1, Color("ffd98a"))
+	arena.fx_sparks(tail + Vector3(0.0, 1.0, 0.0), fwd, Color("fff0b8"))
+	return caught
+
+
+## «Бросок сети»: левая рука накрывает зону по курсору — враги в ней
+## прикованы на 2 с, а трезубец в это же мгновение идёт добивающим выпадом.
+func _special_net(fwd: Vector3) -> int:
+	var dist: float = clampf(aim_point.distance_to(position), 1.0, _special_reach)
+	var spot: Vector3 = position + fwd * dist
+	spot.y = 0.0
+	var net_r: float = _special_net_r if _special_net_r > 0.0 else 1.8
+	arena.fx_net(spot, net_r, 2.0)
+	var tangle_t: float = float(_special_slow.get("sec", 2.0))
+	var tangle_k: float = float(_special_slow.get("factor", 0.25))
+	var caught: int = 0
+	for e in arena.hostiles_of(self):
+		if e == null or not is_instance_valid(e):
+			continue
+		var flat: Vector3 = e.position - spot
+		flat.y = 0.0
+		# добивающий выпад трезубца — узким клином, сеть — по зоне
+		var stabbed: bool = _in_special_arc(e, fwd, 55.0, _special_reach)
+		if flat.length() > net_r + e.radius and not stabbed:
+			continue
+		if flat.length() <= net_r + e.radius:
+			e.root(tangle_t)
+			e.slow(tangle_t, tangle_k)
+			caught += 1
+		_special_hit(e, 1.0 if stabbed else 0.35, 0.15)
+	arena.fx_ring(spot, net_r, Color("cfd8e6"))
+	arena.fx_beam(position + Vector3(0.0, 1.1, 0.0), spot + Vector3(0.0, 1.1, 0.0),
+		Color("d8ecff"), 0.2, 0.08)
+	return caught
+
+
+## «Сейсмический удар»: булава падает в песок — кольцо пыли и трещин
+## подбрасывает и оглушает всех в 3 м.
+func _special_slam(fwd: Vector3) -> int:
+	var caught: int = 0
+	var spot: Vector3 = position + fwd * 1.15
+	for e in arena.hostiles_of(self):
+		if e == null or not is_instance_valid(e):
+			continue
+		if not _in_special_arc(e, fwd, 360.0, _special_reach):
+			continue
+		var push: Vector3 = e.position - spot
+		push.y = 0.0
+		if push.length_squared() > 0.0001:
+			e.knock_vel += push.normalized() * _special_knock
+		e.stun(_special_stun)
+		if _special_launch > 0.0:
+			e.launch(_special_launch)
+		_special_hit(e, 1.0, 0.25)
+		caught += 1
+	arena.fx_cracks(spot, _special_reach)
+	arena.fx_ring(spot, _special_reach, Color("ffd98a"))
+	arena.fx_ring(spot, _special_reach * 0.62, Color("fff3c4"))
+	arena.fx_dust(spot)
+	arena.fx_dust(spot + fwd * 0.6)
+	return caught
+
+
+## «Гладиаторский апперкот»: подшаг, взрыв снизу — враг уходит вверх и назад.
+func _special_uppercut(fwd: Vector3) -> int:
+	var caught: int = 0
+	for e in arena.hostiles_of(self):
+		if e == null or not is_instance_valid(e):
+			continue
+		if not _in_special_arc(e, fwd, _special_arc, _special_reach):
+			continue
+		e.knock_vel += fwd * _special_knock
+		if _special_launch > 0.0:
+			e.launch(_special_launch)
+		e.stun(_special_stun)
+		_special_hit(e, 1.0, 0.0)
+		caught += 1
+	arena.fx_arc(position, _special_reach * 0.8, 70.0, Color("ffd2b0"), 0.26, 0.45, -35.0)
+	arena.fx_sparks(position + fwd * 1.1 + Vector3(0.0, 1.6, 0.0), Vector3.UP, Color("fff0d0"))
+	arena.fx_dust(position + fwd * 0.7)
+	return caught
+
+
+## Кольцевой удар (вихрь клинка, наследие): всё вокруг, отбрасывание наружу.
+func _special_ring(fwd: Vector3, gold: bool) -> int:
+	var caught: int = 0
+	for e in arena.hostiles_of(self):
+		if e == null or not is_instance_valid(e):
+			continue
+		if not _in_special_arc(e, fwd, _special_arc, _special_reach):
+			continue
 		var push: Vector3 = e.position - position
 		push.y = 0.0
 		if push.length_squared() < 0.0001:
-			push = forward()
+			push = fwd
 		e.knock_vel += push.normalized() * _special_knock
-		_hit_enemy(e, _special_dmg, _special_knock * 0.35, _special_stun)
+		_special_hit(e, 1.0, 0.35)
 		caught += 1
 	if special_kind == "lunge":
-		# the shaft's version: a spear of dust down the lane it just stabbed
-		arena.fx_dust(position + forward() * 1.2)
-		arena.fx_ring(position + forward() * 0.9, _special_reach * 0.7, Color("ffb066"))
-		SFXManager.play_front("hit_pierce", -2.0, 0.85)
-	else:
-		# the whirl: the gold ring is the blade's own path, laid on the sand
+		var tail: Vector3 = position + fwd * _special_reach
+		arena.fx_dust(position + fwd * 1.2)
+		arena.fx_ring(position + fwd * 0.9, _special_reach * 0.7, Color("ffb066"))
+		arena.fx_beam(position + Vector3(0.0, 0.9, 0.0), tail + Vector3(0.0, 0.9, 0.0),
+			Color("ffd7a0"), 0.22, 0.1)
+	elif gold:
 		arena.fx_ring(position, _special_reach * 0.85, Color("ffd98a"))
 		arena.fx_ring(position, _special_reach * 0.55, Color("fff3c4"))
+		arena.fx_arc(position, _special_reach * 0.9, 220.0, Color("ffd27a"), 0.3, 0.4, -110.0)
 		arena.fx_dust(position)
-		SFXManager.play_front("hit_slash", -2.0, 0.8)
-	SFXManager.play_front("swing_heavy", -3.0, 0.72)
-	arena.fx_shake(0.30 + 0.06 * float(caught))
-	if caught > 0:
-		arena.hitstop(0.05)
-		arena.fx_tag(position + Vector3(0.0, 2.9, 0.0), Loc.t("combat.special"), Color("ffd98a"))
+	else:
+		arena.fx_ring(position, _special_reach * 0.8, Color("ffb066"))
+		arena.fx_dust(position)
+	return caught
+
+
+## Один удар спецудара: урон, отбрасывание и оглушение в одном месте, чтобы
+## «по линии» и «по площади» отличались только выбором целей.
+func _special_hit(e, mult: float = 1.0, knock_scale: float = 1.0,
+		extra: Dictionary = {}) -> void:
+	var opts: Dictionary = extra.duplicate()
+	if _special_pierce:
+		opts["ignore_block"] = true
+	_hit_enemy(e, _special_dmg * mult, _special_knock * knock_scale, _special_stun, opts)
+
+
+## Цель внутри клина от направления прицела (не от лица: спец ведут мышью).
+func _in_special_arc(e, fwd: Vector3, arc_deg: float, reach: float) -> bool:
+	var rel: Vector3 = e.position - position
+	rel.y = 0.0
+	var rad: float = 0.55
+	if e.get("radius") != null:
+		rad = float(e.get("radius"))
+	if rel.length() > reach + rad:
+		return false
+	if arc_deg >= 359.0:
+		return true
+	if rel.length_squared() < 0.0001:
+		return true
+	var ang: float = rad_to_deg(absf(wrapf(atan2(rel.x, rel.z) - atan2(fwd.x, fwd.z), -PI, PI)))
+	return ang <= arc_deg * 0.5
+
+
+## Цель на линии: продольный отрезок длиной `reach` и полушриной `half_width`.
+func _in_special_line(e, fwd: Vector3, reach: float, half_width: float) -> bool:
+	var rel: Vector3 = e.position - position
+	rel.y = 0.0
+	var along: float = rel.dot(fwd)
+	if along < -0.4 or along > reach:
+		return false
+	var lateral: Vector3 = rel - fwd * along
+	var rad: float = 0.55
+	if e.get("radius") != null:
+		rad = float(e.get("radius"))
+	return lateral.length() <= half_width + rad
+
+
+## Куда смотрит мышь, выпрямленное по песку. Спецудары бьют по прицелу.
+func _aim_flat() -> Vector3:
+	var dir: Vector3 = aim_point - position
+	dir.y = 0.0
+	if dir.length_squared() < 0.0004:
+		return forward()
+	return dir.normalized()
 
 
 ## The board went up: the body snaps out with it.

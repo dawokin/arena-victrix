@@ -167,6 +167,57 @@ static func _rivets(parent: Node3D, count: int, radius_v: float, z: float,
 		i += 1
 
 
+## Round 35 — серповидное лезвие лабриса: дуга из четырёхгранных сечений,
+## сужающаяся к рогам. `side` = ±1 — влево или вправо от древка.
+static func _crescent(parent: Node3D, side: float, y: float, m: Material,
+		span: float = 0.46, height: float = 0.50) -> void:
+	var rings: Array = []
+	var steps := 6
+	var i := 0
+	while i <= steps:
+		var t: float = float(i) / float(steps)
+		# дуга от обуха к рогу: чем дальше от древка, тем тоньше полотно
+		var x: float = side * span * sin(t * PI * 0.86)
+		var yy: float = y + (t - 0.5) * height
+		var reach: float = span * 0.16 * (1.0 - 0.72 * t)
+		var th: float = 0.045 * (1.0 - 0.55 * t) + 0.008
+		rings.append([
+			Vector3(x, yy, th),
+			Vector3(x + side * reach, yy + height * 0.06, 0.0),
+			Vector3(x, yy, -th),
+			Vector3(x - side * reach, yy - height * 0.06, 0.0),
+		])
+		i += 1
+	_part(MeshKit.prism(rings, Color.WHITE, Color.WHITE), m, Vector3.ZERO, parent)
+
+
+## Кулачная накладка цестуса: кожаный хват, свинцовые шипы на костяшках и
+## бронзовый валик над запястьем. Ставится в КАЖДУЮ руку — это и есть оружие.
+static func build_cestus(parent: Node3D, skin: Color, trim: Color) -> Node3D:
+	var node := Node3D.new()
+	node.name = "Cestus"
+	parent.add_child(node)
+	var leather := mat(skin.darkened(0.35), 0.9)
+	var lead := mat(Color("6d737c"), 0.45, 0.75)
+	var brass := mat(trim, 0.35, 0.6)
+	# обмотка вокруг кулака
+	var wrap_i := 0
+	while wrap_i < 3:
+		_cyl(0.062, 0.030, leather, Vector3(0, -0.05 + 0.026 * float(wrap_i), 0.012), node, 10)
+		wrap_i += 1
+	# четыре шипа на костяшках
+	var k := 0
+	while k < 4:
+		var x: float = -0.042 + 0.028 * float(k)
+		_sphere(0.017, lead, Vector3(x, 0.052, 0.060), node)
+		var spike := _cone(0.014, 0.045, lead, Vector3(x, 0.052, 0.086), node)
+		spike.rotation.x = PI * 0.5
+		k += 1
+	# бронзовая пластина над запястьем
+	_box(Vector3(0.105, 0.028, 0.075), brass, Vector3(0, 0.078, 0.010), node)
+	return node
+
+
 static func build_weapon(kind: String, length_v: float, parent: Node3D, steel: StandardMaterial3D, trim: Color) -> Node3D:
 	var node := Node3D.new()
 	node.name = "Weapon"
@@ -210,23 +261,33 @@ static func build_weapon(kind: String, length_v: float, parent: Node3D, steel: S
 			sauro.rotation.z = PI
 			_sphere(0.038, gold, Vector3(0, 0.0, 0), node)
 		"labrys":
-			_cyl(0.045, len_v * 1.15, wood, Vector3(0, len_v * 0.4, 0), node, 8)
-			var head_y := len_v * 0.95
-			_box(Vector3(0.1, 0.2, 0.12), steel_solid, Vector3(0, head_y, 0), node)
-			# two chunky crescents
-			var blade_a := _box(Vector3(0.34, 0.34, 0.055), steel_solid, Vector3(0.2, head_y, 0), node)
-			blade_a.rotation.z = -0.25
-			var blade_b := _box(Vector3(0.34, 0.34, 0.055), steel_solid, Vector3(-0.2, head_y, 0), node)
-			blade_b.rotation.z = 0.25
-			_box(Vector3(0.06, 0.5, 0.06), gold, Vector3(0, head_y - 0.26, 0), node)
+			# Round 35 — настоящее двулезвийное древко: длинный вяз, бронзовые
+			# обоймы по концам и два серповидных полотна, а не две доски.
+			_cyl(0.048, len_v * 1.30, wood, Vector3(0, len_v * 0.42, 0), node, 10)
+			var head_y := len_v * 0.98
+			_cyl(0.056, 0.16, gold, Vector3(0, head_y, 0), node, 10)
+			_cyl(0.052, 0.05, gold, Vector3(0, head_y - 0.30, 0), node, 10)
+			_crescent(node, 1.0, head_y, steel_solid, 0.48, len_v * 0.62)
+			_crescent(node, -1.0, head_y, steel_solid, 0.48, len_v * 0.62)
+			# рога-навершия на концах древка
+			var butt := _cone(0.045, 0.16, gold, Vector3(0, -len_v * 0.22, 0), node)
+			butt.rotation.z = PI
 		"mace":
-			_cyl(0.045, len_v * 1.05, wood, Vector3(0, len_v * 0.35, 0), node, 8)
-			var mh_y := len_v * 0.92
-			_sphere(0.14, steel_solid, Vector3(0, mh_y, 0), node)
+			# Round 35 — длинный хват у пятки и ребристое навершие: шесть
+			# сужающихся рёбер вокруг ядра, бронзовый воротник под ними.
+			_cyl(0.046, len_v * 1.15, wood, Vector3(0, len_v * 0.38, 0), node, 10)
+			var mh_y := len_v * 1.02
+			_cyl(0.055, 0.07, gold, Vector3(0, mh_y - 0.16, 0), node, 10)
+			_sphere(0.115, steel_solid, Vector3(0, mh_y, 0), node)
 			for i in 6:
 				var a := TAU * float(i) / 6.0
-				var spike := _box(Vector3(0.05, 0.16, 0.05), steel_solid, Vector3(cos(a) * 0.16, mh_y + sin(a) * 0.16, 0), node)
-				spike.rotation.z = -a + PI * 0.5
+				var flange := _box(Vector3(0.045, 0.20, 0.10), steel_solid,
+					Vector3(cos(a) * 0.135, mh_y + sin(a) * 0.135, 0), node)
+				flange.rotation.z = -a + PI * 0.5
+				flange.scale = Vector3(1.0, 1.0, 0.85)
+			_sphere(0.035, gold, Vector3(0, mh_y, 0), node)
+			var spike_top := _cone(0.045, 0.14, steel_solid, Vector3(0, mh_y + 0.16, 0), node)
+			spike_top.name = "MaceCrown"
 			_box(Vector3(0.05, 0.06, 0.1), gold, Vector3(0, 0.02, 0), node)
 		"bow":
 			var arc := TorusMesh.new()
@@ -253,11 +314,39 @@ static func build_weapon(kind: String, length_v: float, parent: Node3D, steel: S
 			# side rings on the quillons
 			for sl in [-1.0, 1.0]:
 				_sphere(0.030, gold, Vector3(0.145 * float(sl), base_y2 + 0.01, 0), node)
+		"cestus", "fist", "unarmed", "caestus":
+			# кулачное оружие: накладка-цестус вместо клинка
+			_cyl(0.042, 0.16, mat(LEATHER, 0.9), Vector3.ZERO, node, 10)
+			_box(Vector3(0.10, 0.055, 0.09), gold, Vector3(0, 0.055, 0.02), node)
+			var knuckle := _sphere(0.052, steel_solid, Vector3(0, 0.085, 0.045), node)
+			knuckle.name = "Knuckle"
+			var kv := 0
+			while kv < 3:
+				var kx: float = -0.030 + 0.030 * float(kv)
+				_sphere(0.014, steel_solid, Vector3(kx, 0.105, 0.070), node)
+				kv += 1
 		"falcata":
-			# forward-curved single-edge blade, swept as one solid piece
+			# Round 35 — крюковая фальката: клинок уходит вперёд дугой, а на
+			# последней трети загибается внутрь — режущая кромка снаружи, обух
+			# сзади, острие смотрит на противника. Один цельный свар.
 			var base_y3 := _grip(node, trim)
 			_box(Vector3(0.20, 0.07, 0.085), gold, Vector3(0, base_y3 + 0.02, 0), node)
-			_curved_blade(len_v, 0.075, 0.020, 0.085, steel_solid, node, base_y3 + 0.04)
+			_curved_blade(len_v * 0.88, 0.080, 0.021, 0.105, steel_solid, node, base_y3 + 0.04)
+			# крюк на конце: короткий обратный загиб, которым и «рвут»
+			var hook := _part(MeshKit.diamond_blade(0.16, 0.032, 0.016, Color.WHITE, Color.WHITE),
+				steel_solid, Vector3(0.105, base_y3 + 0.04 + len_v * 0.90, 0), node)
+			hook.rotation.z = -1.15
+			hook.name = "Hook"
+			# гарда с кольцом под указательный палец
+			_guard(node, 0.14, base_y3 + 0.01, gold)
+			var ring_guard := TorusMesh.new()
+			ring_guard.inner_radius = 0.030
+			ring_guard.outer_radius = 0.042
+			ring_guard.rings = 12
+			ring_guard.ring_segments = 5
+			var ring_mi := _part(ring_guard, gold, Vector3(0.055, base_y3 + 0.06, 0), node)
+			ring_mi.rotation.y = PI * 0.5
+			ring_mi.name = "GuardRing"
 			var spine_rib := _box(Vector3(0.016, len_v * 0.62, 0.012),
 				mat(Color("dbe6f2"), 0.24, 0.9),
 				Vector3(0.030, base_y3 + 0.04 + len_v * 0.34, 0), node)

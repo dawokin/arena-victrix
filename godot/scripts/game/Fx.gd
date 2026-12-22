@@ -70,6 +70,19 @@ func _process(delta: float) -> void:
 				var ec: Color = it["color"]
 				ec.a = clampf(life / max_life, 0.0, 1.0)
 				emat.albedo_color = ec
+		elif kind == "flat":
+			# Round 35: шлейфы, лучи, трещины и сети — плоские разовые эффекты.
+			# Они не летят и не падают: живут свою жизнь и гаснут, а «grow»
+			# позволяет кольцу разойтись по песку.
+			var g: float = float(it.get("grow", 0.0))
+			if g > 0.0:
+				var kt: float = 1.0 - clampf(life / max_life, 0.0, 1.0)
+				node.scale = Vector3.ONE * lerpf(1.0, 1.0 + g, ease(kt, 0.4))
+			var fmat: StandardMaterial3D = it.get("mat", null)
+			if fmat != null:
+				var fc: Color = it["color"]
+				fc.a = clampf(life / max_life, 0.0, 1.0) * float(it.get("alpha", 1.0))
+				fmat.albedo_color = fc
 		elif kind == "quad":
 			node.position += it["vel"] * delta
 			it["vel"] = (it["vel"] as Vector3) + Vector3(0, -14.0 * delta, 0)
@@ -457,3 +470,170 @@ func boom(pos: Vector3, radius: float, color: Color) -> void:
 	ring(pos, radius, color)
 	blood(pos + Vector3(0, 0.6, 0), Vector3.UP, 10)
 	dust(pos)
+
+
+## Round 35 — ДУГОВОЙ ШЛЕЙФ. Плоская лента по песку: сектор кольца от `from_deg`
+## до `from_deg + arc_deg`. Так рисуются крюк фалькаты, кольцо лабриса и след
+## сети — «багрово-золотая» дуга, которую видно и в 60°-камере, и с земли.
+func ribbon_arc(pos: Vector3, radius: float, arc_deg: float, color: Color,
+		life: float = 0.32, width: float = 0.55, from_deg: float = 0.0) -> void:
+	if not enabled:
+		return
+	var steps := maxi(6, int(absf(arc_deg) / 6.0))
+	var im := ImmediateMesh.new()
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	var i := 0
+	while i <= steps:
+		var a: float = deg_to_rad(from_deg + arc_deg * float(i) / float(steps))
+		var dir := Vector3(sin(a), 0.0, cos(a))
+		var inner: float = maxf(0.05, radius - width)
+		im.surface_set_color(Color(color.r, color.g, color.b, 0.15))
+		im.surface_add_vertex(dir * inner)
+		im.surface_set_color(Color(color.r * 1.15, color.g * 1.05, color.b, 0.9))
+		im.surface_add_vertex(dir * radius)
+		i += 1
+	im.surface_end()
+	var mi := MeshInstance3D.new()
+	mi.mesh = im
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.vertex_color_use_as_albedo = true
+	mat.albedo_color = color
+	mat.emission_enabled = true
+	mat.emission = color
+	mat.emission_energy_multiplier = 1.6
+	mat.render_priority = PRIO_ARC
+	mi.material_override = mat
+	mi.position = Vector3(pos.x, Y_ARC, pos.z)
+	add_child(mi)
+	_push({"node": mi, "kind": "flat", "life": life, "max": life, "mat": mat,
+		"color": color, "alpha": 0.9, "grow": 0.0})
+
+
+## ЛУЧ-ШЛЕЙФ копья: светящаяся лента от пятки ладони до кончика острия,
+## выставленная в плоскости удара. Копьё не крутится, поэтому его след — линия.
+func beam(from: Vector3, to: Vector3, color: Color, life: float = 0.26,
+		width: float = 0.16) -> void:
+	if not enabled:
+		return
+	var axis: Vector3 = to - from
+	if axis.length() < 0.05:
+		return
+	var dir: Vector3 = axis.normalized()
+	var side: Vector3 = dir.cross(Vector3.UP)
+	if side.length() < 0.01:
+		side = Vector3.RIGHT
+	side = side.normalized() * width
+	var im := ImmediateMesh.new()
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	var p0: Vector3 = from
+	var p1: Vector3 = to
+	im.surface_set_color(Color(color.r, color.g, color.b, 0.0))
+	im.surface_add_vertex(p0 - side)
+	im.surface_add_vertex(p0 + side)
+	im.surface_set_color(Color(color.r * 1.2, color.g * 1.1, color.b, 0.95))
+	im.surface_add_vertex(p1 - side * 0.35)
+	im.surface_add_vertex(p1 + side * 0.35)
+	im.surface_end()
+	var mi := MeshInstance3D.new()
+	mi.mesh = im
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.vertex_color_use_as_albedo = true
+	mat.emission_enabled = true
+	mat.emission = color
+	mat.emission_energy_multiplier = 2.0
+	mat.render_priority = PRIO_ARC
+	mi.material_override = mat
+	# вершины уже в мировых координатах: узел ставим в ноль, чтобы луч не удвоился
+	mi.top_level = true
+	mi.global_position = Vector3.ZERO
+	add_child(mi)
+	_push({"node": mi, "kind": "flat", "life": life, "max": life, "mat": mat,
+		"color": color, "alpha": 1.0, "grow": 0.0})
+
+
+## ТРЕЩИНЫ под ударом булавы: тёмные радиальные лучи по песку.
+func cracks(pos: Vector3, radius: float, color: Color = Color(0.10, 0.07, 0.05, 0.85)) -> void:
+	if not enabled:
+		return
+	var spokes := 9
+	var i := 0
+	while i < spokes:
+		var a: float = TAU * float(i) / float(spokes) + randf_range(-0.12, 0.12)
+		var len_v: float = radius * randf_range(0.6, 1.0)
+		var dir := Vector3(sin(a), 0.0, cos(a))
+		var side := Vector3(cos(a), 0.0, -sin(a)) * 0.05
+		var im := ImmediateMesh.new()
+		im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+		im.surface_set_color(Color(color.r, color.g, color.b, color.a))
+		im.surface_add_vertex(dir * 0.25 - side)
+		im.surface_add_vertex(dir * 0.25 + side)
+		im.surface_set_color(Color(color.r, color.g, color.b, 0.0))
+		im.surface_add_vertex(dir * len_v - side * 0.3)
+		im.surface_add_vertex(dir * len_v + side * 0.3)
+		im.surface_end()
+		var mi := MeshInstance3D.new()
+		mi.mesh = im
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mat.vertex_color_use_as_albedo = true
+		mat.render_priority = PRIO_SCAR + 1
+		mi.material_override = mat
+		mi.position = Vector3(pos.x, Y_SCAR + 0.002, pos.z)
+		add_child(mi)
+		_push({"node": mi, "kind": "flat", "life": 2.6, "max": 2.6, "mat": mat,
+			"color": color, "alpha": 1.0, "grow": 0.0})
+		i += 1
+
+
+## СЕТЬ ретиария: решётка на песке, которая медленно гаснет.
+func net(pos: Vector3, radius: float, color: Color = Color(0.82, 0.86, 0.9, 0.9),
+		life: float = 2.0) -> void:
+	if not enabled:
+		return
+	var im := ImmediateMesh.new()
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cells := 7
+	var i := 0
+	while i <= cells:
+		var t: float = float(i) / float(cells) * 2.0 - 1.0
+		var edge: float = t * radius
+		# горизонтальная и вертикальная нити — по два треугольника
+		_add_quad(im, Vector3(edge - 0.03, 0.0, -radius), Vector3(edge + 0.03, 0.0, radius), color)
+		_add_quad(im, Vector3(-radius, 0.0, edge - 0.03), Vector3(radius, 0.0, edge + 0.03), color)
+		i += 1
+	im.surface_end()
+	var mi := MeshInstance3D.new()
+	mi.mesh = im
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.vertex_color_use_as_albedo = true
+	mat.render_priority = PRIO_SCAR + 2
+	mi.material_override = mat
+	mi.position = Vector3(pos.x, Y_SCAR + 0.004, pos.z)
+	add_child(mi)
+	_push({"node": mi, "kind": "flat", "life": life, "max": life, "mat": mat,
+		"color": color, "alpha": 1.0, "grow": 0.0})
+
+
+func _add_quad(im: ImmediateMesh, a: Vector3, b: Vector3, color: Color) -> void:
+	im.surface_set_color(color)
+	im.surface_add_vertex(Vector3(a.x, 0.0, a.z))
+	im.surface_add_vertex(Vector3(b.x, 0.0, a.z))
+	im.surface_add_vertex(Vector3(a.x, 0.0, b.z))
+	im.surface_add_vertex(Vector3(b.x, 0.0, a.z))
+	im.surface_add_vertex(Vector3(b.x, 0.0, b.z))
+	im.surface_add_vertex(Vector3(a.x, 0.0, b.z))

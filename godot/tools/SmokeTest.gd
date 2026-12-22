@@ -17,6 +17,7 @@ const TalentsData = preload("res://scripts/data/TalentsData.gd")
 const ColosseumData = preload("res://scripts/game/ColosseumBuilder.gd")
 const AnimData = preload("res://scripts/game/ProceduralAnimator.gd")
 const GladiatorData = preload("res://scripts/game/GladiatorController.gd")
+const ArsenalData = preload("res://scripts/data/Arsenal.gd")
 
 var failures: Array = []
 var checks: int = 0
@@ -615,6 +616,33 @@ func _run() -> void:
 			hit_bad.append(str(w))
 	_check(hit_ok, "slash/pierce/blunt follow the attacker's weapon %s" % str(hit_bad))
 	_check(SFXManager.hit_sound("trident") == "hit_pierce", "a trident wound is a pierce hit")
+
+	# --- round 35: sfx_mapping.json — единственный каталог боевого звука
+	_check(SFXManager.mapping_ok,
+		"the sfx catalogue loads from assets/audio/sfx_mapping.json (13 oggs, nothing unresolved)")
+	var cat_weapons := {
+		"falcata": ["swing_light", "hit_slash"], "hasta": ["swing_light", "hit_pierce"],
+		"trident": ["swing_light", "hit_pierce"], "labrys": ["swing_heavy", "hit_slash"],
+		"mace": ["swing_heavy", "hit_blunt"], "cestus": ["swing_light", "hit_blunt"],
+	}
+	var cat_bad: Array = []
+	for cw in cat_weapons.keys():
+		var want: Array = cat_weapons[cw]
+		if SFXManager.mapped_swing(str(cw)) != str(want[0]) or SFXManager.mapped_hit(str(cw)) != str(want[1]):
+			cat_bad.append(str(cw))
+	_check(cat_bad.is_empty(), "every weapon swings and wounds with its catalogued sound %s" % str(cat_bad))
+	var cat_specials := {
+		"hook_rend": ["swing_heavy", "hit_slash"], "lance_charge": ["swing_light", "hit_pierce"],
+		"net_catch": ["net_grapple", "hit_pierce"], "hangman_whirl": ["swing_heavy", "hit_blunt"],
+		"seismic_slam": ["swing_heavy", "hit_blunt"], "uppercut": ["swing_light", "hit_blunt"],
+	}
+	var cat_spec_bad: Array = []
+	for cs in cat_specials.keys():
+		var want2: Array = cat_specials[cs]
+		if SFXManager.mapped_special(str(cs), "cast") != str(want2[0]) \
+				or SFXManager.mapped_special(str(cs), "hit") != str(want2[1]):
+			cat_spec_bad.append(str(cs))
+	_check(cat_spec_bad.is_empty(), "every Q casts and lands with its catalogued sound %s" % str(cat_spec_bad))
 
 	# --- ползунок «Звуки» владеет шиной SFX
 	var saved_vol := float(Save.get_setting("volume", 80))
@@ -1680,6 +1708,28 @@ func _run() -> void:
 			"the berserk slot packs fury into a charge (64%)")
 		ply34.special_cd = 0.0
 		ply34.fury = 0.0
+		training.hud._update_slots(training.run, ply34, training.director)
+
+		# --- round 35: смена оружия в забеге переодевает Q-слот
+		var wid_before: String = str(training.run.weapon_id)
+		training.run.weapon_id = "labrys"
+		training.hud._update_slots(training.run, ply34, training.director)
+		var q_entry: Dictionary = {}
+		for sl2 in training.hud.slot_labels:
+			if str(sl2["key"]) == "Q":
+				q_entry = sl2
+		var whirl_name: String = Loc.l(ArsenalData.special_profile("hangman_whirl")["name"])
+		var q_slot2: AbilitySlot = q_entry["cl"]
+		_check(str(q_entry.get("title", "")) == whirl_name
+				and q_slot2.tooltip_text.contains(whirl_name),
+			"taking a labrys swaps the Q card to %s" % whirl_name)
+		training.run.weapon_id = "cestus"
+		training.hud._update_slots(training.run, ply34, training.director)
+		var fist_name: String = Loc.l(ArsenalData.special_profile("uppercut")["name"])
+		_check(str(q_entry.get("title", "")) == fist_name
+				and q_slot2.tooltip_text.contains(fist_name),
+			"and a cestus swaps it again, to %s" % fist_name)
+		training.run.weapon_id = wid_before
 		training.hud._update_slots(training.run, ply34, training.director)
 
 	# --- round 20: shield charge, parry shockwave, executions, weight
@@ -2909,6 +2959,64 @@ func _run() -> void:
 			"the whirl paints the blade ribbon gold (%s)" % gold32.to_html(false))
 		ply32._set_state("idle")
 		ply32.attack_buffered = false
+
+		# --- round 35: every Q lands on the middle of ITS OWN strike
+		var run32 = ply32.run
+		var wid32: String = str(run32.weapon_id)
+		ply32._set_state("idle")
+		ply32.special_cd = 0.0
+		if sh32 != null:
+			sh32.charge_t = 0.0
+			sh32.is_shield_charging = false
+		# --- mace: the seismic slam (kind "slam", stun 1.3 s, radius 3.0 m)
+		run32.weapon_id = "mace"
+		ply32.aim_point = ply32.position + fwd32 * 2.0
+		var slam_sp: Dictionary = run32.special()
+		var slam_at: float = float(slam_sp["hit_at"])
+		ply32._try_special()
+		_check(ply32.state == "special" and ply32.special_kind == "slam"
+				and absf(float(ply32._special_hit_at) - slam_at) < 0.001
+				and absf(ply32.special_cd - float(slam_sp["cooldown"]) * run32.cd_mult) < 0.02,
+			"the mace's Q winds up on the press and spends its cooldown (%.2f s)" % slam_at)
+		var hp_s1: float = foe_a.hp if foe_a != null else 0.0
+		var hp_s2: float = foe_b.hp if foe_b != null else 0.0
+		ply32.state_t = slam_at * 0.5
+		ply32._special_tick()
+		_check(has_two and is_equal_approx(foe_a.hp, hp_s1) and is_equal_approx(foe_b.hp, hp_s2),
+			"nothing is hurt before the mace head reaches the sand")
+		ply32.state_t = slam_at + 0.004
+		ply32._special_tick()
+		_check(has_two and foe_a.hp < hp_s1 and foe_b.hp < hp_s2,
+			"both men in the ring take the slam")
+		_check(foe_a != null and foe_a.stun_t > 1.0 and foe_a.hop_vel > 0.0,
+			"and it launches and stuns for 1.3 s (stun %.2f)" % [foe_a.stun_t if foe_a != null else 0.0])
+		# --- trident: the net plants what it lands on
+		run32.weapon_id = "trident"
+		ply32._set_state("idle")
+		ply32.special_cd = 0.0
+		ply32.aim_point = ply32.position + fwd32 * 1.3
+		var net_sp: Dictionary = run32.special()
+		ply32._try_special()
+		_check(ply32.special_kind == "net", "the trident's Q is the net (kind %s)" % ply32.special_kind)
+		ply32.state_t = float(net_sp["hit_at"]) + 0.004
+		ply32._special_tick()
+		_check(foe_a != null and foe_a.root_t > 1.0 and foe_a.slow_t > 1.0,
+			"the net plants its catch for 2 s (root %.2f)" % [foe_a.root_t if foe_a != null else 0.0])
+		# --- hasta: the onslaught is a lane, never a ring
+		run32.weapon_id = "hasta"
+		ply32._set_state("idle")
+		ply32.special_cd = 0.0
+		ply32.aim_point = ply32.position + fwd32 * 2.0
+		var lance_sp: Dictionary = run32.special()
+		var lane_reach: float = float(lance_sp["range"])
+		var in_lane: bool = foe_a != null and ply32._in_special_line(foe_a, fwd32, lane_reach, 1.05)
+		var behind: bool = foe_b != null and ply32._in_special_line(foe_b, fwd32, lane_reach, 1.05)
+		var ring_would: bool = foe_b != null and ply32._in_special_arc(foe_b, fwd32, 360.0, lane_reach)
+		_check(in_lane and not behind and ring_would,
+			"the onslaught skewers the lane and spares the man behind it")
+		run32.weapon_id = wid32
+		ply32._set_state("idle")
+		ply32.special_cd = 0.0
 		# hand the sand back the way it was found: live bodies, full bars, parked
 		# out in the far corners where no later probe looks
 		var park := 0
@@ -2919,6 +3027,13 @@ func _run() -> void:
 			f32.stun_t = 0.0
 			f32.knock_vel = Vector3.ZERO
 			f32.bleed_t = 0.0
+			f32.root_t = 0.0
+			f32.slow_t = 0.0
+			f32.slow_factor = 1.0
+			f32.hop_vel = 0.0
+			f32.hop_y = 0.0
+			if f32.model != null:
+				f32.model.position.y = 0.0
 			f32.state = "idle"
 			f32.state_t = 0.0
 			f32.position = Vector3(-11.5, 0.0, -11.5) + Vector3(2.2 * park, 0.0, 0.0)
@@ -3604,6 +3719,144 @@ func _run() -> void:
 	_check(str(cfg.get_value("settings", "lang", "")) != "", "settings are readable from the cfg")
 	Save.laurels = saved_laurels
 	Save.save_game()
+
+	# --- round 35: the whole arsenal (data, grips, poses, timelines)
+	print("phase: arsenal round 35")
+	var spec_combo := {
+		"falcata": [0.10, 0.06, 0.18], "hasta": [0.09, 0.06, 0.16],
+		"labrys": [0.20, 0.09, 0.30], "mace": [0.17, 0.08, 0.26],
+		"cestus": [0.07, 0.05, 0.12],
+	}
+	var beat_bad: Array = []
+	for sw in spec_combo.keys():
+		var w35: Dictionary = ArsenalData.get_weapon(str(sw))
+		var c35: Dictionary = w35["combo"]
+		var want3: Array = spec_combo[sw]
+		if absf(float(c35["windup"]) - float(want3[0])) > 0.0005 \
+				or absf(float(c35["strike"]) - float(want3[1])) > 0.0005 \
+				or absf(float(c35["hold"]) - float(want3[2])) > 0.0005:
+			beat_bad.append("%s %s" % [sw, str(c35)])
+	_check(beat_bad.is_empty(),
+		"falcata .10/.06/.18, hasta .09/.06/.16, labrys .20/.09/.30, mace .17/.08/.26, cestus .07/.05/.12 %s"
+		% str(beat_bad))
+	var tri35: Dictionary = ArsenalData.get_weapon("trident")
+	_check(float(tri35["combo"]["windup"]) > 0.09 and float(tri35["combo"]["windup"]) < 0.14 \
+			and float(tri35["combo"]["strike"]) > 0.05 and float(tri35["combo"]["strike"]) < 0.09,
+		"the trident sits between the spear and the axe (%.2f / %.2f s)" % [
+			float(tri35["combo"]["windup"]), float(tri35["combo"]["strike"])])
+
+	# ---- what each hand does, and that it follows from one rule
+	var grips := {
+		"falcata": "shield", "hasta": "shield", "trident": "grip",
+		"labrys": "grip", "mace": "shield", "cestus": "fist",
+	}
+	var grip_bad: Array = []
+	for gw in grips.keys():
+		if RigData.left_mode_for(str(gw)) != str(grips[gw]):
+			grip_bad.append("%s=%s" % [gw, RigData.left_mode_for(str(gw))])
+	_check(grip_bad.is_empty(), "the left hand follows the weapon (shield / grip / fist) %s" % str(grip_bad))
+	_check(ArsenalData.get_weapon("labrys")["two_hand"] and not ArsenalData.get_weapon("labrys")["shield"]
+			and not ArsenalData.get_weapon("cestus")["shield"]
+			and ArsenalData.get_weapon("hasta")["shield"],
+		"a labrys is two-handed with the board stowed, a hasta keeps its scutum")
+
+	# ---- each weapon has its own wind-up and its own strike
+	var strike_poses := {}
+	var pose_bad: Array = []
+	for pw in ["falcata", "hasta", "trident", "labrys", "mace", "cestus"]:
+		var prof35: Dictionary = ArsenalData.get_weapon(str(pw))
+		var rig_p: Dictionary = RigData.build({
+			"is_player": false, "weapon": str(pw), "profile": prof35,
+			"left": str(prof35["left"]), "two_hand": bool(prof35["two_hand"]),
+			"grip": prof35["grip"],
+		})
+		var anim_p = AnimData.new(rig_p, str(pw), false, false, prof35)
+		var st35 := {"state": "windup", "state_t": 0.01, "yaw": 0.0,
+			"strike": float(prof35["combo"]["strike"]), "hp_frac": 1.0, "alive": true,
+			"combo": 1, "combo_side": 1}
+		anim_p.update(0.016, st35)
+		if absf(anim_p.strike_dur - float(prof35["combo"]["strike"])) > 0.001:
+			pose_bad.append("%s strike %.3f != %.3f" % [pw, anim_p.strike_dur,
+				float(prof35["combo"]["strike"])])
+		var strike_p: Dictionary = anim_p._attack_pose("strike", 0.02,
+			float(prof35["combo"]["windup"]), float(prof35["combo"]["hold"]), 1, 1)
+		strike_poses[str(pw)] = strike_p["arm"]
+		var dps: float = Vector3(strike_p["arm"]).distance_to(RigData.STANCE_RIGHT_ARM)
+		if dps < 12.0:
+			pose_bad.append("%s barely leaves the guard (%.0f deg)" % [pw, dps])
+		(rig_p["model"] as Node3D).free()
+	_check(pose_bad.is_empty(),
+		"every weapon stretches STRIKE to its own beat and swings off the guard %s" % str(pose_bad))
+	var distinct := 0
+	for a in strike_poses.keys():
+		for b in strike_poses.keys():
+			if str(a) < str(b) and Vector3(strike_poses[a]).distance_to(Vector3(strike_poses[b])) > 1.0:
+				distinct += 1
+	_check(distinct >= 10, "the six weapons do not share one swing (%d distinct pairs of 15)" % distinct)
+	print("round 35 poses: " + str(strike_poses))
+
+	# ---- the two-handed grip: the shaft is the line between the hands
+	var lab_prof: Dictionary = ArsenalData.get_weapon("labrys")
+	var rig_th: Dictionary = RigData.build({
+		"is_player": false, "weapon": "labrys", "profile": lab_prof,
+		"left": "grip", "two_hand": true, "grip": lab_prof["grip"],
+		})
+	var model_th: Node3D = rig_th["model"]
+	add_child(model_th)
+	var anim_th = AnimData.new(rig_th, "labrys", false, false, lab_prof)
+	var st_th := {"state": "idle", "state_t": 0.0, "yaw": 0.0, "strike": 0.09,
+		"hp_frac": 1.0, "alive": true, "combo": 0, "combo_side": 1}
+	var f_th := 0
+	while f_th < 24:
+		anim_th.update(0.016, st_th)
+		f_th += 1
+	var hand_l35: Node3D = rig_th["hand_l"]
+	var hand_r35: Node3D = rig_th["hand_r"]
+	var axe35: Node3D = rig_th["weapon_node"]
+	var gap_th: float = hand_l35.global_position.distance_to(hand_r35.global_position)
+	var shaft35: Vector3 = axe35.global_basis.y.normalized()
+	var hands_axis: Vector3 = (hand_l35.global_position - hand_r35.global_position).normalized()
+	var along_shaft: float = shaft35.dot(hands_axis)
+	var fwd_th: Vector3 = model_th.global_basis.z
+	_check(gap_th > 0.12 and along_shaft > 0.9,
+		"both fists ride one shaft (%.2f m apart, %.2f aligned)" % [gap_th, along_shaft])
+	_check(shaft35.dot(fwd_th) > 0.3,
+		"and the axe is carried forward, not behind the back (%.2f)" % shaft35.dot(fwd_th))
+	# a strike must not break the grip either
+	st_th["state"] = "strike"
+	st_th["state_t"] = 0.03
+	f_th = 0
+	while f_th < 6:
+		anim_th.update(0.016, st_th)
+		f_th += 1
+	var swing_align: float = axe35.global_basis.y.normalized().dot(
+		(hand_l35.global_position - hand_r35.global_position).normalized())
+	_check(swing_align > 0.85, "the grip holds through the swing (%.2f)" % swing_align)
+	model_th.queue_free()
+
+	# ---- the Q timelines: damage sits in the middle of each STRIKE
+	var kind_ok := true
+	var kind_bad: Array = []
+	for sid in ["hook_rend", "lance_charge", "net_catch", "hangman_whirl", "seismic_slam", "uppercut"]:
+		var sp35: Dictionary = ArsenalData.special_profile(str(sid))
+		var tl35: Dictionary = ArsenalData.special_timeline(str(sp35["kind"]))
+		var charge35: float = float(tl35["charge"])
+		var strike35: float = float(tl35["strike"])
+		if not (float(tl35["hit_at"]) > charge35 and float(tl35["hit_at"]) < charge35 + strike35):
+			kind_ok = false
+			kind_bad.append(str(sid))
+	_check(kind_ok, "every Q lands inside its STRIKE, not on the press %s" % str(kind_bad))
+	var slam35: Dictionary = ArsenalData.special_profile("seismic_slam")
+	var net35: Dictionary = ArsenalData.special_profile("net_catch")
+	var whirl35: Dictionary = ArsenalData.special_profile("hangman_whirl")
+	var lance35: Dictionary = ArsenalData.special_profile("lance_charge")
+	_check(absf(float(slam35["stun"]) - 1.3) < 0.01 and absf(float(slam35["range"]) - 3.0) < 0.01,
+		"the seismic slam stuns for 1.3 s in a 3.0 m ring")
+	_check(bool(lance35["line"]) and not bool(lance35["arc"] >= 300.0)
+			and absf(float(lance35["dash"]) - 3.0) < 0.25,
+		"the onslaught is a 3 m line, never a circle")
+	_check(float(net35["slow"]["sec"]) >= 1.99 and float(whirl35["turns"]) >= 2.0,
+		"the net holds 2.0 s and the hangman's whirl is a double turn")
 
 	# --- report
 	print("=== checks: ", checks, " failures: ", failures.size(), " ===")

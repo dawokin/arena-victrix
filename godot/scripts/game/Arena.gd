@@ -1225,6 +1225,30 @@ func fx_blood(pos: Vector3, dir: Vector3) -> void:
 		fx.blood_decal(pos, randf_range(0.32, 0.6))
 
 
+## Round 35 — шлейфы спецударов. Дуга (крюк фалькаты, кольцо лабриса), луч
+## (натиск копья), трещины (сейсмический удар булавы) и сеть ретиария.
+func fx_arc(pos: Vector3, radius_v: float, arc_deg: float, color: Color,
+		life: float = 0.32, width: float = 0.55, from_deg: float = 0.0) -> void:
+	if fx != null:
+		fx.ribbon_arc(pos, radius_v, arc_deg, color, life, width, from_deg)
+
+
+func fx_beam(from: Vector3, to: Vector3, color: Color, life: float = 0.26,
+		width: float = 0.16) -> void:
+	if fx != null:
+		fx.beam(from, to, color, life, width)
+
+
+func fx_cracks(pos: Vector3, radius_v: float) -> void:
+	if fx != null:
+		fx.cracks(pos, radius_v)
+
+
+func fx_net(pos: Vector3, radius_v: float, life: float = 2.0) -> void:
+	if fx != null:
+		fx.net(pos, radius_v, Color(0.82, 0.86, 0.9, 0.92), life)
+
+
 func fx_boom(pos: Vector3, radius_v: float) -> void:
 	if fx != null:
 		fx.boom(pos, radius_v, Color("ff7a2a"))
