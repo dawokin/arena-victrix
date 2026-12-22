@@ -1635,7 +1635,7 @@ func _q_impact_trace(fwd: Vector3, _caught: int) -> void:
 		"slam":
 			var spot: Vector3 = position + fwd * 1.15
 			arena.fx_decal("crater", spot, {
-				"size": Vector2(_special_reach * 2.2, _special_reach * 2.2),
+				"size": Vector2(_special_reach * 1.45, _special_reach * 1.45),
 				"life": 4.0, "grow": 0.35, "color": Color("6b4a28"), "alpha": 0.55,
 			})
 			arena.fx_column(spot, 1.0, Color("c8a468"), 0.9)
@@ -1660,15 +1660,15 @@ func _labrys_landing_trace() -> void:
 		return
 	var r: float = _special_reach
 	arena.fx_decal("ring", position, {
-		"size": Vector2(r * 2.1, r * 2.1), "life": 3.5, "grow": 0.30,
+		"size": Vector2(r * 1.62, r * 1.62), "life": 3.5, "grow": 0.30,
 		"color": Color("ffb066"), "alpha": 0.55,
 	})
 	arena.fx_decal("ring", position, {
-		"size": Vector2(r * 1.5, r * 1.5), "life": 3.5, "grow": 0.45,
+		"size": Vector2(r * 1.22, r * 1.22), "life": 3.5, "grow": 0.45,
 		"color": Color("ffd98a"), "alpha": 0.5,
 	})
 	arena.fx_decal("crater", position, {
-		"size": Vector2(r * 2.45, r * 2.45), "life": 3.5,
+		"size": Vector2(r * 1.55, r * 1.55), "life": 3.5,
 		"color": Color("6b4a28"), "alpha": 0.45,
 	})
 	arena.fx_column(position, 1.0, Color("ffa14a"), 1.0)

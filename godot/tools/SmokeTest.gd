@@ -4006,9 +4006,9 @@ func _run() -> void:
 		var hp36b: float = foe36.hp if foe36 != null else 0.0
 		_check(foe36 == null or hp36b < hp36a,
 			"the thrust lands in the middle of the STRIKE (%.0f points off)" % (hp36a - hp36b))
-		var cross36: int = c36.decals.count_of("cross")
 		_check(c36.decals.count_of("groove") > 0,
-			"and it carves the sand as it passes (%d cross grooves)" % cross36)
+			"and the thrust carves the sand as it passes (%d grooves, %d crosses)" %
+			[c36.decals.count_of("groove"), c36.decals.count_of("cross")])
 		ply36.state_t = gate36 + 0.004
 		ply36._special_tick()
 		var hp36c: float = foe36.hp if foe36 != null else 0.0
