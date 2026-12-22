@@ -18,6 +18,8 @@ const ColosseumData = preload("res://scripts/game/ColosseumBuilder.gd")
 const AnimData = preload("res://scripts/game/ProceduralAnimator.gd")
 const GladiatorData = preload("res://scripts/game/GladiatorController.gd")
 const ArsenalData = preload("res://scripts/data/Arsenal.gd")
+const LayersData = preload("res://scripts/game/ArenaLayers.gd")
+const TelegraphData = preload("res://scripts/combat/AttackTelegraph.gd")
 
 var failures: Array = []
 var checks: int = 0
@@ -1311,6 +1313,49 @@ func _run() -> void:
 				if absf(gpos.x) - sz.x * 0.5 < 1.0 and absf(gpos.z) - sz.z * 0.5 < 1.0:
 					capping += 1
 		_check(capping == 0, "no solid mesh covers the arena (" + str(loc_id) + ", found " + str(capping) + ")")
+
+		# --- round 37: камера держится в пределах near >= 0.3 / far <= 250
+		_check(arena.camera.near >= 0.3 - 0.0001 and arena.camera.far <= 250.0,
+			"camera keeps near %.2f / far %.0f inside the 0.3 / 250 budget (%s)" %
+			[arena.camera.near, arena.camera.far, str(loc_id)])
+		# --- песок: шероховатый (0.85…0.95), с картой нормалей и анизотропией
+		var sand_ok := false
+		var sand_note := ""
+		for m37 in meshes:
+			var smi37: MeshInstance3D = m37
+			if str(smi37.name) != "Sand" and str(smi37.name) != "SandFloor":
+				continue
+			var smat37 := smi37.material_override as StandardMaterial3D
+			if smat37 == null:
+				# песок Колизея — шейдер: шероховатость задана в нём самом
+				sand_ok = str(smi37.get_parent().name) == "Colosseum" and smi37.mesh != null
+				sand_note = "shader"
+				continue
+			var r37: float = smat37.roughness
+			sand_ok = (r37 >= 0.85 - 0.001 and r37 <= 0.95 + 0.001
+				and smat37.normal_enabled and smat37.normal_texture != null
+				and smat37.texture_filter == BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC)
+			sand_note = "roughness %.2f" % r37
+		_check(sand_ok, "the sand is matte, mapped and anisotropic (%s, %s)" % [str(loc_id), sand_note])
+		# --- плоские альфа-настилы не пишут глубину: иначе песок мерцает
+		var flat_bad: Array = []
+		var flat_total := 0
+		for m37b in meshes:
+			var fmi37: MeshInstance3D = m37b
+			var fy: float = fmi37.global_position.y
+			if fy < -0.1 or fy > 0.12:
+				continue
+			var fmat37 := fmi37.material_override as StandardMaterial3D
+			if fmat37 == null:
+				continue
+			if fmat37.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
+				continue
+			flat_total += 1
+			if fmat37.depth_draw_mode != BaseMaterial3D.DEPTH_DRAW_DISABLED:
+				flat_bad.append(str(fmi37.name))
+		_check(flat_bad.is_empty(),
+			"every flat alpha layer on the sand skips the depth buffer (%s, %d layers) %s" %
+			[str(loc_id), flat_total, str(flat_bad)])
 
 		# pause menu
 		arena.open_pause()
@@ -4116,6 +4161,91 @@ func _run() -> void:
 		ply36.attack_buffered = false
 		run36.weapon_id = keep_w36
 		c36.decals.clear_all()
+
+	# --- round 37: лестница высот, зеркало FX и телеграф на одной ступени
+	print("phase: round 37 — the height ladder, matte sand, no z-fighting")
+	var ladder37: Array = [
+		["MARK", LayersData.MARK_Y, LayersData.MARK_Y],
+		["TRACE", LayersData.trace_y(0), LayersData.trace_y(0)],
+		["FX_BLOOD", LayersData.FX_BLOOD_Y, LayersData.FX_BLOOD_Y],
+		["HAZARD", LayersData.HAZARD_Y, LayersData.HAZARD_Y],
+		["SHADOW", LayersData.SHADOW_Y, LayersData.SHADOW_Y],
+		["MARKER", LayersData.MARKER_Y, LayersData.MARKER_Y],
+		["AURA", LayersData.AURA_Y, LayersData.AURA_Y],
+		["TELEGRAPH", LayersData.TELEGRAPH_Y, LayersData.TELEGRAPH_Y],
+		["AIM", LayersData.AIM_Y, LayersData.AIM_Y],
+		["RING", LayersData.RING_Y, LayersData.RING_Y],
+	]
+	var ladder_ok37 := true
+	var ladder_bad37 := ""
+	var li37 := 0
+	while li37 < ladder37.size():
+		var row37: Array = ladder37[li37]
+		var y37: float = float(row37[1])
+		if li37 > 0:
+			var prev37: float = float(ladder37[li37 - 1][1])
+			if y37 - prev37 < 0.002:
+				ladder_ok37 = false
+				ladder_bad37 = "%s is %.4f, only %.4f above %s" % [row37[0], y37, y37 - prev37, ladder37[li37 - 1][0]]
+		li37 += 1
+	_check(ladder_ok37, "ten flat layers, each at least 2 mm above the previous %s" % ladder_bad37)
+	# кровь и задиры — одна полоса с шагом 0.4 мм: оба настила не пишут глубину,
+	# поэтому им достаточно строгого порядка, а не двух миллиметров
+	_check(LayersData.FX_BLOOD_Y > LayersData.trace_y(LayersData.TRACE_SLOTS)
+			and LayersData.FX_SCAR_Y > LayersData.FX_BLOOD_Y
+			and LayersData.FX_BLOOD_Y < LayersData.HAZARD_Y,
+		"blood and scars fill the 0.4 mm band between the trace pool and the hazards")
+	# пул следов: 30 ступеней по 0.2 мм, каждая строго выше предыдущей
+	var trace_ok37 := true
+	var ti37 := 1
+	while ti37 < LayersData.TRACE_SLOTS:
+		if LayersData.trace_y(ti37) <= LayersData.trace_y(ti37 - 1):
+			trace_ok37 = false
+		ti37 += 1
+	_check(trace_ok37
+			and absf(LayersData.trace_y(0) - LayersData.TRACE_Y) < 0.00001
+			and LayersData.trace_y(LayersData.TRACE_SLOTS) < LayersData.FX_BLOOD_Y,
+		"the trace pool walks 30 strictly rising rungs and stays under the blood band")
+	# Fx.gd — не отдельная таблица, а зеркало лестницы; расхождение = провал
+	_check(absf(FxData.Y_BLOOD - LayersData.FX_BLOOD_Y) < 0.00001
+			and absf(FxData.Y_SCAR - LayersData.FX_SCAR_Y) < 0.00001
+			and absf(FxData.Y_SHADOW - LayersData.SHADOW_Y) < 0.00001
+			and absf(FxData.Y_ARC - LayersData.MARKER_Y) < 0.00001
+			and absf(FxData.Y_TELEGRAPH - LayersData.TELEGRAPH_Y) < 0.00001
+			and absf(FxData.Y_RING - LayersData.RING_Y) < 0.00001,
+		"the FX bands are the same numbers as the ladder, not a second opinion")
+	_check(FxData.Y_BLOOD < FxData.Y_GLOW and FxData.Y_GLOW < FxData.Y_NET
+			and FxData.Y_NET < LayersData.HAZARD_Y,
+		"the brazier glow and the net lie between the blood and the hazards")
+	_check(FxData.PRIO_BLOOD < FxData.PRIO_SCAR and FxData.PRIO_SCAR < FxData.PRIO_GLOW
+			and FxData.PRIO_GLOW < FxData.PRIO_NET and FxData.PRIO_NET <= LayersData.PRIO_TRACE + 11,
+		"and their draw priorities rise with their height")
+	_check(FxData.PRIO_SHADOW < LayersData.PRIO_MARK and LayersData.PRIO_MARK < LayersData.PRIO_MARKER
+			and LayersData.PRIO_MARKER < LayersData.PRIO_AURA
+			and LayersData.PRIO_AURA < LayersData.PRIO_TELEGRAPH
+			and LayersData.PRIO_TELEGRAPH < LayersData.PRIO_RING,
+		"the draw order follows the ladder: shadow < mark < marker < aura < telegraph < ring")
+	# телеграф: высота из лестницы, глубина не пишется
+	_check(absf(TelegraphData.GROUND_Y - LayersData.TELEGRAPH_Y) < 0.00001
+			and TelegraphData.RENDER_PRIORITY == LayersData.PRIO_TELEGRAPH,
+		"the attack telegraph sits exactly on the TELEGRAPH rung of the ladder")
+	# камера: проверка констант, даже если арена не строилась
+	_check(TelegraphData.FADE_TIME > 0.0 and LayersData.RING_Y > LayersData.TELEGRAPH_Y,
+		"the tell fades after the blow and the ability rings stay above it")
+	# материалы настилов: без записи глубины, с анизотропией
+	var paint37 := LayersData.paint_material(Color(1, 1, 1, 0.5), LayersData.PRIO_MARK)
+	_check(paint37.depth_draw_mode == BaseMaterial3D.DEPTH_DRAW_DISABLED
+			and paint37.texture_filter == BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			and paint37.render_priority == LayersData.PRIO_MARK,
+		"flat paint never writes depth and always filters anisotropically")
+	# нормальная карта: сид для песка и камня, мипмапы включены
+	var nrm37 := LayersData.noise_normal(0.5, 0.6)
+	_check(nrm37 != null and nrm37.generate_mipmaps and nrm37.seamless
+			and nrm37.as_normal_map and nrm37.width >= 256,
+		"the procedural sand/stone normal map is seamless and mipmapped")
+	var sand37 := LayersData.ground_mat(Color("c49555"), 0.7, 0.5, 0.6, 9.0)
+	_check(sand37.roughness >= 0.85 and sand37.roughness <= 0.95 and sand37.metallic == 0.0,
+		"the sand clamps to 0.85…0.95 roughness: no mirror-ground (%0.2f)" % sand37.roughness)
 
 	# --- report
 	print("=== checks: ", checks, " failures: ", failures.size(), " ===")

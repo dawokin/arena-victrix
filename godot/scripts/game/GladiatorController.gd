@@ -179,8 +179,11 @@ func _build_player_marker() -> void:
 	rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	rmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	rmat.albedo_color = Color(0.898, 0.663, 0.235, 0.85)
+	# Round 37: кольцо игрока — ступень MARKER лестницы (35 мм), без записи глубины
+	rmat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	rmat.render_priority = 30
 	ring.material_override = rmat
-	ring.position = Vector3(0, 0.045, 0)
+	ring.position = Vector3(0, 0.035, 0)
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ring)
 

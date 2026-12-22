@@ -59,8 +59,12 @@ func _build_ring() -> void:
 	_ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_ring_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	_ring_mat.albedo_color = Color(RING_COLOR.r, RING_COLOR.g, RING_COLOR.b, 0.9)
+	# Round 37: кольцо перегрева — плоский настил на ступени MARKER, глубину не
+	# пишет, поэтому не мерцает на песке и под ногами
+	_ring_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	_ring_mat.render_priority = 30
 	_ring.material_override = _ring_mat
-	_ring.position = Vector3(0.0, 0.06, 0.0)
+	_ring.position = Vector3(0.0, 0.035, 0.0)
 	_ring.visible = false
 	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_ring)

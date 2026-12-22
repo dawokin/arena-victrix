@@ -470,6 +470,9 @@ func _build_trail() -> void:
 	mat.vertex_color_use_as_albedo = true
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.albedo_color = Color(1, 1, 1, 1)
+	# Round 37: след клинка — плоская альфа-лента, глубину не пишет: тест
+	# глубины оставляет за ней правильное перекрытие, но она не мерцает сама
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	trail_mi.material_override = mat
 	trail_mi.visible = false
 	add_child(trail_mi)
@@ -883,7 +886,10 @@ func _build_body(cfg: Dictionary) -> void:
 	rmat.emission = Color("ff5a4a")
 	rmat.emission_energy_multiplier = 1.4
 	rm.material_override = rmat
-	rm.position = Vector3(0, 0.05, 0)
+	# Round 37: кольцо элиты — на ступени маркеров лестницы, а не «на глаз»
+	rm.position = Vector3(0, 0.040, 0)
+	rmat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	rmat.render_priority = 33
 	rm.scale = Vector3(1, 0.6, 1)
 	ring_node.add_child(rm)
 	ring_node.visible = elite or is_boss
@@ -905,6 +911,8 @@ func _make_arc(color: Color, radius_v: float) -> MeshInstance3D:
 	m.emission = color
 	m.emission_energy_multiplier = 0.9
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	mi.material_override = m
 	m.render_priority = FxScript.PRIO_ARC
 	mi.mesh = CharacterRig.arc_ribbon(radius_v, 0.11, TAU)

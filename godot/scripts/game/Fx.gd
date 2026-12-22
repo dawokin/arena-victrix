@@ -27,15 +27,26 @@ var scars: Array = []
 ## two overlapping decals are drawn in whatever order the renderer likes and the
 ## sand "boils". One band per layer, 2 mm apart, each with its own
 ## `render_priority` so the sort is deterministic.
-const Y_BLOOD := 0.004
-const Y_SCAR := 0.008
-const Y_SHADOW := 0.017
-const Y_ARC := 0.023
-const Y_TELEGRAPH := 0.029
+##
+## Round 37 — the ladder moved to `ArenaLayers.gd`, which is now the single
+## source of truth for every flat layer of the arena (markings, traces, hazards,
+## contact shadows, markers, auras, telegraphs). The values here are the FX
+## bands copied from it: blood and scars above the trace pool (0.020…0.0258),
+## below the hazard zones (0.030). `SmokeTest` compares both tables and fails on
+## drift, so they cannot diverge silently.
+const Y_BLOOD := 0.0272
+const Y_SCAR := 0.0276
+const Y_GLOW := 0.0280
+const Y_NET := 0.0284
+const Y_SHADOW := 0.0325
+const Y_ARC := 0.035
+const Y_TELEGRAPH := 0.055
 const Y_RING := 0.090
 const PRIO_BLOOD := 10
 const PRIO_SCAR := 11
-const PRIO_SHADOW := 20
+const PRIO_GLOW := 13
+const PRIO_NET := 14
+const PRIO_SHADOW := 24
 const PRIO_ARC := 30
 const PRIO_TELEGRAPH := 40
 const PRIO_RING := 50
@@ -118,13 +129,17 @@ func blood_decal(pos: Vector3, reach: float = 0.55) -> void:
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.albedo_color = Color(0.34, 0.05, 0.04, 0.55)
 	mat.albedo_texture = soft_dot()
+	# плоский настил не пишет глубину: он не спорит ни с песком, ни с соседями
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.rotation_degrees = Vector3(-90.0, randf() * 360.0, 0.0)
 	mat.render_priority = PRIO_BLOOD
+	# высота фиксированная: случайный разброс снова сталкивал кляксы друг с другом
 	mi.position = Vector3(
 		pos.x + randf_range(-0.35, 0.35),
-		Y_BLOOD + randf() * 0.002,
+		Y_BLOOD,
 		pos.z + randf_range(-0.35, 0.35))
 	add_child(mi)
 	decals.append({"node": mi, "life": DECAL_LIFE, "mat": mat})
@@ -147,9 +162,11 @@ func scar(pos: Vector3, dir: Vector3) -> void:
 	var mat = StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.albedo_color = Color(0.26, 0.18, 0.10, 0.5)
 	mat.albedo_texture = soft_dot()
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var flat := Vector3(dir.x, 0.0, dir.z)
@@ -161,7 +178,7 @@ func scar(pos: Vector3, dir: Vector3) -> void:
 	mat.render_priority = PRIO_SCAR
 	var spot := Vector3(
 		pos.x + randf_range(-0.3, 0.3),
-		Y_SCAR + randf() * 0.002,
+		Y_SCAR,
 		pos.z + randf_range(-0.3, 0.3))
 	mi.transform = Transform3D(b, spot)
 	add_child(mi)
@@ -207,6 +224,7 @@ func embers(pos: Vector3) -> void:
 		var mat = StandardMaterial3D.new()
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 		mat.albedo_texture = soft_dot()
@@ -280,6 +298,7 @@ func sparks(pos: Vector3, dir: Vector3, color: Color = Color("ffd27a")) -> void:
 	var mat = StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	mat.vertex_color_use_as_albedo = true
@@ -320,6 +339,7 @@ func blood_burst(pos: Vector3, dir: Vector3) -> void:
 	var mat = StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	mat.vertex_color_use_as_albedo = true
 	mat.albedo_color = Color(0.42, 0.06, 0.05)
@@ -394,6 +414,7 @@ func ring(pos: Vector3, radius: float, color: Color, y_off: float = 0.0) -> void
 	var mat = StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var c = color
 	c.a = 0.75
@@ -421,6 +442,7 @@ func blood(pos: Vector3, dir: Vector3, amount: int = 7) -> void:
 		var mat = StandardMaterial3D.new()
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 		mat.albedo_color = Color("a01c1c")
 		mat.albedo_texture = soft_dot()
@@ -466,6 +488,7 @@ func dust(pos: Vector3) -> void:
 		var mat = StandardMaterial3D.new()
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 		mat.albedo_color = Color(0.86, 0.78, 0.62, 0.34)
 		mat.albedo_texture = soft_dot()
@@ -500,6 +523,7 @@ func ghost(source: Node3D, color: Color = Color("e6c88a"), life: float = 0.3,
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.disable_receive_shadows = true
@@ -561,6 +585,7 @@ func column(pos: Vector3, radius: float = 0.9, color: Color = Color("ff7a3a"),
 		var mat := StandardMaterial3D.new()
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if hot else BaseMaterial3D.BLEND_MODE_MIX
 		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 		mat.albedo_texture = soft_dot()
@@ -596,6 +621,7 @@ func petals(pos: Vector3, radius: float = 2.2, color: Color = Color("ffd27a"),
 		var mat := StandardMaterial3D.new()
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 		mat.albedo_color = color
@@ -628,6 +654,7 @@ func landing(pos: Vector3, radius: float = 1.1, color: Color = Color("c8a468")) 
 		var mat := StandardMaterial3D.new()
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 		mat.albedo_texture = soft_dot()
 		mat.albedo_color = Color(0.62, 0.50, 0.34, 0.30)
@@ -669,12 +696,14 @@ func ribbon_arc(pos: Vector3, radius: float, arc_deg: float, color: Color,
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.vertex_color_use_as_albedo = true
 	mat.albedo_color = color
 	mat.emission_enabled = true
 	mat.emission = color
 	mat.emission_energy_multiplier = 1.6
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	mat.render_priority = PRIO_ARC
 	mi.material_override = mat
 	mi.position = Vector3(pos.x, Y_ARC, pos.z)
@@ -714,6 +743,7 @@ func beam(from: Vector3, to: Vector3, color: Color, life: float = 0.26,
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.vertex_color_use_as_albedo = true
 	mat.emission_enabled = true
@@ -755,11 +785,13 @@ func cracks(pos: Vector3, radius: float, color: Color = Color(0.10, 0.07, 0.05, 
 		var mat := StandardMaterial3D.new()
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		mat.vertex_color_use_as_albedo = true
-		mat.render_priority = PRIO_SCAR + 1
+		mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		mat.render_priority = PRIO_GLOW
 		mi.material_override = mat
-		mi.position = Vector3(pos.x, Y_SCAR + 0.002, pos.z)
+		mi.position = Vector3(pos.x, Y_GLOW, pos.z)
 		add_child(mi)
 		_push({"node": mi, "kind": "flat", "life": 2.6, "max": 2.6, "mat": mat,
 			"color": color, "alpha": 1.0, "grow": 0.0})
@@ -789,11 +821,13 @@ func net(pos: Vector3, radius: float, color: Color = Color(0.82, 0.86, 0.9, 0.9)
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.vertex_color_use_as_albedo = true
-	mat.render_priority = PRIO_SCAR + 2
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	mat.render_priority = PRIO_NET
 	mi.material_override = mat
-	mi.position = Vector3(pos.x, Y_SCAR + 0.004, pos.z)
+	mi.position = Vector3(pos.x, Y_NET, pos.z)
 	add_child(mi)
 	_push({"node": mi, "kind": "flat", "life": life, "max": life, "mat": mat,
 		"color": color, "alpha": 1.0, "grow": 0.0})

@@ -6,11 +6,15 @@ extends RefCounted
 ## Returns { hazards, flames, lights, crowd } exactly like ArenaBuilder.
 
 const CrowdScript = preload("res://scripts/game/Crowd.gd")
+const Layers = preload("res://scripts/game/ArenaLayers.gd")
 
-const SAND := Color("c69653")
-const SAND_OUTER := Color("a5783f")
-const TRAVERTINE := Color("dfd3be")
-const TRAVERTINE_DARK := Color("c7b79c")
+## Round 37 — палитра из брифа: песок `#c49555` с тёмной кромкой, травертин
+## `#d8cbb8` с прохладными тенями. Разметка — приглушённая тёмная охра.
+const SAND := Color("c49555")
+const SAND_OUTER := Color("a3743a")
+const TRAVERTINE := Color("d8cbb8")
+const TRAVERTINE_DARK := Color("b6a790")
+const OCHRE := Color("8f6232")
 const STONE := Color("4a423b")
 const STONE_RIB := Color("5c5249")
 const EMBER := Color("ff5a1f")
@@ -24,11 +28,7 @@ const CROWD_PALETTE := [
 
 
 static func mat(color: Color, rough: float = 0.9, metal: float = 0.0) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	m.roughness = rough
-	m.metallic = metal
-	return m
+	return Layers.solid_mat(color, rough, metal)
 
 
 static func emissive(color: Color, energy: float) -> StandardMaterial3D:
@@ -145,8 +145,8 @@ uniform vec4 sand_a : source_color = vec4(0.78, 0.59, 0.33, 1.0);
 uniform vec4 sand_b : source_color = vec4(0.66, 0.48, 0.27, 1.0);
 uniform vec4 ring_tint : source_color = vec4(0.55, 0.37, 0.18, 1.0);
 uniform float sand_radius = 20.0;
-uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
-uniform sampler2D normal_tex : filter_linear_mipmap, repeat_enable;
+uniform sampler2D noise_tex : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D normal_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 
 varying vec3 v_world;
 
@@ -231,20 +231,24 @@ static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary
 	# crisp, anti-aliased with fwidth, and impossible to z-fight with the sand.
 
 	# ------------------------------------------------------------ SPQR seal
-	# the seal is static paint on the sand: it lives below every dynamic decal
-	var seal_y := 0.012
-	var outer_ring := _flat_ring(2.8, 0.13, mat(BANNER_GOLD.darkened(0.15), 0.65, 0.35), seal_y, root)
+	# the seal is static paint on the sand: it lives below every dynamic decal.
+	# Round 37: высота берётся из лестницы `ArenaLayers` (MARK, 15 мм), а не
+	# подбирается на месте: раньше клеймо спорило с тором кромки и с песком.
+	var seal_y: float = Layers.MARK_Y
+	var outer_ring := _flat_ring(2.8, 0.13, _paint_mat(BANNER_GOLD.darkened(0.28), 0.62, 0.3), seal_y, root)
 	outer_ring.name = "SealRingOuter"
-	var inner_ring := _flat_ring(2.42, 0.08, mat(BANNER_GOLD.darkened(0.3), 0.7, 0.3), seal_y, root)
+	var inner_ring := _flat_ring(2.42, 0.08, _paint_mat(BANNER_GOLD.darkened(0.44), 0.7, 0.25), seal_y, root)
 	inner_ring.name = "SealRingInner"
 	var emblem := Label3D.new()
 	emblem.name = "SPQR"
 	emblem.text = "S · P · Q · R"
 	emblem.font_size = 300
 	emblem.pixel_size = 0.0026
-	emblem.modulate = Color(0.34, 0.23, 0.11, 0.78)
+	# приглушённая тёмная охра: разметка читается, но не перебивает бойцов
+	emblem.modulate = Color(OCHRE.r, OCHRE.g, OCHRE.b, 0.82)
 	emblem.outline_size = 0
-	emblem.position = Vector3(0, seal_y + 0.004, 0.15)
+	emblem.render_priority = Layers.PRIO_MARK
+	emblem.position = Vector3(0, seal_y + 0.002, 0.15)
 	emblem.rotation_degrees = Vector3(-90, 0, 0)
 	emblem.double_sided = true
 	emblem.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -255,8 +259,8 @@ static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary
 		var ta := TAU * float(tick) / 24.0
 		var tick_mesh := BoxMesh.new()
 		tick_mesh.size = Vector3(0.26, 0.008, 0.075)
-		var tm := _add(tick_mesh, mat(BANNER_GOLD.lightened(0.08), 0.55, 0.35),
-			Vector3(cos(ta) * 3.15, seal_y + 0.006, sin(ta) * 3.15), root)
+		var tm := _add(tick_mesh, _paint_mat(Color(OCHRE.r, OCHRE.g, OCHRE.b, 0.9), 0.55, 0.3),
+			Vector3(cos(ta) * 3.15, seal_y + 0.0015, sin(ta) * 3.15), root)
 		tm.rotation.y = -ta
 		tm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		tm.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
@@ -270,9 +274,14 @@ static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary
 	while s_i < segments:
 		var wa := TAU * float(s_i) / float(segments)
 		var seg := BoxMesh.new()
-		seg.size = Vector3(2.0 * PI * wall_r / float(segments) + 0.06, 3.2, 0.8)
+		# Round 37: блоки через один выше на 2 см, утоплены в песок на 3 см и
+		# сдвинуты по радиусу на ±1.2 см — соседние грани больше не копланарны
+		var h: float = 3.2 + (0.02 if s_i % 2 == 0 else 0.0)
+		seg.size = Vector3(2.0 * PI * wall_r / float(segments) + 0.06, h + 0.06, 0.8)
 		var shade := TRAVERTINE_DARK.lerp(Color.BLACK, 0.06 if s_i % 2 == 0 else 0.13)
-		var mi := _add(seg, mat(shade, 0.95), Vector3(cos(wa) * wall_r, 1.6, sin(wa) * wall_r), root)
+		var r_off: float = 0.012 if s_i % 2 == 0 else -0.012
+		var mi := _add(seg, stone_mat(shade, 0.95, 1.2, 0.85, 3.0),
+			Vector3(cos(wa) * (wall_r + r_off), (h + 0.06) * 0.5 - 0.03, sin(wa) * (wall_r + r_off)), root)
 		mi.rotation.y = -wa + PI * 0.5
 		s_i += 1
 	# parapet rail
@@ -281,7 +290,7 @@ static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary
 	rail.outer_radius = wall_r + 0.26
 	rail.rings = 72
 	rail.ring_segments = 4
-	_add(rail, mat(TRAVERTINE, 0.85), Vector3(0, 3.2, 0), root)
+	_add(rail, stone_mat(TRAVERTINE, 0.85, 1.6, 0.7, 3.0), Vector3(0, 3.21, 0), root)
 
 	# pilasters every fourth bay: vertical rhythm along the wall
 	var pil_i := 0
@@ -299,8 +308,10 @@ static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary
 			pil_mi.name = "Pilaster" + str(pil_i)
 			var base_block := BoxMesh.new()
 			base_block.size = Vector3(0.44, 0.18, 0.32)
-			var base_mi := _add(base_block, mat(TRAVERTINE.darkened(0.06), 0.92),
-				Vector3(cos(pa) * pr, 0.10, sin(pa) * pr), root)
+			# Round 37: база пилястра вросла в песок (было 0.10 → низ висел в 1 см
+			# над полом и давал тонкую тёмную щель, которую читали как мерцание)
+			var base_mi := _add(base_block, stone_mat(TRAVERTINE.darkened(0.06), 0.92, 1.8, 0.7, 2.0),
+				Vector3(cos(pa) * pr, 0.065, sin(pa) * pr), root)
 			base_mi.rotation.y = -pa + PI * 0.5
 			var cap := BoxMesh.new()
 			cap.size = Vector3(0.46, 0.16, 0.34)
@@ -346,8 +357,12 @@ static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary
 		while t < tier_segs:
 			var ta2 := TAU * float(t) / float(tier_segs)
 			var step_mesh := BoxMesh.new()
-			step_mesh.size = Vector3(arc_len, top_y, outer_r - inner_r + 0.02)
-			var step := _add(step_mesh, step_mat, Vector3(cos(ta2) * mid_r, top_y * 0.5, sin(ta2) * mid_r), root)
+			# верхняя грань ровно на top_y, но блок утоплен в предыдущее кольцо
+			step_mesh.size = Vector3(arc_len, top_y + 0.04, outer_r - inner_r + 0.02)
+			var rad_j: float = 0.012 if t % 2 == 0 else -0.012
+			var step := _add(step_mesh, step_mat,
+				Vector3(cos(ta2) * (mid_r + rad_j), (top_y + 0.04) * 0.5 - 0.02,
+					sin(ta2) * (mid_r + rad_j)), root)
 			step.rotation.y = -ta2 + PI * 0.5
 			# every sixth segment is an arched vomitorium opening
 			if t % 6 == 0:
@@ -518,7 +533,8 @@ static func _brazier(root: Node3D, index: int, base: Vector3,
 		hoof.bottom_radius = 0.13
 		hoof.height = 0.12
 		hoof.radial_segments = 10
-		var hoof_mi := _add(hoof, bronze, foot + Vector3(0, 0.06, 0), node)
+		# Round 37: копыто утоплено в песок — жаровня стоит, а не парит
+		var hoof_mi := _add(hoof, bronze, foot + Vector3(0, 0.035, 0), node)
 		hoof_mi.name = "Hoof" + str(leg)
 		leg += 1
 
@@ -632,10 +648,25 @@ static func _vc_material(rough: float = 0.55, metal: float = 0.65) -> StandardMa
 	return m
 
 
+## Плоская роспись по песку (клеймо, лавровые насечки): альфа, без записи
+## глубины, с приоритетом разметки — общий язык с `ArenaLayers.gd`.
+static func _paint_mat(color: Color, rough: float, metal: float) -> StandardMaterial3D:
+	var m := mat(color, rough, metal)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	m.render_priority = Layers.PRIO_MARK
+	return m
+
+
 static func _shadow_material() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.albedo_color = Color(0.08, 0.05, 0.02, 0.42)
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# Round 37: плоская тень не пишет глубину и стоит на ступени TRIM лестницы
+	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	m.render_priority = Layers.PRIO_HAZARD - 8
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	return m

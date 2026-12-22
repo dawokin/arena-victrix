@@ -1,6 +1,7 @@
 extends Node3D
 
 const FxScript = preload("res://scripts/game/Fx.gd")
+const Layers = preload("res://scripts/game/ArenaLayers.gd")
 
 ## Round 36 — пул остаточных следов на песке.
 ##
@@ -25,17 +26,18 @@ var active: Array = []
 var _free: Array = []
 var _mesh_cache: Dictionary = {}
 
-## Слои и приоритеты — как в `Fx.gd`: у плоских альфа-следов обязан быть
+## Приоритеты — как в `Fx.gd`: у плоских альфа-следов обязан быть
 ## детерминированный порядок, иначе песок «кипит» и следы мерцают.
-const LAYER := {
-	"groove": 0.005, "trench": 0.006, "line": 0.007, "cross": 0.008,
-	"crater": 0.009, "smear": 0.010, "sickle": 0.011, "ring": 0.011, "net": 0.013,
-	"print": 0.015, "soot": 0.016,
+## Высота теперь НЕ своя у каждого вида: у каждого СЛОТА пула своя ступень
+## (`Layers.trace_y(slot)`), поэтому две траншеи, легшие друг на друга, тоже
+## не мерцают — а раньше они делили одну высоту и спорили за буфер глубины.
+const KIND_PRIO := {
+	"groove": 0, "trench": 1, "line": 2, "cross": 3,
+	"crater": 4, "smear": 5, "sickle": 6, "ring": 8, "net": 7,
+	"print": 9, "soot": 10,
 }
-const PRIO := {
-	"groove": 12, "trench": 13, "line": 14, "cross": 15, "crater": 16,
-	"smear": 17, "sickle": 18, "ring": 46, "net": 19, "print": 20, "soot": 21,
-}
+## Кольца — поверх всех следов: они читаются как вспышка, а не как борозда.
+const PRIO_RING := 46
 const DEFAULT_SIZE := {
 	"groove": Vector2(0.34, 1.9), "trench": Vector2(1.15, 3.6),
 	"line": Vector2(0.28, 3.0), "cross": Vector2(1.5, 1.5),
@@ -71,14 +73,16 @@ func spawn(kind: String, pos: Vector3, opts: Dictionary = {}) -> Node3D:
 	var extra: float = float(opts.get("scale", 1.0))
 	size *= maxf(extra, 0.05)
 	var yaw: float = float(opts.get("yaw", randf() * TAU))
-	var y: float = float(LAYER.get(key, 0.006)) + randf() * 0.0016
+	# высота — строго по номеру слота, без случайного разброса
+	var y: float = Layers.trace_y(int(slot.get("rung", 0)))
 	node.visible = true
 	node.transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(pos.x, y, pos.z))
 	node.scale = Vector3(maxf(size.x, 0.05), 1.0, maxf(size.y, 0.05))
 	var col: Color = opts.get("color", DEFAULT_COLOR.get(key, Color("c8a468")))
 	col.a = clampf(float(opts.get("alpha", 0.55)), 0.0, 1.0)
 	mat.albedo_color = col
-	mat.render_priority = int(PRIO.get(key, 12))
+	var kind_rank: int = int(KIND_PRIO.get(key, 0))
+	mat.render_priority = PRIO_RING if key == "ring" else Layers.PRIO_TRACE + kind_rank
 	# у продолговатых следов мягкая кромка из общей точки, у колец и сетки —
 	# честная геометрия, там текстура только размазала бы рисунок
 	if key in ["groove", "trench", "line", "smear", "print", "soot"]:
@@ -132,12 +136,14 @@ func _take() -> Dictionary:
 	if not _free.is_empty():
 		var slot: Dictionary = _free.pop_back()
 		active.append(slot)
+		slot["rung"] = active.size() - 1
 		return slot
 	if active.size() >= MAX_ACTIVE:
 		# самый старый след уступает место новому: пул не растёт, память не течёт
 		var old: Dictionary = active.pop_front()
 		_kill_tween(old)
 		active.append(old)
+		old["rung"] = active.size() - 1
 		return old
 	var mi := MeshInstance3D.new()
 	mi.name = "SandTrace"
@@ -151,9 +157,13 @@ func _take() -> Dictionary:
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.vertex_color_use_as_albedo = true
 	mat.albedo_color = Color(1, 1, 1, 1)
+	# плоский настил не пишет глубину: он не должен спорить с песком и с
+	# соседними следами, порядок задаётся render_priority
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	mi.material_override = mat
 	add_child(mi)
-	var slot := {"node": mi, "mat": mat, "tween": null, "kind": ""}
+	var slot := {"node": mi, "mat": mat, "tween": null, "kind": "", "rung": active.size()}
 	active.append(slot)
 	return slot
 

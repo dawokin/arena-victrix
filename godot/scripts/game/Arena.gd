@@ -242,8 +242,11 @@ func _build_world() -> void:
 		camera.name = "Camera"
 		add_child(camera)
 	camera.fov = CAMERA_FOV
-	camera.near = 0.6
-	camera.far = 260.0
+	# Round 37: ближняя плоскость не режет камеру о собственных бойцов, а
+	# дальняя держится в пределах 250 м — так буфер глубины не «плывёт» на
+	# трибунах и верхних ярусах (ближе near → точнее z, дальше far → хуже)
+	camera.near = 0.3
+	camera.far = 240.0
 	camera.position = CAMERA_OFFSET
 	# fixed orientation: -75° pitch, no yaw. Never touched again, so the view
 	# can not swing or roll while the fight moves around

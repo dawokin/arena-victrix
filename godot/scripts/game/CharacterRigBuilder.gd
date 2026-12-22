@@ -440,11 +440,12 @@ static func contact_shadow(radius_v: float, parent: Node3D) -> MeshInstance3D:
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.albedo_color = Color(0.05, 0.03, 0.01, 0.45)
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	# the decal ladder (see Fx.gd): the shadow sits above blood and scars,
-	# below the health arcs — a fixed order instead of whichever sorts first
-	mat.render_priority = 20
+	# Round 37: ступень SHADOW (32.5 мм) общей лестницы `ArenaLayers.gd` —
+	# выше следов боя и зон опасности, ниже маркеров и телеграфов
+	mat.render_priority = 24
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	mi.material_override = mat
-	mi.position = Vector3(0, 0.017, 0)
+	mi.position = Vector3(0, 0.0325, 0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
 	return mi

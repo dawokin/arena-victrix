@@ -18,9 +18,10 @@ extends Node3D
 
 ## Height above the sand: high enough to beat z-fighting, low enough to read as
 ## paint on the floor.
-## On the decal ladder (Fx.gd) the telegraph is the top painted layer: above
-## blood, scars, the contact shadow and the player's health arcs.
-const GROUND_Y := 0.029
+## Round 37 — the height comes from the shared ladder (`ArenaLayers.TELEGRAPH_Y`,
+## 55 mm): the tell must sit above every trace, hazard and marker on the sand,
+## because a player reads it in a split second and a groove must never hide it.
+const GROUND_Y := 0.055
 const RENDER_PRIORITY := 40
 ## Alpha of the flat fill and of the rim band, straight into the vertex colours.
 const FILL_ALPHA := 0.20
@@ -101,6 +102,8 @@ func _ensure() -> void:
 	_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_mat.albedo_color = Color(1.0, 1.0, 1.0, 1.0)
 	_mat.disable_receive_shadows = true
+	# плоский настил: глубину не пишет, порядок задаёт render_priority
+	_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	_mat.render_priority = RENDER_PRIORITY
 	zone.material_override = _mat
 	add_child(zone)

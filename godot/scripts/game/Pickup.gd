@@ -125,7 +125,10 @@ func _build_glow() -> void:
 		tint = Color("ffd24a")
 	mat.albedo_color = Color(tint.r, tint.g, tint.b, 0.75)
 	_glow.material_override = mat
-	_glow.position = Vector3(0.0, 0.02, 0.0)
+	# Round 37: ореол — на ступени AIM (70 мм), выше следов и опасных зон,
+	# иначе он тонет в разметке и не читается сквозь ноги толпы
+	_glow.position = Vector3(0.0, 0.070, 0.0)
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_glow)
 
