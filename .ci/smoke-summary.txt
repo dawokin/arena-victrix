@@ -1,4 +1,2 @@
-  FAIL the legendary avatar wears a crimson frame (0)
-=== checks: 764 failures: 1 ===
-FAILED: the legendary avatar wears a crimson frame (0)
-SMOKE TEST FAILED
+=== checks: 764 failures: 0 ===
+SMOKE TEST PASSED
