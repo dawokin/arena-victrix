@@ -1817,7 +1817,6 @@ func _try_ability(slot: int) -> void:
 			arena.add_buff(6.0, 1.3, 1.25)
 			arena.fx_ring(position, float(ab["radius"]), Color("ff8a5a"))
 			arena.banner(Loc.t("hud.crowd.roar"))
-			_authority_trace()
 			SFXManager.play_front("crowd_cheer", -4.0, 1.0)
 		"leap":
 			var target_pos: Vector3 = arena.clamp_position(aim_point, radius + 0.2)
@@ -1848,14 +1847,12 @@ func _try_ability(slot: int) -> void:
 			guard_t = float(ab["duration"]) * rank_area
 			_cast("guard", 0.38)
 			arena.fx_ring(position, 1.6, Color("6ea8fe"))
-			_authority_trace()
 			SFXManager.play_front("shield_block", -4.0, 0.9)
 		"heal":
 			heal(max_hp * float(ab["heal"]) * rank_dmg)
 			_cast("heal", 0.38)
 			leech_t = float(ab["duration"])
 			arena.fx_ring(position, 1.4, Color("7fd07f"))
-			_authority_trace()
 			SFXManager.play_ui("ui_economy", -8.0, 1.1)
 		"cone":
 			for e in arena.hostiles_of(self):
@@ -1877,10 +1874,13 @@ func _try_ability(slot: int) -> void:
 		"summon":
 			_cast("summon", 0.44)
 			arena.summon_allies(int(ab["count"]), float(ab["duration"]), run.ally_power)
-			_authority_trace()
 			SFXManager.play_front("crowd_cheer", -6.0, 1.05)
 		_:
 			pass
+	# Round 36: R — это «власть на песке», а не вид удара: золотое кольцо
+	# расходится от ног и с трибун падают искры-лепестки.
+	if slot == 1:
+		_authority_trace()
 	arena.fx_shake(0.2)
 
 

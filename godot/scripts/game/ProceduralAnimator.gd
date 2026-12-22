@@ -345,8 +345,10 @@ const CAST_POSES := {
 	"berserk": {
 		"wind": {"arm": Vector3(52, -18, 26), "fore": Vector3(-98, -6, 0),
 			"twist": -0.28, "lean": 0.14, "crouch": 0.12, "shift": -0.04, "shield": 0.70},
-		"hit": {"arm": Vector3(-30, -46, 54), "fore": Vector3(-24, 0, 0),
-			"twist": 0.10, "lean": -0.20, "crouch": -0.06, "shift": 0.0, "shield": 0.15},
+		# Round 36: голова и грудь откинуты назад, оружие и щит разлетаются в
+		# стороны — активация должна читаться как крик, а не как вдох
+		"hit": {"arm": Vector3(-34, -58, 62), "fore": Vector3(-20, 0, 0),
+			"twist": 0.10, "lean": -0.30, "crouch": -0.08, "shift": 0.0, "shield": 0.10},
 	},
 }
 
