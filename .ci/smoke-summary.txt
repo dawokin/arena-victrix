@@ -1,2 +1,9 @@
-=== checks: 708 failures: 0 ===
-SMOKE TEST PASSED
+  FAIL compiles: res://scripts/game/ColosseumBuilder.gd
+  FAIL all 53 scripts compile
+  FAIL hazards built (colosseum)
+  FAIL fighter has a contact shadow on the sand
+  FAIL the sand shader paints anti-aliased concentric rings
+  FAIL the old blotchy mottle is gone from the sand shader
+  FAIL the sand albedo is the warm ochre #c89654 (000000)
+  FAIL the sand is lit, not emissive
+  FAIL the sand is a rough (0.92) PBR surface with a noise normal map
