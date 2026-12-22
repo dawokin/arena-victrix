@@ -87,9 +87,9 @@ jobs:
             { grep -E "=== checks|SMOKE TEST|^  FAIL|^FAILED" /tmp/smoke.log || echo "no summary lines"; } > .ci/smoke-summary.txt
             { echo "soundtrack mapping (file -> state -> biome -> length -> loop)"; sed -n '/soundtrack mapping/,/phase: arenas/p' /tmp/smoke.log | grep -E " -> " || echo "no tracks found"; } > .ci/music-mapping.txt
             { echo "SFX triggers (event / sound / owner / space / level)"; sed -n '/SFX triggers/,/^  ok /p' /tmp/smoke.log | grep -E "dB" || echo "no triggers found"; } > .ci/sfx-triggers.txt
-            if ! grep -q "SMOKE TEST PASSED" /tmp/smoke.log; then
-              cp /tmp/smoke.log .ci/smoke-log.txt
-            fi
+            cp /tmp/smoke.log .ci/smoke-log.txt
+            # диагностика звука: [SFX]/[MUSIC] строки из консоли прогона
+            { grep -F -e "[SFX]" -e "[MUSIC]" /tmp/smoke.log || echo "no audio lines"; } > .ci/audio-log.txt
           fi
           git config user.name "ci-bot"
           git config user.email "ci-bot@users.noreply.github.com"
