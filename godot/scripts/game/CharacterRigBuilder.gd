@@ -979,6 +979,7 @@ static func build(cfg: Dictionary) -> Dictionary:
 	var frames: Dictionary = _grip_frames(weapon_kind_now, cfg.get("grip", {}))
 	var grip_cant: Basis = frames["grip_cant"]
 	var aim_guard: Vector3 = frames["aim_guard"]
+	var aim_block: Vector3 = frames["aim_block"]
 	weapon_node.basis = frames["weapon_basis"]
 	var grip_guard: Quaternion = frames["grip_guard"]
 	var grip_block: Quaternion = frames["grip_block"]
