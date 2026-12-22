@@ -18,3 +18,9 @@ soundtrack mapping (file -> state -> biome -> length -> loop)
   Roman Naval Battle.ogg                               -> COMBAT        colosseum   172.6 s  loop
   Tavern Mud-Pit Brawl.ogg                             -> COMBAT                    181.4 s  loop
   Training Courtyard.ogg                               -> LUDUS                     161.7 s  loop
+[SFX] apply_volume: slider 80% -> -1.94 dB
+[SFX] apply_volume: slider 80% -> -1.94 dB
+[SFX] apply_volume: slider 40% -> -7.96 dB
+[SFX] apply_volume: slider 80% -> -1.94 dB
+[SFX] apply_volume: slider 80% -> -1.94 dB
+[SFX] apply_volume: slider 80% -> -1.94 dB

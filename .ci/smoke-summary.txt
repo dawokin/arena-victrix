@@ -1,3 +1,2 @@
-  FAIL compiles: res://scripts/core/SFXManager.gd
-  FAIL all 50 scripts compile
-  FAIL barracks purchase succeeds with laurels
+=== checks: 629 failures: 0 ===
+SMOKE TEST PASSED
