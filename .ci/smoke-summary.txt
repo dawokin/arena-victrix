@@ -1,4 +1,4 @@
-  FAIL the grip holds through the swing (0.70)
+  FAIL the grip holds through the swing (0.74)
 === checks: 681 failures: 1 ===
-FAILED: the grip holds through the swing (0.70)
+FAILED: the grip holds through the swing (0.74)
 SMOKE TEST FAILED
