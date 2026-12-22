@@ -373,12 +373,20 @@ func _build_talent(def: Dictionary) -> PanelContainer:
 	var maxed = level >= max_level
 	# Round 37: ключевой талант носит переливчатую золотую рамку, легендарный —
 	# багровую, обычный — тихую стальную
+	# у регистра талантов свой устав: ключевой — прежнее золото 2 px, легендарный —
+	# прежний багрец 3 px, остальные — тихая стальная рамка семейства
 	var cat := "utility"
+	var tint := Color(0, 0, 0, 0)
+	var tint_w := 0
 	if keystone:
 		cat = "legend"
+		tint = TALENT_GOLD
+		tint_w = 2
 	elif legend:
 		cat = "offense"
-	var built: Dictionary = CardFrames.card(cat, 8)
+		tint = TALENT_LEGEND
+		tint_w = 3
+	var built: Dictionary = CardFrames.card(cat, 8, tint, tint_w)
 	var card: PanelContainer = built["frame"]
 	var v: VBoxContainer = built["body"]
 	card.custom_minimum_size = Vector2(0, 164)
@@ -450,7 +458,8 @@ func _build_talent(def: Dictionary) -> PanelContainer:
 		foot.add_child(Ui.label("%d" % cost, 12, Ui.GOLD if affordable else Color("7a6f60")))
 		foot.add_child(Ui.label(Loc.t("menu.laurels_short"), 9, Ui.MUTED))
 	v.add_child(foot)
-	CardFrames.animate(cat, card)
+	# рамку таланта не переливаем: её цвет — устав регистра, дышит только ореол
+	CardFrames.animate(cat, card, false)
 	return card
 
 

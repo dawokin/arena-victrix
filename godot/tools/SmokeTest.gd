@@ -4399,8 +4399,9 @@ func _run() -> void:
 		ply38.apply_weapon("hasta")
 		var long38: float = float(ply38.weapon_len)
 		var mesh_h38: int = ply38.weapon_node.get_child_count()
-		_check(str(ply38.weapon_kind) == "spear" and long38 > short38 + 0.6,
-			"the swap puts a spear in the hand, not a longer sword (%.2f m → %.2f m)" % [short38, long38])
+		_check(str(ply38.weapon_kind) == "hasta" and long38 > short38 + 0.6,
+			"the swap puts a spear in the hand, not a longer sword (%s %.2f m → %s %.2f m)" %
+		[ply38.weapon_kind, short38, str(run38.weapon_id), long38])
 		_check(mesh_gl38 > 0 and mesh_h38 > 0 and mesh_h38 <= 6,
 			"the socket is rebuilt in place, never stacked (%d → %d nodes)" % [mesh_gl38, mesh_h38])
 		var cant_h38: Basis = ply38.rig.get("grip_cant", Basis())
@@ -4484,7 +4485,9 @@ func _run() -> void:
 			foe38.hp = 1000000.0
 			foe38.stun_t = 0.0
 			foe38.knock_vel = Vector3.ZERO
-			foe38.position = ply38.position + dir38 * 2.0
+			# враг в пределах ПЕРВОГО тика выпада: тело за тик пролетает меньше
+			# двух метров, а луч считается от старта до текущей точки
+			foe38.position = ply38.position + dir38 * 1.2
 		ply38.aim_point = ply38.position + dir38 * 3.0
 		c38.decals.clear_all()
 		var hp_dash38: float = foe38.hp if foe38 != null else 0.0

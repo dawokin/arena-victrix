@@ -120,11 +120,15 @@ static func border_color(cat: String) -> Color:
 	return _col("border", style, "a98bff")
 
 
-## Внешняя рамка карточки.
-static func outer_box(cat: String) -> StyleBoxFlat:
+## Внешняя рамка карточки. `tint` перекрывает цвет семейства там, где у экрана
+## есть свой устав: у Казарм ключевой талант обязан остаться прежним золотом, а
+## легендарный — прежним багровым, иначе регистр талантов перестаёт читаться.
+static func outer_box(cat: String, tint: Color = Color(0, 0, 0, 0),
+		tint_w: int = 0) -> StyleBoxFlat:
 	var style: Dictionary = STYLES.get(cat, STYLES["utility"])
-	var sb: StyleBoxFlat = Ui.sb(Color(str(style["bg"])), Color(str(style["border"])),
-		int(style["border_w"]), 6)
+	var border_col: Color = Color(str(style["border"])) if tint.a <= 0.01 else tint
+	var bw: int = int(style["border_w"]) if tint_w <= 0 else tint_w
+	var sb: StyleBoxFlat = Ui.sb(Color(str(style["bg"])), border_col, bw, 6)
 	sb.content_margin_left = 2
 	sb.content_margin_right = 2
 	sb.content_margin_top = 2
@@ -140,10 +144,10 @@ static func outer_box(cat: String) -> StyleBoxFlat:
 
 ## Внутренний волосяной контур: вторая линия рамки, из-за которой карточка
 ## читается как кованая, а не как «квадрат с обводкой».
-static func inner_box(cat: String, pad: int = 10) -> StyleBoxFlat:
+static func inner_box(cat: String, pad: int = 10, tint: Color = Color(0, 0, 0, 0)) -> StyleBoxFlat:
 	var style: Dictionary = STYLES.get(cat, STYLES["utility"])
-	var sb: StyleBoxFlat = Ui.sb(Color(0, 0, 0, 0), Color(str(style["inner"])),
-		int(style["inner_w"]), 4)
+	var inner_col: Color = Color(str(style["inner"])) if tint.a <= 0.01 else tint.lightened(0.35)
+	var sb: StyleBoxFlat = Ui.sb(Color(0, 0, 0, 0), inner_col, int(style["inner_w"]), 4)
 	sb.content_margin_left = pad
 	sb.content_margin_right = pad
 	sb.content_margin_top = pad
@@ -154,11 +158,12 @@ static func inner_box(cat: String, pad: int = 10) -> StyleBoxFlat:
 
 ## Готовая карточка: возвращает {frame, body}. `body` — контейнер, в который
 ## вызывающий код кладёт иконку, заголовок и текст.
-static func card(cat: String, pad: int = 10) -> Dictionary:
+static func card(cat: String, pad: int = 10, tint: Color = Color(0, 0, 0, 0),
+		tint_w: int = 0) -> Dictionary:
 	var frame := PanelContainer.new()
-	frame.add_theme_stylebox_override("panel", outer_box(cat))
+	frame.add_theme_stylebox_override("panel", outer_box(cat, tint, tint_w))
 	var inner := PanelContainer.new()
-	inner.add_theme_stylebox_override("panel", inner_box(cat, pad))
+	inner.add_theme_stylebox_override("panel", inner_box(cat, pad, tint))
 	# клик по любому пустому месту карточки должен проходить до её обработчика,
 	# поэтому обёртка и тело только ПРОПУСКАЮТ мышь, а ловит её сама рамка
 	inner.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -206,30 +211,38 @@ static func _rivet(col: Color) -> Control:
 
 ## Переливание легендарной рамки: единственная анимированная карточка. Цвет
 ## рамки и ореола ходит по кругу, поэтому «золото» не выглядит наклейкой.
-static func animate(cat: String, frame: Control) -> Tween:
+static func animate(cat: String, frame: Control, pulse_border: bool = true) -> Tween:
 	if cat != "legend" or frame == null:
 		return null
 	# карточку строят ДО того, как её положат в сетку: твин создаётся только
 	# когда узел уже в дереве, иначе он не запустится вовсе
 	if not frame.is_inside_tree():
-		frame.tree_entered.connect(_animate_when_ready.bind(cat, frame), CONNECT_ONE_SHOT)
+		frame.tree_entered.connect(_animate_when_ready.bind(cat, frame, pulse_border), CONNECT_ONE_SHOT)
 		return null
 	var sb := frame.get_theme_stylebox("panel") as StyleBoxFlat
 	if sb == null:
 		return null
 	var tw := frame.create_tween()
 	tw.set_loops()
-	tw.tween_property(sb, "border_color", Color("ffe9a8"), 0.9)
+	if pulse_border:
+		tw.tween_property(sb, "border_color", Color("ffe9a8"), 0.9)
+	else:
+		# у талантов цвет рамки — часть устава регистра, поэтому дышит только
+		# ореол, а золото/багрец остаются ровно теми, что записаны в таблице
+		tw.tween_property(sb, "shadow_size", int(sb.shadow_size) + 3, 0.9)
 	tw.parallel().tween_property(sb, "shadow_color", Color("ffb52e", 0.55), 0.9)
-	tw.tween_property(sb, "border_color", Color("f0a93a"), 0.9)
+	if pulse_border:
+		tw.tween_property(sb, "border_color", Color("f0a93a"), 0.9)
+	else:
+		tw.tween_property(sb, "shadow_size", maxi(2, int(sb.shadow_size) - 3), 0.9)
 	tw.parallel().tween_property(sb, "shadow_color", Color("ffb52e", 0.22), 0.9)
 	return tw
 
 
 ## Отложенный запуск перелива: срабатывает в тот кадр, когда карточку положили
 ## в сетку, и сразу отключается.
-static func _animate_when_ready(cat: String, frame: Control) -> void:
-	animate(cat, frame)
+static func _animate_when_ready(cat: String, frame: Control, pulse_border: bool) -> void:
+	animate(cat, frame, pulse_border)
 
 
 ## Бейдж типа награды — строкой поверх карточки, как в брифе: ОРУЖИЕ, АТАКА…

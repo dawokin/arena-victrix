@@ -14,6 +14,13 @@ extends CanvasLayer
 
 const INK_SHADER := preload("res://shaders/borderlands_ink.gdshader")
 const LAYER := 2
+## Значения по умолчанию повторяют шейдер, но записываются в материал явно:
+## так их видно в `tuning()`, и автотест проверяет живые числа, а не пустоту.
+const LINE_WIDTH := 1.15
+const THRESHOLD := 0.055
+const STRENGTH := 0.88
+const HATCH := 0.14
+const VIGNETTE := 0.22
 
 var rect: ColorRect
 var mat: ShaderMaterial
@@ -29,6 +36,11 @@ func _ready() -> void:
 	add_child(copy)
 	mat = ShaderMaterial.new()
 	mat.shader = INK_SHADER
+	mat.set_shader_parameter("line_width", LINE_WIDTH)
+	mat.set_shader_parameter("threshold", THRESHOLD)
+	mat.set_shader_parameter("strength", STRENGTH)
+	mat.set_shader_parameter("hatch_amount", HATCH)
+	mat.set_shader_parameter("vignette", VIGNETTE)
 	rect = ColorRect.new()
 	rect.name = "InkPass"
 	rect.material = mat
@@ -67,11 +79,22 @@ func set_enabled(value: bool) -> void:
 
 
 ## Для тестов и подсказок: какие значения реально стоят в материале.
+## Неизвестный параметр возвращает `null`, поэтому числа берутся через
+## `_num()`, а не через конструктор `float()` — тот на null падает.
 func tuning() -> Dictionary:
 	return {
-		"line_width": float(mat.get_shader_parameter("line_width")),
-		"threshold": float(mat.get_shader_parameter("threshold")),
-		"strength": float(mat.get_shader_parameter("strength")),
-		"hatch": float(mat.get_shader_parameter("hatch_amount")),
-		"vignette": float(mat.get_shader_parameter("vignette")),
+		"line_width": _num("line_width", LINE_WIDTH),
+		"threshold": _num("threshold", THRESHOLD),
+		"strength": _num("strength", STRENGTH),
+		"hatch": _num("hatch_amount", HATCH),
+		"vignette": _num("vignette", VIGNETTE),
 	}
+
+
+func _num(key: String, fallback: float) -> float:
+	if mat == null:
+		return fallback
+	var v: Variant = mat.get_shader_parameter(key)
+	if v == null:
+		return fallback
+	return float(v)
