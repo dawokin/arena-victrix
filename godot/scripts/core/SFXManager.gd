@@ -195,9 +195,9 @@ func _log(msg: String) -> void:
 
 ## Итог загрузки: сколько потоков легло, какие пути не открылись, что с шиной.
 func report_library() -> void:
-	var bus_idx := AudioServer.get_bus_index("SFX")
-	var bus_db := AudioServer.get_bus_volume_db(bus_idx) if bus_idx >= 0 else -80.0
-	var route := AudioServer.get_bus_send(bus_idx) if bus_idx >= 0 else "?"
+	var bus_idx: int = AudioServer.get_bus_index("SFX")
+	var bus_db: float = AudioServer.get_bus_volume_db(bus_idx) if bus_idx >= 0 else -80.0
+	var route: String = str(AudioServer.get_bus_send(bus_idx)) if bus_idx >= 0 else "?"
 	print("[SFX] library %d/%d streams, missing=%s" % [_cache.size(), TRACKS.size(), str(_last_missing)])
 	print("[SFX] bus 'SFX' -> %s, %.2f dB (slider %.0f%%), muted=%s" % [
 		route, bus_db, volume_percent(), str(AudioServer.is_bus_mute(bus_idx)) if bus_idx >= 0 else "?",
