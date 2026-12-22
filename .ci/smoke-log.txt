@@ -1,17 +1,5 @@
 Godot Engine v4.4.stable.official.4c311cbee - https://godotengine.org
 
-SCRIPT ERROR: Parse Error: Function "stone_mat()" not found in base self.
-          at: GDScript::reload (res://scripts/game/ColosseumBuilder.gd:283)
-SCRIPT ERROR: Parse Error: Function "stone_mat()" not found in base self.
-          at: GDScript::reload (res://scripts/game/ColosseumBuilder.gd:293)
-SCRIPT ERROR: Parse Error: Function "stone_mat()" not found in base self.
-          at: GDScript::reload (res://scripts/game/ColosseumBuilder.gd:313)
-SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
-          at: GDScript::reload (res://tools/SmokeTest.gd:0)
-SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
-          at: GDScript::reload (res://scripts/core/Boot.gd:0)
-ERROR: Failed to load script "res://scripts/core/Boot.gd" with error "Compilation failed".
-   at: load (modules/gdscript/gdscript.cpp:3022)
 [SFX] mapping: json -> 19 weapons, 12 specials
 [SFX] apply_volume: slider 80% -> -1.94 dB
 [SFX] library 13/13 streams, missing=[]
@@ -24,22 +12,7 @@ ERROR: Failed to load script "res://scripts/core/Boot.gd" with error "Compilatio
 [MUSIC] state=MENU track=Arena Victrix Prelude.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 [SFX] apply_volume: slider 80% -> -1.94 dB
 [MUSIC] play_state MENU: already playing Arena Victrix Prelude.ogg
-SCRIPT ERROR: Parse Error: Function "stone_mat()" not found in base self.
-          at: GDScript::reload (res://scripts/game/ColosseumBuilder.gd:283)
-SCRIPT ERROR: Parse Error: Function "stone_mat()" not found in base self.
-          at: GDScript::reload (res://scripts/game/ColosseumBuilder.gd:293)
-SCRIPT ERROR: Parse Error: Function "stone_mat()" not found in base self.
-          at: GDScript::reload (res://scripts/game/ColosseumBuilder.gd:313)
-SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
-          at: GDScript::reload (res://scripts/game/ArenaBuilder.gd:0)
-SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
-          at: GDScript::reload (res://scripts/game/Arena.gd:0)
-ERROR: Failed to load script "res://scripts/game/Arena.gd" with error "Compilation failed".
-   at: load (modules/gdscript/gdscript.cpp:3022)
-  FAIL compiles: res://scripts/game/ColosseumBuilder.gd
-  FAIL all 53 scripts compile
-ERROR: SMOKE FAIL: all 53 scripts compile
-   at: push_error (core/variant/variant_utility.cpp:1098)
+  ok   all 53 scripts compile
   ok   bundled UI font loads
   ok   font covers Latin
   ok   font covers Cyrillic
@@ -52,7 +25,7 @@ ERROR: SMOKE FAIL: all 53 scripts compile
   ok   Music bus follows the saved music slider: -3.10 dB
   ok   a legacy 0..1 volume slider is read as 70 %, not 0.7 %
   ok   the menu bed is actually audible (-7.0 dB), not stuck at -60
-[MUSIC] state=COMBAT track=Tavern Mud-Pit Brawl.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=COMBAT track=Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
   ok   a crossfaded state fades in instead of being muted by the outgoing tween (-7.0 dB)
 [MUSIC] ensure_audible: COMBAT restarted at -7.0 dB
   ok   a stalled silent bed is revived
@@ -140,10 +113,10 @@ phase: music
 [SFX] apply_volume: slider 80% -> -1.94 dB
   ok   music volume is stored in the save
 [SFX] apply_volume: slider 80% -> -1.94 dB
-[MUSIC] state=MENU track=<AudioStreamWAV#-9223371896815352280> bus_db=-3.10 bed_target=-7.0 played=true loop=false
+[MUSIC] state=MENU track=<AudioStreamWAV#-9223371887252339160> bus_db=-3.10 bed_target=-7.0 played=true loop=false
   ok   play_state switches the active state
   ok   the incoming track is playing
-[MUSIC] state=COMBAT track=<AudioStreamWAV#-9223371896798575066> bus_db=-3.10 bed_target=-7.0 played=true loop=false
+[MUSIC] state=COMBAT track=<AudioStreamWAV#-9223371887235561946> bus_db=-3.10 bed_target=-7.0 played=true loop=false
   ok   boss/combat switch takes effect
   ok   crossfade swaps the active player
   ok   the crossfaded track plays
@@ -180,7 +153,7 @@ phase: sfx
 [SFX] apply_volume: slider 80% -> -1.94 dB
 [SFX] play_at hit_slash @ (4.0, 1.0, -7.0) -2.0 dB (world voice playing=true)
   ok   a positional hit is placed at the impact point (4, 1, -7)
-  ok   the voice is pitch-randomised inside 0.94-1.06 (0.966)
+  ok   the voice is pitch-randomised inside 0.94-1.06 (0.981)
   ok   the positional voice carries hit_slash
   ok   hook_buttons() wires the menu click onto a button (1)
 [SFX] play_ui ui_economy @ -12.0 dB (ui voice 2 of 6)
@@ -241,36 +214,35 @@ phase: audio-live
   ok   the front hit is not attenuated (0.0 dB)
   ok   the music manifest matches the folder exactly (19 files)
   ok   the manifest alone covers every state []
-SCRIPT ERROR: Invalid call. Nonexistent function 'build' in base 'GDScript'.
-          at: build (res://scripts/game/ArenaBuilder.gd:55)
-SCRIPT ERROR: Invalid access to property or key 'hazards' on a base object of type 'Dictionary'.
-          at: _build_arena (res://scripts/game/Arena.gd:274)
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
 [MUSIC] play_state COMBAT: already playing stream:COMBAT
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
-[MUSIC] state=COMBAT track=Imperial Palace Duel.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=COMBAT track=Roman Naval Battle.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
   ok   the audio probe arena is built
   ok   entering the arena requests the COMBAT bed (state=COMBAT)
   ok   the combat bed has a stream
   ok   the combat bed is playing
+[SFX] play_at brazier_burn @ (-8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (-8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (-8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
   ok   the bed faded up to -7.0 dB (floor -60)
   ok   in the editor the library comes from the folder, not the manifest
 [MUSIC] state=BOSS track=Final Colossus Boss.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[SFX] play_at brazier_burn @ (8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
   ok   a boss wave switches the bed to BOSS
 [MUSIC] play_state COMBAT ignored: boss bed still holds (pass force to override)
   ok   the boss bed is not overridden without force
-[MUSIC] state=COMBAT track=Roman Naval Battle.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=COMBAT track=Arena Victrix Combat.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
   ok   the next arena forces COMBAT back over a stale boss bed
 [SFX] play_front hit_blunt @ -4.0 dB (front voice 2 of 4)
   ok   the player taking a hit plays a flat hurt sound
   ok   the hurt voice is the attacker's damage type: hit_blunt.ogg
 phase: arenas
-SCRIPT ERROR: Invalid call. Nonexistent function 'build' in base 'GDScript'.
-          at: build (res://scripts/game/ArenaBuilder.gd:55)
-SCRIPT ERROR: Invalid access to property or key 'hazards' on a base object of type 'Dictionary'.
-          at: _build_arena (res://scripts/game/Arena.gd:274)
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
-[MUSIC] play_state COMBAT: already playing Roman Naval Battle.ogg
+[MUSIC] play_state COMBAT: already playing Arena Victrix Combat.ogg
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
 [MUSIC] state=COMBAT track=Imperial Palace Duel.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
   ok   run screen created for colosseum
@@ -282,15 +254,11 @@ SCRIPT ERROR: Invalid access to property or key 'hazards' on a base object of ty
   ok   far DOF softens the upper tiers from 28 m (+9 m transition)
   ok   hud exists (colosseum)
   ok   wave director exists (colosseum)
-  FAIL hazards built (colosseum)
-ERROR: SMOKE FAIL: hazards built (colosseum)
-   at: push_error (core/variant/variant_utility.cpp:1098)
+  ok   hazards built (colosseum)
   ok   weapon is mounted on RightHandSocket inside the right fist
   ok   shield is mounted on LeftForearmSocket inside the left fist
-  ok   the blade leaves the fist in a guard — square to the arm and level with the chest: (-0.28181, 0.280254, -0.917628)
-  FAIL fighter has a contact shadow on the sand
-ERROR: SMOKE FAIL: fighter has a contact shadow on the sand
-   at: push_error (core/variant/variant_utility.cpp:1098)
+  ok   the blade leaves the fist in a guard — square to the arm and level with the chest: (-0.285163, 0.263433, -0.921567)
+  ok   fighter has a contact shadow on the sand
   ok   player has floor health/stamina arcs
   ok   the body is lofted: cuirass, pelvis, cingulum, limbs and joint guards are all present
   ok   cuirass normals face outward (1.00)
@@ -310,265 +278,2016 @@ ERROR: SMOKE FAIL: fighter has a contact shadow on the sand
   ok   the weapon socket is called RightHandSocket and is parented to the fist
   ok   the shield socket is called LeftForearmSocket
   ok   the sword is held by the grip: hilt spans -0.14 .. 1.09 m around the fist
-  ok   the guard blade points at the enemy (16° up, 0.86 forward)
+  ok   the guard blade points at the enemy (15° up, 0.86 forward)
   ok   the shield faces the enemy, convex side out (dot 0.98)
   ok   the shield hangs in front of the chest (0.26 m ahead, 0.09 m aside)
   ok   the guard shield hangs on the shield side, off the sword hand (0.09 m)
-  FAIL the sand shader paints anti-aliased concentric rings
-ERROR: SMOKE FAIL: the sand shader paints anti-aliased concentric rings
-   at: push_error (core/variant/variant_utility.cpp:1098)
-  FAIL the old blotchy mottle is gone from the sand shader
-ERROR: SMOKE FAIL: the old blotchy mottle is gone from the sand shader
-   at: push_error (core/variant/variant_utility.cpp:1098)
-  FAIL the sand albedo is the warm ochre #c89654 (000000)
-ERROR: SMOKE FAIL: the sand albedo is the warm ochre #c89654 (000000)
-   at: push_error (core/variant/variant_utility.cpp:1098)
+  ok   the sand shader paints anti-aliased concentric rings
+  ok   the old blotchy mottle is gone from the sand shader
+  ok   the sand albedo is the warm ochre #c89654 (c49555)
   ok   the key light is a real warm sun (1.35)
   ok   glow only catches fire and sparks (intensity 0.35, threshold 1.1, ACES)
   ok   SSAO hugs the contact shadows (r 0.8, intensity 1.4)
-  FAIL the sand is lit, not emissive
-ERROR: SMOKE FAIL: the sand is lit, not emissive
-   at: push_error (core/variant/variant_utility.cpp:1098)
+  ok   the sand is lit, not emissive
   ok   the sun is a warm #ffdfa8 key dropped 55° onto the sand
   ok   a cold #6c7a89 sky fill keeps the shadows blue instead of black
   ok   bronze is metal (0.85 / 0.32), skin and cloth stay matte (103 / 60)
-  FAIL the sand is a rough (0.92) PBR surface with a noise normal map
-ERROR: SMOKE FAIL: the sand is a rough (0.92) PBR surface with a noise normal map
-   at: push_error (core/variant/variant_utility.cpp:1098)
-ERROR: Node not found: "Colosseum" (relative to "/root/Boot/ArenaMain").
-   at: get_node (scene/main/node.cpp:1877)
-SCRIPT ERROR: Cannot call method 'get_children' on a null value.
-          at: _run (res://tools/SmokeTest.gd:1084)
-[SFX] play_at swing_light @ (1.3, 0.0, -4.2) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at swing_light @ (1.5, 0.0, -2.7) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (-1.7, 0.0, -0.9) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (1.7, 0.0, -3.8) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (0.7, 0.0, -3.4) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at swing_light @ (-3.1, 0.0, -2.3) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (-1.3, 0.0, -2.0) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (0.9, 0.0, -0.9) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (-1.3, 0.0, -3.5) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at swing_light @ (-1.4, 0.0, -1.3) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (0.3, 0.0, -3.0) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (1.3, 0.0, -0.2) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (0.7, 0.0, 0.7) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at swing_light @ (-2.4, 0.0, -2.9) -10.0 dB (world voice playing=true)
-[SFX] play_at swing_light @ (-2.9, 0.0, -1.0) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (-2.8, 0.0, 0.0) -10.0 dB (world voice playing=true)
-[SFX] play_at swing_light @ (-0.5, 0.0, -2.0) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (-1.1, 0.0, 1.7) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (1.2, 0.0, 0.1) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at swing_light @ (1.0, 0.0, 1.5) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (0.6, 0.0, 1.4) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (-1.0, 0.0, -0.9) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (-0.7, 0.0, 0.5) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at swing_light @ (0.2, 0.0, -0.3) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (2.3, 0.0, -3.3) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (1.0, 0.0, -2.0) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (2.2, 0.0, -2.6) -10.0 dB (world voice playing=true)
+  ok   the sand is a rough (0.92) PBR surface with a noise normal map
+  ok   four braziers on the diagonals: 4
+  ok   every brazier is a round bronze bowl: 4
+  ok   each bowl stands on a three-legged tripod: 12 legs
+  ok   ten rim spikes on every brazier: 40
+  ok   each bowl is filled with glowing coals: 28
+  ok   every brazier casts a warm OmniLight3D: 4
+  ok   every brazier smoulders with ember particles: 4
+  ok   no brazier or body mesh stretches past 3.2 m (worst 0.00 m in none)
+  ok   the wall carries pilasters (14) and a cornice
+  ok   banners hang on the inner wall face, not sunk into it (20/20)
+  ok   every spectator is a body with a head, not a bare capsule
+  ok   shield board is anchored in front of the chest: (-0.249758, 1.097014, -0.127055)
+  ok   rig has knee pivots (left/right shin)
+  ok   cape is built from 4 overlapping segments: 4
+  ok   crest is built from overlapping arc segments: 7
+  ok   combat idle lowers the hips: 0.8585941195488
+  ok   block blend pulls the shield arm across the chest
+  ok   windup winds the weapon arm back: (22.70625, -54.04125, 24.41063)
+  ok   enemies spawned (colosseum)
+  ok   hostiles_of returns targets (colosseum)
+[SFX] play_at hit_backstab @ (11.9, 1.0, -11.7) -3.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (11.9, 0.0, -11.7) -8.0 dB (world voice playing=true)
+  ok   killing an enemy counts (colosseum)
+  ok   death spawns a physics ragdoll (colosseum)
+  ok   ragdoll has >=10 rigid bodies: 11
+  ok   ragdoll has >=8 joints: 10
+  ok   every ragdoll joint carries an explicit limit (10/10)
+  ok   elbows twist at most 6-8 degrees
+  ok   knees fold backwards only
+[SFX] play_front swing_light @ -4.0 dB (front voice 3 of 4)
+[SFX] play_front swing_light: debounced
+[SFX] play_front berserk_dash @ -2.0 dB (front voice 0 of 4)
+[SFX] play_front crowd_cheer @ -5.0 dB (front voice 1 of 4)
+  ok   berserk activates (colosseum)
+[SFX] play_front berserk_dash: debounced
+[SFX] play_front swing_heavy @ -6.0 dB (front voice 2 of 4)
+[SFX] play_front net_grapple @ -8.0 dB (front voice 3 of 4)
+[SFX] play_front brazier_burn @ -6.0 dB (front voice 0 of 4)
+[SFX] play_front crowd_cheer: debounced
+[SFX] play_front hit_blunt @ -2.0 dB (front voice 1 of 4)
+[SFX] play_front hit_pierce @ -4.0 dB (front voice 2 of 4)
+[SFX] play_front shield_block @ -4.0 dB (front voice 3 of 4)
+[SFX] play_ui ui_economy @ -8.0 dB (ui voice 3 of 6)
+[SFX] play_front net_grapple @ -2.0 dB (front voice 0 of 4)
+[SFX] play_at brazier_burn @ (-13.2, 0.0, -16.4) -2.0 dB (world voice playing=true)
+[SFX] play_front crowd_cheer @ -6.0 dB (front voice 1 of 4)
+  ok   every ability executed without error (colosseum)
+  ok   rally summons allies (colosseum)
+  ok   boons change stats (colosseum)
+  ok   xp levels the gladiator (colosseum)
+[SFX] play_front hit_blunt @ -4.0 dB (front voice 2 of 4)
+[SFX] play_at brazier_burn @ (8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
+  .. fire colosseum hp after standing in it: 99995.6 / 100000.0
+  ok   fire hazard burns the player (colosseum)
+[SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
+[MUSIC] play_state COMBAT: already playing Imperial Palace Duel.ogg
+[SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
+  ok   wave director starts a wave (colosseum)
+  ok   wave deploys enemies (colosseum)
+  ok   wave is still running after deploy (colosseum)
+  ok   no solid mesh covers the arena (colosseum, found 0)
+  ok   camera keeps near 0.30 / far 240 inside the 0.3 / 250 budget (colosseum)
+  ok   the sand is matte, mapped and anisotropic (colosseum, shader)
+  ok   every flat alpha layer on the sand skips the depth buffer (colosseum, 83 layers) []
+  ok   pause pauses the tree (colosseum)
+  ok   resume unpauses the tree (colosseum)
+[SFX] play_front hit_blunt @ -4.0 dB (front voice 3 of 4)
+[SFX] play_at brazier_burn @ (8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (-8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
+[MUSIC] play_state COMBAT: already playing Imperial Palace Duel.ogg
+[SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
+[MUSIC] state=COMBAT track=Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+  ok   run screen created for carthage
+  ok   player spawned (carthage)
+  ok   camera exists (carthage)
+  ok   camera tilts into the sand at ~54° (54.0°)
+  ok   the lens sits in the 38-42° band (42.0°)
+  ok   camera has depth of field
+  ok   far DOF softens the upper tiers from 28 m (+9 m transition)
+  ok   hud exists (carthage)
+  ok   wave director exists (carthage)
+  ok   hazards built (carthage)
+  ok   enemies spawned (carthage)
+  ok   hostiles_of returns targets (carthage)
+[SFX] play_at hit_backstab @ (-10.8, 1.0, 12.8) -3.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (-10.8, 0.0, 12.8) -8.0 dB (world voice playing=true)
+  ok   killing an enemy counts (carthage)
+  ok   death spawns a physics ragdoll (carthage)
+  ok   ragdoll has >=10 rigid bodies: 11
+  ok   ragdoll has >=8 joints: 10
+  ok   every ragdoll joint carries an explicit limit (10/10)
+  ok   elbows twist at most 6-8 degrees
+  ok   knees fold backwards only
+[SFX] play_front swing_light @ -4.0 dB (front voice 0 of 4)
+[SFX] play_front swing_light: debounced
+[SFX] play_front berserk_dash @ -2.0 dB (front voice 1 of 4)
+[SFX] play_front crowd_cheer @ -5.0 dB (front voice 2 of 4)
+  ok   berserk activates (carthage)
+[SFX] play_front berserk_dash: debounced
+[SFX] play_front swing_heavy @ -6.0 dB (front voice 3 of 4)
+[SFX] play_front net_grapple @ -8.0 dB (front voice 0 of 4)
+[SFX] play_front brazier_burn @ -6.0 dB (front voice 1 of 4)
+[SFX] play_front crowd_cheer: debounced
+[SFX] play_front hit_blunt @ -2.0 dB (front voice 2 of 4)
+[SFX] play_front hit_pierce @ -4.0 dB (front voice 3 of 4)
+[SFX] play_front shield_block @ -4.0 dB (front voice 0 of 4)
+[SFX] play_ui ui_economy @ -8.0 dB (ui voice 4 of 6)
+[SFX] play_front net_grapple @ -2.0 dB (front voice 1 of 4)
+[SFX] play_at brazier_burn @ (-13.3, 0.0, -16.5) -2.0 dB (world voice playing=true)
+[SFX] play_front crowd_cheer @ -6.0 dB (front voice 2 of 4)
+  ok   every ability executed without error (carthage)
+  ok   rally summons allies (carthage)
+  ok   boons change stats (carthage)
+  ok   xp levels the gladiator (carthage)
+  ok   no fire hazard in carthage (slow/solid only)
+[SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
+[MUSIC] play_state COMBAT: already playing Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg
+[SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
+  ok   wave director starts a wave (carthage)
+  ok   wave deploys enemies (carthage)
+  ok   wave is still running after deploy (carthage)
+  ok   no solid mesh covers the arena (carthage, found 0)
+  ok   camera keeps near 0.30 / far 240 inside the 0.3 / 250 budget (carthage)
+  ok   the sand is matte, mapped and anisotropic (carthage, roughness 0.90)
+  ok   every flat alpha layer on the sand skips the depth buffer (carthage, 69 layers) []
+  ok   pause pauses the tree (carthage)
+  ok   resume unpauses the tree (carthage)
+[SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
+[MUSIC] play_state COMBAT: already playing Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg
+[SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
+[MUSIC] state=COMBAT track=Tavern Mud-Pit Brawl.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+  ok   run screen created for germania
+  ok   player spawned (germania)
+  ok   camera exists (germania)
+  ok   camera tilts into the sand at ~54° (54.0°)
+  ok   the lens sits in the 38-42° band (42.0°)
+  ok   camera has depth of field
+  ok   far DOF softens the upper tiers from 28 m (+9 m transition)
+  ok   hud exists (germania)
+  ok   wave director exists (germania)
+  ok   hazards built (germania)
+  ok   enemies spawned (germania)
+  ok   hostiles_of returns targets (germania)
+[SFX] play_at hit_backstab @ (-12.7, 1.0, -10.8) -3.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (-12.7, 0.0, -10.8) -8.0 dB (world voice playing=true)
+  ok   killing an enemy counts (germania)
+  ok   death spawns a physics ragdoll (germania)
+  ok   ragdoll has >=10 rigid bodies: 11
+  ok   ragdoll has >=8 joints: 10
+  ok   every ragdoll joint carries an explicit limit (10/10)
+  ok   elbows twist at most 6-8 degrees
+  ok   knees fold backwards only
+[SFX] play_front swing_light @ -4.0 dB (front voice 3 of 4)
+[SFX] play_front swing_light: debounced
+[SFX] play_front berserk_dash @ -2.0 dB (front voice 0 of 4)
+[SFX] play_front crowd_cheer @ -5.0 dB (front voice 1 of 4)
+  ok   berserk activates (germania)
+[SFX] play_front berserk_dash: debounced
+[SFX] play_front swing_heavy @ -6.0 dB (front voice 2 of 4)
+[SFX] play_front net_grapple @ -8.0 dB (front voice 3 of 4)
+[SFX] play_front brazier_burn @ -6.0 dB (front voice 0 of 4)
+[SFX] play_front crowd_cheer: debounced
+[SFX] play_front hit_blunt @ -2.0 dB (front voice 1 of 4)
+[SFX] play_front hit_pierce @ -4.0 dB (front voice 2 of 4)
+[SFX] play_front shield_block @ -4.0 dB (front voice 3 of 4)
+[SFX] play_ui ui_economy @ -8.0 dB (ui voice 5 of 6)
+[SFX] play_front net_grapple @ -2.0 dB (front voice 0 of 4)
+[SFX] play_at brazier_burn @ (-13.1, 0.0, -16.3) -2.0 dB (world voice playing=true)
+[SFX] play_front crowd_cheer @ -6.0 dB (front voice 1 of 4)
+  ok   every ability executed without error (germania)
+  ok   rally summons allies (germania)
+  ok   boons change stats (germania)
+  ok   xp levels the gladiator (germania)
+[SFX] play_front hit_blunt @ -4.0 dB (front voice 2 of 4)
+[SFX] play_at brazier_burn @ (12.1, 0.0, -1.7) -5.0 dB (world voice playing=true)
+  .. fire germania hp after standing in it: 99994.8 / 100000.0
+  ok   fire hazard burns the player (germania)
+[SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
+[MUSIC] play_state COMBAT: already playing Tavern Mud-Pit Brawl.ogg
+[SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
+  ok   wave director starts a wave (germania)
+  ok   wave deploys enemies (germania)
+  ok   wave is still running after deploy (germania)
+  ok   no solid mesh covers the arena (germania, found 0)
+  ok   camera keeps near 0.30 / far 240 inside the 0.3 / 250 budget (germania)
+  ok   the sand is matte, mapped and anisotropic (germania, roughness 0.95)
+  ok   every flat alpha layer on the sand skips the depth buffer (germania, 60 layers) []
+  ok   pause pauses the tree (germania)
+  ok   resume unpauses the tree (germania)
+phase: telegraph
+[SFX] play_front hit_blunt @ -4.0 dB (front voice 3 of 4)
+[SFX] play_at brazier_burn @ (12.1, 0.0, -1.7) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (-8.8, 0.0, 8.5) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (-8.8, 0.0, 8.5): debounced
+[SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
+[MUSIC] play_state COMBAT: already playing Tavern Mud-Pit Brawl.ogg
+[SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
+[MUSIC] state=COMBAT track=Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+  ok   arena for the telegraph phase
+  ok   light attack is parryable emerald #1CFF85
+  ok   heavy attack is unparryable crimson #FF2A00
+  ok   boss slam is a wide circle
+  ok   parry window opens in the last stretch of the wind-up
+  ok   token pool caps concurrent wind-ups at 3
+  ok   a fourth attack is refused
+  ok   released token can be taken again
+  ok   telegraph test enemy spawned
+  ok   enemy carries telegraph + armour heat
+  ok   a fresh fighter spawns at a full pool (52 / 52)
+  ok   and its health bar is painted 100% full (1.00)
+  ok   a spawn grace keeps hazards off the new fighter
+  ok   telegraph begins with a token
+  ok   enemy holds an attack token while winding up
+  ok   ground telegraph zone is shown
+  ok   a slashing attack paints an arc sector
+  ok   the sector is real geometry: 408 vertices
+  ok   the tell lies on the sand at y = 0.03
+  ok   the tell copies the fighter's yaw (0 rad at start)
+  ok   the painted fan sits in front of the fighter (dot 1.00)
+  ok   a quarter turn moves the fan a quarter turn (dot 1.00)
+  ok   the tell is an unshaded alpha material driven by vertex colours
+  ok   the fill is a soft 0.15-0.25 alpha: 0.20
+  ok   the outer lip is a bright thin band: 0.85
+  ok   state WINDUP while winding up
+  ok   zone fill progress grows: 0.50
+  ok   the tell brightens as the blow gets closer
+  ok   a thrust paints a narrow spike instead of a fan
+  ok   a slam paints a full ring
+  ok   direction locks before the blow
+[SFX] play_at swing_light @ (-10.1, 0.0, 13.3) -10.0 dB (world voice playing=true)
+  ok   blow lands in the active window
+  ok   recovery returns the token
+  ok   parry lands inside the window
+  ok   a parry staggers the attacker
+  ok   stagger releases the token
+  ok   unparryable attack refuses the parry
+  ok   player has a shield component
+[SFX] play_front swing_heavy @ -12.0 dB (front voice 0 of 4)
+  ok   pressing block opens the parry window
+  ok   parryable hit is parried
+  ok   a parry charges the counter
+  ok   unparryable hit breaks the block
+  ok   armour heat accumulates
+  ok   not overheated at 40
+  ok   armour overheats at 100
+  ok   overheated enemy has a warning ring
+  ok   shield impact vents the overheated armour
+  ok   damaged shield can be thrown
+[SFX] play_at hit_blunt @ (0.0, 0.0, -2.5) -2.0 dB (world voice playing=true)
+  ok   armour overload AoE runs without errors
+  ok   a hit drops the clock to 8 %: hitstop 0.08
+  ok   and the clock comes straight back to 1.0
+  ok   contact particles are one-shot GPU bursts (2)
+  ok   the FX layer survives a burst
+  ok   player has a gold ground ring
+  ok   the blade carries a world-space smear
+  ok   a hit paints blood on the sand
+  ok   player has a floating chevron
+  ok   camera never rotates (static view)
+  ok   camera only drifts slightly
+  ok   enemy health bar matches hp: 0.50 vs 0.50
+  ok   damaged enemy shows its bar
+phase: training
+[MUSIC] state=COMBAT track=Arena Victrix Combat.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+  ok   training screen created
+  ok   training flag set
+  ok   training director active
+phase: ui_art
+  ok   16 ability icons resolve: 16
+  ok   15 barracks plates resolve: 15
+  ok   4 arena artworks resolve: 4
+  ok   9 HUD plates resolve: 9
+  ok   no sliced piece is missing: []
+  ok   res://assets/ui/icons/attack.tres is an AtlasTexture over the icon sheet
+  ok   the icon cell is exactly 256x256: (256.0, 256.0)
+  ok   the barracks cell is the measured 240x196 card face
+  ok   the arena artwork is cropped to the clean illustration, above the baked title: (303.0, 138.0)
+  ok   the 5x3 card sheet follows Upgrades.LIST row by row
+  ok   the arena artworks follow Locations.LIST
+  ok   the HUD draws an icon on every bound ability slot (6)
+  ok   eight compact 68 px ability slots, no tall cards
+  ok   the ability bar is translucent (alpha 0.72): the sand reads through
+  ok   the long ability text moved into a hover tooltip
+  ok   every slot carries a radial cooldown clock (8/8)
+  ok   every slot carries its hot-key badge (8/8)
+phase: ability slot
+  ok   the ability slot is its own reusable scene
+  ok   AbilitySlot.tscn instantiates
+  ok   the clock fills clockwise over a generated dark disc
+  ok   the icon is inset 4 px from the frame and never cropped
+  ok   above 2.5 s the timer ceil()s to whole seconds: 5.2 -> 6, 3.0 -> 3
+  ok   the last seconds read as tenths: 2.4 and 0.4
+  ok   a ready slot shows no digits
+  ok   update_cooldown() drives value/max_value from the snapshot
+  ok   the label prints 4 on an exact 4 s cooldown
+  ok   the icon is dimmed to 0.45 while the ability cools
+  ok   the same slot reads 1.8 a moment later
+  ok   coming off cooldown fires the ready flash
+  ok   a ready slot: full-colour icon, clock off
+  ok   the white flash covers the slot the moment it is ready
+  ok   the flash fades to nothing and the pulse settles at 1.0
+  ok   the berserk slot shows a charge, not a countdown
+  ok   the Q slot mirrors the special cooldown (5.0 / 5.0 s)
+  ok   the berserk slot packs fury into a charge (64%)
+  ok   taking a labrys swaps the Q card to Вихрь палача
+  ok   and a cestus swaps it again, to Гладиаторский апперкот
+phase: heavy combat
+[SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
+[MUSIC] play_state COMBAT: already playing Arena Victrix Combat.ogg
+[SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
+[MUSIC] state=COMBAT track=Imperial Palace Duel.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+  ok   arena for the heavy-combat phase
+  ok   a wave always fields light fodder
+  ok   wave 4 brings an armoured murmillo
+  ok   wave 4 brings a glowing-steel thrower
+  ok   role squads add up to the wave size (8)
+  ok   waves field a crowd, not a queue (wave 1: 5, wave 20: 20)
+[SFX] play_front shield_block @ -2.0 dB (front voice 1 of 4)
+[SFX] play_front shield_block: debounced
+  ok   the shield charge starts a cooldown
+  ok   the charge hurts what it hits
+  ok   the charge throws the body
+  ok   the charge stuns its target
+  ok   the parry shockwave catches what is close (2)
+  ok   the shockwave stuns for over a second
+  ok   a thrown spear is reflected by the parry
+  ok   the reflected spear deals double damage (18.0)
+  ok   projectiles are registered for reflection
+[SFX] play_front hit_slash @ -2.0 dB (front voice 2 of 4)
 [SFX] play_front hit_slash: debounced
-[SFX] play_at swing_light @ (0.0, 0.0, -2.7) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at swing_light @ (1.2, 0.0, -1.0) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (0.3, 0.0, -1.6) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (-0.5, 0.0, -2.0) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (-1.9, 0.0, -3.6) -10.0 dB (world voice playing=true)
+  ok   the parry counter hits for x2.5 (15.0 vs 6.0)
+  ok   the counter is spent on the next blow
+  ok   a broken enemy carries the execution marker
+  ok   the execution finds its target
+[SFX] play_front hit_backstab @ -1.0 dB (front voice 3 of 4)
+[SFX] play_at hit_backstab @ (-1.0, 1.0, -3.5) -3.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (-1.0, 0.0, -3.5) -8.0 dB (world voice playing=true)
+[SFX] play_at hit_pierce @ (-1.0, 0.0, -3.5) -1.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (-1.0, 0.0, -3.5): debounced
+  ok   the glory strike kills a broken foe
+  ok   the execution pays back health (75 -> 102)
+  ok   the crowd approves of an execution
+  ok   a heavy hit punches the lens wider (42.00 -> 39.50)
+[SFX] play_front berserk_dash @ -2.0 dB (front voice 0 of 4)
+[SFX] play_front crowd_cheer @ -5.0 dB (front voice 1 of 4)
+  ok   fury at full triggers berserk
+  ok   berserk drains the colour out of the arena (1.00)
+  ok   the berserk grade desaturates toward crimson (0.80)
+  ok   berserk widens the frame by four degrees (45.65)
+  ok   heavy blows drag grooves in the sand
+  ok   braziers shed floating embers
+phase: camera and spawn
+[SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
+[MUSIC] play_state COMBAT: already playing Imperial Palace Duel.ogg
+[SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
+[MUSIC] state=COMBAT track=Roman Naval Battle.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+  ok   arena for the camera/spawn phase
+  ok   the gladiator rests above the middle of the frame (0.40 of the height)
+[SFX] play_at brazier_burn @ (8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (-8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (-8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (-8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (8.3, 0.0, -8.3): debounced
+[SFX] play_at brazier_burn @ (8.3, 0.0, -8.3): debounced
+  ok   the camera holds the gladiator on screen at every edge (y 0.32..0.44)
+  ok   the gladiator cannot leave the sand (17.4 <= 18.5)
+[SFX] play_at hit_backstab @ (7.8, 1.0, -8.5) -3.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (7.8, 0.0, -8.5) -8.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (8.3, 0.0, -8.3): debounced
+  ok   camera shake is off by default
+  ok   combat trauma no longer shakes the frame
+  ok   the opt-in toggle restores the shake
+  ok   the player has no ground attack sector
+  ok   the blade leaves a ribbon during the strike phase
+  ok   a plain swing trails warm gold-white
+  ok   the empowered counter trails emerald
+  ok   berserk paints the ribbon crimson
+[MUSIC] state=BOSS track=Arena Victrix Boss.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+  ok   eight fighters spawned for the bar audit (8)
+  ok   every spawn enters with a full pool and a full bar
+  ok   no spawn point lands on a brazier
+  ok   every spawn carries 0.25 s of spawn invulnerability
+  ok   a fresh spawn shrugs off hazard damage
+  ok   but a deliberate blow still lands on it
+phase: corpse and blades
+[SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
+[MUSIC] play_state COMBAT ignored: boss bed still holds (pass force to override)
+[SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
+[MUSIC] state=COMBAT track=Arena Victrix Combat.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+  ok   arena for the corpse/blade phase
+[SFX] play_at hit_backstab @ (-13.0, 1.0, -10.4) -3.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (-13.0, 0.0, -10.4) -8.0 dB (world voice playing=true)
+  ok   the kill spawns a corpse
+  ok   every corpse part lives on layer 4 «Corpse»
+  ok   corpse parts mask only layer 1 «Ground»: no self-collision
+  ok   corpse damping is 3.5 / 4.0, dead weight instead of rubber
+  ok   one soft chest impulse, not a launch (chest 0.00, fastest 0.00 m/s)
+  ok   the neck is clamped to 25° swing / 20° twist
+  ok   shoulders stay inside the 55–75° cone
+  ok   elbows and knees are hinge-like (≤8° twist, ≤110° bend)
+  ok   the corpse carries a settle watchdog
+  ok   a stopped corpse freezes solid (11/11)
+  ok   the corpse shield keeps its colour in vertex paint, not a white slab
+  ok   the fighter carries his shield colour into death (b3121a)
+  ok   a kill opens a streak window
+[SFX] play_at crowd_cheer @ (-13.0, 0.0, -10.4): debounced
+  ok   five quick kills build a series of five (5)
+  ok   every link of the chain pays fury
+  ok   five links buy a frenzy: damage x1.15, swing x1.15
+  ok   the fighter owns a procedural animator
+  ok   the first LMB of a chain is the right-to-left cut
+  ok   the second LMB is the reverse cut
+  ok   anticipation coils the torso 35–50° (40°)
+  ok   the reverse cut coils the other way
+  ok   the wind-up sinks the weight 8 cm
+  ok   the third hit is a full-body finisher (lean 19° vs 7°)
+  ok   the shield arm swings back as a counterweight (26°)
+  ok   the whole body sinks into the coil (hips 0.84 m)
+  ok   the chest turns with the swing (18°)
+round 22: corpse parts=11 chest 0.00 m/s hips 0.836 m coil 40° chest 18° counter 26°
+phase: swing chain
+  ok   one click opens the chain from the right side
+  ok   wind-up 0.10 s and strike 0.06 s sit inside the spec
+  ok   hold 0.18 s / window 0.35 s / return 0.22 s sit inside the spec
+[SFX] play_front swing_light @ -4.0 dB (front voice 2 of 4)
+[SFX] play_front swing_light: debounced
+  ok   the coil hands over to the contact beat
+  ok   the blow stops at the arc end instead of snapping back to guard
+  ok   the held pose is the weapon's, 84° off guard
+[SFX] play_front swing_light: debounced
+[SFX] play_front swing_light: debounced
+  ok   a click during the explosion of the strike is still a stray
+  ok   a click on the follow-through is buffered for 0.18 s
+  ok   the strike lands in the hold
+  ok   the buffered click fires the reverse blow the instant the hold ends
+[SFX] play_front swing_light: debounced
+[SFX] play_front swing_light: debounced
+  ok   silence opens the combo window at the arc end
+  ok   a click inside the window swings immediately, from the other side
+[SFX] play_front swing_light: debounced
+[SFX] play_front swing_light: debounced
+  ok   a spent window sends the arm home on a tween, not a snap
+  ok   the walk home starts fast and settles — EASE_OUT (0.24 early, 0.132 late)
+  ok   a click mid-return kills the tween and starts the coil
+  ok   the coil starts from the interrupted angle: no teleport (0.9°)
+  ok   the chain alternates sides and the finisher resets the pendulum ([1, -1, 1, 1])
+  ok   the left-to-right coil is the mirror of the right-to-left one
+  ok   the held blade breathes in place (1.3° of drift)
+  ok   the shield arm is keyed in coil, contact, hold and window
+  ok   the right-to-left blow throws the board back and out (0.21 m back, 0.17 m wide)
+  ok   the left-to-right blow tucks the board to the chest (+0.14 m up, 0.11 m in)
+  ok   the retracted board holds through the window instead of snapping home (60°)
+  ok   the scutum itself travels 0.24 m from the coil to the contact
+  ok   the board lags the hand with a live counterweight offset (0.16 m back)
+  ok   at rest the counterweight offset dies out (0.00 m)
+round 29: windup 0.10 s strike 0.06 s hold 0.18 s window 0.35 s return 0.22 s hold 84° jump 0.9°
+phase: living idle
+  ok   the centre of gravity sits low (hips 0.862 m)
+  ok   the pelvis stands bladed 22° off the target, not square
+  ok   both knees are pre-bent under the armour (0.14 / 0.13 rad)
+  ok   the left foot is forward, the right braces behind (-0.09 / 0.10)
+  ok   the feet stand about a shoulder apart (0.40 m)
+  ok   the chest rises and falls ±1.5 cm (0.030 m)
+  ok   the weight walks from foot to foot (0.040 m)
+  ok   breath 1.90 Hz, weight shift 1.00 Hz sit inside the brief
+  ok   two fighters breathe out of step (1.74 rad apart)
+  ok   and on their own clocks (1.90 vs 1.88 Hz)
+  ok   the sword hand follows the breath 0.35 rad late (as steel should)
+  ok   the head turns toward the target (43°)
+  ok   the neck stops at 45° instead of breaking (-44°)
+  ok   an idle enemy glances around (22° off his guard)
+  ok   enemies glance around, the player's eyes stay on the cursor
+  ok   below 30 % hp the body sags into the wound (0.81)
+  ok   a wounded fighter stands more hunched (1.4° vs -1.4°)
+  ok   the idle layers fade out under a run, they do not fight the stride
+  ok   the weapon picks the body: hammer → heavy, dagger → light
+  ok   a heavyweight breathes slower and shifts less than a light blade (1.87 vs 2.13 Hz)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+  ok   the heavy build sits lower (0.095 vs 0.048 m)
+  ok   and carries his chest over the front foot (5.0° vs -1.0°)
+  ok   the HUD bar shows half the pool (50 %)
+  ok   and the readout agrees with it (75 / 150)
+  ok   a fighter at full health hides his bar (was false)
+  ok   a hurt fighter shows a bar a third full (0.30)
+  ok   and it turns crimson when the pool runs out (ff7a5a)
+round 30: hips 0.861 m blade 22° breath 1.90 Hz sway 1.00 Hz sagged 0.00 stance 0.40 m
+phase: weapon guard
+  ok   the guard probe sees a scutum 0.55 x 0.92 m
+  ok   no point of the gladius is inside the scutum in guard (0 samples)
+  ok   the guard blade points 17° up and -0.43 across the chest (0.29 / -0.43)
+  ok   and it looks the enemy in the chest, level with it (0.85 forward)
+  ok   the board hangs on the shield side, clear of the sword hand (0.09 m)
+  ok   the blade stays outside a squared block too (0 samples)
+  ok   the block turns the board square to the enemy (-0.1°)
+  ok   a blow un-cocks the wrist back to the swing base (grip 0.00)
+  ok   the swing base straightens the point at the enemy (24° off guard, 0.60 forward)
+  ok   no fighter on the sand has his own weapon through his own board (0, )
+round 31: blade 0.29 up / -0.43 out, board aside 0.09 m, board 0.55 x 0.92 m
+phase: legionary guard
+  ok   mesh (0,0,0) is the middle of the grip (spans -0.100 .. 0.100 m)
+  ok   the hilt closes evenly round the fist: guard +0.105, pommel -0.112 m
+  ok   the blade leaves the fist square to the forearm (88°)
+  ok   the point stands forward and 14° up, with no sideways skew (0.87 / -0.43)
+  ok   the sword hand rests at the right hip (0.72 up, -0.18 outboard, -0.10 ahead)
+  ok   the shield fist sits behind the board on the shield side (0.06 m off it)
+  ok   and the guard blade is clear of the scutum's face
+  ok   the tap block holds 0.40 s and recovers in 0.62 s
+[SFX] play_front swing_heavy @ -12.0 dB (front voice 3 of 4)
+  ok   a tap raises the scutum
+  ok   a second tap inside the cooldown is refused
+  ok   the board is up inside a tenth of a second (1.00 of the way)
+  ok   it is thrown out in front of the chest (0.26 → 0.36 m)
+  ok   and the sword hand is thrown back behind the hip (-0.08 → -0.15 m)
+  ok   the rim of the board burns gold while the window is open
+  ok   the drawn-back blade still clears the centred board
+  ok   the board drops by itself after 0.40 s, button still held
+  ok   the raise clock is spent (0.00 left)
+  ok   and the rim goes dark with it
+  ok   the scutum settles back into the guard (0.26 m)
+  ok   a blow on the board springs it back (0.26 → 0.21 m)
+  ok   and the arm recovers inside half a second (0.27 m)
+  ok   the block cants the wrist 52° off the swing base
+  ok   the whirl turns the body a full circle (360°)
+  ok   the charge coils the chest 109° and sinks the hips
+  ok   a shaft gets a lunge instead of a spin (0.26 m of thrust)
+[SFX] play_front swing_heavy @ -6.0 dB (front voice 0 of 4)
+  ok   Q only winds up on the press — no invisible damage around
+  ok   a blade takes the whirl (kind whirl)
+  ok   nothing is hurt before the blade crosses the front
+[SFX] play_front hit_backstab @ -1.0 dB (front voice 1 of 4)
+[SFX] play_front hit_backstab: debounced
+[SFX] play_front hit_slash @ -2.0 dB (front voice 2 of 4)
+  ok   the contact beat hits the whole ring (43 / 43 points off)
+  ok   and throws the caught foes away from the centre (1.00)
+  ok   the whirl hands the body back to the stance
+  ok   the whirl paints the blade ribbon gold (ffd27a)
+[SFX] play_front swing_heavy: debounced
+  ok   the mace's Q winds up on the press and spends its cooldown (0.27 s)
+  ok   nothing is hurt before the mace head reaches the sand
+[SFX] play_front hit_backstab: debounced
+[SFX] play_front hit_backstab: debounced
+[SFX] play_front hit_blunt @ -2.0 dB (front voice 3 of 4)
+  ok   both men in the ring take the slam
+  ok   and it launches and stuns for 1.3 s (stun 1.30)
+[SFX] play_front net_grapple @ -6.0 dB (front voice 0 of 4)
+  ok   the trident's Q is the net (kind net)
+[SFX] play_front hit_backstab: debounced
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+[SFX] play_front hit_pierce @ -2.0 dB (front voice 1 of 4)
+  ok   the net plants its catch for 2 s (root 2.00)
+  ok   the onslaught skewers the lane and spares the man behind it
+round 32: wrist 88°, hand 0.18 m out, board +0.10 m, spin 360°, book 0.55 s
+round 32 rig: elbow (0.61411, 0.846465, -0.40683), hand (-0.178927, 0.717627, -0.10099), forearm (-0.211324, -0.959075, 0.188459), blade (-0.426678, 0.233632, 0.873706), guard aim (-0.28554, 0.238408, 0.928239)
+phase: abilities and decals
+  ok   every ability kind has its own body (14/14)
+  ok   a cast swings the sword arm (31° off stance)
+  ok   a cast sinks the hips (0.79 m)
+  ok   a drafted ability starts at rank I
+  ok   the second copy is rank II: x1.30 damage, x0.91 cooldown
+  ok   rank III is the cap, a fourth copy is refused
+  ok   an owned ability stays in the level-up draft as a rank-up
+  ok   levels come fast first, then stretch (48 → 318 XP)
+  ok   every sand decal owns its own band (4/8/17/23/29/90 mm)
+  ok   overlapping decals draw in a fixed order, so the sand cannot boil
+  ok   a spawned blood decal carries the blood layer priority
+  ok   blood lies under the scars (y 0.027)
+  ok   high-frequency sand detail fades with distance instead of shimmering
+phase: gait
+  ok   the rig has ankle pivots for both feet
+  ok   the foot mesh hangs off the ankle, not the shin
+  ok   the legs stride in opposition (L -0.28, R 0.26 rad)
+  ok   the knees flex out of phase (0.59 rad apart)
+  ok   the ankle rolls heel-to-toe (22°)
+  ok   the stride stays inside the joints: ankle 23°, knee 37°
+  ok   the sword arm pumps with the stride (11.0°)
+  ok   the shield arm swings opposite the legs (17.3°)
+  ok   landing compresses the legs (0.041 m)
+  ok   the neck cancels the chest roll so the gaze stays level
+phase: shield charge
+  ok   the scutum still hangs on the shield arm
+  ok   the charge and its animation share one clock (0.28 s)
+  ok   in guard the board is a wall in front of the chest (0.25 m)
+  ok   the charge punches the board out (0.25 → 0.48 m)
+  ok   the punching board hangs off the fist, not the air (0.16 m off the hand)
+  ok   the ram's lower rim stays out of the man (0.45 m clear)
+  ok   the sword cuts out from behind the board (55° off stance)
+  ok   the board returns to the guard (0.48 → 0.26 m)
+  ok   the dash does not tear the shield off the body (0.18 m vs 0.25 m)
+round 27: shield guard 0.25 m punch 0.48 m home 0.26 m dash 0.18 m arm 55° rim 0.45 m
+phase: talents
+  ok   all ten requested talents exist (10/10)
+  ok   the registry holds every talent (10 entries)
+  ok   four schools, each with its own talents (4/4)
+  ok   every talent carries id/name/latin/icon/cost/school/levels/effect (10/10)
+  ok   every talent has its voice of the sand (10/10)
+  ok   every talent reads as a sentence with its numbers inside (10/10)
+  ok   talent ids are unique
+  ok   is_keystone is a real flag on every talent
+  ok   the tree has keystones (4)
+  ok   «Аватара Марса» is flagged legendary
+  ok   every keystone names a school requirement
+  ok   a fresh save owns no talents
+  ok   a keystone stays shut until its school has been studied
+  ok   the shut keystone cannot be bought
+[SFX] play_ui ui_economy @ -4.0 dB (ui voice 0 of 6)
+  ok   a school talent is bought with laurels
+  ok   has_talent / get_talent_level report the purchase
+  ok   the talent cost laurels
+  ok   one talent of the school opens its keystone
+[SFX] play_ui ui_economy: debounced
+  ok   the keystone can now be bought
+[SFX] play_ui ui_economy: debounced
+  ok   a second rank of the keystone is offered
+  ok   the keystone climbs to rank II
+  ok   rank II costs more than rank I
+  ok   the ranked radius is wider than the base one (3.4 → 4.2 m)
+  ok   talents survive a save/load round trip
+  ok   talents live in their own [talents] section of the cfg
+  ok   the collection counters follow the purchases (2 owned, 3 ranks)
+[MUSIC] state=LUDUS track=Training Courtyard.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+  ok   the barracks opens the talent register
+  ok   keystone cards wear a gold frame (3)
+  ok   the legendary avatar wears a crimson frame (1)
+  ok   every talent card carries its icon (10)
+  ok   talent icons are drawn whole, never cropped (10/10)
+  ok   the card carries the latin subtitle
+  ok   the legendary talent is on the screen
+  ok   the register switch is on the screen
+  ok   every card prints its flavour line (10/10)
+[SFX] play_ui ui_economy @ -4.0 dB (ui voice 1 of 6)
+[SFX] play_ui ui_economy: debounced
+[SFX] play_ui ui_economy: debounced
+[SFX] play_ui ui_economy: debounced
+[SFX] play_ui ui_economy: debounced
+[SFX] play_ui ui_economy: debounced
+[SFX] play_ui ui_economy: debounced
+[SFX] play_ui ui_economy: debounced
+  ok   every talent of the brief can be bought (0 missing)
+[SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
+[MUSIC] state=COMBAT track=Tavern Mud-Pit Brawl.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
+[MUSIC] state=COMBAT track=Imperial Palace Duel.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+  ok   arena for the talent phase (Arena.gd)
+[SFX] play_front parry_perfect @ -2.0 dB (front voice 2 of 4)
+  ok   a perfect parry still lands without the talent
+  ok   without «Ответный раскат» the parry has no wave
+[SFX] play_front parry_perfect: debounced
+  ok   the parry still resolves with the talent on
+  ok   «Ответный раскат» stuns the ring for 1.2 s (1.20)
+  ok   the shockwave deals real damage (52 → 18)
+  ok   «Солнечный диск» speeds the comeback by half (24 → 36 m/s)
+  ok   the reflected missile carries fire
+  ok   the burning steel leaves the target alight (9.0 dps, 1 steps)
+[SFX] play_front hit_backstab @ -1.0 dB (front voice 3 of 4)
+  ok   a backstab resets the dash (0.00 s left)
+[SFX] play_front hit_slash @ -2.0 dB (front voice 0 of 4)
+  ok   the second link of the chain does not bleed
+[SFX] play_at shield_block @ (-0.4, 1.1, -1.2) -4.0 dB (world voice playing=true)
+[SFX] play_front shield_block @ -4.0 dB (front voice 1 of 4)
+  ok   the third link of the chain causes bleeding (5.0 dps)
+[SFX] play_at hit_backstab @ (-0.4, 1.0, -1.4) -3.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (-0.4, 0.0, -1.4) -8.0 dB (world voice playing=true)
+[SFX] play_at hit_pierce @ (-0.4, 0.0, -1.4) -1.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (-0.4, 0.0, -1.4): debounced
+  ok   «Второе дыхание» extends the berserk (3.0 → 4.5 s)
+  ok   the execution also heals fifteen percent (60 → 110)
+  ok   in berserk a crushing blow does not break the guard (block)
+[SFX] play_front shield_block @ -2.0 dB (front voice 2 of 4)
+[SFX] play_front shield_block: debounced
+  ok   «Холодная ярость» throws the blocked damage back (52 → 50)
+  ok   outside berserk the same blow breaks the guard
+[SFX] play_at brazier_burn @ (4.0, 0.0, 4.0) -2.0 dB (world voice playing=true)
+[SFX] play_at hit_backstab @ (4.0, 1.0, 4.0) -3.0 dB (world voice playing=true)
+  ok   the brazier kill lands
+  ok   «Пироман Колизея» bursts and scorches the neighbour (52 → 26)
+  ok   the neighbour is set alight by the sparks
+  ok   a crit or execution above 70% approval drops a reward (1)
+  ok   below 70% the stands keep their purse shut
+  ok   without the talent nothing drops
+[SFX] play_at ui_economy @ (0.0, 0.0, -2.5) -6.0 dB (world voice playing=true)
+  ok   a denarius coin pays out when walked over (8 → 33)
+[SFX] play_at ui_economy @ (0.0, 0.0, -2.6): debounced
+  ok   a healing flask restores health (60 → 90)
+  ok   a finished crowd contract is recognised
+  ok   «Ставка на кровь» doubles the contract (x2.0)
+  ok   without the talent the contract pays its base price
+[SFX] play_at hit_backstab @ (0.1, 1.0, -0.6) -3.0 dB (world voice playing=true)
+[SFX] play_at shield_block @ (-1.4, 1.1, -1.4) -4.0 dB (world voice playing=true)
+[SFX] play_at shield_block @ (-0.3, 1.1, -1.6) -4.0 dB (world voice playing=true)
+[SFX] play_front berserk_dash @ -2.0 dB (front voice 3 of 4)
+[SFX] play_ui ui_economy @ -1.0 dB (ui voice 2 of 6)
+  ok   «Аватара Марса» pulls the gladiator back (60 HP)
+  ok   the avatar comes back in berserk (5.0 s)
+  ok   the revive is spent for the rest of the run
+phase: save
+  ok   save file round trip keeps laurels
+  ok   save file exists on disk
+  ok   save parses as a ConfigFile
+  ok   save has progress/levels/settings sections
+  ok   laurels are readable from the cfg
+  ok   upgrade levels are readable from the cfg
+  ok   settings are readable from the cfg
+phase: arsenal round 35
+  ok   falcata .10/.06/.18, hasta .09/.06/.16, labrys .20/.09/.30, mace .17/.08/.26, cestus .07/.05/.12 []
+  ok   the trident sits between the spear and the axe (0.11 / 0.07 s)
+  ok   the left hand follows the weapon (shield / grip / fist) []
+  ok   a labrys shoves what a fist cannot (7.5 vs 2.5 m/s)
+  ok   a labrys is two-handed with the board stowed, a hasta keeps its scutum
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+  ok   every weapon stretches STRIKE to its own beat and swings off the guard []
+  ok   the six weapons do not share one swing (15 distinct pairs of 15)
+round 35 poses: { "falcata": (-15.74486, 49.55556, -25.81893), "hasta": (-63.49794, 7.884773, 2.049383), "trident": (-56.40959, 11.45059, 4.202415), "labrys": (4.317533, 69.42662, -26.82467), "mace": (47.375, 8.75, 4.375), "cestus": (-5.987198, 29.97952, -13.9904) }
+  ok   both fists ride one shaft (0.50 m apart, 0.99 aligned)
+  ok   and the axe is carried forward, not behind the back (0.33)
+  ok   the grip holds through the swing (0.99)
+  ok   every Q lands inside its STRIKE, not on the press []
+  ok   the seismic slam stuns for 1.3 s in a 3.0 m ring
+  ok   the onslaught is a 3 m line, never a circle
+  ok   the net holds 2.0 s and the hangman's whirl is a double turn
+phase: round 36 — Q per weapon, traces on the sand
+  ok   each of the seven weapons owns its own Q kind []
+  ok   every round-36 Q still lands inside its own STRIKE
+  ok   the seven Q beats are seven different moments (7 of 7)
+  ok   the gladius Q is a two-beat legion thrust, not the old shield bash (legion_thrust)
+  ok   the animator owns a pose for each Q []
+  ok   the controller owns seven separate Q directors []
+  ok   eleven trace shapes exist []
+  ok   the pool caps at 30 live traces instead of growing (30)
+  ok   blood off: the brazier soot is skipped and the sand groove stays
+  ok   a rune ring lands on the sand and is counted by kind
+  ok   clear_all sweeps the sand clean
+[SFX] play_front swing_heavy @ -6.0 dB (front voice 0 of 4)
+  ok   the gladius Q only winds up on the press (kind legion)
+  ok   nothing is hurt before the point leaves the board
+[SFX] play_front hit_backstab @ -1.0 dB (front voice 1 of 4)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+[SFX] play_front hit_slash @ -2.0 dB (front voice 2 of 4)
+  ok   the thrust lands in the middle of the STRIKE (35 points off)
+  ok   and the thrust carves the sand as it passes (1 grooves, 0 crosses)
+[SFX] play_front hit_backstab: debounced
+[SFX] play_front hit_backstab: debounced
 [SFX] play_front hit_slash: debounced
-[SFX] play_at swing_light @ (-1.5, 0.0, -2.3) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at swing_light @ (-2.9, 0.0, -1.4) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (-4.4, 0.0, -1.1) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (-3.6, 0.0, 0.6) -10.0 dB (world voice playing=true)
-[SFX] play_at swing_light @ (-2.6, 0.0, 0.3) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (-1.0, 0.0, -0.4) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at swing_light @ (-0.8, 0.0, 1.2) -10.0 dB (world voice playing=true)
-[SFX] play_at swing_light @ (0.3, 0.0, -0.4) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (0.4, 0.0, -4.3) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (1.0, 0.0, 0.0) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (2.3, 0.0, -2.1) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at swing_light @ (-2.5, 0.0, -2.6) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (-0.8, 0.0, -1.2) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (-1.6, 0.0, -2.6) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (-0.1, 0.0, -3.3) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at swing_light @ (-1.1, 0.0, -0.8) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (1.3, 0.0, -1.7) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (2.7, 0.0, -2.6) -10.0 dB (world voice playing=true)
-[SFX] play_at swing_light @ (1.6, 0.0, -2.4) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (2.0, 0.0, -1.1) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at swing_light @ (0.6, 0.0, -0.8) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (0.6, 0.0, 0.2) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (2.5, 0.0, 0.1) -10.0 dB (world voice playing=true)
-[SFX] play_at swing_light @ (1.9, 0.0, 0.2) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (1.2, 0.0, 1.3) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at swing_light @ (-0.6, 0.0, 2.3) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (-1.6, 0.0, 1.2) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (-2.3, 0.0, -1.7) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (-2.4, 0.0, 1.4) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at swing_light @ (-2.6, 0.0, -1.9) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (-0.4, 0.0, -2.7) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (-1.0, 0.0, -0.8) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (1.1, 0.0, -0.5) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at swing_light @ (-1.1, 0.0, -1.5) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (2.4, 0.0, -0.1) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (1.6, 0.0, 1.8) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (-0.6, 0.0, 0.2) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at swing_light @ (-0.5, 0.0, 1.7) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (0.4, 0.0, 1.4) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (-3.3, 0.0, 3.8) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (-2.0, 0.0, 4.0) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at swing_light @ (-2.6, 0.0, 3.3) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (-1.2, 0.0, 2.0) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (-3.8, 0.0, 0.9) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (-0.8, 0.0, -1.3) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at swing_light @ (-1.6, 0.0, -1.0) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (-0.5, 0.0, -0.7) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (-2.8, 0.0, 2.0) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (-2.3, 0.0, 0.5) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at swing_light @ (-3.9, 0.0, 0.1) -10.0 dB (world voice playing=true)
-[SFX] play_at swing_light @ (-2.7, 0.0, 2.1) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (-3.5, 0.0, 1.4) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (0.1, 0.0, 3.9) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (-2.2, 0.0, 1.9) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at swing_light @ (1.9, 0.0, 2.6) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (-2.1, 0.0, 3.1) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (0.7, 0.0, 0.5) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (-0.4, 0.0, 1.0) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at swing_light @ (-2.7, 0.0, 2.9) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (0.3, 0.0, 0.8) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (-0.2, 0.0, 3.2) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (-3.3, 0.0, 1.9) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at swing_light @ (-0.8, 0.0, 5.1) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (-0.8, 0.0, 2.9) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (0.6, 0.0, 3.2) -10.0 dB (world voice playing=true)
-[SFX] play_at swing_light @ (-1.3, 0.0, 3.6) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (-0.6, 0.0, 2.7) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at swing_light @ (-4.2, 0.0, -0.4) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (-3.0, 0.0, 3.3) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (-0.4, 0.0, 1.8) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (-0.7, 0.0, 2.6) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at swing_light @ (-1.8, 0.0, -0.2) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (-0.5, 0.0, 0.5) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (-1.2, 0.0, 0.6) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (-5.0, 0.0, 2.7) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at swing_light @ (-4.7, 0.0, 0.3) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (-5.0, 0.0, 1.4) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (-5.8, 0.0, -0.4) -10.0 dB (world voice playing=true)
-[SFX] play_at swing_light @ (-4.9, 0.0, -0.9) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (-1.7, 0.0, -0.3) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at swing_light @ (-3.1, 0.0, 1.6) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (-0.8, 0.0, -0.4) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (-1.9, 0.0, 2.2) -10.0 dB (world voice playing=true)
-[SFX] logging stopped after 240 lines (SFXManager.debug_log = false to silence)
-SMOKE WATCHDOG: the test did not finish in time
-ERROR: SMOKE WATCHDOG: the test did not finish in time
+  ok   the diagonal slash is a second beat, not a second number on the press
+  ok   the cross stays on the sand for two seconds (1)
+[SFX] play_front berserk_dash @ -6.0 dB (front voice 3 of 4)
+  ok   the dash leaves golden afterimages and a skid groove (3 ghosts)
+  ok   the shield ram ploughs a trench behind it (1)
+  ok   a thrown body leaves a circular print and dust where it lands
+[SFX] play_front berserk_dash: debounced
+[SFX] play_front crowd_cheer @ -5.0 dB (front voice 0 of 4)
+  ok   berserk opens with a column of sparks and cracked sand (6.0 s)
+  ok   and every stride leaves a smouldering print (2)
+  ok   an ability rings the sand with gold and drops petals (2 rings)
+  ok   the soot follows КРОВЬ ВКЛ and comes back with it
+  ok   the dash sweeps both arms back into an arrow (58° / 46°)
+  ok   and folds the body low over the lead foot (32°)
+phase: round 37 — the height ladder, matte sand, no z-fighting
+  ok   ten flat layers, each at least 2 mm above the previous 
+  ok   blood and scars fill the 0.4 mm band between the trace pool and the hazards
+  ok   the trace pool walks 30 strictly rising rungs and stays under the blood band
+  FAIL the FX bands are the same numbers as the ladder, not a second opinion
+ERROR: SMOKE FAIL: the FX bands are the same numbers as the ladder, not a second opinion
    at: push_error (core/variant/variant_utility.cpp:1098)
+  ok   the brazier glow and the net lie between the blood and the hazards
+  ok   and their draw priorities rise with their height
+  ok   the draw order follows the ladder: shadow < mark < marker < aura < telegraph < ring
+  ok   the attack telegraph sits exactly on the TELEGRAPH rung of the ladder
+  ok   the tell fades after the blow and the ability rings stay above it
+  ok   flat paint never writes depth and always filters anisotropically
+  ok   the procedural sand/stone normal map is seamless and mipmapped
+  ok   the sand clamps to 0.85…0.95 roughness: no mirror-ground (0.85)
+=== checks: 729 failures: 1 ===
+FAILED: the FX bands are the same numbers as the ladder, not a second opinion
+SMOKE TEST FAILED
 WARNING: 1 RID of type "CanvasItem" was leaked.
      at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2677)
-ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: Pages in use exist at exit in PagedAllocator: N20RasterizerSceneDummy21GeometryInstanceDummyE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+ERROR: 9 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 306 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit.
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+ERROR: 306 RID allocations of type 'N13RendererDummy15MaterialStorage13DummyMaterialE' were leaked at exit.
+ERROR: 3 RID allocations of type 'N13RendererDummy15MaterialStorage11DummyShaderE' were leaked at exit.
+ERROR: 306 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
 ERROR: 2 RID allocations of type 'PN18TextServerAdvanced22ShapedTextDataAdvancedE' were leaked at exit.
 ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
 WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
      at: cleanup (core/object/object.cpp:2378)
-ERROR: 6 resources still in use at exit (run with --verbose for details).
+ERROR: 18 resources still in use at exit (run with --verbose for details).
    at: clear (core/io/resource.cpp:614)
