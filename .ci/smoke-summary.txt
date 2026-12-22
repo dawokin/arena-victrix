@@ -1,8 +1,2 @@
-  FAIL a blade takes the whirl (kind legion)
-  FAIL the contact beat hits the whole ring (50 / 0 points off)
-  FAIL berserk opens with a column of sparks and cracked sand (0.0 s)
-=== checks: 708 failures: 3 ===
-FAILED: a blade takes the whirl (kind legion)
-FAILED: the contact beat hits the whole ring (50 / 0 points off)
-FAILED: berserk opens with a column of sparks and cracked sand (0.0 s)
-SMOKE TEST FAILED
+=== checks: 708 failures: 0 ===
+SMOKE TEST PASSED
