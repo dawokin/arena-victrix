@@ -151,7 +151,7 @@ const STR := {
 	"hud.arsenal": ["АРСЕНАЛ (%s)", "ARSENAL (%s)"],
 	"hud.rank": ["РАНГ %s", "RANK %s"],
 	"hud.controls": ["УПРАВЛЕНИЕ", "CONTROLS"],
-	"hud.locked": ["ещё не выбрано", "not drafted yet"],
+	"hud.slot_locked": ["ещё не выбрано", "not drafted yet"],
 	"hud.cooldown": ["Откат: %s с", "Cooldown: %s s"],
 	"hud.charge": ["Заряд ярости: %s%%", "Fury charge: %s%%"],
 	"hud.pause": ["Пауза", "Pause"],

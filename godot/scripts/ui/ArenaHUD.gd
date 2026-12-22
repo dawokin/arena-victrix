@@ -560,7 +560,7 @@ func _update_slots(run, player, _director) -> void:
 		if locked:
 			# слот без выбранной способности: пустая плашка и подпись «заблокировано»
 			slot.set_locked()
-			slot.tooltip_text = "%s — %s" % [key, Loc.t("hud.locked")]
+			slot.tooltip_text = "%s — %s" % [key, Loc.t("hud.slot_locked")]
 			s["title"] = title
 			s["ready"] = false
 			i += 1
@@ -570,6 +570,10 @@ func _update_slots(run, player, _director) -> void:
 		else:
 			slot.update_cooldown(left, total)
 		slot.tooltip_text = _slot_tip(key, title, ability_id)
+		if key == "F":
+			# Берсерк копится яростью: тултип показывает, сколько уже набрано
+			slot.tooltip_text += "\n" + Loc.tf("hud.charge",
+				["%d" % roundi(float(entry.get("charge", 0.0)) * 100.0)])
 		s["title"] = title
 		s["ready"] = bool(slot.is_ready())
 		i += 1
