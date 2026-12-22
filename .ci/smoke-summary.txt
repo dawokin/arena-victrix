@@ -1,2 +1,4 @@
-=== checks: 708 failures: 0 ===
-SMOKE TEST PASSED
+  FAIL two fighters breathe out of step (0.02 rad apart)
+=== checks: 708 failures: 1 ===
+FAILED: two fighters breathe out of step (0.02 rad apart)
+SMOKE TEST FAILED
