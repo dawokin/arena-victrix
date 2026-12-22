@@ -1223,7 +1223,13 @@ func _orient_two_hand(delta: float, state: String, kind: String) -> void:
 		_two_hand_q = q_want
 		_two_hand_ready = true
 	else:
-		_two_hand_q = _two_hand_q.slerp(q_want, clampf(delta * 18.0, 0.0, 1.0))
+		var q_follow: Quaternion = _two_hand_q.slerp(q_want, clampf(delta * 18.0, 0.0, 1.0))
+		# Инерция — только для мелкой дрожи. Если руки ушли больше чем на 14°,
+		# древко ДОГОНЯЕТ их сразу: на ударе хват не имеет права отставать,
+		# иначе лезвие живёт своей жизнью и «левая рука на древке» — обман.
+		if q_follow.angle_to(q_want) > deg_to_rad(14.0):
+			q_follow = q_want
+		_two_hand_q = q_follow
 	_weapon.global_basis = Basis(_two_hand_q).orthonormalized()
 
 
