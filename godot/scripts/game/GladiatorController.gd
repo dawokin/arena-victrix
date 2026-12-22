@@ -1603,7 +1603,7 @@ func _q_hook_pull() -> void:
 
 ## Следы способности. Один кадр — один вызов: у каждого оружия свой рисунок на
 ## песке, и все они живут 1.5–4.0 с и гаснут через пул `VFXDecalPool`.
-func _q_impact_trace(fwd: Vector3, caught: int) -> void:
+func _q_impact_trace(fwd: Vector3, _caught: int) -> void:
 	var trail_c: Color = _q_color("trail", "fff0b8")
 	var yaw: float = atan2(fwd.x, fwd.z)
 	match special_kind:
@@ -1649,9 +1649,8 @@ func _q_impact_trace(fwd: Vector3, caught: int) -> void:
 				"color": Color("a8825a"), "alpha": 0.42,
 			})
 		_:
+			# остальные виды оружия пока живут без своего рисунка на песке
 			pass
-	if caught > 0:
-		# ничего: звук и тряска остаются в `_special_impact`, здесь только песок
 
 
 ## Приземление вихря лабриса: двойное огненно-золотое кольцо и вспаханный

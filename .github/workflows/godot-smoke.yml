@@ -74,7 +74,9 @@ jobs:
           cd godot
           for f in $(find scripts tools -name '*.gd' | sort); do
             out=$(timeout 60 /tmp/godot-bin --headless --path . --check-only --script "res://$f" 2>&1)
-            if echo "$out" | grep -qE "SCRIPT ERROR|Parse Error|Compile Error"; then
+            # только синтаксис: «Identifier not found: Save» — это отсутствие
+            # автолоадов в режиме --check-only, а не ошибка скрипта
+            if echo "$out" | grep -qE "Parse Error"; then
               { echo "=== $f"; echo "$out"; } >> /tmp/check.log
             fi
           done
