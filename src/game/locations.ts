@@ -11,6 +11,19 @@ import { MetaSave } from './meta';
 import { createFireFx, createGodRays, FireFx, GodRays } from './firefx';
 import { FxManager } from './fx';
 import { ARENA_RADIUS } from './physics';
+import {
+  FLOOR_Y,
+  GROUND_Y,
+  HAZARD_TOP_Y,
+  HAZARD_Y,
+  MARK_Y,
+  boostTextureAnisotropy,
+  glowGroundMaterial,
+  layFlat,
+  makeFlatOverlay,
+  paintedGroundMaterial,
+} from './renderLayers';
+import { earthNormalTexture, sandNormalTexture, stoneNormalTexture } from './proceduralTextures';
 import { ArenaHazard, EnemyArchetype, SpectatorState } from './types';
 import { WaveConfig } from './waves';
 
@@ -437,7 +450,18 @@ export interface BuiltLocation {
 }
 
 function std(color: number, extra: Partial<THREE.MeshStandardMaterialParameters> = {}): THREE.MeshStandardMaterial {
-  return new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...extra });
+  return new THREE.MeshStandardMaterial({ color, roughness: 0.88, metalness: 0.02, ...extra });
+}
+
+/** Weather-beaten stone: matte, pitted, never plastic. */
+function stone(color: number, rough = 0.92): THREE.MeshStandardMaterial {
+  return new THREE.MeshStandardMaterial({
+    color,
+    roughness: rough,
+    metalness: 0.02,
+    normalMap: stoneNormalTexture(3),
+    normalScale: new THREE.Vector2(0.55, 0.55),
+  });
 }
 
 function canvas(size = 512): [HTMLCanvasElement, CanvasRenderingContext2D] {
@@ -450,7 +474,9 @@ function canvas(size = 512): [HTMLCanvasElement, CanvasRenderingContext2D] {
 function tex(c: HTMLCanvasElement): THREE.CanvasTexture {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  return t;
+  // Mipmaps + anisotropic filtering: thin painted lines and the sand grain must
+  // not crawl/shimmer while the camera tracks the fight.
+  return boostTextureAnisotropy(t) as THREE.CanvasTexture;
 }
 
 function speckle(ctx: CanvasRenderingContext2D, size: number, n: number, light: string, dark: string): void {
@@ -489,11 +515,23 @@ function makeFloor(id: LocationId): { map: THREE.CanvasTexture; emissive: THREE.
   const size = 512;
   const [c, ctx] = canvas(size);
   let emissive: THREE.CanvasTexture | null = null;
-  let params: Partial<THREE.MeshStandardMaterialParameters> = { roughness: 0.94, metalness: 0.04 };
+  let params: Partial<THREE.MeshStandardMaterialParameters> = { roughness: 0.92, metalness: 0.02 };
 
   if (id === 'carthage') {
-    radialBase(ctx, size, ['#e2a868', '#cf8f50', '#a86a35']);
-    speckle(ctx, size, 7000, 'rgba(255,230,190,0.16)', 'rgba(100,55,20,0.16)');
+    // Round 37: sun-bleached, drier sand (#c9a66b) so the dark sandstone ruins
+    // read as a separate plane instead of blending into a bright orange field.
+    radialBase(ctx, size, ['#d6b57e', '#c9a66b', '#a5834e']);
+    speckle(ctx, size, 9000, 'rgba(255,238,200,0.2)', 'rgba(92,66,32,0.2)');
+    // Stone chips and rubble crumbs scattered through the dunes
+    for (let i = 0; i < 900; i++) {
+      const x = Math.random() * size;
+      const y = Math.random() * size;
+      const g = 150 + Math.random() * 70;
+      ctx.fillStyle = `rgba(${g},${Math.round(g * 0.9)},${Math.round(g * 0.74)},0.18)`;
+      ctx.beginPath();
+      ctx.ellipse(x, y, 1 + Math.random() * 2.4, 1 + Math.random() * 1.6, Math.random() * 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
     // Shattered mosaic tiles peeking through the dunes
     for (let i = 0; i < 70; i++) {
       const a = Math.random() * Math.PI * 2;
@@ -509,15 +547,29 @@ function makeFloor(id: LocationId): { map: THREE.CanvasTexture; emissive: THREE.
     ctx.lineWidth = 2;
     crackPath(ctx, size, 14);
   } else if (id === 'germania') {
-    radialBase(ctx, size, ['#3d3423', '#2d3a20', '#1a2414']);
-    speckle(ctx, size, 9000, 'rgba(120,150,80,0.18)', 'rgba(20,15,10,0.25)');
+    // Round 37: muted damp earth (#5c5338 … #6e6041) with dry grass — the old
+    // acid green turned the whole clearing into a green screen and swallowed the
+    // bronze-and-gold gladiators standing on it.
+    radialBase(ctx, size, ['#6e6041', '#5c5338', '#3f3a28']);
+    speckle(ctx, size, 9000, 'rgba(140,128,86,0.2)', 'rgba(26,22,14,0.28)');
+    // Dry grass tufts and leafy litter pressed into the mud
+    for (let i = 0; i < 420; i++) {
+      const x = Math.random() * size;
+      const y = Math.random() * size;
+      ctx.strokeStyle = Math.random() > 0.5 ? 'rgba(146,132,84,0.33)' : 'rgba(96,86,50,0.3)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + (Math.random() - 0.5) * 9, y - 3 - Math.random() * 8);
+      ctx.stroke();
+    }
     // Trampled mud ring & roots
-    ctx.strokeStyle = 'rgba(60,40,25,0.45)';
+    ctx.strokeStyle = 'rgba(48,40,26,0.5)';
     ctx.lineWidth = 26;
     ctx.beginPath();
     ctx.arc(size / 2, size / 2, 120, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(40,28,18,0.4)';
+    ctx.strokeStyle = 'rgba(30,24,16,0.45)';
     ctx.lineWidth = 3;
     crackPath(ctx, size, 22);
   } else if (id === 'danube') {
@@ -579,10 +631,16 @@ function makeFloor(id: LocationId): { map: THREE.CanvasTexture; emissive: THREE.
 }
 
 function addPine(group: THREE.Group, x: number, z: number, scale: number, snowy: boolean): void {
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25 * scale, 0.35 * scale, 2.2 * scale, 6), std(0x3b2414));
-  trunk.position.set(x, 1.1 * scale, z);
+  // Round 37: dark bark (#3b2f24) + cold grey-green needles (#2f4734) instead of
+  // black trunks and near-black crowns — the glade stays dark, yet every shape
+  // inside it is still legible.
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.25 * scale, 0.35 * scale, 2.2 * scale, 6),
+    std(snowy ? 0x4a3b2c : 0x3b2f24, { roughness: 0.96 })
+  );
+  trunk.position.set(x, 1.06 * scale, z);
   group.add(trunk);
-  const leafMat = std(snowy ? 0x2c4a3e : 0x14301f, { roughness: 0.95 });
+  const leafMat = std(snowy ? 0x40614f : 0x2f4734, { roughness: 0.95 });
   const snowMat = std(0xeef6fb, { roughness: 0.7 });
   for (let i = 0; i < 3; i++) {
     const cone = new THREE.Mesh(
@@ -614,17 +672,23 @@ function addPalm(group: THREE.Group, x: number, z: number): void {
 }
 
 function addBrokenColumn(group: THREE.Group, x: number, z: number, h: number, color: number): void {
-  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.8, h, 10), std(color));
-  col.position.set(x, h / 2, z);
+  const mat = stone(color);
+  // Footings sink 4 cm into the sand: a box sitting with its bottom exactly on
+  // y = 0 fights the floor plane along its whole footprint.
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.8, h, 10), mat);
+  col.position.set(x, h / 2 - 0.04, z);
   col.castShadow = true;
   col.receiveShadow = true;
   group.add(col);
-  const base = new THREE.Mesh(new THREE.BoxGeometry(2, 0.5, 2), std(color));
-  base.position.set(x, 0.25, z);
+  const base = new THREE.Mesh(new THREE.BoxGeometry(2, 0.5, 2), mat);
+  base.position.set(x, 0.21, z);
+  base.castShadow = true;
+  base.receiveShadow = true;
   group.add(base);
-  const shard = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.6, 10), std(color));
-  shard.position.set(x + 1.2, 0.3, z + 0.4);
+  const shard = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.6, 10), mat);
+  shard.position.set(x + 1.2, 0.26, z + 0.4);
   shard.rotation.z = Math.PI / 2;
+  shard.castShadow = true;
   group.add(shard);
 }
 
@@ -634,12 +698,21 @@ function addCrowdBerm(group: THREE.Group, color: number): void {
   top.position.y = 1.2;
   top.receiveShadow = true;
   group.add(top);
+  // The wall runs 4 cm into the sand: its bottom rim used to end on exactly
+  // y = 0, i.e. on the floor plane, which flickered along the whole arena edge.
   const side = new THREE.Mesh(
-    new THREE.CylinderGeometry(ARENA_RADIUS + 0.4, ARENA_RADIUS + 0.4, 1.2, 64, 1, true),
-    std(color, { side: THREE.DoubleSide })
+    new THREE.CylinderGeometry(ARENA_RADIUS + 0.4, ARENA_RADIUS + 0.4, 1.24, 64, 1, true),
+    std(color, { side: THREE.DoubleSide, roughness: 0.95 })
   );
-  side.position.y = 0.6;
+  side.position.y = 0.58;
   group.add(side);
+  // Grime band where the wall meets the sand — contact occlusion + contrast.
+  const grime = new THREE.Mesh(
+    new THREE.RingGeometry(ARENA_RADIUS - 0.05, ARENA_RADIUS + 0.45, 64),
+    paintedGroundMaterial({ color: 0x3b3123, opacity: 0.35, roughness: 1 }, 'mark')
+  );
+  layFlat(grime, MARK_Y + 0.0014, 'mark');
+  group.add(grime);
 }
 
 function placeAround(
@@ -667,19 +740,19 @@ export function buildLocation(scene: THREE.Scene, def: LocationDef): BuiltLocati
 
   /** Flat accent medallion baked onto the sand: each arena gets its own sigil. */
   const addFloorEmblem = (color: number, inner: number, outer: number) => {
+    // Painted sigil: lit sand paint, no depth write, its own rung of the ladder
+    // (the old 0.025/0.026 pair sat exactly in the combat-trace band).
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(inner, outer, 48),
-      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.35, side: THREE.DoubleSide })
+      paintedGroundMaterial({ color, opacity: 0.45, roughness: 0.95 }, 'mark')
     );
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.025;
+    layFlat(ring, MARK_Y, 'mark');
     group.add(ring);
     const disc = new THREE.Mesh(
       new THREE.CircleGeometry(inner * 0.45, 32),
-      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.22, side: THREE.DoubleSide })
+      paintedGroundMaterial({ color, opacity: 0.28, roughness: 0.95 }, 'mark')
     );
-    disc.rotation.x = -Math.PI / 2;
-    disc.position.y = 0.026;
+    layFlat(disc, MARK_Y + 0.0008, 'mark');
     group.add(disc);
   };
 
@@ -735,6 +808,10 @@ export function buildLocation(scene: THREE.Scene, def: LocationDef): BuiltLocati
   } else {
     // Arena floor
     const floor = makeFloor(def.id);
+    // Every floor gets micro-relief: grain for sand, clods for earth, so the
+    // low sun draws the surface instead of a flat plastic sheen.
+    const grain = def.id === 'germania' ? earthNormalTexture(12) : sandNormalTexture(16);
+    const farGrain = def.id === 'germania' ? earthNormalTexture(5) : sandNormalTexture(6);
     const floorMat = new THREE.MeshStandardMaterial({
       map: floor.map,
       // A faint self-lit copy of the floor texture prevents pitch-black arenas
@@ -742,56 +819,70 @@ export function buildLocation(scene: THREE.Scene, def: LocationDef): BuiltLocati
       emissive: new THREE.Color(floor.emissive ? 0xffffff : 0x9b8c78),
       emissiveMap: floor.emissive ?? floor.map,
       emissiveIntensity: floor.emissive ? 0.75 : 0.28,
+      normalMap: grain,
+      normalScale: new THREE.Vector2(def.id === 'germania' ? 0.9 : 0.55, def.id === 'germania' ? 0.9 : 0.55),
       ...floor.params,
     });
     if (floor.emissive) pulsing.push(floorMat);
     const floorMesh = new THREE.Mesh(new THREE.CircleGeometry(ARENA_RADIUS + 0.5, 64), floorMat);
     floorMesh.rotation.x = -Math.PI / 2;
+    floorMesh.position.y = FLOOR_Y;
     floorMesh.receiveShadow = true;
     group.add(floorMesh);
 
-    // Surrounding terrain so the horizon is never void
+    // Surrounding terrain so the horizon is never void — sunk 5 cm below the
+    // playfield so the two discs never share a plane at the arena edge.
     const groundColor =
-      def.id === 'carthage' ? 0xb07a45 : def.id === 'germania' ? 0x141c10 : def.id === 'danube' ? 0xe6f1f7 : 0x231a17;
-    const ground = new THREE.Mesh(new THREE.CircleGeometry(135, 48), std(groundColor, { roughness: 1 }));
+      def.id === 'carthage' ? 0x9c7442 : def.id === 'germania' ? 0x3a3426 : def.id === 'danube' ? 0xe6f1f7 : 0x231a17;
+    const ground = new THREE.Mesh(
+      new THREE.CircleGeometry(135, 48),
+      std(groundColor, { roughness: 1, normalMap: farGrain, normalScale: new THREE.Vector2(1, 1) })
+    );
     ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -0.04;
+    ground.position.y = GROUND_Y;
     ground.receiveShadow = true;
     group.add(ground);
 
     const bermColor =
-      def.id === 'carthage' ? 0xa87a4a : def.id === 'germania' ? 0x2a2216 : def.id === 'danube' ? 0xcfe3ee : 0x2e2522;
+      def.id === 'carthage' ? 0x8f6b3f : def.id === 'germania' ? 0x2f2a1d : def.id === 'danube' ? 0xcfe3ee : 0x2e2522;
     addCrowdBerm(group, bermColor);
 
     if (def.id === 'carthage') {
-      const stone = 0xc79a5b;
-      placeAround(36, ARENA_RADIUS + 0.9, (x, z, a) => {
+      // Weathered sandstone walls (#8a7355) over dark stone (#6e5a42): the ruins
+      // must read as solid mass against the pale dune floor, not as more sand.
+      const sandStone = stone(0x8a7355, 0.94);
+      const darkStone = stone(0x6e5a42, 0.95);
+      placeAround(36, ARENA_RADIUS + 0.9, (x, z, a, i) => {
         if (Math.random() < 0.22) return;
         const h = 1 + Math.random() * 2.2;
-        const block = new THREE.Mesh(new THREE.BoxGeometry(3.3, h, 1.2), std(stone));
-        block.position.set(x, h / 2, z);
+        const block = new THREE.Mesh(new THREE.BoxGeometry(3.3, h, 1.2), i % 2 ? sandStone : darkStone);
+        block.position.set(x, h / 2 - 0.03, z);
         block.rotation.y = -a + Math.PI / 2 + (Math.random() - 0.5) * 0.15;
         block.castShadow = true;
+        block.receiveShadow = true;
         group.add(block);
       });
-      placeAround(10, 31, (x, z) => addBrokenColumn(group, x, z, 2 + Math.random() * 5, 0xd9b27a), 0.2);
+      placeAround(10, 31, (x, z) => addBrokenColumn(group, x, z, 2 + Math.random() * 5, 0x8a7355), 0.2);
       placeAround(14, 38 + Math.random() * 4, (x, z) => addPalm(group, x + (Math.random() - 0.5) * 6, z), 0.1);
       // Triumphal arch fragment on the east rim
       {
         const ax = ARENA_RADIUS + 7.5, az = 0;
         [-2.6, 2.6].forEach((off) => addBrokenColumn(group, ax, az + off, 7.5, 0xd9b27a));
-        const lintel = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.4, 7.6), std(0xc79a5b));
+        const lintel = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.4, 7.6), stone(0x8a7355, 0.93));
         lintel.position.set(ax, 8.1, az);
         lintel.castShadow = true;
         group.add(lintel);
-        const relief = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.5, 6.2), std(0x8a5a1e, { roughness: 0.7, metalness: 0.3 }));
+        const relief = new THREE.Mesh(
+          new THREE.BoxGeometry(1.7, 0.5, 6.2),
+          std(0x8a5a1e, { roughness: 0.8, metalness: 0.15 })
+        );
         relief.position.set(ax, 7.2, az);
         group.add(relief);
       }
       // Desert obelisk with a gilded pyramidion
       {
-        const ob = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.1, 7, 4), std(0xc79a5b));
-        ob.position.set(-(ARENA_RADIUS + 8), 3.5, 6);
+        const ob = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.1, 7, 4), stone(0x8a7355, 0.93));
+        ob.position.set(-(ARENA_RADIUS + 8), 3.46, 6);
         ob.rotation.y = Math.PI / 4;
         ob.castShadow = true;
         group.add(ob);
@@ -825,10 +916,20 @@ export function buildLocation(scene: THREE.Scene, def: LocationDef): BuiltLocati
         }
         const pit = new THREE.Mesh(
           new THREE.CircleGeometry(2.9, 32),
-          new THREE.MeshStandardMaterial({ map: tex(qc), transparent: true, roughness: 1 })
+          makeFlatOverlay(
+            new THREE.MeshStandardMaterial({
+              map: tex(qc),
+              transparent: true,
+              roughness: 1,
+              metalness: 0,
+              side: THREE.DoubleSide,
+            }),
+            'hazard'
+          )
         );
-        pit.rotation.x = -Math.PI / 2;
-        pit.position.set(x, 0.03, z);
+        layFlat(pit, HAZARD_Y, 'hazard');
+        pit.position.x = x;
+        pit.position.z = z;
         group.add(pit);
         animated.push({ mesh: pit, spin: 0.5 + i * 0.15 });
         hazards.push({ id: `quicksand_${i}`, kind: 'quicksand', x, z, radius: 2.6, damage: 0 });
@@ -836,25 +937,47 @@ export function buildLocation(scene: THREE.Scene, def: LocationDef): BuiltLocati
       [1.3, 3.4, 5.5].forEach((ang, i) => {
         const x = Math.cos(ang) * 7;
         const z = Math.sin(ang) * 7;
-        addBrokenColumn(group, x, z, 2.2 + i * 0.4, 0xe0bd86);
+        addBrokenColumn(group, x, z, 2.2 + i * 0.4, 0x9c8a6b);
         hazards.push({ id: `pillar_${i}`, kind: 'pillar', x, z, radius: 0.95, damage: 18 });
       });
     } else if (def.id === 'germania') {
-      const wood = std(0x5b3a1e);
+      // Dark bark (#3b2f24) for the palisade: it must cut a hard silhouette
+      // against the pale sand ring, not dissolve into the night.
+      const wood = std(0x3b2f24, { roughness: 0.97 });
       placeAround(96, ARENA_RADIUS + 0.45, (x, z) => {
         const h = 2.4 + Math.random() * 0.9;
         const stake = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, h, 6), wood);
-        stake.position.set(x, h / 2, z);
+        stake.position.set(x, h / 2 - 0.03, z);
         stake.castShadow = true;
+        stake.receiveShadow = true;
         group.add(stake);
         const tip = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.6, 6), wood);
-        tip.position.set(x, h + 0.3, z);
+        tip.position.set(x, h + 0.27, z);
         group.add(tip);
       });
       placeAround(46, 34, (x, z, _a, i) => {
         const r = 1 + (i % 3) * 0.18;
         addPine(group, x * r + (Math.random() - 0.5) * 5, z * r + (Math.random() - 0.5) * 5, 1.1 + Math.random() * 0.8, false);
       });
+      // Wet grey boulders (#5d615e) in the treeline — cold stone mass that makes
+      // the warm bronze armour pop out of the dark green background.
+      const boulderMat = new THREE.MeshStandardMaterial({
+        color: 0x5d615e,
+        roughness: 0.62,
+        metalness: 0.06,
+        normalMap: stoneNormalTexture(4),
+        normalScale: new THREE.Vector2(0.9, 0.9),
+      });
+      placeAround(12, 25.5, (x, z, _a, i) => {
+        const s0 = 0.9 + (i % 4) * 0.35;
+        const boulder = new THREE.Mesh(new THREE.DodecahedronGeometry(s0, 0), boulderMat);
+        boulder.position.set(x + (Math.random() - 0.5) * 3, s0 * 0.55 - 0.06, z + (Math.random() - 0.5) * 3);
+        boulder.rotation.set(Math.random(), Math.random() * 3, Math.random() * 0.4);
+        boulder.scale.y = 0.72;
+        boulder.castShadow = true;
+        boulder.receiveShadow = true;
+        group.add(boulder);
+      }, 0.4);
       // Bonfires (burn like braziers, light the night)
       const ember = new THREE.MeshBasicMaterial({ color: 0xff7a1a });
       [0.5, 2.6, 4.7].forEach((ang, i) => {
@@ -862,7 +985,7 @@ export function buildLocation(scene: THREE.Scene, def: LocationDef): BuiltLocati
         const z = Math.sin(ang) * 12;
         for (let l = 0; l < 4; l++) {
           const log = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 2.1, 6), std(0x3b2414));
-          log.position.set(x, 0.25, z);
+          log.position.set(x, 0.21, z);
           log.rotation.z = Math.PI / 2;
           log.rotation.y = (l / 4) * Math.PI;
           group.add(log);
@@ -875,12 +998,15 @@ export function buildLocation(scene: THREE.Scene, def: LocationDef): BuiltLocati
         light.position.set(x, 2.2, z);
         group.add(light);
         lights.push(light);
+        // Scorched circle under the logs: a hazard-layer overlay so it can never
+        // share a plane with the quicksand/lava discs of other arenas.
         const ring = new THREE.Mesh(
-          new THREE.RingGeometry(1.25, 1.45, 24),
-          new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.4, side: THREE.DoubleSide })
+          new THREE.RingGeometry(1.05, 1.5, 24),
+          glowGroundMaterial({ color: 0x7a3d12, opacity: 0.55 }, 'hazard')
         );
-        ring.rotation.x = -Math.PI / 2;
-        ring.position.set(x, 0.03, z);
+        layFlat(ring, HAZARD_Y, 'hazard');
+        ring.position.x = x;
+        ring.position.z = z;
         group.add(ring);
         hazards.push({ id: `bonfire_${i}`, kind: 'bonfire', x, z, radius: 1.3, damage: 24 });
       });
@@ -888,8 +1014,8 @@ export function buildLocation(scene: THREE.Scene, def: LocationDef): BuiltLocati
       [0.2, 2.2, 4.2].forEach((ang, i) => {
         const x = Math.cos(ang) * (ARENA_RADIUS + 3.4);
         const z = Math.sin(ang) * (ARENA_RADIUS + 3.4);
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.38, 6.5, 8), std(0x3a2413));
-        pole.position.set(x, 3.25, z);
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.38, 6.5, 8), std(0x2f1f10));
+        pole.position.set(x, 3.21, z);
         pole.castShadow = true;
         group.add(pole);
         for (let k = 0; k < 3; k++) {
@@ -900,8 +1026,8 @@ export function buildLocation(scene: THREE.Scene, def: LocationDef): BuiltLocati
           skull.position.set(x, 5.6 - k * 0.75, z + 0.35);
           group.add(skull);
         }
-        const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.9, 12), std(0x5b3a1e));
-        drum.position.set(x + Math.cos(ang + 1) * 2.2, 0.45, z + Math.sin(ang + 1) * 2.2);
+        const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.9, 12), std(0x4a2f18));
+        drum.position.set(x + Math.cos(ang + 1) * 2.2, 0.42, z + Math.sin(ang + 1) * 2.2);
         drum.castShadow = true;
         group.add(drum);
         const skin = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.06, 12), std(0xd8cfc0, { roughness: 0.9 }));
@@ -915,7 +1041,7 @@ export function buildLocation(scene: THREE.Scene, def: LocationDef): BuiltLocati
         const x = Math.cos(ang) * (ARENA_RADIUS + 1.6);
         const z = Math.sin(ang) * (ARENA_RADIUS + 1.6);
         const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 4.4, 6), std(0x2c1c10));
-        post.position.set(x, 2.2, z);
+        post.position.set(x, 2.16, z);
         group.add(post);
         const lamp = new THREE.Mesh(
           new THREE.SphereGeometry(0.22, 8, 6),
@@ -940,7 +1066,7 @@ export function buildLocation(scene: THREE.Scene, def: LocationDef): BuiltLocati
       placeAround(30, ARENA_RADIUS + 1, (x, z) => {
         const h = 1.6 + Math.random() * 2.6;
         const shard = new THREE.Mesh(new THREE.ConeGeometry(1 + Math.random() * 0.6, h, 5), iceMat);
-        shard.position.set(x, h / 2, z);
+        shard.position.set(x, h / 2 - 0.05, z);
         shard.rotation.set((Math.random() - 0.5) * 0.3, Math.random() * 3, (Math.random() - 0.5) * 0.3);
         shard.castShadow = true;
         group.add(shard);
@@ -949,7 +1075,7 @@ export function buildLocation(scene: THREE.Scene, def: LocationDef): BuiltLocati
       // Frozen legion standards
       placeAround(4, ARENA_RADIUS + 2.2, (x, z) => {
         const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 4.2, 6), std(0x6b5a3a));
-        pole.position.set(x, 3.3, z);
+        pole.position.set(x, 3.26, z);
         group.add(pole);
         const eagle = new THREE.Mesh(
           new THREE.OctahedronGeometry(0.4, 0),
@@ -1022,29 +1148,40 @@ export function buildLocation(scene: THREE.Scene, def: LocationDef): BuiltLocati
         const z = Math.sin(ang) * 10.5;
         const water = new THREE.Mesh(
           new THREE.CircleGeometry(2.3, 28),
-          new THREE.MeshStandardMaterial({ color: 0x0b2a3d, roughness: 0.05, metalness: 0.5 })
+          makeFlatOverlay(
+            new THREE.MeshStandardMaterial({
+              color: 0x0b2a3d,
+              roughness: 0.12,
+              metalness: 0.35,
+              side: THREE.DoubleSide,
+            }),
+            'hazard'
+          )
         );
-        water.rotation.x = -Math.PI / 2;
-        water.position.set(x, 0.02, z);
+        layFlat(water, HAZARD_Y, 'hazard');
+        water.position.x = x;
+        water.position.z = z;
         group.add(water);
         const rim = new THREE.Mesh(
           new THREE.RingGeometry(2.2, 2.7, 28),
-          new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 })
+          glowGroundMaterial({ color: 0xeaf6ff, opacity: 0.9 }, 'hazardTop')
         );
-        rim.rotation.x = -Math.PI / 2;
-        rim.position.set(x, 0.03, z);
+        layFlat(rim, HAZARD_TOP_Y, 'hazardTop');
+        rim.position.x = x;
+        rim.position.z = z;
         group.add(rim);
         hazards.push({ id: `icehole_${i}`, kind: 'icehole', x, z, radius: 2.2, damage: 30 });
       });
     } else if (def.id === 'pompeii') {
-      const ruin = std(0x57534e);
+      const ruin = stone(0x57534e, 0.95);
       placeAround(34, ARENA_RADIUS + 0.9, (x, z, a) => {
         if (Math.random() < 0.18) return;
         const h = 1.2 + Math.random() * 2.6;
         const block = new THREE.Mesh(new THREE.BoxGeometry(3.4, h, 1.3), ruin);
-        block.position.set(x, h / 2, z);
+        block.position.set(x, h / 2 - 0.03, z);
         block.rotation.y = -a + Math.PI / 2;
         block.castShadow = true;
+        block.receiveShadow = true;
         group.add(block);
       });
       placeAround(8, 31, (x, z) => addBrokenColumn(group, x, z, 2 + Math.random() * 4.5, 0x6b6560), 0.35);
@@ -1096,7 +1233,7 @@ export function buildLocation(scene: THREE.Scene, def: LocationDef): BuiltLocati
         });
         const glowDisc = new THREE.Mesh(new THREE.CircleGeometry(0.85, 18), glowMat);
         glowDisc.rotation.x = -Math.PI / 2;
-        glowDisc.position.set(x, 0.62, z);
+        glowDisc.position.set(x, 0.66, z);
         group.add(glowDisc);
         pulsing.push(glowMat);
         const vl = new THREE.PointLight(0xff5a1f, 4, 9);
@@ -1110,20 +1247,29 @@ export function buildLocation(scene: THREE.Scene, def: LocationDef): BuiltLocati
       [0.9, 3.0, 5.1].forEach((ang, i) => {
         const x = Math.cos(ang) * 10.5;
         const z = Math.sin(ang) * 10.5;
-        const lavaMat = new THREE.MeshStandardMaterial({
-          color: 0xff5a1f,
-          emissive: new THREE.Color(0xff3d0a),
-          emissiveIntensity: 1.4,
-          roughness: 0.6,
-        });
+        const lavaMat = makeFlatOverlay(
+          new THREE.MeshStandardMaterial({
+            color: 0xff5a1f,
+            emissive: new THREE.Color(0xff3d0a),
+            emissiveIntensity: 1.4,
+            roughness: 0.6,
+            side: THREE.DoubleSide,
+          }),
+          'hazard'
+        );
         pulsing.push(lavaMat);
         const pool = new THREE.Mesh(new THREE.CircleGeometry(2.4, 28), lavaMat);
-        pool.rotation.x = -Math.PI / 2;
-        pool.position.set(x, 0.03, z);
+        layFlat(pool, HAZARD_Y, 'hazard');
+        pool.position.x = x;
+        pool.position.z = z;
         group.add(pool);
-        const crust = new THREE.Mesh(new THREE.RingGeometry(2.3, 2.9, 28), std(0x1a1210, { roughness: 1 }));
-        crust.rotation.x = -Math.PI / 2;
-        crust.position.set(x, 0.035, z);
+        const crust = new THREE.Mesh(
+          new THREE.RingGeometry(2.3, 2.9, 28),
+          paintedGroundMaterial({ color: 0x1a1210, opacity: 0.95, roughness: 1 }, 'hazardTop')
+        );
+        layFlat(crust, HAZARD_TOP_Y, 'hazardTop');
+        crust.position.x = x;
+        crust.position.z = z;
         group.add(crust);
         const light = new THREE.PointLight(0xff5a1f, 7, 10);
         light.position.set(x, 1.6, z);

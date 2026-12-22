@@ -39,6 +39,14 @@ import {
   FighterVisual,
 } from './meshFactory';
 import { configureWeaponGrip, disposeTree, enemyWeaponId } from './meshFactory';
+import {
+  AIM_Y,
+  MARKER_Y,
+  STRIKE_FILL_Y,
+  STRIKE_RING_Y,
+  glowGroundMaterial,
+  setMaxAnisotropy,
+} from './renderLayers';
 import { createGraphicsPipeline, GRADE_PRESETS, GraphicsPipeline } from './graphics';
 import { FxManager } from './fx';
 import { animateRig, applyCastPose, applyMotionPose, clearCastPose, poseTwoHandedGrip, setWeaponTint } from './rig';
@@ -378,11 +386,18 @@ export class ColosseumEngine {
 
     const w = Math.max(1, container.clientWidth);
     const h = Math.max(1, container.clientHeight);
+    // Clip planes decide how precise the depth buffer is. `near` must stay well
+    // away from 0 (0.01–0.05 collapses depth precision and every flat overlay on
+    // the sand starts to flicker) and `far` only has to cover the sky dome (140)
+    // plus the volcano on the horizon — 160 keeps a 320:1 ratio.
     this.camera = new THREE.PerspectiveCamera(52, w / h, 0.5, 160);
     this.camera.position.set(0, 31, 15);
     this.camera.lookAt(0, 0, 0);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    // Read the GPU's anisotropy limit before any procedural texture is built:
+    // the floor grain and the painted markings need it to stop shimmering.
+    setMaxAnisotropy(this.renderer.capabilities.getMaxAnisotropy());
     this.renderer.setSize(w, h);
     // Phones: a lower pixel-ratio cap keeps the 3D arena smooth (and the battery alive).
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, detectMobileDevice() ? 1.5 : 2));
@@ -436,12 +451,7 @@ export class ColosseumEngine {
 
     this.grabDropRing = new THREE.Mesh(
       new THREE.RingGeometry(0.95, 1.35, 28),
-      new THREE.MeshBasicMaterial({
-        color: 0x22c55e,
-        transparent: true,
-        opacity: 0.78,
-        side: THREE.DoubleSide,
-      })
+      glowGroundMaterial({ color: 0x22c55e, opacity: 0.8 }, 'aim')
     );
     this.grabDropRing.rotation.x = -Math.PI / 2;
     this.grabDropRing.visible = false;
@@ -449,12 +459,7 @@ export class ColosseumEngine {
 
     this.hoverRing = new THREE.Mesh(
       new THREE.RingGeometry(0.85, 1.15, 24),
-      new THREE.MeshBasicMaterial({
-        color: 0xfacc15,
-        transparent: true,
-        opacity: 0.85,
-        side: THREE.DoubleSide,
-      })
+      glowGroundMaterial({ color: 0xfacc15, opacity: 0.88 }, 'aim')
     );
     this.hoverRing.rotation.x = -Math.PI / 2;
     this.hoverRing.visible = false;
@@ -769,16 +774,16 @@ export class ColosseumEngine {
   ): void {
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(spec.radius * 0.9, spec.radius, 36),
-      new THREE.MeshBasicMaterial({ color: spec.color, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false })
+      glowGroundMaterial({ color: spec.color, opacity: 0.8 }, 'strike')
     );
     ring.rotation.x = -Math.PI / 2;
-    ring.position.set(x, 0.07, z);
+    ring.position.set(x, STRIKE_RING_Y, z);
     const fill = new THREE.Mesh(
       new THREE.CircleGeometry(spec.radius, 36),
-      new THREE.MeshBasicMaterial({ color: spec.color, transparent: true, opacity: 0.15, side: THREE.DoubleSide, depthWrite: false })
+      glowGroundMaterial({ color: spec.color, opacity: 0.15 }, 'strike')
     );
     fill.rotation.x = -Math.PI / 2;
-    fill.position.set(x, 0.06, z);
+    fill.position.set(x, STRIKE_FILL_Y, z);
     this.scene.add(ring, fill);
 
     if (spec.kind === 'meteor' || spec.kind === 'icicle') {
@@ -5281,7 +5286,7 @@ export class ColosseumEngine {
     posAttr.needsUpdate = true;
     this.grabTetherLine.visible = true;
 
-    this.grabDropRing.position.set(targetPos.x, 0.07, targetPos.z);
+    this.grabDropRing.position.set(targetPos.x, AIM_Y, targetPos.z);
     (this.grabDropRing.material as THREE.MeshBasicMaterial).color.setHex(
       overArena ? 0x22c55e : 0xfacc15
     );
@@ -5340,7 +5345,7 @@ export class ColosseumEngine {
     };
     if (prevId !== hit.targetId) this.hudSyncTimer = 0;
 
-    this.hoverRing.position.set(hit.x, hit.y + 0.08, hit.z);
+    this.hoverRing.position.set(hit.x, Math.max(AIM_Y, hit.y + 0.01), hit.z);
     const ringColor = !hit.inRange
       ? 0x78716c
       : hit.targetType === 'spectator'
@@ -5662,12 +5667,14 @@ export class ColosseumEngine {
       new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.45, metalness: kind === 'coins' ? 0.8 : 0 })
     );
     orb.position.y = 0.65;
+    // Pickup ring lives on the unit-marker rung instead of the old 0.04, which
+    // collided with the player ring whenever a pickup dropped under a fighter.
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(0.55, 0.72, 18),
-      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
+      glowGroundMaterial({ color, opacity: 0.7 }, 'marker')
     );
     ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.04;
+    ring.position.y = MARKER_Y;
     g.add(orb, ring);
     g.position.set(x, 0, z);
     this.pickupMeshes.set(id, g);

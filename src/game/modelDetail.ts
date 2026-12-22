@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { boostTextureAnisotropy } from './renderLayers';
 
 /**
  * High-detail geometry library for the gladiators.
@@ -61,7 +62,7 @@ export function getMetalTexture(): THREE.Texture {
         ctx.lineTo(sx + (Math.random() - 0.5) * 22, sy + (Math.random() - 0.5) * 22);
         ctx.stroke();
       }
-      const tex = new THREE.CanvasTexture(c);
+      const tex = boostTextureAnisotropy(new THREE.CanvasTexture(c));
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
       tex.repeat.set(2, 2);
@@ -95,7 +96,7 @@ export function getLeatherTexture(): THREE.Texture {
         ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.14)';
         ctx.fillRect(Math.random() * size, Math.random() * size, 2, 2);
       }
-      const tex = new THREE.CanvasTexture(c);
+      const tex = boostTextureAnisotropy(new THREE.CanvasTexture(c));
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
       tex.repeat.set(3, 3);

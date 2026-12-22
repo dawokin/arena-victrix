@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { BOSSES } from './bosses';
 import { AFFIXES } from './waves';
+import { RENDER_ORDER, auraY } from './renderLayers';
 
 /**
  * Floor auras for the stronger enemies — the same visual language as hero auras in
@@ -229,7 +230,7 @@ function quad(kind: SpriteKind, color: number, size: number, y: number, opacity:
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat);
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.y = y;
-  mesh.renderOrder = 2;
+  mesh.renderOrder = RENDER_ORDER.aura;
   return { mesh, mat };
 }
 
@@ -244,15 +245,18 @@ export function createAura(spec: AuraSpec, fighterRadius: number): AuraSprite {
     layers.push({ mesh: q.mesh, mat: q.mat, spin, baseOpacity: opacity, baseScale: 1, breathe, phase });
   };
 
-  push('glow', spec.color, 1.0, 0.03, spec.boss ? 0.62 : 0.5, 0, 0.04, 0);
-  push('runes', spec.color, 0.96, 0.036, 0.85, 0.35, 0, 1.3);
-  push(spec.boss ? 'octa' : 'hex', spec.accent, spec.boss ? 0.78 : 0.7, 0.042, 0.9, -0.9, 0.025, 2.1);
-  if (spec.boss) push('crown', spec.color, 1.12, 0.032, 0.7, 0.22, 0.03, 0.7);
+  // Round 37: the aura quads used to sit at 0.030–0.045, i.e. straight through
+  // the hazard discs, the contact shadow and the player marker. They now live on
+  // their own rungs above every marker (AURA_Y + i * AURA_STEP_Y).
+  push('glow', spec.color, 1.0, auraY(0), spec.boss ? 0.62 : 0.5, 0, 0.04, 0);
+  push('runes', spec.color, 0.96, auraY(1), 0.85, 0.35, 0, 1.3);
+  push(spec.boss ? 'octa' : 'hex', spec.accent, spec.boss ? 0.78 : 0.7, auraY(2), 0.9, -0.9, 0.025, 2.1);
+  if (spec.boss) push('crown', spec.color, 1.12, auraY(3), 0.7, 0.22, 0.03, 0.7);
 
   const ripples: AuraSprite['ripples'] = [];
   const rippleCount = spec.boss ? 3 : 2;
   for (let i = 0; i < rippleCount; i++) {
-    const q = quad('ripple', spec.accent, size, 0.045, 0);
+    const q = quad('ripple', spec.accent, size, auraY(4 + i), 0);
     group.add(q.mesh);
     ripples.push({ mesh: q.mesh, mat: q.mat, offset: i / rippleCount });
   }

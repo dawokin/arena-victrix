@@ -14,6 +14,20 @@ import {
   segmentedBand,
 } from './modelDetail';
 import { ARENA_RADIUS } from './physics';
+import {
+  FLOOR_TRIM_Y,
+  FLOOR_Y,
+  HAZARD_Y,
+  MARK_Y,
+  MARKER_Y,
+  SHADOW_Y,
+  TELEGRAPH_Y,
+  boostTextureAnisotropy,
+  glowGroundMaterial,
+  layFlat,
+  paintedGroundMaterial,
+} from './renderLayers';
+import { sandNormalTexture, stoneNormalTexture } from './proceduralTextures';
 import { ArenaHazard, FighterState, SpectatorState, WeaponId } from './types';
 
 export interface FighterVisual {
@@ -353,22 +367,26 @@ function makeSandTexture(): THREE.CanvasTexture {
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
 
+  // Round 37: the Colosseum floor is warm ochre-beige (#c49555) in the middle
+  // and noticeably darker/greyer on the outer kerb, so the playfield reads as a
+  // lit stage rather than one flat sheet of colour.
   const grad = ctx.createRadialGradient(size / 2, size / 2, 20, size / 2, size / 2, size / 2);
-  grad.addColorStop(0, '#dfc08d');
-  grad.addColorStop(0.55, '#d2ae76');
-  grad.addColorStop(1, '#b88f56');
+  grad.addColorStop(0, '#d3b183');
+  grad.addColorStop(0.58, '#c49555');
+  grad.addColorStop(0.86, '#b0833f');
+  grad.addColorStop(1, '#8c6631');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
 
-  for (let i = 0; i < 6500; i++) {
+  for (let i = 0; i < 9000; i++) {
     const x = Math.random() * size;
     const y = Math.random() * size;
-    const shade = Math.random() > 0.5 ? 'rgba(255,244,214,0.14)' : 'rgba(110,76,38,0.13)';
+    const shade = Math.random() > 0.5 ? 'rgba(255,244,214,0.18)' : 'rgba(96,64,30,0.16)';
     ctx.fillStyle = shade;
     ctx.fillRect(x, y, 2, 2);
   }
 
-  ctx.strokeStyle = 'rgba(140, 98, 48, 0.22)';
+  ctx.strokeStyle = 'rgba(140, 98, 48, 0.30)';
   ctx.lineWidth = 3;
   [80, 145, 205].forEach((r) => {
     ctx.beginPath();
@@ -376,7 +394,7 @@ function makeSandTexture(): THREE.CanvasTexture {
     ctx.stroke();
   });
 
-  ctx.strokeStyle = 'rgba(155, 58, 36, 0.16)';
+  ctx.strokeStyle = 'rgba(143, 98, 50, 0.34)';
   ctx.lineWidth = 2;
   for (let a = 0; a < 8; a++) {
     const ang = (a / 8) * Math.PI * 2;
@@ -388,7 +406,7 @@ function makeSandTexture(): THREE.CanvasTexture {
 
   ctx.save();
   ctx.translate(size / 2, size / 2);
-  ctx.strokeStyle = 'rgba(122, 44, 26, 0.30)';
+  ctx.strokeStyle = 'rgba(143, 98, 50, 0.66)';
   ctx.lineWidth = 5;
   ctx.beginPath();
   ctx.arc(0, 0, 52, 0, Math.PI * 2);
@@ -397,12 +415,12 @@ function makeSandTexture(): THREE.CanvasTexture {
   ctx.beginPath();
   ctx.arc(0, 0, 44, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.fillStyle = 'rgba(122, 44, 26, 0.34)';
+  ctx.fillStyle = 'rgba(143, 98, 50, 0.72)';
   ctx.font = 'bold 30px Georgia, serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('S·P·Q·R', 0, 0);
-  ctx.strokeStyle = 'rgba(96, 62, 26, 0.28)';
+  ctx.strokeStyle = 'rgba(112, 76, 38, 0.5)';
   ctx.lineWidth = 3;
   [-1, 1].forEach((side) => {
     ctx.beginPath();
@@ -436,7 +454,9 @@ function makeSandTexture(): THREE.CanvasTexture {
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  // Mipmaps + anisotropy: without them the painted SPQR rings shimmer while the
+  // camera follows the gladiator across the sand.
+  return boostTextureAnisotropy(tex) as THREE.CanvasTexture;
 }
 
 export function buildColosseumEnvironment(scene: THREE.Object3D): {
@@ -453,24 +473,56 @@ export function buildColosseumEnvironment(scene: THREE.Object3D): {
   sandGeo.rotateX(-Math.PI / 2);
   const sandMat = new THREE.MeshStandardMaterial({
     map: makeSandTexture(),
+    // Procedural grain normal map: the sand catches the low sun with real
+    // relief instead of the uniform plastic sheen of a flat-coloured disc.
+    normalMap: sandNormalTexture(16),
+    normalScale: new THREE.Vector2(0.45, 0.45),
     roughness: 0.94,
-    metalness: 0.04,
+    metalness: 0.02,
   });
   const sandMesh = new THREE.Mesh(sandGeo, sandMat);
+  sandMesh.position.y = FLOOR_Y;
   sandMesh.receiveShadow = true;
   envGroup.add(sandMesh);
 
+  // Stone kerb just above the sand — a flat overlay, so it must not write depth
+  // and must sit on its own rung of the layer ladder (was 0.02 = decal band).
   const rimGeo = new THREE.RingGeometry(ARENA_RADIUS - 0.35, ARENA_RADIUS + 0.3, 64);
   rimGeo.rotateX(-Math.PI / 2);
-  const rimMat = new THREE.MeshStandardMaterial({ color: 0x8f7e67, roughness: 0.85 });
+  const rimMat = new THREE.MeshStandardMaterial({
+    color: 0x7f6f59,
+    roughness: 0.92,
+    normalMap: stoneNormalTexture(8),
+    normalScale: new THREE.Vector2(0.6, 0.6),
+  });
   const rimMesh = new THREE.Mesh(rimGeo, rimMat);
-  rimMesh.position.y = 0.02;
+  rimMesh.position.y = FLOOR_TRIM_Y;
+  rimMesh.renderOrder = 10;
   rimMesh.receiveShadow = true;
   envGroup.add(rimMesh);
 
-  const stoneLight = new THREE.MeshStandardMaterial({ color: 0xc9b595, roughness: 0.82 });
-  const stoneMid = new THREE.MeshStandardMaterial({ color: 0xa89274, roughness: 0.88 });
-  const stoneDark = new THREE.MeshStandardMaterial({ color: 0x6f5e4a, roughness: 0.92 });
+  // Travertine: light limestone (#d8cbb8 on the lit faces) that darkens towards
+  // the sand, where dust and blood collect — the arena edge no longer melts
+  // into the bleachers.
+  const stoneTex = stoneNormalTexture(3);
+  const stoneLight = new THREE.MeshStandardMaterial({
+    color: 0xd8cbb8,
+    roughness: 0.88,
+    normalMap: stoneTex,
+    normalScale: new THREE.Vector2(0.5, 0.5),
+  });
+  const stoneMid = new THREE.MeshStandardMaterial({
+    color: 0xb9a996,
+    roughness: 0.9,
+    normalMap: stoneTex,
+    normalScale: new THREE.Vector2(0.6, 0.6),
+  });
+  const stoneDark = new THREE.MeshStandardMaterial({
+    color: 0x8a7a66,
+    roughness: 0.94,
+    normalMap: stoneTex,
+    normalScale: new THREE.Vector2(0.7, 0.7),
+  });
   const imperialPurple = new THREE.MeshStandardMaterial({ color: 0x6b21a8, roughness: 0.65 });
   const goldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3, metalness: 0.7 });
 
@@ -482,19 +534,28 @@ export function buildColosseumEnvironment(scene: THREE.Object3D): {
     const x = Math.cos(angle) * r;
     const z = Math.sin(angle) * r;
 
+    // Round 37: every 40th block is a gate, and its top face used to land on
+    // exactly the same 3.2 m plane as the neighbouring coping — a guaranteed
+    // z-fight ring around the arena. Drop the blocks 3 cm into the sand and
+    // stagger the gates by 4 mm; invisible to the eye, fatal to the flicker.
+    const sink = 0.03;
+    // Neighbouring blocks overlap by ~27 cm so no gap shows — which also puts
+    // their top faces on one plane. 2 mm of alternation kills the fight.
+    const gateJitter = (isGate ? 0.004 : 0) + (i % 2) * 0.002;
     const block = new THREE.Mesh(
       new THREE.BoxGeometry(isGate ? 2.2 : 3.55, isGate ? 1.0 : 3.3, 1.8),
       isGate ? stoneDark : stoneMid
     );
-    block.position.set(x, isGate ? 3.2 : 1.65, z);
+    block.position.set(x, (isGate ? 3.2 : 1.65) - sink + gateJitter, z);
     block.rotation.y = -angle + Math.PI / 2;
     block.castShadow = true;
     block.receiveShadow = true;
     envGroup.add(block);
 
     const coping = new THREE.Mesh(new THREE.BoxGeometry(3.65, 0.35, 2.2), stoneLight);
-    coping.position.set(x, 3.4, z);
+    coping.position.set(x, 3.4 - sink + gateJitter, z);
     coping.rotation.y = -angle + Math.PI / 2;
+    coping.receiveShadow = true;
     envGroup.add(coping);
 
     if (i % 2 === 0) {
@@ -510,25 +571,58 @@ export function buildColosseumEnvironment(scene: THREE.Object3D): {
     }
   }
 
+  // Contact grime: a dark, soft band where the podium meets the sand. It is the
+  // cheapest possible ambient-occlusion and it is what makes the pale travertine
+  // separate from the ochre floor instead of melting into one beige mass.
+  {
+    const grime = new THREE.Mesh(
+      new THREE.CylinderGeometry(ARENA_RADIUS + 0.03, ARENA_RADIUS + 0.03, 1.05, 64, 1, true),
+      new THREE.MeshStandardMaterial({
+        color: 0x4a3a28,
+        roughness: 1,
+        metalness: 0,
+        transparent: true,
+        opacity: 0.55,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      })
+    );
+    grime.position.y = 0.5;
+    envGroup.add(grime);
+  }
+
   const tiers = [
     { innerR: 20.9, outerR: 24.1, y: 3.3, height: 1.4, mat: stoneMid },
     { innerR: 23.9, outerR: 27.2, y: 4.6, height: 1.6, mat: stoneLight },
     { innerR: 27.0, outerR: 30.6, y: 6.1, height: 1.8, mat: stoneMid },
   ];
 
-  tiers.forEach((tier) => {
+  tiers.forEach((tier, tierIndex) => {
     const segs = 48;
     for (let i = 0; i < segs; i++) {
       const a = (i / segs) * Math.PI * 2;
       const midR = (tier.innerR + tier.outerR) / 2;
       const depth = tier.outerR - tier.innerR;
+      // Segments overlap by 25 cm so no gap shows between them — which used to
+      // put two identical top faces on the same plane on every seam. A 3 mm
+      // stagger per segment removes the coplanarity without being visible.
       const width = (2 * Math.PI * midR) / segs + 0.25;
       const step = new THREE.Mesh(new THREE.BoxGeometry(width, tier.height, depth), tier.mat);
-      step.position.set(Math.cos(a) * midR, tier.y + tier.height / 2 - 1.2, Math.sin(a) * midR);
+      const stagger = (i % 2) * 0.0015 + tierIndex * 0.004;
+      step.position.set(Math.cos(a) * midR, tier.y + tier.height / 2 - 1.2 + stagger, Math.sin(a) * midR);
       step.rotation.y = -a + Math.PI / 2;
       step.receiveShadow = true;
       envGroup.add(step);
     }
+    // Dust/grime skirt at the foot of the tier: a cheap contact-occlusion band
+    // that separates the bleachers from the sand.
+    const skirtMat = paintedGroundMaterial(
+      { color: 0x6b5a45, opacity: 0.55, roughness: 1 },
+      'mark'
+    );
+    const skirt = new THREE.Mesh(new THREE.RingGeometry(tier.innerR - 0.05, tier.innerR + 0.45, 64), skirtMat);
+    layFlat(skirt, MARK_Y + 0.0006 * (tierIndex + 1), 'mark');
+    envGroup.add(skirt);
   });
 
   const colonnadeCount = 28;
@@ -536,7 +630,7 @@ export function buildColosseumEnvironment(scene: THREE.Object3D): {
     const a = (i / colonnadeCount) * Math.PI * 2;
     const r = 30.8;
     const col = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 5.6, 10), stoneLight);
-    col.position.set(Math.cos(a) * r, 8.9, Math.sin(a) * r);
+    col.position.set(Math.cos(a) * r, 8.86, Math.sin(a) * r);
     col.castShadow = true;
     envGroup.add(col);
 
@@ -608,10 +702,9 @@ export function buildColosseumEnvironment(scene: THREE.Object3D): {
 
     const hazardRing = new THREE.Mesh(
       new THREE.RingGeometry(1.25, 1.48, 24),
-      new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.38, side: THREE.DoubleSide })
+      glowGroundMaterial({ color: 0xf97316, opacity: 0.38 }, 'hazard')
     );
-    hazardRing.rotation.x = -Math.PI / 2;
-    hazardRing.position.y = 0.03;
+    layFlat(hazardRing, HAZARD_Y, 'hazard');
     brazier.add(hazardRing);
 
     if (idx % 2 === 0) {
@@ -840,9 +933,11 @@ export function createSpectators(scene: THREE.Object3D, opts: CrowdOptions = {})
 
   const plebColors = opts.palette ?? [0xfef3c7, 0xd6d3d1, 0xb45309, 0x65a30d, 0xc2410c, 0x0f766e];
 
+  // Seat rows must rest ON the step tops (3.5 m and 5.0 m in the Colosseum).
+  // The second row used to sit at 4.95 — five centimetres inside the stone.
   const tierConfigs = opts.tiers ?? [
     { tierIndex: 0, radius: 22.3, y: 3.55, count: 68 },
-    { tierIndex: 1, radius: 25.4, y: 4.95, count: 64 },
+    { tierIndex: 1, radius: 25.4, y: 5.05, count: 64 },
   ];
 
   let idx = 0;
@@ -1455,30 +1550,18 @@ export function createFighterRig(fighter: FighterState, weaponId: WeaponId): Fig
   /* ---- soft contact shadow ---- */
   const shadow = new THREE.Mesh(
     new THREE.PlaneGeometry(fighter.radius * 3.1, fighter.radius * 3.1),
-    new THREE.MeshBasicMaterial({
-      map: getContactShadowTexture(),
-      transparent: true,
-      opacity: 0.85,
-      depthWrite: false,
-    })
+    glowGroundMaterial({ map: getContactShadowTexture(), opacity: 0.85, color: 0xffffff }, 'shadow')
   );
-  shadow.rotation.x = -Math.PI / 2;
-  shadow.position.y = 0.022;
+  layFlat(shadow, SHADOW_Y, 'shadow');
   root.add(shadow);
 
   /* ---- status ring ---- */
   const ringColor = isPlayer ? 0x38bdf8 : isConscript ? 0xc084fc : 0xef4444;
   const statusRing = new THREE.Mesh(
     new THREE.RingGeometry(fighter.radius * 0.92, fighter.radius * 1.18, 32),
-    new THREE.MeshBasicMaterial({
-      color: ringColor,
-      transparent: true,
-      opacity: isPlayer ? 0.78 : 0.45,
-      side: THREE.DoubleSide,
-    })
+    glowGroundMaterial({ color: ringColor, opacity: isPlayer ? 0.8 : 0.5 }, 'marker')
   );
-  statusRing.rotation.x = -Math.PI / 2;
-  statusRing.position.y = 0.04;
+  layFlat(statusRing, MARKER_Y, 'marker');
   root.add(statusRing);
 
   /* ---- attack telegraph arc ---- */
@@ -1493,15 +1576,10 @@ export function createFighterRig(fighter: FighterState, weaponId: WeaponId): Fig
   telegraphGeo.rotateX(-Math.PI / 2);
   const telegraphWedge = new THREE.Mesh(
     telegraphGeo,
-    new THREE.MeshBasicMaterial({
-      color: 0xef4444,
-      transparent: true,
-      opacity: 0,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-    })
+    glowGroundMaterial({ color: 0xef4444, opacity: 0 }, 'telegraph')
   );
-  telegraphWedge.position.y = 0.055;
+  telegraphWedge.position.y = TELEGRAPH_Y;
+  telegraphWedge.renderOrder = 24;
   root.add(telegraphWedge);
 
   /* ---- green counter beacon ---- */

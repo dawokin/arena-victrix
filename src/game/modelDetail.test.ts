@@ -44,8 +44,15 @@ import { WeaponId } from './types';
   }
   assert.ok(baseWidth > tipWidth * 3, `blade must taper to a point (${baseWidth} vs ${tipWidth})`);
 
+  // Curvature is measured at the spine of the last ring (vertex index 4*seg+1):
+  // the blade's *edge* vertices are pulled back by half the width, so checking
+  // them measures the profile, not the curve. The straight blade must stay on
+  // the axis while the curved one sweeps a third of a metre to the side.
+  const straightTipX = straight.getAttribute('position').getX(4 * 16 + 1);
+  assert.ok(Math.abs(straightTipX) < 0.01, `straight blade must not curve (got ${straightTipX})`);
   const curved = bladeGeometry(1.3, 0.11, 0.03, 0.3);
-  assert.ok(curved.getAttribute('position').getX(48) > 0.1, 'curved blade offsets its tip');
+  const curvedTipX = curved.getAttribute('position').getX(4 * 16 + 1);
+  assert.ok(curvedTipX > 0.2, `curved blade offsets its tip (got ${curvedTipX.toFixed(3)})`);
 }
 
 // 3. Lathe + extruded shield produce smooth, bevelled solids

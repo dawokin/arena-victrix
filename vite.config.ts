@@ -12,6 +12,9 @@ const __dirname = path.dirname(__filename);
 export default defineConfig({
   base: "./",
   plugins: [react(), tailwindcss(), viteSingleFile()],
+  // Dev server is also opened through cloud preview proxies (a *.e2b.app host
+  // instead of localhost), which Vite's host allow-list blocks by default.
+  server: { host: true, allowedHosts: true },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "src"),

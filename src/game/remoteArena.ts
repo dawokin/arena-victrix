@@ -8,6 +8,7 @@ import { AIM_DISTANCE, touchInput } from './touchInput';
 import { CorpseSpawn, Ragdoll } from './ragdoll';
 import { GameSettings } from './settings';
 import { WeaponId } from './types';
+import { STRIKE_FILL_Y, STRIKE_RING_Y, glowGroundMaterial, setMaxAnisotropy } from './renderLayers';
 import { CAST_PROFILES, sampleCast, sampleRoll, sampleSpearCharge, sampleSpecial, sampleSwing, AbilityIdForAnim } from './weaponAnim';
 import { BuiltLocation, buildLocation, getLocation, normalizeLighting } from './locations';
 import { AFFIXES } from './waves';
@@ -104,11 +105,15 @@ export class RemoteArena {
 
     const w = Math.max(1, container.clientWidth);
     const h = Math.max(1, container.clientHeight);
-    this.camera = new THREE.PerspectiveCamera(52, w / h, 0.5, 320);
+    // Same depth-friendly clip planes as the solo engine: `near` far from zero
+    // and `far` only as deep as the sky dome (140) requires. A 320 m far plane
+    // wasted most of the depth buffer on empty air.
+    this.camera = new THREE.PerspectiveCamera(52, w / h, 0.5, 220);
     this.camera.position.set(0, 30.5, 14.5);
     this.camera.lookAt(0, 0.5, -0.8);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    setMaxAnisotropy(this.renderer.capabilities.getMaxAnisotropy());
     this.renderer.setSize(w, h);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
@@ -682,16 +687,16 @@ export class RemoteArena {
     for (const st of snap.strikes ?? []) {
       const fill = new THREE.Mesh(
         new THREE.CircleGeometry(st.radius * Math.max(0.05, st.progress), 32),
-        new THREE.MeshBasicMaterial({ color: st.color, transparent: true, opacity: 0.12 + st.progress * 0.38, depthWrite: false })
+        glowGroundMaterial({ color: st.color, opacity: 0.12 + st.progress * 0.38 }, 'strike')
       );
       fill.rotation.x = -Math.PI / 2;
-      fill.position.set(st.x, 0.06, st.z);
+      fill.position.set(st.x, STRIKE_FILL_Y, st.z);
       const ring = new THREE.Mesh(
         new THREE.RingGeometry(st.radius * 0.9, st.radius, 32),
-        new THREE.MeshBasicMaterial({ color: st.color, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false })
+        glowGroundMaterial({ color: st.color, opacity: 0.8 }, 'strike')
       );
       ring.rotation.x = -Math.PI / 2;
-      ring.position.set(st.x, 0.07, st.z);
+      ring.position.set(st.x, STRIKE_RING_Y, st.z);
       this.strikeGroup.add(fill, ring);
     }
 

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { DECAL_BASE_Y, RENDER_ORDER, boostTextureAnisotropy, decalY, getMaxAnisotropy } from './renderLayers';
 
 /* ------------------------------------------------------------------ */
 /* Shared procedural textures (built once, reused by every effect)     */
@@ -30,8 +31,9 @@ function getSplatTexture(): THREE.CanvasTexture {
     const d = size * (0.18 + Math.random() * 0.28);
     blob(size / 2 + Math.cos(a) * d, size / 2 + Math.sin(a) * d, size * (0.03 + Math.random() * 0.07), 0.75);
   }
-  splatTex = new THREE.CanvasTexture(c);
+  splatTex = boostTextureAnisotropy(new THREE.CanvasTexture(c)) as THREE.CanvasTexture;
   splatTex.colorSpace = THREE.SRGBColorSpace;
+  splatTex.anisotropy = getMaxAnisotropy();
   return splatTex;
 }
 
@@ -69,7 +71,7 @@ export function getContactShadowTexture(): THREE.CanvasTexture {
   g.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, size, size);
-  contactShadowTex = new THREE.CanvasTexture(c);
+  contactShadowTex = boostTextureAnisotropy(new THREE.CanvasTexture(c)) as THREE.CanvasTexture;
   contactShadowTex.colorSpace = THREE.SRGBColorSpace;
   return contactShadowTex;
 }
@@ -277,7 +279,10 @@ export class FxManager {
       this.ribbons.push({ mesh, life: 0, maxLife: 1, grow: 1, baseOpacity: 0.32 });
     }
 
-    // Decal pool: blood / scorch stains baked into the sand
+    // Decal pool: blood / scorch stains baked into the sand.
+    // Every slot owns a rung of the decal ladder (decalY(i)) and its own depth
+    // bias, so a fresh blood pool can never flicker against an older groove —
+    // the old code randomised Y inside a 4 mm band and relied on that alone.
     const splat = getSplatTexture();
     for (let i = 0; i < DECAL_POOL; i++) {
       const mesh = new THREE.Mesh(
@@ -289,10 +294,14 @@ export class FxManager {
           opacity: 0,
           depthWrite: false,
           polygonOffset: true,
-          polygonOffsetFactor: -2,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -20 - i * 2,
+          side: THREE.DoubleSide,
         })
       );
       mesh.rotation.x = -Math.PI / 2;
+      mesh.position.y = decalY(i, DECAL_POOL);
+      mesh.renderOrder = RENDER_ORDER.decal;
       mesh.visible = false;
       scene.add(mesh);
       this.decals.push({ mesh, life: 0, maxLife: 1 });
@@ -376,7 +385,8 @@ export class FxManager {
     const mat = d.mesh.material as THREE.MeshBasicMaterial;
     mat.color.setHex(colorHex);
     mat.opacity = 0.82;
-    d.mesh.position.set(x, 0.018 + Math.random() * 0.004, z);
+    // Keep the slot's fixed rung: no per-spawn Y jitter, no z-fighting.
+    d.mesh.position.set(x, d.mesh.position.y || DECAL_BASE_Y, z);
     d.mesh.rotation.z = Math.random() * Math.PI * 2;
     d.mesh.scale.setScalar(scale);
     d.mesh.visible = true;
