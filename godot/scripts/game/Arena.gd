@@ -9,6 +9,7 @@ const PickupScript = preload("res://scripts/game/Pickup.gd")
 const WaveDirectorScript = preload("res://scripts/game/WaveDirector.gd")
 const ArenaBuilder = preload("res://scripts/game/ArenaBuilder.gd")
 const FxScript = preload("res://scripts/game/Fx.gd")
+const DecalPoolScript = preload("res://scripts/game/VFXDecalPool.gd")
 const HudScript = preload("res://scripts/ui/ArenaHUD.gd")
 const PauseScript = preload("res://scripts/ui/PauseMenu.gd")
 const LevelUpScript = preload("res://scripts/ui/LevelUp.gd")
@@ -23,6 +24,9 @@ var hazards: Array = []
 ## the player): they are picked up by walking over them.
 var pickups: Array = []
 var fx = null
+## Round 36: пул остаточных следов на песке (траншеи, борозды, кольца, кратеры)
+## живёт рядом с `fx` и переживает его настройки: песок рисуется всегда.
+var decals = null
 var hud = null
 var director = null
 var camera: Camera3D = null
@@ -118,8 +122,14 @@ func _ready() -> void:
 	_build_world()
 	_build_arena()
 	_spawn_player()
+	decals = DecalPoolScript.new()
+	decals.name = "SandTraces"
+	decals.blood_enabled = show_blood
+	add_child(decals)
 	fx = FxScript.new()
-	fx.enabled = show_numbers
+	# мир живёт всегда: «ЦИФРЫ УРОНА» гасят только цифры, а не пыль и следы
+	fx.enabled = true
+	fx.numbers = show_numbers
 	add_child(fx)
 	director = WaveDirectorScript.new()
 	director.arena = self
@@ -1121,7 +1131,10 @@ func apply_settings() -> void:
 	show_numbers = bool(Save.get_setting("damage_numbers", true))
 	show_blood = bool(Save.get_setting("blood", true))
 	if fx != null:
-		fx.enabled = show_numbers
+		fx.enabled = true
+		fx.numbers = show_numbers
+	if decals != null:
+		decals.blood_enabled = show_blood
 
 
 # ---------------------------------------------------------------- fx wrappers
@@ -1143,6 +1156,13 @@ func banner(text: String) -> void:
 func fx_ring(pos: Vector3, radius_v: float, color: Color) -> void:
 	if fx != null:
 		fx.ring(pos, radius_v, color)
+
+
+## Кольцо не на песке, а на заданной высоте: белый удар апперкота вспыхивает
+## вокруг кулака, а не под ногами.
+func fx_ring_at(pos: Vector3, radius_v: float, color: Color) -> void:
+	if fx != null and fx.has_method("ring_at"):
+		fx.ring_at(pos, radius_v, color)
 
 
 func fx_tag(pos: Vector3, text: String, color: Color) -> void:
@@ -1195,6 +1215,65 @@ func fx_parry(pos: Vector3) -> void:
 func fx_dust(pos: Vector3) -> void:
 	if fx != null:
 		fx.dust(pos)
+
+
+## ------------------------------------------------------- round 36: следы песка
+##
+## Один вход для всех способностей: `kind` — вид следа, `opts` — размер,
+## поворот, цвет и время жизни. Пул сам решает, когда гасить.
+
+func fx_decal(kind: String, pos: Vector3, opts: Dictionary = {}) -> void:
+	if decals != null:
+		decals.spawn(kind, pos, opts)
+
+
+## Борозда/траншея между двумя точками: длина и поворот считаются здесь, чтобы
+## вызывающая сторона думала о бое, а не о геометрии.
+func fx_trace_line(kind: String, from: Vector3, to: Vector3, width: float,
+		life: float, color: Color = Color(1, 1, 1, 1)) -> void:
+	var flat := Vector3(to.x - from.x, 0.0, to.z - from.z)
+	var length := flat.length()
+	if length < 0.05:
+		return
+	var dir := flat / length
+	# плоскость XZ: yaw = 0 смотрит в +Z, поэтому ось «длины» — это +Z
+	var yaw := atan2(dir.x, dir.z)
+	var mid := (from + to) * 0.5
+	var opts := {
+		"size": Vector2(width, length), "yaw": yaw, "life": life,
+	}
+	if color.a > 0.99:
+		fx_decal(kind, mid, opts)
+		return
+	opts["color"] = color
+	fx_decal(kind, mid, opts)
+
+
+## Призрак рывка: снимок модели в текущей позе.
+func fx_ghost(node: Node3D, color: Color = Color("e6c88a"), life: float = 0.3,
+		alpha: float = 0.42) -> void:
+	if fx != null:
+		fx.ghost(node, color, life, alpha)
+
+
+## Столб искр и пыли (берсерк, удар о землю).
+func fx_column(pos: Vector3, radius_v: float = 0.9, color: Color = Color("ff7a3a"),
+		life: float = 0.9) -> void:
+	if fx != null:
+		fx.column(pos, radius_v, color, life)
+
+
+## Пыльный отпечаток приземления: кольцо + облако.
+func fx_landing(pos: Vector3, radius_v: float = 1.1) -> void:
+	if fx != null:
+		fx.landing(pos, radius_v)
+
+
+## Искры-лепестки с трибун: падают сверху и гаснут (эффект «власти»).
+func fx_petals(pos: Vector3, radius_v: float = 2.2, color: Color = Color("ffd27a"),
+		life: float = 2.5) -> void:
+	if fx != null:
+		fx.petals(pos, radius_v, color, life)
 
 
 ## Sparks and blood at the exact point of contact, as one-shot GPU particles.

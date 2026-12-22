@@ -5,7 +5,13 @@ extends Node3D
 const MAX_ITEMS := 320
 
 var items: Array = []
+## `enabled` — мир: пыль, кольца, искры, дуги, следы. `numbers` — только цифры
+## урона. Раньше это был один флаг, и выключение цифр гасило весь бой.
 var enabled: bool = true
+var numbers: bool = true
+## Призраки рывка живут отдельно от пула `items`: у них своя жизнь и своя копия
+## модели, а не плоский эффект.
+var ghosts: Array = []
 ## Blood decals are not pooled with `items`: they lie on the sand for a while
 ## instead of fading in a fraction of a second.
 const MAX_DECALS := 40
@@ -216,7 +222,7 @@ func embers(pos: Vector3) -> void:
 		mi.position = pos + Vector3(randf_range(-0.35, 0.35), randf_range(-0.2, 0.4), randf_range(-0.35, 0.35))
 		add_child(mi)
 		var life := 1.0 + randf() * 0.6
-		items.append({
+		_push({
 			"node": mi, "life": life, "max": life, "kind": "ember",
 			"vel": Vector3(randf_range(-0.25, 0.25), 0.85 + randf() * 0.45, randf_range(-0.25, 0.25)),
 			"color": warm, "mat": mat,
@@ -334,7 +340,7 @@ func _push(item: Dictionary) -> void:
 
 
 func number(pos: Vector3, value: float, color: Color, big: bool = false) -> void:
-	if not enabled or value <= 0.5:
+	if not enabled or not numbers or value <= 0.5:
 		return
 	var l = Label3D.new()
 	l.text = str(int(round(value)))
@@ -351,6 +357,11 @@ func number(pos: Vector3, value: float, color: Color, big: bool = false) -> void
 	_push({
 		"node": l, "kind": "label", "life": 0.85, "max": 0.85, "rise": 2.1,
 	})
+
+
+## Кольцо на высоте: удар кулаком в воздухе живёт вокруг кисти, а не на песке.
+func ring_at(pos: Vector3, radius: float, color: Color) -> void:
+	ring(pos, radius, color, maxf(0.05, pos.y - 0.05))
 
 
 func tag(pos: Vector3, text: String, color: Color) -> void:
@@ -370,7 +381,7 @@ func tag(pos: Vector3, text: String, color: Color) -> void:
 	_push({"node": l, "kind": "label", "life": 1.1, "max": 1.1, "rise": 1.1})
 
 
-func ring(pos: Vector3, radius: float, color: Color) -> void:
+func ring(pos: Vector3, radius: float, color: Color, y_off: float = 0.0) -> void:
 	if not enabled:
 		return
 	var torus = TorusMesh.new()
@@ -392,7 +403,7 @@ func ring(pos: Vector3, radius: float, color: Color) -> void:
 	mat.emission_energy_multiplier = 1.2
 	mat.render_priority = PRIO_RING
 	mi.material_override = mat
-	mi.position = Vector3(pos.x, Y_RING, pos.z)
+	mi.position = Vector3(pos.x, Y_RING + y_off, pos.z)
 	mi.scale = Vector3(radius, radius * 0.35, radius)
 	add_child(mi)
 	_push({"node": mi, "kind": "ring", "life": 0.5, "max": 0.5, "mat": mat, "color": color, "flat": 0.35})
@@ -475,6 +486,165 @@ func boom(pos: Vector3, radius: float, color: Color) -> void:
 ## Round 35 — ДУГОВОЙ ШЛЕЙФ. Плоская лента по песку: сектор кольца от `from_deg`
 ## до `from_deg + arc_deg`. Так рисуются крюк фалькаты, кольцо лабриса и след
 ## сети — «багрово-золотая» дуга, которую видно и в 60°-камере, и с земли.
+## Round 36 — призрак рывка. Копия модели бойца в той позе, в которой он был
+## кадр назад, залитая полупрозрачным золотисто-пыльным материалом: силуэт
+## стоит на траектории 0.25–0.35 с и растворяется. Копия удаляется сама, а её
+## материал — один на всех, поэтому три призрака стоят одного шейдера.
+func ghost(source: Node3D, color: Color = Color("e6c88a"), life: float = 0.3,
+		alpha: float = 0.42) -> Node3D:
+	if not enabled or source == null or not is_instance_valid(source):
+		return null
+	var dup: Node3D = source.duplicate() as Node3D
+	if dup == null:
+		return null
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.disable_receive_shadows = true
+	mat.albedo_color = Color(color.r, color.g, color.b, clampf(alpha, 0.0, 1.0))
+	mat.render_priority = 60
+	var stack: Array = [dup]
+	var painted := 0
+	while not stack.is_empty():
+		var n = stack.pop_back()
+		if n is MeshInstance3D:
+			var mi: MeshInstance3D = n
+			mi.material_override = mat
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+			painted += 1
+		for c in n.get_children():
+			stack.append(c)
+	if painted == 0:
+		dup.queue_free()
+		return null
+	add_child(dup)
+	dup.global_transform = source.global_transform
+	ghosts.append({"node": dup, "life": life})
+	var tw := create_tween()
+	tw.tween_property(mat, "albedo_color:a", 0.0, maxf(life, 0.05)).set_ease(Tween.EASE_IN)
+	tw.tween_callback(_drop_ghost.bind(dup))
+	return dup
+
+
+func _drop_ghost(node: Node3D) -> void:
+	var i := ghosts.size() - 1
+	while i >= 0:
+		var g: Dictionary = ghosts[i]
+		if g.get("node", null) == node:
+			ghosts.remove_at(i)
+			i -= 1
+			continue
+		i -= 1
+	if node != null and is_instance_valid(node):
+		node.queue_free()
+
+
+## Столб искр и пыли: активация берсерка, удар о землю. Пять квадов летят
+## вверх с разбросом и гаснут — дешевле, чем настоящая система частиц на
+## каждую способность, и так же читаемо.
+func column(pos: Vector3, radius: float = 0.9, color: Color = Color("ff7a3a"),
+		life: float = 0.9, count: int = 10) -> void:
+	if not enabled:
+		return
+	var i := 0
+	while i < count:
+		var a := TAU * float(i) / float(maxi(count, 1)) + randf_range(-0.2, 0.2)
+		var off := Vector3(cos(a), 0.0, sin(a)) * radius * randf_range(0.25, 0.85)
+		var quad = QuadMesh.new()
+		var hot: bool = i % 3 != 2
+		quad.size = Vector2(0.16, 0.16) if hot else Vector2(0.34, 0.34)
+		var mi := MeshInstance3D.new()
+		mi.mesh = quad
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if hot else BaseMaterial3D.BLEND_MODE_MIX
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		mat.albedo_texture = soft_dot()
+		var c := color if hot else Color(0.45, 0.36, 0.28, 0.35)
+		mat.albedo_color = c
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position = pos + off + Vector3(0, randf_range(0.05, 0.5), 0)
+		add_child(mi)
+		var lf: float = life * randf_range(0.65, 1.15)
+		_push({
+			"node": mi, "life": lf, "max": lf, "kind": "ember",
+			"vel": Vector3(off.x * 0.6, randf_range(1.4, 3.2), off.z * 0.6),
+			"color": c, "mat": mat,
+		})
+		i += 1
+
+
+## «Лепестки трибун»: медленные искры падают сверху и гаснут. Дёшево — те же
+## `ember`-квады, только с отрицательной вертикальной скоростью.
+func petals(pos: Vector3, radius: float = 2.2, color: Color = Color("ffd27a"),
+		life: float = 2.5, count: int = 9) -> void:
+	if not enabled:
+		return
+	var i := 0
+	while i < count:
+		var a := randf() * TAU
+		var r := radius * sqrt(randf())
+		var quad = QuadMesh.new()
+		quad.size = Vector2(0.14, 0.14)
+		var mi := MeshInstance3D.new()
+		mi.mesh = quad
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		mat.albedo_color = color
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position = Vector3(pos.x + cos(a) * r, randf_range(4.5, 7.5),
+			pos.z + sin(a) * r)
+		add_child(mi)
+		var lf: float = life * randf_range(0.8, 1.1)
+		_push({
+			"node": mi, "life": lf, "max": lf, "kind": "ember",
+			"vel": Vector3(cos(a) * 0.25, -randf_range(1.1, 1.8), sin(a) * 0.25),
+			"color": color, "mat": mat,
+		})
+		i += 1
+
+
+## Пыльный отпечаток падения: кольцо и облако в точке, куда впечатали тело.
+func landing(pos: Vector3, radius: float = 1.1, color: Color = Color("c8a468")) -> void:
+	if not enabled:
+		return
+	ring(Vector3(pos.x, 0.0, pos.z), radius, color)
+	dust(Vector3(pos.x, 0.0, pos.z))
+	var i := 0
+	while i < 4:
+		var quad = QuadMesh.new()
+		quad.size = Vector2(0.5, 0.5)
+		var mi := MeshInstance3D.new()
+		mi.mesh = quad
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		mat.albedo_texture = soft_dot()
+		mat.albedo_color = Color(0.62, 0.50, 0.34, 0.30)
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var a := TAU * float(i) / 4.0
+		mi.position = Vector3(pos.x, 0.12, pos.z) + Vector3(cos(a), 0.0, sin(a)) * radius * 0.35
+		add_child(mi)
+		var lf := 0.9
+		_push({
+			"node": mi, "life": lf, "max": lf, "kind": "ember",
+			"vel": Vector3(cos(a) * 1.1, 0.5, sin(a) * 1.1),
+			"color": mat.albedo_color, "mat": mat,
+		})
+		i += 1
+
+
 func ribbon_arc(pos: Vector3, radius: float, arc_deg: float, color: Color,
 		life: float = 0.32, width: float = 0.55, from_deg: float = 0.0) -> void:
 	if not enabled:

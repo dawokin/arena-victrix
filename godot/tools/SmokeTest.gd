@@ -3862,6 +3862,246 @@ func _run() -> void:
 	_check(float(net35["slow"]["sec"]) >= 1.99 and float(whirl35["turns"]) >= 2.0,
 		"the net holds 2.0 s and the hangman's whirl is a double turn")
 
+	# --- round 36: a Q for every weapon, a trace for every Q
+	print("phase: round 36 — Q per weapon, traces on the sand")
+	var q_map36 := {
+		"gladius": "legion", "falcata": "hook", "hasta": "charge",
+		"trident": "net", "labrys": "whirl2", "mace": "slam", "cestus": "uppercut",
+	}
+	var q_bad36: Array = []
+	var hit36: Array = []
+	var tl_ok36 := true
+	for qw36 in q_map36.keys():
+		var sp36: Dictionary = ArsenalData.weapon_special(str(qw36))
+		if str(sp36.get("kind", "")) != str(q_map36[qw36]):
+			q_bad36.append("%s→%s" % [qw36, str(sp36.get("kind", ""))])
+		var ch36: float = float(sp36.get("charge", 0.0))
+		var st36: float = float(sp36.get("strike", 0.0))
+		var ha36: float = float(sp36.get("hit_at", 0.0))
+		if not (ha36 > ch36 and ha36 < ch36 + st36) or st36 <= 0.0:
+			tl_ok36 = false
+		hit36.append(snappedf(ha36, 0.0005))
+	_check(q_bad36.is_empty(), "each of the seven weapons owns its own Q kind %s" % str(q_bad36))
+	_check(tl_ok36, "every round-36 Q still lands inside its own STRIKE")
+	var uniq36 := {}
+	var h36 := 0
+	while h36 < hit36.size():
+		uniq36[hit36[h36]] = true
+		h36 += 1
+	_check(uniq36.size() == hit36.size(),
+		"the seven Q beats are seven different moments (%d of %d)" %
+		[uniq36.size(), hit36.size()])
+	var glad36: Dictionary = ArsenalData.weapon_special("gladius")
+	_check(str(glad36.get("id", "")) == "legion_thrust"
+			and float(glad36.get("second_damage", 0.0)) > 0.0
+			and absf(float(glad36.get("dash", 0.0)) - 0.55) < 0.2,
+		"the gladius Q is a two-beat legion thrust, not the old shield bash (%s)" %
+		str(glad36.get("id", "")))
+	# the spec pose table knows the new move
+	var poses36: Array = ["legion", "hook", "charge", "net", "whirl2", "slam", "uppercut"]
+	var pose_bad36: Array = []
+	for pk36 in poses36:
+		if not AnimData.SPECIAL_POSES.has(str(pk36)):
+			pose_bad36.append(str(pk36))
+	_check(pose_bad36.is_empty(), "the animator owns a pose for each Q %s" % str(pose_bad36))
+
+	var c36 = _screen()
+	var dir_ok36 := true
+	var dir_missing36: Array = []
+	for m36 in ["_play_q_gladius", "_play_q_falcata", "_play_q_hasta", "_play_q_trident",
+			"_play_q_labrys", "_play_q_mace", "_play_q_unarmed"]:
+		if c36 == null or c36.player == null or not c36.player.has_method(str(m36)):
+			dir_ok36 = false
+			dir_missing36.append(str(m36))
+	_check(dir_ok36, "the controller owns seven separate Q directors %s" % str(dir_missing36))
+
+	# ---- the pool itself: bounded, gated by the blood switch, counted by kind
+	if c36 != null and c36.decals != null:
+		var pool36 = c36.decals
+		var shapes36: Array = ["groove", "trench", "line", "cross", "crater", "smear",
+			"sickle", "ring", "net", "print", "soot"]
+		var geo_bad36: Array = []
+		for k36 in shapes36:
+			var mesh36: Mesh = pool36._mesh_for(str(k36))
+			if mesh36 == null or mesh36.get_surface_count() < 1:
+				geo_bad36.append(str(k36))
+		_check(geo_bad36.is_empty(), "eleven trace shapes exist %s" % str(geo_bad36))
+		pool36.clear_all()
+		var i36 := 0
+		while i36 < 44:
+			pool36.spawn("groove", Vector3(float(i36) * 0.2, 0.0, 0.0), {"life": 2.0})
+			i36 += 1
+		_check(pool36.active_count() <= 30,
+			"the pool caps at 30 live traces instead of growing (%d)" % pool36.active_count())
+		pool36.clear_all()
+		pool36.blood_enabled = false
+		var soot36 = pool36.spawn("soot", Vector3.ZERO, {"life": 2.0})
+		var groove36 = pool36.spawn("groove", Vector3.ZERO, {"life": 2.0})
+		_check(soot36 == null and groove36 != null,
+			"blood off: the brazier soot is skipped and the sand groove stays")
+		pool36.clear_all()
+		pool36.blood_enabled = true
+		var ring36 = pool36.spawn("ring", Vector3.ZERO, {"life": 3.0, "grow": 0.4})
+		_check(ring36 != null and pool36.count_of("ring") == 1,
+			"a rune ring lands on the sand and is counted by kind")
+		pool36.clear_all()
+		_check(pool36.active_count() == 0, "clear_all sweeps the sand clean")
+
+	# ---- live: the gladius hits twice, the traces appear, the dash ghosts
+	if c36 != null and c36.player != null and c36.player.run != null and c36.decals != null:
+		var ply36 = c36.player
+		var run36 = ply36.run
+		var keep_w36: String = str(run36.weapon_id)
+		var live36: Array = []
+		var tries36 := 0
+		while live36.is_empty() and tries36 < 8:
+			live36 = []
+			for e36 in c36.hostiles_of(ply36):
+				if e36 != null and is_instance_valid(e36) and e36.alive:
+					live36.append(e36)
+			if live36.is_empty():
+				c36.spawn_enemy("pit_fighter", false, "", "enemy")
+				await _frames(2)
+			tries36 += 1
+		var foe36 = live36[0] if live36.size() > 0 else null
+		var fwd36: Vector3 = ply36.forward()
+		if foe36 != null:
+			foe36.hp = 1000000.0
+			foe36.spawn_invuln = 0.0
+			foe36.spawn_grace = 0.0
+			foe36.stun_t = 0.0
+			foe36.knock_vel = Vector3.ZERO
+			foe36.position = ply36.position + fwd36 * 1.55
+		run36.weapon_id = "gladius"
+		ply36._set_state("idle")
+		ply36.special_cd = 0.0
+		if ply36.shield != null:
+			ply36.shield.charge_t = 0.0
+			ply36.shield.is_shield_charging = false
+		ply36.aim_point = ply36.position + fwd36 * 1.6
+		c36.decals.clear_all()
+		var sp36b: Dictionary = run36.special()
+		var ha36b: float = float(sp36b["hit_at"])
+		var hp36a: float = foe36.hp if foe36 != null else 0.0
+		ply36._try_special()
+		# the second beat of the gladius is read off the move itself, not guessed
+		var gate36: float = float(ply36._q_late_at)
+		_check(ply36.state == "special" and str(ply36.special_kind) == "legion"
+				and (foe36 == null or is_equal_approx(foe36.hp, hp36a)),
+			"the gladius Q only winds up on the press (kind %s)" % str(ply36.special_kind))
+		ply36.state_t = ha36b * 0.5
+		ply36._special_tick()
+		_check(foe36 == null or is_equal_approx(foe36.hp, hp36a),
+			"nothing is hurt before the point leaves the board")
+		ply36.state_t = ha36b + 0.004
+		ply36._special_tick()
+		var hp36b: float = foe36.hp if foe36 != null else 0.0
+		_check(foe36 == null or hp36b < hp36a,
+			"the thrust lands in the middle of the STRIKE (%.0f points off)" % (hp36a - hp36b))
+		var cross36: int = c36.decals.count_of("cross")
+		_check(c36.decals.count_of("groove") > 0,
+			"and it carves the sand as it passes (%d cross grooves)" % cross36)
+		ply36.state_t = gate36 + 0.004
+		ply36._special_tick()
+		var hp36c: float = foe36.hp if foe36 != null else 0.0
+		_check(foe36 == null or hp36c < hp36b,
+			"the diagonal slash is a second beat, not a second number on the press")
+		_check(c36.decals.count_of("cross") > 0,
+			"the cross stays on the sand for two seconds (%d)" % c36.decals.count_of("cross"))
+		# --- the dash: ghosts on the path and a groove from the sandals
+		ply36._set_state("idle")
+		ply36.dash_cd = 0.0
+		c36.decals.clear_all()
+		var ghosts_before36: int = c36.fx.ghosts.size() if c36.fx != null else 0
+		ply36._try_dash(fwd36)
+		var d36 := 0
+		while d36 < 4:
+			ply36.state_t = 0.02 + 0.065 * float(d36)
+			ply36.position += fwd36 * 0.55
+			ply36._dash_tick(0.08)
+			d36 += 1
+		var ghosts36: int = (c36.fx.ghosts.size() if c36.fx != null else 0) - ghosts_before36
+		_check(ghosts36 >= 2 and c36.decals.count_of("groove") > 0,
+			"the dash leaves golden afterimages and a skid groove (%d ghosts)" % ghosts36)
+		# --- the bash: a ploughed trench along the charge
+		ply36._set_state("idle")
+		c36.decals.clear_all()
+		ply36._bash_from = ply36.position - fwd36 * 1.8
+		ply36._bash_dir = fwd36
+		ply36._bash_trench_done = false
+		ply36._set_state("bash")
+		ply36.state_t = 99.0
+		ply36._bash_tick(0.016)
+		_check(c36.decals.count_of("trench") > 0,
+			"the shield ram ploughs a trench behind it (%d)" % c36.decals.count_of("trench"))
+		# --- a body thrown into the sand leaves a landing print
+		if foe36 != null:
+			c36.decals.clear_all()
+			ply36._on_landing_print(weakref(foe36))
+			_check(c36.decals.count_of("print") > 0 and c36.decals.count_of("ring") > 0,
+				"a thrown body leaves a circular print and dust where it lands")
+		# --- berserk: the column, then the smouldering trail
+		ply36._set_state("idle")
+		ply36.berserk_t = 0.0
+		ply36.fury = 100.0
+		c36.decals.clear_all()
+		ply36._try_berserk()
+		_check(ply36.berserk_t > 0.0 and c36.decals.count_of("crater") > 0,
+			"berserk opens with a column of sparks and cracked sand (%.1f s)" % ply36.berserk_t)
+		c36.decals.clear_all()
+		var bt36 := 0
+		while bt36 < 3:
+			ply36._berserk_trail(0.2)
+			bt36 += 1
+		_check(c36.decals.count_of("print") > 0,
+			"and every stride leaves a smouldering print (%d)" % c36.decals.count_of("print"))
+		ply36.berserk_t = 0.0
+		# --- an ability that is will, not muscle: the ring of authority
+		c36.decals.clear_all()
+		ply36._authority_trace()
+		_check(c36.decals.count_of("ring") >= 2,
+			"an ability rings the sand with gold and drops petals (%d rings)" %
+			c36.decals.count_of("ring"))
+		# --- the blood switch takes the soot with it and brings it back
+		var keep_blood36: bool = bool(Save.get_setting("blood", true))
+		Save.set_setting("blood", false, false)
+		c36.apply_settings()
+		var gated36: bool = not bool(c36.decals.blood_enabled)
+		Save.set_setting("blood", keep_blood36, false)
+		c36.apply_settings()
+		_check(gated36 and bool(c36.decals.blood_enabled),
+			"the soot follows КРОВЬ ВКЛ and comes back with it")
+		# --- the dash pose: an arrow, not a jog
+		var anim36 = ply36.animator
+		var rig36: Dictionary = ply36.rig
+		if anim36 != null and rig36.has("arm_r") and rig36.has("arm_l"):
+			var st36 := {"state": "idle", "state_t": 0.0, "yaw": 0.0,
+				"vel": Vector3.ZERO, "max_speed": 5.0, "windup": 0.14, "recover": 0.18,
+				"combo": 1, "blocking": false, "cast": "", "hp_frac": 1.0, "look": 0.0,
+				"micro_look": false, "special_kind": "whirl"}
+			var k36 := 0
+			while k36 < 20:
+				anim36.update(0.016, st36)
+				k36 += 1
+			var idle_arm36: float = (rig36["arm_r"] as Node3D).rotation_degrees.x
+			st36["state"] = "dash"
+			k36 = 0
+			while k36 < 40:
+				anim36.update(0.016, st36)
+				k36 += 1
+			var dash_arm36: float = (rig36["arm_r"] as Node3D).rotation_degrees.x
+			var dash_arml36: float = (rig36["arm_l"] as Node3D).rotation_degrees.x
+			_check(dash_arm36 > idle_arm36 + 18.0 and dash_arml36 > 25.0,
+				"the dash sweeps both arms back into an arrow (%.0f° / %.0f°)" %
+				[dash_arm36, dash_arml36])
+			_check(anim36._lean.value > deg_to_rad(28.0),
+				"and folds the body low over the lead foot (%.0f°)" %
+				rad_to_deg(anim36._lean.value))
+		ply36._set_state("idle")
+		ply36.attack_buffered = false
+		run36.weapon_id = keep_w36
+		c36.decals.clear_all()
+
 	# --- report
 	print("=== checks: ", checks, " failures: ", failures.size(), " ===")
 	if failures.is_empty():

@@ -110,6 +110,13 @@ const SPECIAL_HIT_AT := 0.245
 ## A shaft cannot be swept in a circle without ending up in the sand: the pole
 ## arms get a lunge-and-cone instead of the turn.
 const SPECIAL_LUNGE_WEAPONS := ["hasta", "trident", "spear", "pike"]
+## Round 36 — рывок это «стрела»: оба крыла отброшены назад, локти сложены,
+## плечи закрыты. Без этой позы бег на 26° вперёд читался как обычный спринт.
+const DASH_ARM := Vector3(58.0, -24.0, -20.0)
+const DASH_FORE := Vector3(-98.0, 0.0, 0.0)
+const DASH_ARM_L := Vector3(46.0, 18.0, 16.0)
+const DASH_FORE_L := Vector3(-104.0, -6.0, 0.0)
+
 const SPECIAL_POSES := {
 	"whirl": {
 		"charge": {"arm": Vector3(-16.0, -44.0, -36.0), "fore": Vector3(-74.0, 0.0, -12.0),
@@ -176,11 +183,13 @@ const SPECIAL_POSES := {
 	"whirl2": {
 		"charge": {"arm": Vector3(6.0, -88.0, 32.0), "fore": Vector3(-66.0, -20.0, 14.0),
 			"twist": -1.95, "lean": -0.12, "lunge": -0.06,
-			"crouch": 0.14, "shift": -0.06, "shield": 0.0,
+			"crouch": 0.18, "shift": -0.06, "shield": 0.0,
 			"arm_l": Vector3(-6.0, -74.0, 28.0), "fore_l": Vector3(-60.0, -16.0, 10.0)},
+		# Round 36: на самом обороте пятки теряют песок — таз поднимается
+		# (crouch уходит в минус), руки вытянуты, а на остановке вес падает.
 		"sweep": {"arm": Vector3(2.0, 84.0, -32.0), "fore": Vector3(-20.0, 14.0, 0.0),
 			"twist": 1.10, "lean": 0.18, "lunge": 0.10,
-			"crouch": -0.02, "shift": 0.08, "shield": 0.0,
+			"crouch": -0.07, "shift": 0.08, "shield": 0.0,
 			"arm_l": Vector3(8.0, 68.0, -26.0), "fore_l": Vector3(-22.0, 12.0, 0.0)},
 		"stop": {"arm": Vector3(18.0, 20.0, 10.0), "fore": Vector3(-78.0, 0.0, -8.0),
 			"twist": 0.0, "lean": 0.20, "lunge": 0.02,
@@ -191,26 +200,52 @@ const SPECIAL_POSES := {
 		"charge": {"arm": Vector3(-128.0, -8.0, 8.0), "fore": Vector3(-34.0, 0.0, 0.0),
 			"twist": -0.30, "lean": -0.20, "lunge": -0.06,
 			"crouch": 0.16, "shift": -0.06, "shield": 0.40},
+		# Round 36: навершие втыкается в песок отвесно, а тело валится на одно
+		# колено — глубокий провал таза и наклон вперёд, а не «присед».
 		"sweep": {"arm": Vector3(64.0, 0.0, 2.0), "fore": Vector3(-8.0, 0.0, 0.0),
-			"twist": 0.18, "lean": 0.46, "lunge": 0.16,
-			"crouch": 0.22, "shift": 0.06, "shield": 0.95},
+			"twist": 0.18, "lean": 0.52, "lunge": 0.18,
+			"crouch": 0.34, "shift": 0.07, "shield": 0.95},
 		"stop": {"arm": Vector3(44.0, 4.0, 6.0), "fore": Vector3(-34.0, 0.0, 0.0),
-			"twist": 0.06, "lean": 0.28, "lunge": 0.04,
-			"crouch": 0.18, "shift": 0.02, "shield": 0.55},
+			"twist": 0.06, "lean": 0.30, "lunge": 0.05,
+			"crouch": 0.26, "shift": 0.02, "shield": 0.55},
 	},
 	"uppercut": {
-		"charge": {"arm": Vector3(48.0, -30.0, 20.0), "fore": Vector3(-120.0, -8.0, 0.0),
-			"twist": -0.52, "lean": -0.06, "lunge": -0.05,
-			"crouch": 0.14, "shift": -0.06, "shield": 0.0,
+		# Round 36: сначала присед с кулаком у самого песка, потом взрыв вверх.
+		"charge": {"arm": Vector3(52.0, -34.0, 22.0), "fore": Vector3(-126.0, -10.0, 0.0),
+			"twist": -0.52, "lean": 0.04, "lunge": -0.05,
+			"crouch": 0.22, "shift": -0.06, "shield": 0.0,
 			"arm_l": Vector3(30.0, -18.0, 12.0), "fore_l": Vector3(-126.0, -8.0, 0.0)},
-		"sweep": {"arm": Vector3(-56.0, 18.0, -14.0), "fore": Vector3(-16.0, 4.0, 0.0),
-			"twist": 0.60, "lean": 0.06, "lunge": 0.14,
-			"crouch": -0.06, "shift": 0.06, "shield": 0.0,
+		"sweep": {"arm": Vector3(-62.0, 20.0, -14.0), "fore": Vector3(-12.0, 4.0, 0.0),
+			"twist": 0.66, "lean": 0.02, "lunge": 0.14,
+			"crouch": -0.11, "shift": 0.06, "shield": 0.0,
 			"arm_l": Vector3(24.0, -26.0, 14.0), "fore_l": Vector3(-124.0, -8.0, 0.0)},
 		"stop": {"arm": Vector3(-40.0, 10.0, -8.0), "fore": Vector3(-40.0, 0.0, 0.0),
 			"twist": 0.30, "lean": -0.04, "lunge": 0.04,
 			"crouch": 0.04, "shift": 0.02, "shield": 0.0,
 			"arm_l": Vector3(22.0, -22.0, 12.0), "fore_l": Vector3(-120.0, -8.0, 0.0)},
+	},
+	# Round 36 — гладиус. Поза «за доской»: на замахе щит вынесен вперёд и
+	# закрывает корпус целиком, клинок уходит за доску; на ударе рука
+	# выстреливает из-за щита, а остановка — низкая стойка с косым росчерком.
+	"legion": {
+		"charge": {"arm": Vector3(36.0, -48.0, 16.0), "fore": Vector3(-98.0, -12.0, 6.0),
+			"twist": -0.55, "lean": 0.13, "lunge": 0.05,
+			"crouch": 0.12, "shift": -0.05, "shield": 1.0,
+			"arm_l": Vector3(20.0, 8.0, -10.0), "fore_l": Vector3(-106.0, 0.0, 0.0),
+			"board": Vector3(-0.02, 0.10, 0.12), "board_yaw": 4.0, "board_pitch": -6.0,
+			"board_follow": 0.95},
+		"sweep": {"arm": Vector3(-74.0, 8.0, 0.0), "fore": Vector3(-6.0, 0.0, 0.0),
+			"twist": 0.30, "lean": 0.30, "lunge": 0.30,
+			"crouch": -0.02, "shift": 0.10, "shield": 1.0,
+			"arm_l": Vector3(16.0, 10.0, -8.0), "fore_l": Vector3(-98.0, 0.0, 0.0),
+			"board": Vector3(-0.02, 0.06, 0.08), "board_yaw": 2.0, "board_pitch": -2.0,
+			"board_follow": 0.80},
+		"stop": {"arm": Vector3(-16.0, -54.0, -24.0), "fore": Vector3(-52.0, -10.0, 0.0),
+			"twist": 0.64, "lean": 0.08, "lunge": 0.04,
+			"crouch": 0.15, "shift": 0.04, "shield": 0.55,
+			"arm_l": Vector3(14.0, 6.0, 4.0), "fore_l": Vector3(-100.0, -6.0, 0.0),
+			"board": Vector3(0.10, 0.0, -0.02), "board_yaw": 10.0, "board_pitch": -2.0,
+			"board_follow": 0.40},
 	},
 	"lunge": {
 		"charge": {"arm": Vector3(58.0, -12.0, 10.0), "fore": Vector3(-110.0, 0.0, 0.0),
@@ -876,7 +911,9 @@ func update(delta: float, s: Dictionary) -> void:
 	_lean.target = deg_to_rad(lean_deg)
 	if state == "dash":
 		_dash.target = 1.0
-		_lean.target = deg_to_rad(26.0)
+		# Round 36: рывок — это низкий наклон, а не бег: тело на 32° вперёд,
+		# голова ниже плеч, силуэт вытянут по траектории.
+		_lean.target = deg_to_rad(32.0)
 	else:
 		_dash.target = 0.0
 	_dash.step(delta)
@@ -1285,6 +1322,11 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 	if _block_pose_owned(attack):
 		arm_r_deg = arm_r_deg.lerp(Rig.BLOCK_RIGHT_ARM, _block)
 		fore_r_deg = fore_r_deg.lerp(Rig.BLOCK_RIGHT_FORE, _block)
+	# Round 36: рывок отбрасывает оба крыла назад — руки не болтаются на бегу
+	var dash_k: float = clampf(_dash.value, 0.0, 1.0)
+	if dash_k > 0.01:
+		arm_r_deg = arm_r_deg.lerp(DASH_ARM, dash_k)
+		fore_r_deg = fore_r_deg.lerp(DASH_FORE, dash_k)
 	if _arm_r != null:
 		_arm_r.rotation_degrees = arm_r_deg + Vector3(_twist.value * -12.0, 0.0, -_twist.value * 8.0)
 	if _fore_r != null:
@@ -1336,6 +1378,9 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 		# opposite arm to the leg on the same side: a real contralateral swing
 		la += Vector3(pump * 16.0, -pump * 3.0, -pump * 6.0)
 		lf += Vector3(-absf(pump) * 12.0, 0.0, 0.0)
+	if dash_k > 0.01:
+		la = la.lerp(DASH_ARM_L, dash_k)
+		lf = lf.lerp(DASH_FORE_L, dash_k)
 	if _arm_l != null:
 		_arm_l.rotation_degrees = la + Vector3(0.0, 0.0, -_twist.value * 10.0)
 	if _fore_l != null:

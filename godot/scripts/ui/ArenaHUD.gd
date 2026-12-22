@@ -264,6 +264,7 @@ const SPECIAL_ICONS := {
 	"hangman_whirl": "special",
 	"seismic_slam": "shove",
 	"uppercut": "attack",
+	"legion_thrust": "counterattack",
 	"shield_bash": "block",
 	"whirl_edge": "special",
 	"spear_sweep": "counterattack",

@@ -148,7 +148,7 @@ const WEAPONS := [
 		"grip": {"pitch": 0.0, "yaw": 0.0, "roll": 0.0},
 		"combo": {"windup": 0.10, "strike": 0.06, "hold": 0.18, "window": 0.35, "return": 0.22},
 		"trail": {"color": "fff3c4", "length": 0.95, "life": 0.16},
-		"special": "shield_bash",
+		"special": "legion_thrust",
 		"sfx": {"swing": "swing_light", "hit": "hit_slash"},
 	},
 	{
@@ -217,12 +217,16 @@ const WEAPONS := [
 const SPECIAL_TIMELINES := {
 	"whirl": {"charge": 0.16, "strike": 0.17, "recover": 0.22},
 	"lunge": {"charge": 0.16, "strike": 0.17, "recover": 0.22},
-	"hook": {"charge": 0.18, "strike": 0.14, "recover": 0.24},
-	"charge": {"charge": 0.14, "strike": 0.12, "recover": 0.20},
-	"net": {"charge": 0.16, "strike": 0.18, "recover": 0.22},
-	"whirl2": {"charge": 0.20, "strike": 0.36, "recover": 0.26},
-	"slam": {"charge": 0.22, "strike": 0.12, "recover": 0.30},
-	"uppercut": {"charge": 0.10, "strike": 0.10, "recover": 0.18},
+	# Round 36 — у каждого Q свой ритм из брифа: замах всегда короче удара, а
+	# «остановка» (recover) длиннее у тяжёлого оружия. Урон встаёт в середину
+	# strike, поэтому один и тот же набор чисел кормит и анимацию, и бой.
+	"legion": {"charge": 0.10, "strike": 0.14, "recover": 0.18},
+	"hook": {"charge": 0.14, "strike": 0.11, "recover": 0.20},
+	"charge": {"charge": 0.12, "strike": 0.14, "recover": 0.20},
+	"net": {"charge": 0.10, "strike": 0.10, "recover": 0.22},
+	"whirl2": {"charge": 0.20, "strike": 0.36, "recover": 0.30},
+	"slam": {"charge": 0.22, "strike": 0.10, "recover": 0.30},
+	"uppercut": {"charge": 0.08, "strike": 0.09, "recover": 0.16},
 }
 
 const SPECIALS := {
@@ -308,6 +312,21 @@ const SPECIALS := {
 		"stun": 0.4, "knock": 10.0,
 		"ring": "ffd98a", "trail": "ffd27a",
 		"sfx": {"cast": "brazier_burn", "hit": "hit_slash"},
+	},
+	# Round 36 — гладиус больше не бьёт щитом: у него свой двойной приём.
+	# Первый такт — узкий выпад из-за щита, второй — мгновенный косой росчерк.
+	"legion_thrust": {
+		"kind": "legion",
+		"name": {"ru": "Выпад легионера", "en": "Legionary Thrust"},
+		"desc": {
+			"ru": "Шаг за щитом, прямой укол из-за доски и сразу косой росчерк сбоку: два такта, крест на песке.",
+			"en": "A step behind the board, a straight thrust past it and an instant diagonal slash: two beats, a cross in the sand.",
+		},
+		"cooldown": 7.0, "damage": 15.0, "arc": 34.0, "range": 3.0,
+		"stun": 0.45, "knock": 5.0, "dash": 0.55, "pierce_block": true,
+		"second_damage": 13.0, "second_arc": 110.0, "second_range": 2.6,
+		"ring": "ffd98a", "trail": "fff3c4",
+		"sfx": {"cast": "swing_light", "hit": "hit_slash"},
 	},
 	"shield_bash": {
 		"kind": "whirl",
