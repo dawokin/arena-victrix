@@ -35,7 +35,7 @@ var scars: Array = []
 ## below the hazard zones (0.030). `SmokeTest` compares both tables and fails on
 ## drift, so they cannot diverge silently.
 const Y_BLOOD := 0.0272
-const Y_SCAR := 0.0276
+const Y_SCAR := 0.0278
 const Y_GLOW := 0.0280
 const Y_NET := 0.0284
 const Y_SHADOW := 0.0325
