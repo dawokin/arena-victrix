@@ -78,6 +78,13 @@ python3 godot/tools/fix_music_imports.py godot
 `project.godot` → `[autoload]` → `Music="*res://scripts/core/MusicManager.gd"`
 (после `SFXManager`, до `App`).
 
+* **Библиотека = папка + манифест.** `scan_library()` читает имена из
+  `res://assets/audio/music` (снимая суффиксы `.ogg.import` и `.ogg.remap` —
+  в собранной игре `DirAccess` показывает только ремап). Если каталог пуст
+  (PCK/веб/урезанная сборка), библиотека строится из `MusicManager.MANIFEST`
+  — 19 имён, сверяются с папкой отдельной проверкой смоук-теста. Без этого
+  в экспорте библиотека была пустой, `pick_track()` возвращал `""`,
+  `play_state()` молча ничего не играл — арена оставалась без музыки.
 * **Два `AudioStreamPlayer` на шине `Music`** + третий для стингеров. Смена
   состояния = `Tween`-кроссфейд **1.25 с** (EASE_IN_OUT): уходящий уводится в
   −60 дБ и останавливается, приходящий поднимается до −7 дБ (темы) / −4 дБ
@@ -93,6 +100,19 @@ python3 godot/tools/fix_music_imports.py godot
 * **Web/HTML5 (Яндекс Игры)**: браузер не даёт запустить звук без жеста
   пользователя. На web первый запрос состояния ставится в очередь и
   проигрывается по первому клику/нажатию клавиши (`unlock_audio`), а не теряется.
+* **Сторож кроссфейда.** После старта трека через `FADE + 0.15 с` проверяется,
+  что приходящий голос реально поднялся: если его громкость осталась у
+  `-60 dB` (твин убит сменой сцены, паузой или вторым треком в том же кадре),
+  он поднимается до целевой вручную. Плюс `ensure_audible()` на первом
+  вводе и на таймере после загрузки.
+* **Диагностика в консоли** (временно): `[MUSIC] library states=[…]
+  stingers=1 source=disk`, `[MUSIC] bus 'Music' -3.10 dB, bed -7.0 dB, fade
+  1.25 s`, и строка на каждую смену: `[MUSIC] state=COMBAT track=… bus_db=…
+  bed_target=-7.0 played=true loop=true`. Отказ («boss bed still holds»,
+  «NO TRACK for this state») тоже печатается, а не проглатывается.
+* **`force` в арене.** `Arena._ready()` и боссовая волна просят состояние с
+  `force: true`: иначе после забега, закончившегося на `BOSS`, боевая тема не
+  встала бы (защита «boss не перебивать»), и новая арена играла бы чужую тему.
 * `set_ducked(true)` приглушает тему на 9 дБ, когда открыта пауза.
 * Пауза игры не мешает музыке (`process_mode = ALWAYS` у менеджера и плееров).
 
@@ -156,3 +176,18 @@ phase: music
 Кроссфейд проверяется на сгенерированных в самом тесте WAV-потоках, поэтому
 тест не зависит от наличия файлов и проверяет именно механику менеджера.
 Ротацию и сопоставление — на реальных 19 треках.
+
+Фаза `audio-live` (раунд 33) проверяет то, что видит игрок:
+
+```
+phase: audio-live
+  ok   the music manifest matches the folder exactly (19 files)
+  ok   the manifest alone covers every state []
+  ok   entering the arena requests the COMBAT bed (state=COMBAT)
+  ok   the combat bed has a stream
+  ok   the combat bed is playing
+  ok   the bed faded up to -7.0 dB (floor -60)
+  ok   a boss wave switches the bed to BOSS
+  ok   the boss bed is not overridden without force
+  ok   the next arena forces COMBAT back over a stale boss bed
+```

@@ -660,7 +660,11 @@ func die() -> void:
 		arc_health.visible = false
 	if arc_stamina != null:
 		arc_stamina.visible = false
-	SFXManager.play_at("hit_backstab", position + Vector3(0, 1.0, 0), -3.0, 0.94)
+	# своя смерть — плоским голосом (камера в ~20 м, 3D-голос там глохнет)
+	if is_player:
+		SFXManager.play_front("hit_backstab", -3.0, 0.94)
+	else:
+		SFXManager.play_at("hit_backstab", position + Vector3(0, 1.0, 0), -3.0, 0.94)
 	died.emit(self)
 	if arena != null and arena.has_method("on_fighter_died"):
 		arena.on_fighter_died(self)

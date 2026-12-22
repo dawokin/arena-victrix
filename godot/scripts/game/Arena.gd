@@ -128,7 +128,9 @@ func _ready() -> void:
 	hud.arena = self
 	add_child(hud)
 	director.begin()
-	Music.play_state("COMBAT", {"loc": str(run.loc_id)})
+	# force: прошлый забег мог закончиться на BOSS, и «боевая» тема без force
+	# просто не встала бы — арена осталась бы с чужой музыкой (или без неё).
+	Music.play_state("COMBAT", {"loc": str(run.loc_id), "force": true})
 
 
 func _build_world() -> void:
@@ -946,7 +948,7 @@ func on_wave_cleared(cleared: int) -> void:
 		crowd.set_excite(1.0)
 	SFXManager.play_at("crowd_cheer", Vector3.ZERO, -4.0, 1.0)
 	_crowd_roar_t = 6.0
-	Music.play_state("INTERMISSION", {"loc": str(run.loc_id)})
+	Music.play_state("INTERMISSION", {"loc": str(run.loc_id), "force": true})
 	if training_mode:
 		return
 	if cleared >= int(run.loc["goal_wave"]):

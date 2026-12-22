@@ -17,6 +17,33 @@ extends Node
 ## click/key press.
 
 const MUSIC_DIR := "res://assets/audio/music"
+
+## Манифест саундтрека. Каталог в PCK (экспорт, web, Android) не отдаёт сырые
+## .ogg — DirAccess видит только ремапы, а иногда и вовсе ничего. Без этого
+## списка библиотека в собранной игре пустая: play_state молча ничего не играет,
+## и арена остаётся без музыки. Манифест сверяется с папкой в смоук-тесте.
+const MANIFEST := [
+	"Arena Defeat Stinger.ogg",
+	"Arena Victory Fanfare.ogg",
+	"Arena Victrix Boss.ogg",
+	"Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg",
+	"Arena Victrix Combat.ogg",
+	"Arena Victrix Prelude.ogg",
+	"Barbarian Warlord Boss.ogg",
+	"Boss Intro Stinger.ogg",
+	"Desert Warlord Boss.ogg",
+	"Exotic Beast Hunt.ogg",
+	"Final Colossus Boss.ogg",
+	"Imperial Palace Duel.ogg",
+	"Noble Roman Hero.ogg",
+	"Nocturnal Ancient Ruins.ogg",
+	"Nordic Frost Boss.ogg",
+	"Roman Catacombs.ogg",
+	"Roman Naval Battle.ogg",
+	"Tavern Mud-Pit Brawl.ogg",
+	"Training Courtyard.ogg",
+]
+
 const FADE := 1.25           # crossfade seconds (1.0 - 1.5 as specified)
 const BED_DB := -7.0         # beds sit under the SFX
 const JINGLE_DB := -4.0
@@ -126,6 +153,9 @@ var _sfx_bus: int = -1
 var _unlocked: bool = true
 var _pending: Dictionary = {}
 var _override: Dictionary = {}       # tests only
+var _manifest_used: bool = false
+## Диагностика: `[MUSIC] ...` на каждую смену трека (временно, как просили).
+var debug_log: bool = true
 
 
 func _ready() -> void:
@@ -156,6 +186,41 @@ func _ready() -> void:
 	call_deferred("play_state", MENU, {"silent_ok": true, "force": true})
 	var guard := get_tree().create_timer(FADE + 1.0)
 	guard.timeout.connect(ensure_audible)
+	report_library()
+
+
+func _log(msg: String) -> void:
+	if debug_log:
+		print("[MUSIC] " + msg)
+
+
+## Что легло в библиотеку и на какой громкости играют шина и голоса.
+func report_library() -> void:
+	var states: Array = _library.keys()
+	states.sort()
+	var counts: Array = []
+	for s in states:
+		counts.append("%s=%d" % [str(s), (counts_for(s) as Array).size()])
+	print("[MUSIC] library states=%s stingers=%d source=%s" % [
+		str(counts), _stingers.size(), "manifest" if _manifest_used else "disk",
+	])
+	print("[MUSIC] bus 'Music' %.2f dB, bed %.1f dB, fade %.2f s, state=%s track=%s" % [
+		AudioServer.get_bus_volume_db(_music_bus) if _music_bus >= 0 else -80.0,
+		BED_DB, FADE, _state, _track.get_file(),
+	])
+
+
+## Сколько треков лежит в состоянии (учитывая локальные бакеты).
+func counts_for(state: String) -> Array:
+	var out: Array = []
+	if not _library.has(state):
+		return out
+	var bucket: Dictionary = _library[state]
+	for key in bucket.keys():
+		for p in bucket[key]:
+			if not out.has(p):
+				out.append(p)
+	return out
 
 
 func _input(event: InputEvent) -> void:
@@ -281,18 +346,33 @@ func set_ducked(on: bool) -> void:
 func scan_library() -> Dictionary:
 	_library = {}
 	_stingers = []
+	_manifest_used = false
 	if not _override.is_empty():
 		_library = _override.duplicate(true)
 		return _library
 	var files: PackedStringArray = []
 	if DirAccess.dir_exists_absolute(MUSIC_DIR):
 		files = DirAccess.get_files_at(MUSIC_DIR)
+	# Имя файла в каталоге: в редакторе это «X.ogg» (+ «X.ogg.import»), в
+	# собранной игре — только ремап «X.ogg.remap». Снимаем оба суффикса.
+	var names: Array = []
 	for raw in files:
 		var f := str(raw)
+		if f.ends_with(".remap"):
+			f = f.substr(0, f.length() - 6)
 		if f.ends_with(".import"):
 			f = f.substr(0, f.length() - 7)
 		if not f.to_lower().ends_with(".ogg"):
 			continue
+		if not names.has(f):
+			names.append(f)
+	if names.is_empty():
+		# каталог недоступен (PCK, web, урезанная сборка) — берём манифест:
+		# load() сам разрешит путь через ремап импортированного ресурса.
+		_manifest_used = true
+		names = MANIFEST.duplicate()
+	for raw_name in names:
+		var f := str(raw_name)
 		var path := MUSIC_DIR + "/" + f
 		var state := classify(f)
 		if state == "":
@@ -467,15 +547,21 @@ func play_state(state: String, opts: Dictionary = {}) -> void:
 	var loc := str(opts.get("loc", ""))
 	# a boss theme is only interrupted by a jingle or a force
 	if _state == BOSS and state == COMBAT and not force:
+		_log("play_state %s ignored: boss bed still holds (pass force to override)" % state)
 		return
 	if _state == BOSS and state == INTERMISSION and not force:
+		_log("play_state %s ignored: boss bed still holds" % state)
 		return
 	if state == _state and not force and not _players.is_empty() and _players[_active].playing:
+		_log("play_state %s: already playing %s" % [state, _track.get_file()])
 		return
 	var path: Variant = pick_track(state, loc)
 	if path == null or (path is String and str(path) == ""):
 		# no track on disk for this state: keep whatever is playing but record
 		# the intent, so dropping files in later "just works" on the next run
+		_log("play_state %s (loc=%s): NO TRACK for this state — library has %d states, source=%s" % [
+			state, loc, _library.size(), "manifest" if _manifest_used else "disk",
+		])
 		_state = state
 		return
 	if path is String and str(path) == _track and not force:
@@ -494,14 +580,27 @@ func _start_track(entry: Variant, state: String) -> void:
 	else:
 		stream = load(str(entry))
 	if stream == null:
+		_log("_start_track %s: stream failed to load (%s)" % [state, str(entry)])
 		return
 	set_loop(stream, not JINGLES.has(state))
+	var target_db: float = JINGLE_DB if JINGLES.has(state) else BED_DB + (DUCK_DB if _ducked else 0.0)
 	var incoming: AudioStreamPlayer = _players[1 - _active]
 	var outgoing: AudioStreamPlayer = _players[_active]
 	incoming.stream = stream
 	incoming.volume_db = SILENT_DB
 	incoming.play()
-	_tween_volume(incoming, JINGLE_DB if JINGLES.has(state) else BED_DB + (DUCK_DB if _ducked else 0.0), FADE)
+	_tween_volume(incoming, target_db, FADE)
+	_log("state=%s track=%s bus_db=%.2f bed_target=%.1f played=%s loop=%s" % [
+		state, str(entry).get_file(), AudioServer.get_bus_volume_db(_music_bus) if _music_bus >= 0 else -80.0,
+		target_db, str(incoming.playing), str(stream is AudioStreamOggVorbis and (stream as AudioStreamOggVorbis).loop),
+	])
+	# сторож кроссфейда: если твин убит (смена сцены, пауза, второй трек в том
+	# же кадре) голос остаётся у −60 дБ — играет, но не слышен. Поднимаем вручную.
+	var watchdog := get_tree().create_timer(FADE + 0.15)
+	watchdog.timeout.connect(func():
+		if incoming == _players[_active] and incoming.playing and incoming.volume_db <= SILENT_DB + 3.0:
+			incoming.volume_db = target_db
+			_log("watchdog: %s lifted %.1f -> %.1f dB" % [state, SILENT_DB, target_db]))
 	if outgoing.playing:
 		_tween_volume(outgoing, SILENT_DB, FADE)
 		var stopper := get_tree().create_timer(FADE + 0.05)
@@ -550,6 +649,7 @@ func ensure_audible() -> bool:
 	if not p.playing:
 		p.play()
 	p.volume_db = JINGLE_DB if JINGLES.has(_state) else BED_DB
+	_log("ensure_audible: %s restarted at %.1f dB" % [_state, p.volume_db])
 	return true
 
 
@@ -614,3 +714,19 @@ func debug_active_player() -> AudioStreamPlayer:
 
 func debug_players() -> Array:
 	return _players
+
+
+func debug_manifest_used() -> bool:
+	return _manifest_used
+
+
+func debug_bed_db() -> float:
+	return BED_DB
+
+
+func debug_silent_db() -> float:
+	return SILENT_DB
+
+
+func debug_fade() -> float:
+	return FADE

@@ -5,17 +5,26 @@ extends Node
 ##   (никакой нарезки, никаких slices/): swing_light, swing_heavy, hit_slash,
 ##   hit_pierce, hit_blunt, net_grapple, shield_block, parry_perfect,
 ##   hit_backstab, berserk_dash, brazier_burn, crowd_cheer, ui_economy.
-## * Пул из 14 голосов: 6 x AudioStreamPlayer (интерфейс, настройки, экономика)
-##   и 8 x AudioStreamPlayer3D (арена: удары, щиты, сети, жаровни).
+## * Пул из 16 голосов:
+##     6 x AudioStreamPlayer       — интерфейс, настройки, экономика;
+##     4 x AudioStreamPlayer       — «фронт»: собственные удары/замахи игрока,
+##                                   всегда плоские, всегда на шине SFX;
+##     6 x AudioStreamPlayer3D     — арена: чужие удары, щиты, сети, жаровни.
 ## * Каждый триггер слегка рандомизирует высоту тона: randf_range(0.94, 1.06).
-## * Громкость шины SFX берётся из настройки «Звуки» (SaveManager: "volume").
+## * Громкость шины SFX берётся из настройки «Звуки» (SaveManager: "volume")
+##   и всегда проходит через linear_to_db(clamp(v, 0, 1)).
 ## * Все 13 потоков проигрываются с loop=false (см. tools/fix_sfx_imports.py).
 ##
 ## Публичный API:
 ##   SFXManager.play(id, db, pitch)            — плоский звук (UI/фолбэк)
 ##   SFXManager.play_ui(id, db, pitch)         — интерфейс, вне арены
+##   SFXManager.play_front(id, db, pitch)      — свои удары игрока (плоский, SFX)
 ##   SFXManager.play_at(id, pos, db, pitch)    — 3D-позиция в арене
 ##   SFXManager.weapon_sw[a-z]+*(...)          — см. таблицы оружия ниже
+##
+## Отладка (временно включена, см. требования к диагностике):
+##   [SFX] library ... / [SFX] play_* ... — каждая строка начинается с [SFX].
+##   SFXManager.debug_log = false выключает поток логов, бюджет LOG_LIMIT строк.
 
 const SFX_DIR := "res://assets/audio/sfx"
 
@@ -35,10 +44,11 @@ const TRACKS := [
 	"ui_economy",
 ]
 
-## 6 + 8 = 14 голосов: требование 12–16 выполнено.
+## 6 (UI) + 4 (фронт игрока) + 6 (арена) = 16 голосов: окно 12–16 соблюдено.
 const UI_VOICES := 6
-const WORLD_VOICES := 8
-const POOL_SIZE := UI_VOICES + WORLD_VOICES
+const FRONT_VOICES := 4
+const WORLD_VOICES := 6
+const POOL_SIZE := UI_VOICES + FRONT_VOICES + WORLD_VOICES
 
 const PITCH_LOW := 0.94
 const PITCH_HIGH := 1.06
@@ -46,9 +56,15 @@ const PITCH_HIGH := 1.06
 ## Одинаковый звук в одном кадре (мультиудар) не должен складываться в кашу.
 const DEBOUNCE_MS := 28
 
-## Арена примерно 40 м в поперечнике: слышно по всему полю, но с затуханием.
-const WORLD_UNIT_SIZE := 7.0
-const WORLD_MAX_DISTANCE := 48.0
+## Арена примерно 40 м в поперечнике, а камера стоит в ~20 м от бойца
+## (высота 16.5 м, наклон 54°). При unit_size = 7 затухание съедало ~12 дБ,
+## а фильтр расстояния (по умолчанию −24 дБ / 5 кГц) глушил удар в кашу.
+## Отсюда: широкий unit_size, длинная дистанция и отключённый low-pass.
+const WORLD_UNIT_SIZE := 18.0
+const WORLD_MAX_DISTANCE := 120.0
+
+## Отладочный поток [SFX] в консоль — временно включён (диагностика).
+const LOG_LIMIT := 240
 
 # ---- словари оружия ------------------------------------------------------
 # Лёгкие/средние замахи: гладиус, фальката, хаста, тризубец.
@@ -136,12 +152,20 @@ const TRIGGERS := [
 ]
 
 var _ui_pool: Array[AudioStreamPlayer] = []
+var _front_pool: Array[AudioStreamPlayer] = []
 var _world_pool: Array[AudioStreamPlayer3D] = []
 var _world_root: Node3D = null
 var _ui_next: int = 0
+var _front_next: int = 0
 var _world_next: int = 0
 var _cache: Dictionary = {}
 var _recent: Dictionary = {}
+
+## Диагностика: `true` — каждая строка в консоли начинается с [SFX].
+var debug_log: bool = true
+var _log_count: int = 0
+var _log_muted: bool = false
+var _last_missing: Array = []
 
 
 func _ready() -> void:
@@ -150,6 +174,37 @@ func _ready() -> void:
 	_build_pool()
 	_load_library()
 	apply_volume()
+	report_library()
+
+
+# --------------------------------------------------------------- диагностика
+
+## Одна строка [SFX] в консоль. После LOG_LIMIT строк поток замолкает и
+## печатает единственное предупреждение — консоль остаётся читаемой.
+func _log(msg: String) -> void:
+	if not debug_log:
+		return
+	if _log_count >= LOG_LIMIT:
+		if not _log_muted:
+			_log_muted = true
+			print("[SFX] logging stopped after %d lines (SFXManager.debug_log = false to silence)" % LOG_LIMIT)
+		return
+	_log_count += 1
+	print("[SFX] " + msg)
+
+
+## Итог загрузки: сколько потоков легло, какие пути не открылись, что с шиной.
+func report_library() -> void:
+	var bus_idx := AudioServer.get_bus_index("SFX")
+	var bus_db := AudioServer.get_bus_volume_db(bus_idx) if bus_idx >= 0 else -80.0
+	var route := AudioServer.get_bus_send(bus_idx) if bus_idx >= 0 else "?"
+	print("[SFX] library %d/%d streams, missing=%s" % [_cache.size(), TRACKS.size(), str(_last_missing)])
+	print("[SFX] bus 'SFX' -> %s, %.2f dB (slider %.0f%%), muted=%s" % [
+		route, bus_db, volume_percent(), str(AudioServer.is_bus_mute(bus_idx)) if bus_idx >= 0 else "?",
+	])
+	print("[SFX] pool: %d ui + %d front + %d world, unit_size=%.1f, max_distance=%.1f" % [
+		_ui_pool.size(), _front_pool.size(), _world_pool.size(), WORLD_UNIT_SIZE, WORLD_MAX_DISTANCE,
+	])
 
 
 # ------------------------------------------------------------------ шины
@@ -168,16 +223,30 @@ func ensure_buses() -> void:
 
 
 ## Громкость шины SFX = ползунок «Звуки» в настройках (SaveManager: "volume").
+## Старые сохранения держали ползунок как долю 0..1: `0.8` читалось как 0.8 %
+## и шина уходила в −42 дБ (удары «не звучат», музыка при этом жила, потому что
+## MusicManager такую долю уже санировал). Теперь правило одно на оба микшера.
 func apply_volume() -> void:
 	var bus_idx := AudioServer.get_bus_index("SFX")
 	if bus_idx < 0:
+		_log("apply_volume: bus 'SFX' not found, volumes left untouched")
 		return
-	var v: float = clampf(float(Save.get_setting("volume", 80)) / 100.0, 0.0, 1.0)
+	var percent: float = sanitise_volume(Save.get_setting("volume", 80))
+	var v: float = clampf(percent / 100.0, 0.0, 1.0)
 	AudioServer.set_bus_volume_db(bus_idx, -80.0 if v <= 0.001 else linear_to_db(v))
+	_log("apply_volume: slider %.0f%% -> %.2f dB" % [percent, AudioServer.get_bus_volume_db(bus_idx)])
+
+
+## Доля 0..1 из старых сохранений читается как проценты; 0 — это 0.
+static func sanitise_volume(raw: Variant) -> float:
+	var v := float(raw)
+	if v > 0.0 and v <= 1.001:
+		v *= 100.0
+	return clampf(v, 0.0, 100.0)
 
 
 func volume_percent() -> float:
-	return clampf(float(Save.get_setting("volume", 80)), 0.0, 100.0)
+	return sanitise_volume(Save.get_setting("volume", 80))
 
 
 func bus_volume_db() -> float:
@@ -198,6 +267,14 @@ func _build_pool() -> void:
 		p.bus = "SFX"
 		add_child(p)
 		_ui_pool.append(p)
+	# «фронт»: собственные удары игрока. Плоские голоса — их не съедает
+	# расстояние до камеры (объектив стоит в ~20 м от бойца).
+	for i in FRONT_VOICES:
+		var f := AudioStreamPlayer.new()
+		f.name = "FrontVoice" + str(i)
+		f.bus = "SFX"
+		add_child(f)
+		_front_pool.append(f)
 	_world_root = Node3D.new()
 	_world_root.name = "WorldVoices"
 	add_child(_world_root)
@@ -208,16 +285,21 @@ func _build_pool() -> void:
 		w.unit_size = WORLD_UNIT_SIZE
 		w.max_distance = WORLD_MAX_DISTANCE
 		w.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+		# фильтр расстояния по умолчанию глушит дальний звук на −24 дБ с 5 кГц:
+		# удар превращался в шорох. Нам нужна только громкость, не тембр.
+		w.attenuation_filter_db = 0.0
 		_world_root.add_child(w)
 		_world_pool.append(w)
 
 
 func _load_library() -> void:
 	_cache.clear()
+	_last_missing.clear()
 	for id in TRACKS:
 		var path := "%s/%s.ogg" % [SFX_DIR, id]
 		var stream: AudioStream = load(path)
 		if stream == null:
+			_last_missing.append(path)
 			push_warning("SFXManager: missing stream " + path)
 			continue
 		if stream is AudioStreamOggVorbis:
@@ -308,8 +390,10 @@ func play_ui(id: String, volume_db: float = 0.0, pitch: float = 1.0) -> void:
 	var key := _resolve(id)
 	var stream: Variant = _cache.get(key, null)
 	if stream == null or _ui_pool.is_empty():
+		_log("play_ui %s: DROPPED (stream=%s, pool=%d)" % [id, str(stream != null), _ui_pool.size()])
 		return
 	if _debounced(key, Vector3.ZERO):
+		_log("play_ui %s: debounced" % key)
 		return
 	var p := _ui_pool[_ui_next]
 	_ui_next = (_ui_next + 1) % UI_VOICES
@@ -317,6 +401,32 @@ func play_ui(id: String, volume_db: float = 0.0, pitch: float = 1.0) -> void:
 	p.volume_db = volume_db
 	p.pitch_scale = _roll_pitch(pitch)
 	p.play()
+	_log("play_ui %s @ %.1f dB (ui voice %d of %d)" % [key, volume_db, _ui_next, UI_VOICES])
+
+
+## «Фронт»: собственные удары и замахи игрока. Плоский голос на шине SFX —
+## расстояние до камеры (объектив в ~20 м) и её наклон 54° на него не влияют.
+## Именно эти звуки игрок обязан слышать в момент контакта.
+func play_front(id: String, volume_db: float = 0.0, pitch: float = 1.0) -> void:
+	var key := _resolve(id)
+	var stream: Variant = _cache.get(key, null)
+	if stream == null:
+		_log("play_front %s: DROPPED (no stream)" % id)
+		play_at(id, Vector3.ZERO, volume_db, pitch)
+		return
+	if _front_pool.is_empty():
+		play_ui(id, volume_db, pitch)
+		return
+	if _debounced(key, Vector3.ZERO):
+		_log("play_front %s: debounced" % key)
+		return
+	var p := _front_pool[_front_next]
+	_front_next = (_front_next + 1) % FRONT_VOICES
+	p.stream = stream as AudioStream
+	p.volume_db = volume_db
+	p.pitch_scale = _roll_pitch(pitch)
+	p.play()
+	_log("play_front %s @ %.1f dB (front voice %d of %d)" % [key, volume_db, _front_next, FRONT_VOICES])
 
 
 ## Позиционный звук: голос ставится в точку арены и затухает по расстоянию.
@@ -324,9 +434,11 @@ func play_at(id: String, position: Vector3, volume_db: float = 0.0, pitch: float
 	var key := _resolve(id)
 	var stream: Variant = _cache.get(key, null)
 	if stream == null or _world_pool.is_empty():
+		_log("play_at %s: fallback to ui (stream=%s, world_pool=%d)" % [id, str(stream != null), _world_pool.size()])
 		play_ui(id, volume_db, pitch)
 		return
 	if _debounced(key, position):
+		_log("play_at %s @ %s: debounced" % [key, str(position.snapped(Vector3(0.1, 0.1, 0.1)))])
 		return
 	var w := _next_world_voice()
 	w.stream = stream as AudioStream
@@ -334,6 +446,9 @@ func play_at(id: String, position: Vector3, volume_db: float = 0.0, pitch: float
 	w.volume_db = volume_db
 	w.pitch_scale = _roll_pitch(pitch)
 	w.play()
+	_log("play_at %s @ %s %.1f dB (world voice playing=%s)" % [
+		key, str(position.snapped(Vector3(0.1, 0.1, 0.1))), volume_db, str(w.playing),
+	])
 
 
 ## Замах игрока/врага в точке бойца.
@@ -406,9 +521,33 @@ func debug_ui_pool() -> Array[AudioStreamPlayer]:
 	return _ui_pool
 
 
+func debug_front_pool() -> Array[AudioStreamPlayer]:
+	return _front_pool
+
+
 func debug_world_pool() -> Array[AudioStreamPlayer3D]:
 	return _world_pool
 
 
 func debug_streams() -> Dictionary:
 	return _cache
+
+
+func debug_missing() -> Array:
+	return _last_missing.duplicate()
+
+
+## Линейное усиление модели INVERSE_DISTANCE на расстоянии d: unit_size/(unit+d).
+## Помогает проверить, что удар с арены вообще долетает до слушателя-камеры.
+func attenuation_gain(distance: float) -> float:
+	if distance >= WORLD_MAX_DISTANCE:
+		return 0.0
+	return clampf(WORLD_UNIT_SIZE / (WORLD_UNIT_SIZE + maxf(distance, 0.0)), 0.0, 1.0)
+
+
+## Сколько дБ останется от триггера на этом расстоянии (для отчёта и тестов).
+func effective_db(distance: float, trigger_db: float = -2.0) -> float:
+	var gain := attenuation_gain(distance)
+	if gain <= 0.0001:
+		return -80.0
+	return trigger_db + linear_to_db(gain)

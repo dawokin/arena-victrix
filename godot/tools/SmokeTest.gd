@@ -502,18 +502,23 @@ func _run() -> void:
 	Music.override_catalog({})
 	Music.scan_library()
 
-	# --- SFX: 13 сухих сэмплов, пул 6 UI + 8 позиционных, таблицы оружия
+	# --- SFX: 13 сухих сэмплов, пул 6 UI + 4 фронт + 6 позиционных, таблицы оружия
 	print("phase: sfx")
 	var sfx_dir := "res://assets/audio/sfx"
 	var ui_pool: Array[AudioStreamPlayer] = SFXManager.debug_ui_pool()
+	var front_pool: Array[AudioStreamPlayer] = SFXManager.debug_front_pool()
 	var world_pool: Array[AudioStreamPlayer3D] = SFXManager.debug_world_pool()
 	_check(SFXManager != null, "SFXManager autoload is registered in Project Settings")
 	_check(ui_pool.size() == 6, "6 flat AudioStreamPlayer voices for the UI (%d)" % ui_pool.size())
-	_check(world_pool.size() == 8, "8 AudioStreamPlayer3D voices for the arena (%d)" % world_pool.size())
-	var total_voices := ui_pool.size() + world_pool.size()
+	_check(front_pool.size() == 4, "4 flat AudioStreamPlayer voices for the player's own blows (%d)" % front_pool.size())
+	_check(world_pool.size() == 6, "6 AudioStreamPlayer3D voices for the arena (%d)" % world_pool.size())
+	var total_voices := ui_pool.size() + front_pool.size() + world_pool.size()
 	_check(total_voices >= 12 and total_voices <= 16, "the pool stays inside 12-16 voices (%d)" % total_voices)
 	var pool_bus_ok := true
 	for p in ui_pool:
+		if str(p.bus) != "SFX":
+			pool_bus_ok = false
+	for p in front_pool:
 		if str(p.bus) != "SFX":
 			pool_bus_ok = false
 	for w in world_pool:
@@ -676,6 +681,108 @@ func _run() -> void:
 	print("SFX triggers:")
 	for row in SFXManager.report_lines():
 		print("  " + str(row))
+
+	# --- живые шины: плоские удары, санитайзер громкости, музыка арены
+	print("phase: audio-live")
+	_check(absf(SFXManager.sanitise_volume(0.8) - 80.0) < 0.01, "SFXManager reads a legacy 0.8 as 80 %")
+	_check(absf(Music.sanitise_volume(0.8) - 80.0) < 0.01, "MusicManager reads a legacy 0.8 as 80 %")
+	var live_vol := float(Save.get_setting("volume", 80))
+	Save.set_setting("volume", 0.8, false)
+	SFXManager.apply_volume()
+	_check(SFXManager.bus_volume_db() > -3.0,
+		"a legacy fraction no longer buries the SFX bus: %.2f dB (was -42)" % SFXManager.bus_volume_db())
+	Save.set_setting("volume", live_vol, false)
+	SFXManager.apply_volume()
+	# объектив стоит в ~20 м от бойца: удар с арены обязан долетать
+	var lens_dist := 20.4
+	_check(SFXManager.attenuation_gain(lens_dist) > 0.2,
+		"a hit keeps %.2f of its level at the %.0f m lens" % [SFXManager.attenuation_gain(lens_dist), lens_dist])
+	_check(SFXManager.effective_db(lens_dist, -2.0) > -20.0,
+		"a positional hit still lands at %.1f dB" % SFXManager.effective_db(lens_dist, -2.0))
+	var distance_ok := true
+	for w in world_pool:
+		if absf(w.attenuation_filter_db) > 0.01:
+			distance_ok = false
+		if w.unit_size < 15.0 or w.max_distance < 90.0:
+			distance_ok = false
+	_check(distance_ok, "world voices use unit_size %.0f / max_distance %.0f with no distance low-pass"
+		% [SFXManager.WORLD_UNIT_SIZE, SFXManager.WORLD_MAX_DISTANCE])
+	# фронт-пул: свои удары идут плоским голосом на шине SFX
+	for p in front_pool:
+		p.stop()
+	SFXManager.play_front("hit_slash", 0.0)
+	await _frames(1)
+	var front_hit: AudioStreamPlayer = null
+	for p in front_pool:
+		if p.playing:
+			front_hit = p
+	_check(front_hit != null, "play_front() starts a flat voice on the spot")
+	if front_hit != null:
+		_check(str(front_hit.stream.resource_path).ends_with("hit_slash.ogg"), "the front voice carries hit_slash")
+		_check(absf(front_hit.volume_db - 0.0) < 0.01, "the front hit is not attenuated (%.1f dB)" % front_hit.volume_db)
+	# манифест = папка: офлайн-библиотека не разъедется с диском
+	var music_disk: Array = []
+	for raw in DirAccess.get_files_at("res://assets/audio/music"):
+		var mfile := str(raw)
+		if mfile.to_lower().ends_with(".ogg"):
+			music_disk.append(mfile)
+	music_disk.sort()
+	var music_manifest: Array = []
+	for mf in Music.MANIFEST:
+		music_manifest.append(str(mf))
+	music_manifest.sort()
+	_check(music_disk == music_manifest, "the music manifest matches the folder exactly (%d files)" % music_disk.size())
+	var manifest_states := {}
+	for mf in Music.MANIFEST:
+		manifest_states[Music.classify(str(mf))] = true
+	var manifest_gaps: Array = []
+	for st in ["MENU", "LUDUS", "COMBAT", "BOSS", "INTERMISSION", "VICTORY", "DEFEAT"]:
+		if not manifest_states.has(st):
+			manifest_gaps.append(st)
+	_check(manifest_gaps.is_empty(), "the manifest alone covers every state %s" % str(manifest_gaps))
+	# живая арена: боевая тема стартует и доходит до BED_DB
+	App.start_run("colosseum", false)
+	await _wait(0.8)
+	var audio_arena := _screen()
+	_check(audio_arena != null, "the audio probe arena is built")
+	_check(Music.current_state() == "COMBAT",
+		"entering the arena requests the COMBAT bed (state=%s)" % Music.current_state())
+	var probe_bed: AudioStreamPlayer = Music.debug_active_player()
+	_check(probe_bed.stream != null, "the combat bed has a stream")
+	_check(probe_bed.playing, "the combat bed is playing")
+	await _wait(Music.debug_fade() + 0.8)
+	_check(probe_bed.volume_db > Music.debug_silent_db() + 10.0,
+		"the bed faded up to %.1f dB (floor %.0f)" % [probe_bed.volume_db, Music.debug_silent_db()])
+	_check(not Music.debug_manifest_used(), "in the editor the library comes from the folder, not the manifest")
+	Music.play_state("BOSS", {"loc": "colosseum", "force": true})
+	await _wait(0.4)
+	_check(Music.current_state() == "BOSS", "a boss wave switches the bed to BOSS")
+	Music.play_state("COMBAT", {"loc": "colosseum"})
+	_check(Music.current_state() == "BOSS", "the boss bed is not overridden without force")
+	Music.play_state("COMBAT", {"loc": "colosseum", "force": true})
+	await _wait(0.4)
+	_check(Music.current_state() == "COMBAT", "the next arena forces COMBAT back over a stale boss bed")
+	# удар по игроку доходит до плоского голоса (take_damage -> play_front)
+	if audio_arena != null and audio_arena.player != null:
+		for p in front_pool:
+			p.stop()
+		audio_arena.player.hp = 100000.0
+		audio_arena.player.max_hp = 100000.0
+		# свежий спавн неуязвим, а средовой удар (attacker = null) отсекается
+		# ровно на этих таймерах — снимаем их, иначе звук не дошёл бы до шины
+		audio_arena.player.spawn_invuln = 0.0
+		audio_arena.player.invuln_t = 0.0
+		audio_arena.player.take_damage(5.0, audio_arena.player.position + Vector3(1, 0, 0), null)
+		await _frames(1)
+		var hurt_voice: AudioStreamPlayer = null
+		for p in front_pool:
+			if p.playing:
+				hurt_voice = p
+		_check(hurt_voice != null, "the player taking a hit plays a flat hurt sound")
+		if hurt_voice != null:
+			_check(str(hurt_voice.stream.resource_path).ends_with("hit_blunt.ogg")
+				or str(hurt_voice.stream.resource_path).ends_with("shield_block.ogg"),
+				"the hurt voice is the attacker's damage type: " + str(hurt_voice.stream.resource_path).get_file())
 
 	# --- every arena builds and plays
 	print("phase: arenas")

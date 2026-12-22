@@ -32,23 +32,39 @@
   (заменил прежний `Sfx`, старый файл удалён — все вызовы переведены).
 * Тринадцать `AudioStreamOggVorbis` грузятся прямо в словарь `_cache`;
   `loop = false` выставляется и в рантайме, и в `.import` (см. § 4).
-* Пул **14 голосов** (в рамках требуемых 12–16):
+* Пул **16 голосов** (в рамках требуемых 12–16):
   * 6 × `AudioStreamPlayer` — интерфейс, экономика, меню (не позиционные);
-  * 8 × `AudioStreamPlayer3D` — арена: удары, щиты, сети, жаровни, трибуны.
-    `unit_size = 7`, `max_distance = 48`, `ATTENUATION_INVERSE_DISTANCE`,
-    голоса стоят под `Node3D`-контейнером, позиция берётся из точки события.
+  * 4 × `AudioStreamPlayer` («фронт») — **собственные** удары, замахи и
+    способности игрока. Плоский голос на шине `SFX`: объектив стоит в ~20 м от
+    бойца (высота 16.5 м, наклон 54°), и позиционный голос там терял ~12 дБ —
+    удар уходил под музыку. Фронт-пул от расстояния не зависит;
+  * 6 × `AudioStreamPlayer3D` — арена: чужие удары, щиты, сети, жаровни,
+    трибуны. `unit_size = 18`, `max_distance = 120`,
+    `ATTENUATION_INVERSE_DISTANCE`, `attenuation_filter_db = 0` (штатный
+    low-pass −24 дБ / 5 кГц превращал удар в шорох), голоса стоят под
+    `Node3D`-контейнером, позиция берётся из точки события.
 * Каждый триггер рандомизирует высоту тона: `pitch_scale = pitch * randf_range(0.94, 1.06)`.
 * Дебаунс 28 мс по ключу «звук + точка (0.5 м)»: мультиудар в одном кадре не
   складывается в кашу, а два разных удара в разных точках слышны оба.
 * Громкость: шина `SFX` = ползунок «Звуки» (`SaveManager`: `"volume"`, по
   умолчанию 80). `SFXManager.apply_volume()` — единственный владелец шины,
-  `MusicManager.apply_volumes()` делегирует ему.
+  `MusicManager.apply_volumes()` делегирует ему. Значение всегда проходит
+  `SFXManager.sanitise_volume()` → `linear_to_db(clamp(v, 0, 1))` (−80 дБ на
+  нуле). Доля 0..1 из старых сохранений (`0.8`) больше не читается как 0.8 %
+  (−42 дБ, «удары не звучат»), а понимается как 80 % — правило то же, что у
+  `MusicManager.sanitise_volume()`.
+* Диагностика в консоли (временно): `[SFX] library 13/13 streams, missing=[]`,
+  `[SFX] bus 'SFX' -> Master, -1.94 dB (slider 80%), muted=false`,
+  `[SFX] pool: 6 ui + 4 front + 6 world …`, затем строка на каждый триггер
+  (`play_front hit_slash @ 0.0 dB`, `play_at hit_pierce @ … debounced`).
+  Бюджет — `LOG_LIMIT = 240` строк, выключается `SFXManager.debug_log = false`.
 
 Публичное API:
 
 ```gdscript
 SFXManager.play(id, db, pitch)              # плоский звук (фолбэк)
 SFXManager.play_ui(id, db, pitch)           # интерфейс
+SFXManager.play_front(id, db, pitch)        # свои удары игрока (плоский, SFX)
 SFXManager.play_at(id, pos, db, pitch)      # позиционный голос в арене
 SFXManager.weapon_swing_at(weapon_id, pos, db, pitch, combo)
 SFXManager.weapon_hit_at(weapon_id, pos, db, pitch)
@@ -181,7 +197,7 @@ CI: шаг «Force loop=false on the dry SFX» после импорта про�
 Раунд 13 добавил 35 проверок в `tools/SmokeTest.gd` (фаза `sfx` и блок
 меню-темы):
 
-* 6 плоских + 8 позиционных голосов, все на шине `SFX`, 3D-голоса под `Node3D`;
+* 6 плоских + 4 фронт + 6 позиционных голосов, все на шине `SFX`, 3D-голоса под `Node3D`;
 * ровно 13 `.ogg` в папке, имена совпадают с `TRACKS`, нет подпапок;
 * 13 потоков в словаре, каждый — `AudioStreamOggVorbis`, `loop == false`;
 * все 13 `.ogg.import` содержат `loop=false`;
@@ -200,3 +216,13 @@ CI: шаг «Force loop=false on the dry SFX» после импорта про�
   реально слышна (`> -20 dB`), после `play_state("COMBAT", {force})` новый
   трек доезжает до слышимой громкости (не глушится твином уходящего), а
   искусственно заглушённая постель поднимается через `ensure_audible()`.
+* раунд 33 — фаза `audio-live` (22 проверки): `sanitise_volume(0.8) == 80` у
+  обоих менеджеров; доля `0.8` в сохранении даёт шину `> -3 dB`, а не −42;
+  `attenuation_gain(20.4 м) > 0.2` и удар остаётся `> -20 dB` на дистанции
+  объектива; у 3D-голосов `unit_size ≥ 15`, `max_distance ≥ 90`,
+  `attenuation_filter_db == 0`; `play_front("hit_slash")` поднимает плоский
+  голос на 0.0 дБ именно с `hit_slash.ogg`; манифест музыки совпадает с папкой
+  файл-в-файл и покрывает все состояния; вход в арену даёт `COMBAT`, постель
+  доезжает выше −50 дБ, `BOSS` встаёт на боссовой волне, без `force` его не
+  перебить, а с `force` — можно; удар по игроку играет плоским голосом
+  (`hit_blunt`/`shield_block`), а не позиционным.
