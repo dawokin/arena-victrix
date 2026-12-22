@@ -1,12 +1,4 @@
-  FAIL keystone cards wear a gold frame (0)
   FAIL the legendary avatar wears a crimson frame (0)
-  FAIL the shader keeps its tuning knobs (0.00 px, 0.00 strength)
-  FAIL the swap puts a spear in the hand, not a longer sword (0.95 m → 2.30 m)
-  FAIL the lunge spears everything on its line
-=== checks: 764 failures: 5 ===
-FAILED: keystone cards wear a gold frame (0)
+=== checks: 764 failures: 1 ===
 FAILED: the legendary avatar wears a crimson frame (0)
-FAILED: the shader keeps its tuning knobs (0.00 px, 0.00 strength)
-FAILED: the swap puts a spear in the hand, not a longer sword (0.95 m → 2.30 m)
-FAILED: the lunge spears everything on its line
 SMOKE TEST FAILED
