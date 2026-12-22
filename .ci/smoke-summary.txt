@@ -1,4 +1,2 @@
-  FAIL the FX bands are the same numbers as the ladder, not a second opinion
-=== checks: 729 failures: 1 ===
-FAILED: the FX bands are the same numbers as the ladder, not a second opinion
-SMOKE TEST FAILED
+=== checks: 729 failures: 0 ===
+SMOKE TEST PASSED

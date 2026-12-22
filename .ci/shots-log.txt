@@ -38,32 +38,29 @@ WARNING: DoF blur is only available when using the Forward+ or Mobile renderers.
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
 [MUSIC] state=COMBAT track=Roman Naval Battle.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
-[MUSIC] state=COMBAT track=Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
-[SFX] play_at brazier_burn @ (-8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
-[SFX] play_at brazier_burn @ (-8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
+[MUSIC] state=COMBAT track=Arena Victrix Combat.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[SFX] play_at brazier_burn @ (8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
 [SFX] play_at brazier_burn @ (8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
 [SFX] play_at brazier_burn @ (8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
-[SFX] play_at brazier_burn @ (-8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
 [SFX] play_at brazier_burn @ (8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
-[SFX] play_at brazier_burn @ (-8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
-[SFX] play_at swing_light @ (-2.1, 0.0, -2.8) -10.0 dB (world voice playing=true)
+[SFX] play_at swing_light @ (-1.7, 0.0, -3.4) -10.0 dB (world voice playing=true)
 [SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (-1.3, 0.0, -0.8) -10.0 dB (world voice playing=true)
+[SFX] play_at swing_light @ (0.0, 0.0, 0.2) -10.0 dB (world voice playing=true)
 [SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (2.5, 0.0, -3.1) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash: debounced
-[SFX] play_at swing_light @ (1.5, 0.0, -3.4) -10.0 dB (world voice playing=true)
+[SFX] play_at swing_light @ (0.7, 0.0, -4.3) -10.0 dB (world voice playing=true)
 [SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at swing_light @ (-0.4, 0.0, -4.5) -10.0 dB (world voice playing=true)
+[SFX] play_at swing_light @ (-0.5, 0.0, -0.3) -10.0 dB (world voice playing=true)
 [SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
+[SFX] play_at swing_light @ (1.8, 0.0, -1.4) -10.0 dB (world voice playing=true)
+[SFX] play_front hit_slash: debounced
   shot user://shots/03-arena.png 1600x900 err=0
-telegraph shot: parry arc verts=408 progress=0.92 wedge verts=147 kind=1 trail points=8
+telegraph shot: parry arc verts=408 progress=0.92 wedge verts=147 kind=1 trail points=5
   shot user://shots/08-telegraph.png 1600x900 err=0
-REPORT meshes=1643
-REPORT camera pos=(0.065403, 16.5, 12.94259) rot_deg=(-54.0, 0.0, 0.0) fov=42.1305847167969
-REPORT player pos=(0.038993, 0.0, -1.957666) scale=(1.0, 1.0, 1.0) visible=true
+REPORT meshes=1636
+REPORT camera pos=(0.138635, 16.5, 11.90653) rot_deg=(-54.0, 0.0, 0.0) fov=42.0208549499512
+REPORT player pos=(0.131232, 0.0, -3.132008) scale=(1.0, 1.0, 1.0) visible=true
 REPORT player mesh count=207
-   player mesh PlayerRing local_size=(1.6, 0.14, 1.6) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.045, 0.0)
+   player mesh PlayerRing local_size=(1.6, 0.14, 1.6) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.035, 0.0)
    player mesh PlayerChevron local_size=(0.34, 0.22, 0.12) scale=(1.0, 1.0, 1.0) pos=(0.0, 2.72, 0.0)
    player mesh Joint local_size=(0.194986, 0.2, 0.194986) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.0)
    player mesh Thigh local_size=(0.224, 0.41, 0.224) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.0)
@@ -264,43 +261,35 @@ REPORT player mesh count=207
    player mesh CapeFold3_0 local_size=(0.03, 0.2668, 0.02) scale=(1.0, 1.0, 1.0) pos=(-0.1079, -0.1334, 0.012)
    player mesh CapeFold3_1 local_size=(0.03, 0.2668, 0.02) scale=(1.0, 1.0, 1.0) pos=(0.1079, -0.1334, 0.012)
    player mesh CapeHem local_size=(0.555, 0.035, 0.03) scale=(1.0, 1.0, 1.0) pos=(0.0, -0.27, 0.02)
-   player mesh @MeshInstance3D@1682 local_size=(1.334, 0.005, 1.334) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.017, 0.0)
-   player mesh @MeshInstance3D@1683 local_size=(1.829881, 0.00001, 1.785187) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.023, 0.0)
-   player mesh @MeshInstance3D@1684 local_size=(0.110019, 0.00001, 0.006754) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.023, 0.0)
-   player mesh @MeshInstance3D@1685 local_size=(1.44, 0.086603, 1.44) scale=(1.0, 0.6, 1.0) pos=(0.0, 0.05, 0.0)
+   player mesh @MeshInstance3D@1682 local_size=(1.334, 0.005, 1.334) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0325, 0.0)
+   player mesh @MeshInstance3D@1683 local_size=(1.829881, 0.00001, 1.785187) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.035, 0.0)
+   player mesh @MeshInstance3D@1684 local_size=(0.110019, 0.00001, 0.006754) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.035, 0.0)
+   player mesh @MeshInstance3D@1685 local_size=(1.44, 0.086603, 1.44) scale=(1.0, 0.6, 1.0) pos=(0.0, 0.04, 0.0)
    player mesh HealthPlate local_size=(1.15, 0.17, 0.0) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.0)
    player mesh SwordTrail local_size=(0.0, 0.0, 0.0) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.0, 0.0)
 REPORT director state=fight queue=0
-REPORT run wave=1 training=false loc={ "id": "colosseum", "order": 0, "name": { "ru": "Колизей", "en": "The Colosseum" }, "region": { "ru": "Рим", "en": "Rome" }, "description": { "ru": "Амфитеатр Флавиев на закате. Пятьдесят тысяч голосов и один песок.", "en": "The Flavian Amphitheatre at golden hour. Fifty thousand voices, one sand." }, "gimmick": { "ru": "Шипастые жаровни обжигают всех, кого в них толкнули. Полные трибуны для найма.", "en": "Spiked braziers burn anyone shoved into them. Full stands to recruit from." }, "goal_wave": 8, "difficulty": 1.0, "elite_bonus": 0.0, "laurel_mult": 1.0, "denarii_mult": 1.0, "conquest_laurels": 150, "accent": "f0b64b", "env": { "sky": "221a12", "fog": "33251a", "fog_density": 0.0055, "sun_color": "ffe2b0", "sun_energy": 2.1, "ground": "c9ab77", "ground_dark": "b0905c", "wall": "9c8663", "tier": "6d5c44", "crowd": 1.0 }, "hazards": [{ "kind": "fire", "count": 4, "radius": 1.15, "dps": 22.0, "ring": 0.58 }] }
+REPORT run wave=1 training=false loc={ "id": "colosseum", "order": 0, "name": { "ru": "Колизей", "en": "The Colosseum" }, "region": { "ru": "Рим", "en": "Rome" }, "description": { "ru": "Амфитеатр Флавиев на закате. Пятьдесят тысяч голосов и один песок.", "en": "The Flavian Amphitheatre at golden hour. Fifty thousand voices, one sand." }, "gimmick": { "ru": "Шипастые жаровни обжигают всех, кого в них толкнули. Полные трибуны для найма.", "en": "Spiked braziers burn anyone shoved into them. Full stands to recruit from." }, "goal_wave": 8, "difficulty": 1.0, "elite_bonus": 0.0, "laurel_mult": 1.0, "denarii_mult": 1.0, "conquest_laurels": 150, "accent": "f0b64b", "env": { "sky": "221a12", "fog": "33251a", "fog_density": 0.0055, "sun_color": "ffe2b0", "sun_energy": 2.1, "ground": "c49555", "ground_dark": "a3743a", "wall": "c9bcaa", "tier": "8b7a63", "crowd": 1.0 }, "hazards": [{ "kind": "fire", "count": 4, "radius": 1.15, "dps": 22.0, "ring": 0.58 }] }
    biggest Cornice vol=1155 gpos=(0.0, 3.32, 0.0) local_aabb=(41.84, 0.66, 41.84) gscale=(1.0, 1.0, 1.0)
    biggest Sand vol=960 gpos=(0.0, -0.3, 0.0) local_aabb=(40.0, 0.6, 40.0) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1079 vol=905 gpos=(0.0, 3.2, 0.0) local_aabb=(41.72, 0.52, 41.72) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1370 vol=65 gpos=(-14.94085, 2.5, 28.46741) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1368 vol=65 gpos=(-7.693999, 2.5, 31.21578) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1367 vol=65 gpos=(-3.875254, 2.5, 31.91559) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1366 vol=65 gpos=(-0.0, 2.5, 32.15) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1364 vol=65 gpos=(3.875254, 2.5, 31.91559) local_aabb=(3.9647, 5.0, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1079 vol=905 gpos=(0.0, 3.21, 0.0) local_aabb=(41.72, 0.52, 41.72) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1366 vol=66 gpos=(-0.0, 2.5, 32.138) local_aabb=(3.9647, 5.04, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1364 vol=66 gpos=(3.876701, 2.5, 31.9275) local_aabb=(3.9647, 5.04, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1363 vol=66 gpos=(7.691127, 2.5, 31.20413) local_aabb=(3.9647, 5.04, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1361 vol=66 gpos=(14.93527, 2.5, 28.45679) local_aabb=(3.9647, 5.04, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1360 vol=66 gpos=(18.2701, 2.5, 26.46881) local_aabb=(3.9647, 5.04, 3.32) gscale=(1.0, 1.0, 1.0)
   shot user://shots/04-pause.png 1600x900 err=0
-[SFX] play_at swing_light @ (11.7, 0.0, 12.8) -10.0 dB (world voice playing=true)
 [SFX] play_at brazier_burn @ (8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
   shot user://shots/06-rig.png 1600x900 err=0
   shot user://shots/10-stance.png 1600x900 err=0
 11-block glint: visible=true alpha=1.00
   shot user://shots/11-block.png 1600x900 err=0
   shot user://shots/09-bash.png 1600x900 err=0
-[SFX] play_at hit_backstab @ (1.5, 1.0, -8.400001) -3.0 dB (world voice playing=true)
-[SFX] play_at crowd_cheer @ (1.5, 0.0, -8.400001) -8.0 dB (world voice playing=true)
-[SFX] play_at swing_light @ (1.5, 0.0, -8.400001) -10.0 dB (world voice playing=true)
-[SFX] play_at swing_light @ (-0.4, 0.0, -8.2) -10.0 dB (world voice playing=true)
-[SFX] play_at swing_light @ (0.0, 0.0, -7.1) -10.0 dB (world voice playing=true)
-[SFX] play_at swing_light @ (-0.4, 0.0, -8.3) -10.0 dB (world voice playing=true)
-[SFX] play_at swing_light @ (1.8, 0.0, -10.7) -10.0 dB (world voice playing=true)
-  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(2.202664, 0.124088, -8.000552) victim_pos=(1.541522, 0.0, -8.419225)
+[SFX] play_at hit_backstab @ (0.0, 1.0, -8.400001) -3.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (0.0, 0.0, -8.400001) -8.0 dB (world voice playing=true)
+[SFX] play_at swing_light @ (1.8, 0.0, -9.0) -10.0 dB (world voice playing=true)
+[SFX] play_at swing_light @ (-1.8, 0.0, -10.9) -10.0 dB (world voice playing=true)
+  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(0.673958, 0.11153, -7.953575) victim_pos=(0.015068, 0.0, -8.392196)
   shot user://shots/07-ragdoll.png 1600x900 err=0
-[SFX] play_at swing_light @ (-1.4, 0.0, -8.5) -10.0 dB (world voice playing=true)
+[SFX] play_at swing_light @ (2.2, 0.0, -10.9) -10.0 dB (world voice playing=true)
   shot user://shots/05-overhead.png 1600x900 err=0
 === shots: 12 ===
-WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
-     at: cleanup (core/object/object.cpp:2378)
-ERROR: 2 resources still in use at exit (run with --verbose for details).
-   at: clear (core/io/resource.cpp:614)
