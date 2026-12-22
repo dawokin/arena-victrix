@@ -54,7 +54,7 @@ const WEAPONS := [
 		"grip": {"pitch": 2.0, "yaw": 0.0, "roll": 0.0},
 		"combo": {"windup": 0.09, "strike": 0.06, "hold": 0.16, "window": 0.30, "return": 0.18},
 		"trail": {"color": "e8f0ff", "length": 2.15, "life": 0.12},
-		"special": "lance_charge",
+		"special": "spear_wall",
 		"sfx": {"swing": "swing_light", "hit": "hit_pierce"},
 	},
 	{
@@ -227,6 +227,10 @@ const SPECIAL_TIMELINES := {
 	"whirl2": {"charge": 0.20, "strike": 0.36, "recover": 0.30},
 	"slam": {"charge": 0.22, "strike": 0.10, "recover": 0.30},
 	"uppercut": {"charge": 0.08, "strike": 0.09, "recover": 0.16},
+	# Round 37 — «Стена копий»: полсекунды на серию из шести выпадов. Урон и
+	# хитстан идут НЕ в середину, а тиками по всему STRIKE (см. `_wall_tick`),
+	# поэтому заряд короткий, а удар длинный.
+	"spearwall": {"charge": 0.08, "strike": 0.52, "recover": 0.18},
 }
 
 const SPECIALS := {
@@ -252,6 +256,23 @@ const SPECIALS := {
 		},
 		"cooldown": 8.0, "damage": 30.0, "arc": 26.0, "range": 3.9,
 		"stun": 0.6, "knock": 12.0, "dash": 3.0, "line": true, "pierce_block": true,
+		"ring": "ffd98a", "trail": "fff0b8",
+		"sfx": {"cast": "swing_light", "hit": "hit_pierce"},
+	},
+	"spear_wall": {
+		"kind": "spearwall",
+		"name": {"ru": "Стена копий", "en": "Wall of Spears"},
+		"desc": {
+			"ru": "Гладиатор встаёт на месте и за полсекунды выпускает шесть выпадов в узкий конус. Каждый укол обездвиживает — враги не успевают ни шагнуть, ни ответить.",
+			"en": "The gladiator plants his feet and fires six thrusts into a narrow cone in half a second. Each jab pins the foe — no step, no counter.",
+		},
+		"cooldown": 9.0, "damage": 8.0, "arc": 34.0, "range": 3.6,
+		"stun": 0.20, "knock": 1.2, "dash": 0.0, "pierce_block": true,
+		# серия: сколько выпадов и через какой интервал они идут
+		"thrusts": 6, "thrust_span": 0.92,
+		# часы спецудара повторяют SPECIAL_TIMELINES["spearwall"] (0.08+0.52+0.18):
+		# серия из шести выпадов должна успеть пройти целиком, а выход — доиграть
+		"time": 0.78, "hit_at": 0.34,
 		"ring": "ffd98a", "trail": "fff0b8",
 		"sfx": {"cast": "swing_light", "hit": "hit_pierce"},
 	},
@@ -495,6 +516,22 @@ static func special_timeline(kind: String) -> Dictionary:
 		"hit_at": charge + strike * 0.5,
 		"time": charge + strike + recover,
 	}
+
+
+## Round 37 — расписание выпадов «Стены копий»: момент каждого укола отсчитывается
+## от начала кадра, а не от нажатия Q. Чистая функция: её читают и контроллер, и
+## смоук-тест, поэтому картинка и урон не могут разъехаться.
+static func wall_beats(special: Dictionary) -> Array:
+	var charge := float(special.get("charge", 0.08))
+	var strike := float(special.get("strike", 0.52))
+	var span := clampf(float(special.get("thrust_span", 0.92)), 0.2, 1.0)
+	var count := maxi(2, int(special.get("thrusts", 6)))
+	var out: Array = []
+	var i := 0
+	while i < count:
+		out.append(charge + strike * span * (float(i) + 0.5) / float(count))
+		i += 1
+	return out
 
 
 ## Полное описание спецудара: параметры из SPECIALS + скелет времени по виду.

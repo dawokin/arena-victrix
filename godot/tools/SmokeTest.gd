@@ -20,6 +20,8 @@ const GladiatorData = preload("res://scripts/game/GladiatorController.gd")
 const ArsenalData = preload("res://scripts/data/Arsenal.gd")
 const LayersData = preload("res://scripts/game/ArenaLayers.gd")
 const TelegraphData = preload("res://scripts/combat/AttackTelegraph.gd")
+const FramesData = preload("res://scripts/ui/CardFrames.gd")
+const InkData = preload("res://scripts/game/InkOutline.gd")
 
 var failures: Array = []
 var checks: int = 0
@@ -3920,7 +3922,7 @@ func _run() -> void:
 	# --- round 36: a Q for every weapon, a trace for every Q
 	print("phase: round 36 — Q per weapon, traces on the sand")
 	var q_map36 := {
-		"gladius": "legion", "falcata": "hook", "hasta": "charge",
+		"gladius": "legion", "falcata": "hook", "hasta": "spearwall",
 		"trident": "net", "labrys": "whirl2", "mace": "slam", "cestus": "uppercut",
 	}
 	var q_bad36: Array = []
@@ -3953,7 +3955,7 @@ func _run() -> void:
 		"the gladius Q is a two-beat legion thrust, not the old shield bash (%s)" %
 		str(glad36.get("id", "")))
 	# the spec pose table knows the new move
-	var poses36: Array = ["legion", "hook", "charge", "net", "whirl2", "slam", "uppercut"]
+	var poses36: Array = ["legion", "hook", "spearwall", "net", "whirl2", "slam", "uppercut"]
 	var pose_bad36: Array = []
 	for pk36 in poses36:
 		if not AnimData.SPECIAL_POSES.has(str(pk36)):
@@ -4248,6 +4250,265 @@ func _run() -> void:
 	var sand37 := LayersData.ground_mat(Color("c49555"), 0.7, 0.5, 0.6, 9.0)
 	_check(sand37.roughness >= 0.85 and sand37.roughness <= 0.95 and sand37.metallic == 0.0,
 		"the sand clamps to 0.85…0.95 roughness: no mirror-ground (%0.2f)" % sand37.roughness)
+
+	# --- round 38: смена оружия, «Стена копий», кованые рамки, чернильный контур
+	print("phase: round 38 — weapon swap, wall of spears, card frames, ink")
+
+	# 1) копьё обзавелось своей серией, а не чужим натиском
+	var hasta38: Dictionary = ArsenalData.get_weapon("hasta")
+	_check(str(hasta38.get("special", "")) == "spear_wall",
+		"the hasta Q is the wall of spears, not a borrowed charge (%s)" % str(hasta38.get("special", "")))
+	var wall38: Dictionary = ArsenalData.special_profile("spear_wall")
+	var tl38: Dictionary = ArsenalData.special_timeline("spearwall")
+	var charge38: float = float(tl38["charge"])
+	var strike38: float = float(tl38["strike"])
+	var beats38: Array = ArsenalData.wall_beats(wall38)
+	var beats_ok38: bool = beats38.size() == maxi(2, int(wall38.get("thrusts", 6)))
+	var prev38: float = -1.0
+	for b38 in beats38:
+		var t38: float = float(b38)
+		if t38 <= prev38 or t38 < charge38 or t38 > charge38 + strike38:
+			beats_ok38 = false
+		prev38 = t38
+	_check(beats_ok38, "%d thrusts, strictly ordered, every one inside the %.2f s STRIKE" %
+		[beats38.size(), strike38])
+	var volley38: float = float(beats38[beats38.size() - 1]) - float(beats38[0])
+	_check(beats38.size() >= 5 and beats38.size() <= 6 and volley38 <= 0.47,
+		"the volley is %d jabs spread over %.2f s — half a second, as briefed" %
+		[beats38.size(), volley38])
+	_check(float(wall38["arc"]) <= 40.0 and float(wall38["range"]) >= 3.0
+			and float(wall38["stun"]) > 0.0 and float(wall38["stun"]) <= 0.25
+			and bool(wall38["pierce_block"]),
+		"a %0.0f° cone that reaches %.1f m, pierces the board and pins for %.2f s" %
+		[float(wall38["arc"]), float(wall38["range"]), float(wall38["stun"])])
+	_check(float(wall38["stun"]) <= 0.25,
+		"the pin stays under the enemy's think marker (%.2f s, marker 0.5 s)" % float(wall38["stun"]))
+	_check(absf(float(wall38["time"]) - float(tl38["time"])) < 0.00001
+			and float(tl38["time"]) >= float(beats38[beats38.size() - 1]) + 0.10,
+		"the clock repeats the timeline and leaves the last jab %.2f s to recover" %
+		(float(tl38["time"]) - float(beats38[beats38.size() - 1])))
+	var pose38: Dictionary = AnimData.SPECIAL_POSES.get("spearwall", {})
+	_check(pose38.has("charge") and pose38.has("sweep") and pose38.has("stop"),
+		"the animator owns the phalanx pose: coil, thrust, hold")
+
+	# 2) рамки карточек: шесть семейств, оружие — всегда двойное золото
+	var cats38: Array = FramesData.CATEGORIES.duplicate()
+	var cats_ok38: bool = cats38.size() == 6
+	var colours38: Dictionary = {}
+	for cat38 in cats38:
+		if not FramesData.STYLES.has(str(cat38)):
+			cats_ok38 = false
+			continue
+		var st38: Dictionary = FramesData.STYLES[str(cat38)]
+		colours38[str(st38["border"])] = true
+		if int(st38["border_w"]) < 2 or int(st38["inner_w"]) < 1:
+			cats_ok38 = false
+		if not Loc.STR.has(FramesData.badge_key(str(cat38))):
+			cats_ok38 = false
+	_check(cats_ok38 and colours38.size() == cats38.size(),
+		"six card families, each with its own colour, a double frame and a badge (%d colours)" %
+		colours38.size())
+	var wstyle38: Dictionary = FramesData.STYLES["weapon"]
+	var wcol38 := Color(str(wstyle38["border"]))
+	_check(int(wstyle38["border_w"]) >= 3 and wcol38.r > wcol38.g and wcol38.g > wcol38.b,
+		"the weapon frame is the heaviest and reads as forged gold (%s)" % str(wstyle38["border"]))
+	var anim_only38 := true
+	for cat38b in cats38:
+		var is_anim38: bool = bool((FramesData.STYLES[str(cat38b)] as Dictionary).get("animated", false))
+		if is_anim38 and str(cat38b) != "legend":
+			anim_only38 = false
+	_check(anim_only38 and bool(wstyle38.get("animated", false)) == false,
+		"only the legendary frame breathes; a weapon card never shimmers")
+	# вид карты сильнее её id: оружие, способность и спец не могут уехать в атаку
+	_check(FramesData.category_of_boon({"kind": "weapon"}) == "weapon"
+			and FramesData.category_of_boon({"kind": "ability"}) == "utility"
+			and FramesData.category_of_boon({"kind": "special"}) == "legend",
+		"a weapon card is a weapon card whatever its id says")
+	var stat_bad38: Array = []
+	for boon38 in BoonsData.LIST:
+		var boon_kind38: String = str((boon38 as Dictionary).get("kind", "stat"))
+		var boon_cat38: String = FramesData.category_of_boon(boon38)
+		if not FramesData.STYLES.has(boon_cat38):
+			stat_bad38.append(str((boon38 as Dictionary).get("id", "?")))
+		if boon_kind38 == "weapon" and boon_cat38 != "weapon":
+			stat_bad38.append(str((boon38 as Dictionary).get("id", "?")))
+	_check(stat_bad38.is_empty(), "every draft card lands on a known frame %s" % str(stat_bad38))
+	var built38: Dictionary = FramesData.card("weapon", 10)
+	var frame38: PanelContainer = built38["frame"]
+	var box38 := frame38.get_theme_stylebox("panel") as StyleBoxFlat
+	var body38: VBoxContainer = built38["body"]
+	_check(box38 != null and box38.border_width_left >= 3
+			and box38.border_color.is_equal_approx(wcol38)
+			and body38 != null and body38.get_parent().get_theme_stylebox("panel") != null,
+		"a card is two nested frames: the forged outer one and a hairline inside")
+	var rivets38 := 0
+	for kid38 in body38.get_children():
+		if kid38 is HBoxContainer:
+			for r38 in (kid38 as HBoxContainer).get_children():
+				if r38 is ColorRect:
+					rivets38 += 1
+	_check(rivets38 >= 2, "the weapon card carries corner rivets (%d)" % rivets38)
+	frame38.free()
+
+	# 3) чернильный контур: отдельный флаг, по умолчанию ВЫКЛ, вне пути постобработки
+	_check(Save.settings.has("ink_style_enabled")
+			and not bool(Save.get_setting("ink_style_enabled", true)),
+		"«ЧЕРНИЛЬНЫЙ КОНТУР» ships switched OFF and lives in the save")
+	_check(bool(Save.get_setting("post_fx", false)),
+		"and post-processing keeps its own switch, untouched by the ink")
+	_check(FileAccess.file_exists("res://shaders/borderlands_ink.gdshader"),
+		"the ink shader is packed with the game")
+	var shader38: Shader = load("res://shaders/borderlands_ink.gdshader")
+	var code38: String = shader38.code if shader38 != null else ""
+	_check(code38.find("shader_type canvas_item") >= 0 and code38.find("hint_screen_texture") >= 0
+			and code38.find("ink_color") >= 0 and code38.find("hatch_amount") >= 0,
+		"a canvas_item pass reads the back buffer, inks the edges and hatches the shadows")
+	var ink38 = InkData.new()
+	add_child(ink38)
+	await _frames(2)
+	var keep_ink38 = bool(Save.get_setting("ink_style_enabled", false))
+	ink38.set_enabled(true)
+	var ink_on38: bool = bool(ink38.rect != null and ink38.rect.visible and ink38.on)
+	var tune38: Dictionary = ink38.tuning()
+	ink38.set_enabled(false)
+	var ink_off38: bool = bool(ink38.rect != null and not ink38.rect.visible and not ink38.on)
+	_check(ink_on38 and ink_off38,
+		"the pass is one visible node: on, off, and the rest of the frame is untouched")
+	_check(float(tune38.get("line_width", 0.0)) > 0.0 and float(tune38.get("strength", 0.0)) > 0.0,
+		"the shader keeps its tuning knobs (%0.2f px, %0.2f strength)" %
+		[float(tune38.get("line_width", 0.0)), float(tune38.get("strength", 0.0))])
+	_check(ink38.layer < 5, "the ink sits under the HUD (layer %d < 5)" % int(ink38.layer))
+	Save.set_setting("ink_style_enabled", keep_ink38, false)
+	ink38.queue_free()
+
+	# 4) живая подмена оружия в бою: меш, хват, темп и слот Q — в одном кадре
+	var c38 = _screen()
+	if c38 != null and c38.player != null and is_instance_valid(c38.player) and c38.player.run != null:
+		var ply38 = c38.player
+		var run38 = ply38.run
+		var keep_w38: String = str(run38.weapon_id)
+		ply38._set_state("idle")
+		run38.weapon_id = "gladius"
+		ply38.apply_weapon("gladius")
+		var short38: float = float(ply38.weapon_len)
+		var mesh_gl38: int = ply38.weapon_node.get_child_count()
+		var cd_gl38: float = float(ply38.attack_cd)
+		var cant_gl38: Basis = ply38.rig.get("grip_cant", Basis())
+		var aim_gl38: Vector3 = ply38.rig.get("aim_guard", Vector3.ZERO)
+		run38.weapon_id = "hasta"
+		ply38.apply_weapon("hasta")
+		var long38: float = float(ply38.weapon_len)
+		var mesh_h38: int = ply38.weapon_node.get_child_count()
+		_check(str(ply38.weapon_kind) == "spear" and long38 > short38 + 0.6,
+			"the swap puts a spear in the hand, not a longer sword (%.2f m → %.2f m)" % [short38, long38])
+		_check(mesh_gl38 > 0 and mesh_h38 > 0 and mesh_h38 <= 6,
+			"the socket is rebuilt in place, never stacked (%d → %d nodes)" % [mesh_gl38, mesh_h38])
+		var cant_h38: Basis = ply38.rig.get("grip_cant", Basis())
+		var aim_h38: Vector3 = ply38.rig.get("aim_guard", Vector3.ZERO)
+		_check(not cant_gl38.is_equal_approx(cant_h38) and not aim_gl38.is_equal_approx(aim_h38),
+			"the wrist and the guard are rebuilt from the new grip, not kept from the sword")
+		_check(str((ply38._special as Dictionary).get("id", "")) == "spear_wall"
+				and absf(ply38.special_cd) < 0.001
+				and absf(float(ply38.attack_cd) - cd_gl38) > 0.0001,
+			"and the Q and the attack tempo come from the new weapon, with no stale cooldown")
+		_check(ply38.animator == null and int(ply38.attack_index) == 1,
+			"the animator is rebuilt from the new profile instead of blended into it")
+		# слот Q переодевается тем же кадром
+		if c38.hud != null and c38.hud.has_method("refresh_q_slot"):
+			c38.hud.refresh_q_slot()
+			c38.hud._update_slots(run38, ply38, null)
+			var q_id38 := ""
+			var q_tip38 := ""
+			for s38 in c38.hud.slot_labels:
+				if str((s38 as Dictionary).get("key", "")) == "Q":
+					q_id38 = str((s38 as Dictionary).get("special_id", ""))
+					var slot38 = (s38 as Dictionary).get("slot", null)
+					if slot38 != null:
+						q_tip38 = str(slot38.tooltip_text)
+			var tip_ok38: bool = q_tip38.find("Стена") >= 0 or q_tip38.find("Wall") >= 0
+			_check(q_id38 == "spear_wall" and tip_ok38,
+				"the Q slot shows the new move and its tooltip (%s)" % q_id38)
+		# --- серия выпадов бьёт по тикам и держит цель
+		var foe38 = null
+		var tries38 := 0
+		while foe38 == null and tries38 < 8:
+			for e38 in c38.hostiles_of(ply38):
+				if e38 != null and is_instance_valid(e38) and e38.alive:
+					foe38 = e38
+					break
+			if foe38 == null:
+				c38.spawn_enemy("pit_fighter", false, "", "enemy")
+				await _frames(2)
+			tries38 += 1
+		if foe38 != null:
+			foe38.hp = 1000000.0
+			foe38.max_hp = 1000000.0
+			foe38.spawn_invuln = 0.0
+			foe38.spawn_grace = 0.0
+			foe38.stun_t = 0.0
+			foe38.knock_vel = Vector3.ZERO
+			foe38.position = ply38.position + ply38.forward() * 1.7
+		ply38._set_state("idle")
+		ply38.special_cd = 0.0
+		ply38.aim_point = ply38.position + ply38.forward() * 2.0
+		c38.decals.clear_all()
+		var hp_start38: float = foe38.hp if foe38 != null else 0.0
+		ply38._try_special()
+		_check(ply38.state == "special" and str(ply38.special_kind) == "spearwall",
+			"Q on the hasta plants the feet and starts the volley (%s)" % str(ply38.special_kind))
+		var hp_prev38: float = hp_start38
+		var beats_hit38 := 0
+		var pinned38 := false
+		for b38b in beats38:
+			ply38.state_t = float(b38b) + 0.002
+			ply38._special_tick()
+			if foe38 == null:
+				continue
+			if foe38.hp < hp_prev38 - 0.001:
+				beats_hit38 += 1
+				hp_prev38 = foe38.hp
+			if foe38.stun_t > 0.0:
+				pinned38 = true
+		_check(foe38 == null or beats_hit38 >= 5,
+			"the volley lands on %d of %d beats, not one number on the press" %
+			[beats_hit38, beats38.size()])
+		_check(foe38 == null or pinned38,
+			"every jab pins the target: no step, no answer while the wall stands")
+		_check(c38.decals.count_of("print") > 0,
+			"the planted foot leaves its print in the sand")
+		# --- Shift: не побег, а пробивающий выпад с пыльным следом
+		ply38._set_state("idle")
+		ply38.dash_cd = 0.0
+		var dir38: Vector3 = ply38.forward()
+		if foe38 != null:
+			foe38.hp = 1000000.0
+			foe38.stun_t = 0.0
+			foe38.knock_vel = Vector3.ZERO
+			foe38.position = ply38.position + dir38 * 2.0
+		ply38.aim_point = ply38.position + dir38 * 3.0
+		c38.decals.clear_all()
+		var hp_dash38: float = foe38.hp if foe38 != null else 0.0
+		ply38._try_dash(Vector3.ZERO)
+		_check(ply38._spear_dash and ply38.state == "dash" and ply38.invuln_t > 0.0,
+			"Shift with the hasta is a piercing lunge that keeps the dodge's invulnerability")
+		ply38.position += dir38 * 1.6
+		ply38.state_t = 0.06
+		ply38._dash_tick(0.016)
+		_check(foe38 == null or foe38.hp < hp_dash38,
+			"the lunge spears everything on its line")
+		ply38.position += dir38 * 1.4
+		ply38.state_t = 0.20
+		ply38._dash_tick(0.016)
+		_check(c38.decals.count_of("groove") > 0,
+			"and drags a dust strip the length of the lunge (%d grooves)" % c38.decals.count_of("groove"))
+		ply38._set_state("idle")
+		ply38._think(0.016)
+		_check(not ply38._spear_dash,
+			"the lunge flag dies with the dash, so the next Shift is a dodge again")
+		run38.weapon_id = keep_w38
+		ply38.apply_weapon(keep_w38)
+		ply38._set_state("idle")
+		c38.decals.clear_all()
 
 	# --- report
 	print("=== checks: ", checks, " failures: ", failures.size(), " ===")

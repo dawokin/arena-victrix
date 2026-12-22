@@ -3,6 +3,7 @@ extends CanvasLayer
 
 const Ui = preload("res://scripts/ui/Ui.gd")
 const Boons = preload("res://scripts/data/Boons.gd")
+const CardFrames = preload("res://scripts/ui/CardFrames.gd")
 
 var arena = null
 var root: Control
@@ -66,13 +67,16 @@ func _ready() -> void:
 
 func _build_card(boon: Dictionary) -> PanelContainer:
 	var accent = Color(str(boon.get("accent", "f0b64b")))
-	var card = Ui.card(14, accent.darkened(0.35))
-	card.custom_minimum_size = Vector2(250, 190)
+	# Round 37: рамка карточки говорит, ЧТО дают, ещё до чтения текста —
+	# кованое золото у оружия, багровый у атаки, сталь у защиты и так далее
+	var cat := CardFrames.category_of_boon(boon)
+	var built: Dictionary = CardFrames.card(cat, 10)
+	var card: PanelContainer = built["frame"]
+	var v: VBoxContainer = built["body"]
+	card.custom_minimum_size = Vector2(250, 196)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
-	var v = Ui.vbox(6)
-	card.add_child(v)
-	var strip = Ui.accent_strip(accent)
+	var strip = Ui.accent_strip(CardFrames.border_color(cat))
 	strip.custom_minimum_size = Vector2(0, 3)
 	v.add_child(strip)
 	# Round 24: the card says what taking it AGAIN does — a rank for an owned
@@ -81,27 +85,25 @@ func _build_card(boon: Dictionary) -> PanelContainer:
 	var max_stacks := int(boon.get("max", 1))
 	if arena != null and arena.run != null:
 		stacks = int((arena.run.boons as Dictionary).get(str(boon["id"]), 0))
+	# строка бейджей: тип награды слева, ранг справа — глазу хватает одной строки
+	var badges := Ui.hbox(6)
+	badges.add_child(CardFrames.badge(cat))
+	badges.add_child(Ui.stretch(true, false))
+	if max_stacks > 1:
+		badges.add_child(Ui.pill("%d / %d" % [stacks + 1, max_stacks],
+			Color(0, 0, 0, 0.35), Ui.MUTED, 10))
+	v.add_child(badges)
 	var title_line := Ui.label(Loc.l(boon["title"]), 17, accent)
 	v.add_child(title_line)
-	var rank_text := ""
-	if max_stacks > 1:
-		rank_text = "%d / %d" % [stacks + 1, max_stacks]
-	if rank_text != "":
-		var badge := Ui.label(rank_text, 11, Ui.MUTED)
-		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		v.add_child(badge)
 	var text = Ui.wrapped(Loc.l(boon["desc"]), 12, Ui.TEXT)
 	text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(text)
-	var kind = str(boon.get("kind", "stat"))
-	var badge_text = "УСИЛЕНИЕ" if kind == "stat" else ("ОРУЖИЕ" if kind == "weapon" else "СПОСОБНОСТЬ")
-	if Loc.lang == "en":
-		badge_text = "BOON" if kind == "stat" else ("WEAPON" if kind == "weapon" else "ABILITY")
-	v.add_child(Ui.label(badge_text, 10, Ui.MUTED))
 	var take = Ui.button(Loc.t("level.choose"), 13, true)
 	take.pressed.connect(_pick.bind(str(boon["id"])))
 	v.add_child(take)
 	card.gui_input.connect(_on_card_input.bind(str(boon["id"])))
+	# легендарная рамка переливается — единственная живая карточка на столе
+	CardFrames.animate(cat, card)
 	return card
 
 
@@ -113,8 +115,15 @@ func _on_card_input(event: InputEvent, id: String) -> void:
 func _pick(id: String) -> void:
 	SFXManager.play_ui("ui_economy", -6.0, 1.0)
 	if arena != null:
+		var was_weapon := false
 		if arena.run != null:
+			var def: Dictionary = Boons.get_boon(id)
+			was_weapon = str(def.get("kind", "")) == "weapon"
 			arena.run.apply_boon(id)
+		# Round 37: карта оружия — это новый меш в руке, новый хват и новые
+		# удары, а не только новые цифры
+		if was_weapon and arena.has_method("apply_weapon_change"):
+			arena.apply_weapon_change()
 		arena.close_level_up()
 
 

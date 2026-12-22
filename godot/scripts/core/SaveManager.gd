@@ -58,6 +58,9 @@ func reset_defaults() -> void:
 		"shadows": true,
 		"post_fx": true,
 		"blood": true,
+		# Round 37: чернильный контур — эксперимент, поэтому по умолчанию ВЫКЛ.
+		# Тумблер живёт в настройках главного меню и паузы и пишется сюда же.
+		"ink_style_enabled": false,
 		"lang": "ru",
 	}
 

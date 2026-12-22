@@ -118,6 +118,11 @@ var _fade_t: float = 0.0
 var rig: Dictionary = {}
 var animator = null
 var weapon_kind: String = "sword"
+## Round 37 — длина клинка и цвет отделки запоминаются при сборке тела: при
+## смене оружия в забеге меш пересобирается из этих же чисел, а не из cfg.
+var weapon_len: float = 0.95
+var trim_color: Color = Color("d9c8a8")
+var skin_color: Color = Color("c9986a")
 ## Round 35 — профиль оружия из Arsenal (темп, хват, шлейф, спецудар) и то,
 ## чем занята левая рука: щит, древко или второй кулак.
 var weapon_profile: Dictionary = {}
@@ -428,7 +433,9 @@ func _update_trail(delta: float) -> void:
 			i += 1
 	if swinging:
 		var xf: Transform3D = weapon_node.global_transform
-		var blade: float = 0.9
+		# Round 37: лента идёт по ФАКТИЧЕСКОЙ длине оружия — у копья след
+		# длиннее меча, и после смены оружия он не остаётся мечевым
+		var blade: float = clampf(weapon_len, 0.5, 2.6)
 		_trail.append([xf * Vector3(0.0, blade * 0.25, 0.0), xf * Vector3(0.0, blade, 0.0), 0.0])
 		while _trail.size() > TRAIL_POINTS:
 			_trail.remove_at(0)
@@ -778,6 +785,84 @@ func _capsule(radius_v: float, height_v: float, color: Color, pos: Vector3, pare
 	return _mesh_of(m, color, pos, parent)
 
 
+## Round 37 — СМЕНА ОРУЖИЯ В ЗАБЕГЕ.
+##
+## Одна функция меняет всё, что делает оружие оружием:
+##   1. меш в правом сокете: старый сразу удаляется, новый строится
+##      `WeaponMeshBuilder.build_weapon(weapon_kind)`;
+##   2. хват: базисы сокета, стража и блока пересчитываются
+##      `CharacterRigBuilder.apply_grip` по `grip` профиля;
+##   3. левая рука: щит, двуручный хват или цестус — по `left`/`two_hand`;
+##   4. боевая стойка и позы ударов: аниматор пересобирается из профиля
+##      (`pattern`, `two_hand`, `left`), поэтому MOVE/IDLE тоже новые;
+##   5. цифры: урон, дальность, дуга, крит, замах и откат.
+## Хитбокс, темп и звук серии читаются из `run.weapon()` в момент удара, так что
+## после этой функции они тоже новые — второго места правды нет.
+func equip_weapon(cfg: Dictionary) -> void:
+	if model == null or weapon_node == null:
+		return
+	weapon_kind = str(cfg.get("weapon", "sword"))
+	var prof: Variant = cfg.get("profile", {})
+	weapon_profile = prof if typeof(prof) == TYPE_DICTIONARY else {}
+	left_mode = str(cfg.get("left", CharacterRig.left_mode_for(weapon_kind)))
+	two_hand = bool(cfg.get("two_hand", left_mode == "grip"))
+	weapon_len = float(cfg.get("weapon_len", weapon_len))
+	# ---- цифры бойца
+	damage = float(cfg.get("damage", damage))
+	attack_range = float(cfg.get("range", attack_range))
+	attack_arc = float(cfg.get("arc", attack_arc))
+	attack_cd = float(cfg.get("cooldown", attack_cd))
+	attack_windup = float(cfg.get("windup", attack_windup))
+	attack_recover = float(cfg.get("recover", attack_recover))
+	crit_chance = float(cfg.get("crit", crit_chance))
+	# скорость забега тоже читается из того же рецепта: смена оружия не должна
+	# оставить чужой темп шага
+	move_speed = float(cfg.get("speed", move_speed))
+	shield_capable = bool(cfg.get("shield", shield_capable))
+	# ---- 1. хват
+	CharacterRig.apply_grip(rig, cfg)
+	# ---- 2. меш: старый убирается сразу, новый встаёт в тот же сокет
+	_clear_socket(weapon_node, "")
+	WeaponMesh.build_weapon(weapon_kind, weapon_len, weapon_node, weapon_mat, trim_color)
+	# ---- 3. левая рука
+	if shield_node != null:
+		# блик по кромке щита — отдельный узел, он переживает пересборку доски
+		_clear_socket(shield_node, "RimGlint")
+		var has_shield: bool = (shield_capable or is_player) and left_mode == "shield" and not two_hand
+		shield_node.visible = has_shield
+		if has_shield:
+			var style := "parma" if weapon_kind in ["trident", "bow"] else "scutum"
+			var cloth := Color("b3121a") if is_player else (Color("1e3a8a") if is_ally else Color("00000000"))
+			WeaponMesh.build_shield(style, shield_node, cloth)
+	var hand_l: Node3D = rig.get("hand_l", null)
+	if hand_l != null:
+		var old_cestus := hand_l.get_node_or_null("Cestus")
+		if old_cestus != null:
+			old_cestus.queue_free()
+		if left_mode == "fist":
+			WeaponMesh.build_cestus(hand_l, skin_color, trim_color)
+	# ---- 4. стойка и удары: аниматор пересобирается из нового профиля
+	animator = null
+	# старый след не имеет права дожить до нового оружия: он принадлежал
+	# прежней ленте и прежнему цвету
+	_trail.clear()
+	if trail_mi != null:
+		trail_mi.visible = false
+	attack_index = 1
+	_set_state("idle")
+	state_t = 0.0
+
+
+## Дочерние меши сокета сносятся одним движением; `keep` защищает узел блика
+## щита, который живёт дольше доски.
+func _clear_socket(socket: Node3D, keep: String) -> void:
+	for child in socket.get_children():
+		if keep != "" and str(child.name) == keep:
+			continue
+		socket.remove_child(child)
+		child.queue_free()
+
+
 func _box(size: Vector3, color: Color, pos: Vector3, parent: Node3D) -> MeshInstance3D:
 	var m = BoxMesh.new()
 	m.size = size
@@ -795,7 +880,9 @@ func _sphere(radius_v: float, color: Color, pos: Vector3, parent: Node3D) -> Mes
 
 func _build_body(cfg: Dictionary) -> void:
 	var trim = Color(str(cfg.get("trim", "d9c8a8")))
-	var weapon_len = float(cfg.get("weapon_len", 0.95))
+	weapon_len = float(cfg.get("weapon_len", 0.95))
+	trim_color = trim
+	skin_color = Color(str(cfg.get("skin", "c9986a")))
 
 	weapon_kind = str(cfg.get("weapon", "sword"))
 	weapon_profile = cfg.get("profile", {}) if typeof(cfg.get("profile", {})) == TYPE_DICTIONARY else {}

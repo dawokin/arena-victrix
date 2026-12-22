@@ -21,6 +21,9 @@ const RAIL_WIDTH := 352
 var selected_loc: String = "colosseum"
 var mode: String = "solo"
 var toggle_buttons: Dictionary = {}
+## Подпись каждого тумблера хранится рядом с кнопкой: тумблеров стало четыре,
+## и тернарная цепочка «post_fx / shadows / иначе blood» больше не годится.
+var toggle_labels: Dictionary = {}
 
 
 func _ready() -> void:
@@ -44,6 +47,7 @@ func _build() -> void:
 		remove_child(c)
 		c.queue_free()
 	toggle_buttons.clear()
+	toggle_labels.clear()
 	_build_background()
 	_build_frame()
 
@@ -855,6 +859,7 @@ func _build_settings() -> Control:
 	row.add_theme_constant_override("separation", 6)
 	var toggles = [
 		["post_fx", Loc.t("menu.postfx")],
+		["ink_style_enabled", Loc.t("menu.ink")],
 		["shadows", Loc.t("menu.shadows")],
 		["blood", Loc.t("menu.blood")],
 	]
@@ -867,6 +872,7 @@ func _build_settings() -> Control:
 		b.pressed.connect(_on_toggle.bind(key))
 		row.add_child(b)
 		toggle_buttons[key] = b
+		toggle_labels[key] = str(arr[1])
 	v.add_child(row)
 	_refresh_toggles()
 	return panel
@@ -875,8 +881,8 @@ func _build_settings() -> Control:
 func _refresh_toggles() -> void:
 	for key in toggle_buttons.keys():
 		var b: Button = toggle_buttons[key]
-		var on = bool(Save.get_setting(str(key), true))
-		var label = Loc.t("menu.postfx") if str(key) == "post_fx" else (Loc.t("menu.shadows") if str(key) == "shadows" else Loc.t("menu.blood"))
+		var on = bool(Save.get_setting(str(key), _default_of(str(key))))
+		var label = str(toggle_labels.get(str(key), str(key)))
 		b.text = "%s %s" % [label, Loc.t("menu.on") if on else Loc.t("menu.off")]
 		Ui.style_toggle(b, on)
 
@@ -972,8 +978,15 @@ func _on_volume(value: float) -> void:
 	SFXManager.apply_volume()
 
 
+## Флаги, которые по умолчанию ВКЛ, и флаги-эксперименты, которые по умолчанию
+## ВЫКЛ, живут в одной строке тумблеров, поэтому умолчание спрашивается по имени,
+## а не берётся «true на всех».
+func _default_of(key: String) -> bool:
+	return key != "ink_style_enabled" and key != "shake"
+
+
 func _on_toggle(key: String) -> void:
-	var current = bool(Save.get_setting(key, true))
+	var current = bool(Save.get_setting(key, _default_of(key)))
 	Save.set_setting(key, not current)
 	SFXManager.play_ui("ui_economy", -8.0)
 	_refresh_toggles()

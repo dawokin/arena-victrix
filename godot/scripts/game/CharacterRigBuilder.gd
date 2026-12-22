@@ -516,6 +516,69 @@ static func _fore_y(arm_deg: Vector3, fore_deg: Vector3) -> Vector3:
 		* Vector3(0.0, 1.0, 0.0)).normalized()
 
 
+## Round 37 — все базисы хвата для одного оружия в одном месте.
+##
+## Каждый профиль оружия задаёт свой доворот кисти (фальката загибает остриё
+## вперёд, копьё выравнивает древко, булава опускает навершие). Это жёсткий
+## поворот оружия в кулаке: он одинаков для стойки, блока и удара, поэтому не
+## ломает ни одну позу из таблиц.
+##
+## Возвращает {weapon_basis, grip_cant, grip_guard, grip_block, aim_guard,
+## aim_block}. `CharacterRigBuilder.build` вызывает её при спавне, а
+## `apply_grip` — при смене оружия в забеге: второй дороги нет.
+static func _grip_frames(weapon_kind: String, grip_cfg: Variant) -> Dictionary:
+	var grip_cant := Basis()
+	if typeof(grip_cfg) == TYPE_DICTIONARY:
+		var gd: Dictionary = grip_cfg
+		grip_cant = Basis.from_euler(Vector3(
+			deg_to_rad(float(gd.get("pitch", 0.0))),
+			deg_to_rad(float(gd.get("yaw", 0.0))),
+			deg_to_rad(float(gd.get("roll", 0.0)))))
+	var pole: bool = weapon_kind.to_lower() in POLE_WEAPONS
+	# round 32: the guard and the block aim square to the arm, derived from the
+	# very Euler chain the socket is built from (a shaft keeps its own cant)
+	var aim_guard: Vector3 = WEAPON_AIM_GUARD_POLE if pole else \
+		_square_to_arm(WEAPON_AIM_GUARD, STANCE_RIGHT_ARM, STANCE_RIGHT_FORE)
+	var weapon_basis: Basis = _socket_basis(REF_RIGHT_ARM, REF_RIGHT_FORE,
+		WEAPON_AIM, WEAPON_FLAT) * grip_cant
+	var rest: Quaternion = weapon_basis.get_rotation_quaternion()
+	var guard_basis: Basis = _socket_basis(STANCE_RIGHT_ARM, STANCE_RIGHT_FORE,
+		aim_guard, WEAPON_FLAT)
+	var aim_block: Vector3 = WEAPON_AIM_GUARD_POLE if pole else \
+		_square_to_arm(WEAPON_AIM_BLOCK, BLOCK_RIGHT_ARM, BLOCK_RIGHT_FORE)
+	var block_basis: Basis = _socket_basis(BLOCK_RIGHT_ARM, BLOCK_RIGHT_FORE,
+		aim_block, WEAPON_FLAT)
+	return {
+		"weapon_basis": weapon_basis,
+		"grip_cant": grip_cant,
+		"grip_guard": rest.inverse() * guard_basis.get_rotation_quaternion(),
+		"grip_block": rest.inverse() * block_basis.get_rotation_quaternion(),
+		"aim_guard": aim_guard,
+		"aim_block": aim_block,
+	}
+
+
+## Round 37 — пересобрать хват на уже построенной руке. Вызывается при смене
+## оружия: меш, поворот кисти и стойка должны поменяться одним кадром, иначе
+## гладиатор на секунду остаётся с копьём в кулаке мечника.
+static func apply_grip(rig: Dictionary, cfg: Dictionary) -> void:
+	var node: Node3D = rig.get("weapon_node", null)
+	if node == null:
+		return
+	var kind := str(cfg.get("weapon", "sword")).to_lower()
+	var frames: Dictionary = _grip_frames(kind, cfg.get("grip", {}))
+	var basis: Basis = frames["weapon_basis"]
+	node.basis = basis
+	rig["weapon_basis"] = basis
+	rig["grip_cant"] = frames["grip_cant"]
+	rig["grip_guard"] = frames["grip_guard"]
+	rig["grip_block"] = frames["grip_block"]
+	rig["aim_guard"] = frames["aim_guard"]
+	rig["aim_block"] = frames["aim_block"]
+	rig["two_hand"] = bool(cfg.get("two_hand", false))
+	rig["left_mode"] = str(cfg.get("left", left_mode_for(kind)))
+
+
 ## Round 32: a gripped sword leaves the fist SQUARE to the forearm. `want` says
 ## where the point should look; the part of it that runs along the arm is
 ## removed, so the blade cannot end up as an extension of the forearm no matter
@@ -911,35 +974,14 @@ static func build(cfg: Dictionary) -> Dictionary:
 	var weapon_kind_now := str(cfg.get("weapon", "sword")).to_lower()
 	var left_mode := str(cfg.get("left", left_mode_for(weapon_kind_now)))
 	var two_hand := bool(cfg.get("two_hand", left_mode == "grip"))
-	# Round 35 — хват в сокете. Каждый профиль оружия задаёт свой доворот кисти
-##  (фальката загибает остриё вперёд, копьё выравнивает древко, булава
-##  опускает навершие). Это жёсткий поворот оружия в кулаке: он одинаков для
-##  стойки, блока и удара, поэтому не ломает ни одну позу из таблиц.
-	var grip_cant := Basis()
-	var grip_cfg: Variant = cfg.get("grip", {})
-	if typeof(grip_cfg) == TYPE_DICTIONARY:
-		var gd: Dictionary = grip_cfg
-		grip_cant = Basis.from_euler(Vector3(
-			deg_to_rad(float(gd.get("pitch", 0.0))),
-			deg_to_rad(float(gd.get("yaw", 0.0))),
-			deg_to_rad(float(gd.get("roll", 0.0)))))
-	var pole: bool = weapon_kind_now in POLE_WEAPONS
-	var aim := WEAPON_AIM
-	# round 32: the guard and the block aim square to the arm, derived from the
-	# very Euler chain the socket is built from (a shaft keeps its own cant)
-	var aim_guard: Vector3 = WEAPON_AIM_GUARD_POLE if pole else \
-		_square_to_arm(WEAPON_AIM_GUARD, STANCE_RIGHT_ARM, STANCE_RIGHT_FORE)
-	weapon_node.basis = _socket_basis(REF_RIGHT_ARM, REF_RIGHT_FORE,
-		aim, WEAPON_FLAT) * grip_cant
-	var rest: Quaternion = weapon_node.basis.get_rotation_quaternion()
-	var guard_basis: Basis = _socket_basis(STANCE_RIGHT_ARM, STANCE_RIGHT_FORE,
-		aim_guard, WEAPON_FLAT)
-	var grip_guard: Quaternion = rest.inverse() * guard_basis.get_rotation_quaternion()
-	var aim_block: Vector3 = WEAPON_AIM_GUARD_POLE if pole else \
-		_square_to_arm(WEAPON_AIM_BLOCK, BLOCK_RIGHT_ARM, BLOCK_RIGHT_FORE)
-	var block_basis: Basis = _socket_basis(BLOCK_RIGHT_ARM, BLOCK_RIGHT_FORE,
-		aim_block, WEAPON_FLAT)
-	var grip_block: Quaternion = rest.inverse() * block_basis.get_rotation_quaternion()
+	# Round 37 — хват в сокете считается ОДНОЙ функцией (`_grip_frames`), так что
+	# смена оружия в забеге пересобирает те же три базиса, что и при спавне.
+	var frames: Dictionary = _grip_frames(weapon_kind_now, cfg.get("grip", {}))
+	var grip_cant: Basis = frames["grip_cant"]
+	var aim_guard: Vector3 = frames["aim_guard"]
+	weapon_node.basis = frames["weapon_basis"]
+	var grip_guard: Quaternion = frames["grip_guard"]
+	var grip_block: Quaternion = frames["grip_block"]
 
 	var shield_node := Node3D.new()
 	shield_node.name = "LeftForearmSocket"

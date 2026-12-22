@@ -166,6 +166,23 @@ const SPECIAL_POSES := {
 			"twist": 0.16, "lean": 0.16, "lunge": 0.08,
 			"crouch": 0.08, "shift": 0.06, "shield": 0.60},
 	},
+	# Round 37 — «Стена копий»: стойка фаланги. Заряд — древко отведено к бедру,
+	# щит выставлен; выпад — остриё на всю длину руки, корпус вперёд; остановка —
+	# копьё возвращается, ноги остаются вкопанными.
+	"spearwall": {
+		"charge": {"arm": Vector3(56.0, -14.0, 10.0), "fore": Vector3(-108.0, -6.0, 0.0),
+			"twist": -0.52, "lean": -0.10, "lunge": -0.08,
+			"crouch": 0.12, "shift": -0.06, "shield": 0.95,
+			"arm_l": Vector3(28.0, -4.0, -18.0), "fore_l": Vector3(-118.0, 0.0, -2.0)},
+		"sweep": {"arm": Vector3(-72.0, 6.0, 0.0), "fore": Vector3(-6.0, 0.0, 0.0),
+			"twist": 0.42, "lean": 0.30, "lunge": 0.30,
+			"crouch": -0.03, "shift": 0.18, "shield": 0.86,
+			"arm_l": Vector3(22.0, -2.0, -14.0), "fore_l": Vector3(-104.0, 0.0, 0.0)},
+		"stop": {"arm": Vector3(-34.0, 4.0, 2.0), "fore": Vector3(-38.0, 0.0, 0.0),
+			"twist": 0.16, "lean": 0.16, "lunge": 0.10,
+			"crouch": 0.06, "shift": 0.08, "shield": 0.88,
+			"arm_l": Vector3(24.0, -2.0, -16.0), "fore_l": Vector3(-110.0, 0.0, 0.0)},
+	},
 	"net": {
 		"charge": {"arm": Vector3(30.0, -20.0, 14.0), "fore": Vector3(-96.0, -6.0, 0.0),
 			"twist": -0.36, "lean": -0.04, "lunge": -0.04,
@@ -1766,6 +1783,8 @@ func _special_pose(kind: String, state_t: float) -> Dictionary:
 	var charge_t: float = maxf(0.01, float(tl["charge"]))
 	var strike_t: float = maxf(0.01, float(tl["strike"]))
 	var recover_t: float = maxf(0.01, float(tl["recover"]))
+	if kind == "spearwall":
+		return _spearwall_pose(state_t)
 	if state_t < charge_t:
 		var e: float = _ease_out_back(clampf(state_t / charge_t, 0.0, 1.0), 1.55)
 		return _mix_pose(rest, tab["charge"], e)
@@ -1779,6 +1798,40 @@ func _special_pose(kind: String, state_t: float) -> Dictionary:
 		return _mix_pose(tab["sweep"], tab["stop"], _ease_out_cubic(t3 / 0.42))
 	# the walk home: everything that is left of the pose drains into the stance
 	return _mix_pose(tab["stop"], rest, _ease_in_out_cubic((t3 - 0.42) / 0.58))
+
+
+## Round 37 — «Стена копий» качает руку ШЕСТЬ раз за удар, а не висит в одном
+## выпаде. Локальная фаза каждого выпада считается из той же таблицы, что и
+## урон (`Arsenal.wall_beats`), поэтому остриё уходит вперёд ровно в тот кадр,
+## когда контроллер ставит цифру.
+func _spearwall_pose(state_t: float) -> Dictionary:
+	var tab: Dictionary = SPECIAL_POSES["spearwall"]
+	var tl: Dictionary = ArsenalData.special_timeline("spearwall")
+	var charge_t: float = maxf(0.01, float(tl["charge"]))
+	var strike_t: float = maxf(0.01, float(tl["strike"]))
+	var recover_t: float = maxf(0.01, float(tl["recover"]))
+	var thrusts: int = maxi(2, int(ArsenalData.special_profile("spear_wall").get("thrusts", 6)))
+	var beat: float = strike_t / float(thrusts)
+	# k: −1 — древко отведено, +1 — полный выпад
+	var k: float = -1.0
+	if state_t < charge_t:
+		k = -clampf(state_t / charge_t, 0.0, 1.0)
+	elif state_t < charge_t + strike_t:
+		var t: float = state_t - charge_t
+		var idx: int = clampi(int(t / maxf(0.001, beat)), 0, thrusts - 1)
+		var local: float = clampf((t - beat * float(idx)) / maxf(0.001, beat), 0.0, 1.0)
+		# 0…0.45 — выпад, 0.45…1.0 — возврат к отведённому древку
+		k = 1.0 - 2.0 * clampf((local - 0.45) / 0.55, 0.0, 1.0)
+		if local <= 0.45:
+			k = _ease_out_quint(local / 0.45)
+	else:
+		k = -1.0
+	var mix: float = clampf((k + 1.0) * 0.5, 0.0, 1.0)
+	var pose: Dictionary = _mix_pose(tab["charge"], tab["sweep"], mix)
+	if state_t >= charge_t + strike_t:
+		var t3: float = clampf((state_t - charge_t - strike_t) / recover_t, 0.0, 1.0)
+		pose = _mix_pose(pose, tab["stop"], _ease_out_cubic(t3))
+	return pose
 
 
 ## Blend two pose dictionaries. Only the keys the tables share are mixed, so a

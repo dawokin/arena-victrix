@@ -547,6 +547,16 @@ func _update_contract(run) -> void:
 ## контроллера (`cooldown_snapshot()`), поэтому HUD не знает, откуда взялось
 ## число: он только передаёт `(time_left, max_cooldown)` в слот, а тот сам
 ## рисует «часики», формат таймера и вспышку готовности.
+## Round 37 — слот Q обязан переодеться в тот же кадр, что и оружие: имя,
+## иконка, цвет, подсказка и откат. Кэш строки сбрасывается, и следующий
+## `_update_slots` собирает слот заново.
+func refresh_q_slot() -> void:
+	for s in slot_labels:
+		if str(s.get("key", "")) == "Q":
+			s["icon_name"] = ""
+			s["special_id"] = ""
+
+
 func _update_slots(run, player, _director) -> void:
 	if run == null:
 		return

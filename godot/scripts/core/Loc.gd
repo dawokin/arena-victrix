@@ -3,6 +3,13 @@ extends Node
 ## Missing keys fall back to the key itself so nothing is ever blank.
 
 const STR := {
+	# Round 37 — типы карточек: бейдж поверх рамки называет награду одним словом
+	"card.weapon": ["ОРУЖИЕ", "WEAPON"],
+	"card.offense": ["АТАКА", "ATTACK"],
+	"card.defense": ["ЗАЩИТА", "DEFENSE"],
+	"card.utility": ["УТИЛИТА", "UTILITY"],
+	"card.economy": ["ЭКОНОМИКА", "ECONOMY"],
+	"card.legend": ["ЛЕГЕНДА", "LEGEND"],
 	"app.title": ["ARENA VICTRIX", "ARENA VICTRIX"],
 	"app.subtitle": ["АМФИТЕАТР ФЛАВИЕВ · БЕСКОНЕЧНЫЕ ВОЛНЫ", "FLAVIAN AMPHITHEATRE · ENDLESS WAVES"],
 	"menu.barracks": ["КАЗАРМЫ", "BARRACKS"],
@@ -43,6 +50,7 @@ const STR := {
 	"menu.music_volume": ["Музыка", "Music"],
 	"menu.sfx_volume": ["Звуки", "SFX"],
 	"menu.postfx": ["ПОСТООБРАБОТКА", "POST FX"],
+	"menu.ink": ["ЧЕРНИЛЬНЫЙ КОНТУР", "INK OUTLINE"],
 	"menu.shadows": ["ТЕНИ", "SHADOWS"],
 	"menu.blood": ["КРОВЬ", "BLOOD"],
 	"menu.on": ["ВКЛ", "ON"],
@@ -187,6 +195,11 @@ const STR := {
 	"pause.damage_numbers": ["Цифры урона", "Damage numbers"],
 	"pause.fullscreen": ["Во весь экран", "Fullscreen"],
 	"pause.postfx": ["Постобработка", "Post-processing"],
+	"pause.ink": ["Чернильный контур", "Ink outline"],
+	"pause.ink.tip": [
+		"Комикс-обводка кадра в духе Borderlands: тёмный контур по краям и штриховка в тенях. По умолчанию выключена — путь без постобработки остаётся прежним.",
+		"Borderlands-style comic outline: a dark rim on every edge plus hatching in the shadows. Off by default — the no-post-processing path stays untouched.",
+	],
 	"pause.blood": ["Кровь и следы", "Blood & trails"],
 	"pause.shadows": ["Тени", "Shadows"],
 	"pause.volume": ["Громкость", "Volume"],

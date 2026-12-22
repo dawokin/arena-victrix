@@ -11,6 +11,21 @@ var aim_point: Vector3 = Vector3.ZERO
 var combo: int = 0
 var combo_timer: float = 0.0
 var dash_cd: float = 0.0
+## Round 37 — РЫВОК КОПЬЁМ. С `hasta` в руках Shift перестаёт быть «убежать»:
+## это пробивающий выпад вперёд, который бьёт и расшвыривает всех на линии
+## пролёта. Мобильность и урон разведены: рывок бьёт сам, а Q — стоит на месте.
+const SPEAR_DASH_SPEED := 19.0
+const SPEAR_DASH_HALF_WIDTH := 0.85
+const SPEAR_DASH_MULT := 1.15
+const SPEAR_DASH_KNOCK := 9.0
+const SPEAR_DASH_STUN := 0.25
+var _spear_dash: bool = false
+var _spear_hits: Array = []
+var _dash_dir: Vector3 = Vector3.FORWARD
+## «Стена копий»: сколько выпадов уже выпущено и куда они бьют.
+var _wall_i: int = 0
+var _wall_fwd: Vector3 = Vector3.FORWARD
+var _wall_beats: Array = []
 var special_cd: float = 0.0
 ## Round 32 — the Q special is a real three-beat animation now, and the damage
 ## only fires when the blade crosses the front. These carry the payload from the
@@ -204,8 +219,20 @@ func _build_player_marker() -> void:
 
 func configure(run_ref) -> void:
 	run = run_ref
+	setup(_weapon_cfg())
 	var w: Dictionary = run.weapon()
-	var cfg = {
+	attack_cd = float(w["cooldown"])
+	crit_chance = float(w["crit"]) + run.crit_bonus
+	backstab_mult = run.backstab_mult
+	hit_sfx = true
+
+
+## Round 37 — конфиг бойца из текущего оружия забега. Одна сборка на спавн
+## (`configure`) и на смену оружия (`apply_weapon`): профиль, хват, паттерн,
+## длина меша и цифры не могут разъехаться.
+func _weapon_cfg() -> Dictionary:
+	var w: Dictionary = run.weapon()
+	return {
 		"faction": "player", "is_player": true,
 		"name": "player",
 		"hp": run.max_hp(), "damage": float(w["damage"]), "speed": run.move_speed(),
@@ -221,11 +248,50 @@ func configure(run_ref) -> void:
 		"grip": w["grip"],
 		"yaw": 0.0, "scale": 1.0,
 	}
-	setup(cfg)
+
+
+## Round 37 — ОРУЖИЕ СМЕНИЛОСЬ: меш, хват, стойка, удары и слот Q.
+##
+## Карта драфта меняет `run.weapon_id`, и до этого раунда боец оставался с
+## прежним клинком в руке и прежними цифрами. Теперь смена id — это одна
+## транзакция: новый меш в сокете, новый хват, новый профиль аниматора, новые
+## дальность/дуга/урон, сброшенный откат Q и золотая вспышка в кулаке.
+func apply_weapon(new_id: String = "") -> void:
+	if run == null:
+		return
+	if new_id != "":
+		run.weapon_id = new_id
+	var w: Dictionary = run.weapon()
+	equip_weapon(_weapon_cfg())
 	attack_cd = float(w["cooldown"])
 	crit_chance = float(w["crit"]) + run.crit_bonus
 	backstab_mult = run.backstab_mult
-	hit_sfx = true
+	# Q принадлежит оружию: новый спец не должен наследовать чужой откат
+	_special = run.special()
+	special_cd = 0.0
+	_special_cd_max = maxf(0.05, float(_special.get("cooldown", 6.0)) * run.cd_mult)
+	_q_weapon = str(w["id"])
+	_q_reset()
+	# цепочка ударов принадлежит контроллеру: старый темп не должен доживать
+	_kill_return()
+	combo = 0
+	combo_side = 1
+	_chain_active = false
+	attack_buffered = false
+	buffer_t = 0.0
+	return_t = 0.0
+	# ---- вспышка смены: золото в кулаке, пыль у ног, тег с именем оружия
+	if arena != null:
+		var hand: Vector3 = weapon_node.global_position if weapon_node != null else position
+		arena.fx_sparks(hand, Vector3.UP, Color("ffd98a"))
+		arena.fx_ring(position, 1.15, Color("ffd98a"))
+		arena.fx_dust(position)
+		var wname := str(Loc.l(w.get("name", {})))
+		if wname != "":
+			arena.fx_tag(position + Vector3(0.0, 2.9, 0.0), wname, Color("ffd98a"))
+		if arena.hud != null and arena.hud.has_method("refresh_q_slot"):
+			arena.hud.refresh_q_slot()
+	SFXManager.play_front("swing_heavy", -5.0, 1.05)
 
 
 var hit_sfx: bool = true
@@ -271,6 +337,10 @@ func _talent_value(id: String, field: String, fallback: float) -> float:
 
 func _think(delta: float) -> void:
 	dash_cd = maxf(0.0, dash_cd - delta)
+	# выпад копьём живёт ровно столько, сколько длится состояние DASH
+	if _spear_dash and state != "dash":
+		_spear_dash = false
+		_spear_hits = []
 	special_cd = maxf(0.0, special_cd - delta)
 	shove_cd = maxf(0.0, shove_cd - delta)
 	bash_cd = maxf(0.0, bash_cd - delta)
@@ -314,7 +384,12 @@ func _think(delta: float) -> void:
 		move.x += 1.0
 	if move.length_squared() > 0.0:
 		move = move.normalized()
-	desired_vel = move * move_speed
+	# Round 37: «Стена копий» вкапывает гладиатора в песок — пока идёт серия
+	# выпадов, шаг запрещён (остальные спецудары двигаться не мешают)
+	if state == "special" and special_kind == "spearwall":
+		desired_vel = Vector3.ZERO
+	else:
+		desired_vel = move * move_speed
 
 	# Round 32: a TAP, not a hold. The press throws the scutum out for 0.40 s; the
 	# shield component lowers it on its own and refuses the next tap for 0.62 s.
@@ -790,12 +865,20 @@ func _try_dash(move: Vector3) -> void:
 		return
 	if state == "stagger":
 		return
+	# спецудр не бросают: пока идёт замах или серия, Shift не выдёргивает тело
+	if state == "special" or state == "bash" or state == "execute" or state == "cast":
+		return
 	var dir = move
 	if dir.length_squared() < 0.01:
 		var to_aim = aim_point - position
 		to_aim.y = 0.0
 		dir = to_aim.normalized()
 	if dir.length_squared() < 0.01:
+		return
+	# Round 37: с копьём Shift — не побег, а выпад. Тот же откат, та же
+	# неуязвимость, но тело несётся остриём вперёд и сшибает всех на линии.
+	if run != null and str(run.weapon_id) == "hasta":
+		_spear_dash_begin(dir.normalized())
 		return
 	dash_cd = DASH_COOLDOWN
 	invuln_t = 0.34
@@ -817,6 +900,8 @@ func _try_dash(move: Vector3) -> void:
 func _dash_tick(delta: float) -> void:
 	if arena == null:
 		return
+	if _spear_dash:
+		_spear_dash_tick()
 	_dash_ghost_t -= delta
 	if _dash_ghost_t <= 0.0 and _dash_ghosts < 3:
 		_dash_ghost_t = 0.075
@@ -841,6 +926,84 @@ func _dash_tick(delta: float) -> void:
 				"color": Color("c8a468"), "alpha": 0.42,
 			})
 			arena.fx_dust(position)
+
+
+## Round 37 — начало выпада копьём. Призраки, борозда и удар по линии описаны
+## ниже, в `_spear_dash_tick`: кнопка только начинает движение.
+func _spear_dash_begin(dir: Vector3) -> void:
+	_spear_dash = true
+	_spear_hits = []
+	_dash_dir = dir
+	dash_cd = DASH_COOLDOWN
+	invuln_t = 0.34
+	_set_state("dash")
+	state_t = 0.0
+	knock_vel += dir * SPEAR_DASH_SPEED
+	desired_vel = Vector3.ZERO
+	_dash_from = position
+	_dash_ghost_t = 0.0
+	_dash_ghosts = 0
+	_dash_groove_done = false
+	# остриё светится и тянет за собой луч ещё до первого попадания
+	arena.fx_beam(position + Vector3(0.0, 1.05, 0.0), position + dir * 2.6 + Vector3(0.0, 1.05, 0.0),
+		Color("fff0b8"), 0.20, 0.10)
+	arena.fx_dust(position)
+	SFXManager.play_weapon_swing("hasta", 3, -4.0, 1.05)
+
+
+## Выпад копьём: пока тело летит, каждый враг на линии пролёта получает урон,
+## отбрасывание и полосу пыли под собой. Каждый — ровно один раз за рывок.
+func _spear_dash_tick() -> void:
+	if arena == null:
+		return
+	# ---- урон и отбрасывание по линии от старта до текущей точки
+	var dmg: float = float(run.weapon().get("damage", 20.0)) * SPEAR_DASH_MULT
+	for e in arena.hostiles_of(self):
+		if e == null or not is_instance_valid(e):
+			continue
+		var key: int = int(e.get_instance_id())
+		if _spear_hits.has(key):
+			continue
+		if not _segment_hit(_dash_from, position, _dash_dir, e, SPEAR_DASH_HALF_WIDTH):
+			continue
+		_spear_hits.append(key)
+		e.knock_vel += _dash_dir * SPEAR_DASH_KNOCK
+		_hit_enemy(e, dmg, SPEAR_DASH_KNOCK, SPEAR_DASH_STUN, {"ignore_block": true})
+		var spot: Vector3 = e.position + Vector3(0.0, 1.15, 0.0)
+		arena.fx_sparks(spot, _dash_dir, Color("fff0b8"))
+		arena.fx_ring(e.position, 1.1, Color("ffd98a"))
+		SFXManager.play_at("hit_pierce", e.position, -3.0, 0.95)
+		arena.hitstop(0.03)
+	# ---- полоса пыли на всю длину пролёта (пул следов, ступень TRACE)
+	if not _dash_groove_done and state_t >= 0.16:
+		_dash_groove_done = true
+		var travelled: Vector3 = position - _dash_from
+		travelled.y = 0.0
+		if travelled.length() > 0.5:
+			arena.fx_trace_line("groove", _dash_from, position, 0.30, 3.4, Color("c8a468"))
+			arena.fx_trace_line("line", _dash_from, position, 0.10, 3.0, Color("fff0b8"))
+			arena.fx_decal("smear", position + _dash_dir * 0.4, {
+				"size": Vector2(0.7, 1.0), "life": 2.4, "yaw": atan2(_dash_dir.x, _dash_dir.z),
+				"color": Color("d8b98a"), "alpha": 0.40,
+			})
+			arena.fx_dust(position)
+
+
+## Попала ли цель в отрезок [from, to] шириной `half_width` (в плоскости песка).
+## Луч считается от направления выпада, а не от текущего лица: тело летит
+## спиной к камере, а остриё смотрит туда, куда повели мышью.
+func _segment_hit(from: Vector3, to: Vector3, dir: Vector3, e, half_width: float) -> bool:
+	var rel: Vector3 = e.position - from
+	rel.y = 0.0
+	var along: float = rel.dot(dir)
+	var reach: float = from.distance_to(to) + 0.35
+	if along < -0.3 or along > reach:
+		return false
+	var lateral: Vector3 = rel - dir * along
+	var rad: float = 0.55
+	if e.get("radius") != null:
+		rad = float(e.get("radius"))
+	return lateral.length() <= half_width + rad
 
 
 ## Shield charge: shoulder-first, weight behind it. Scatters light troops,
@@ -1145,6 +1308,10 @@ func _special_tick() -> void:
 			_special_dash_from + _special_dash_dir * (_special_dash_total * kd), radius)
 	if special_kind == "whirl2":
 		_spin_tick()
+	elif special_kind == "spearwall":
+		# Round 37: «Стена копий» бьёт тиками по всему STRIKE, а не одним
+		# кадром в середине: шесть выпадов за полсекунды.
+		_wall_tick()
 	elif not _special_fired and state_t >= _special_hit_at:
 		_special_fired = true
 		_special_impact()
@@ -1180,6 +1347,65 @@ func _spin_tick() -> void:
 		_labrys_landing_trace()
 	if not _special_fired and state_t >= _special_time - 0.02:
 		_special_fired = true
+
+
+## «Стена копий». Гладиатор стоит на месте, тело вытянуто в стойку фаланги, и
+## через равные доли STRIKE выпускает серию выпадов в узкий конус. Каждый укол:
+##   * урон по конусу (щит не спасает — пробивающий удар),
+##   * хитстан 0.20 с: цель встаёт на месте и теряет свой замах,
+##   * золотистый трассер от наконечника и искры в точке попадания.
+## Серия заканчивается сама: `_special_fired` не даёт сработать одиночному
+## удару в середине, иначе последний тик бил бы дважды.
+func _wall_tick() -> void:
+	if _wall_beats.is_empty():
+		_wall_beats = Arsenal.wall_beats(_special)
+	if _wall_fwd.length_squared() < 0.01:
+		_wall_fwd = _aim_flat()
+	var i: int = _wall_i
+	while i < _wall_beats.size():
+		if state_t < float(_wall_beats[i]):
+			break
+		_wall_i = i + 1
+		_wall_thrust(i)
+		i += 1
+	if not _special_fired and state_t >= _special_time - 0.02:
+		# серия закончилась: песок под ногами вздрагивает один раз, а не шесть
+		_special_fired = true
+		arena.fx_shake(0.26)
+		arena.fx_dust(position + _wall_fwd * 0.7)
+
+
+## Один выпад серии. Трассер летит от наконечника копья в конус, урон ставится
+## в тот же кадр — картинка и цифры не расходятся.
+func _wall_thrust(index: int) -> void:
+	if arena == null:
+		return
+	var fwd: Vector3 = _aim_flat()
+	_wall_fwd = fwd
+	var caught: int = 0
+	var side: float = 1.0 if index % 2 == 0 else -1.0
+	var origin: Vector3 = position + fwd * 0.85 + Vector3(side * 0.12, 1.15, 0.0)
+	for e in arena.hostiles_of(self):
+		if e == null or not is_instance_valid(e):
+			continue
+		if not _in_special_arc(e, fwd, _special_arc, _special_reach):
+			continue
+		# микро-контроль: каждый укол держит цель 0.20 с — сдвинуться или
+		# ответить она не успевает, пока идёт серия
+		if e.has_method("root"):
+			e.root(_special_stun)
+		_special_hit(e, 1.0, 0.05)
+		caught += 1
+		arena.fx_sparks(e.position + Vector3(0.0, 1.3, 0.0), fwd, Color("fff0b8"))
+		arena.fx_ring(e.position, 0.85, Color("ffd98a"))
+	var tip: Vector3 = position + fwd * _special_reach + Vector3(0.0, 1.15, 0.0)
+	arena.fx_beam(origin, tip, Color(str(_special.get("trail", "fff0b8"))), 0.16, 0.075)
+	# пучок трассеров: второй, более тонкий луч идёт с другим наклоном
+	arena.fx_beam(origin + Vector3(0.0, -0.3, 0.0), tip + Vector3(0.0, 0.12, 0.0),
+		Color("ffd98a"), 0.22, 0.045)
+	if caught > 0:
+		arena.hitstop(0.018)
+	SFXManager.play_ability(str(_special.get("id", "")), "hit", -8.0)
 
 
 ## Один проход кольца. `first` — проход, который ещё и расшвыривает.
@@ -1441,6 +1667,8 @@ func _q_reset() -> void:
 	_q_late_at = 999.0
 	_q_late_fired = false
 	_q_caught = []
+	_wall_i = 0
+	_wall_beats = Arsenal.wall_beats(_special)
 	_q_trace = {}
 	_q_net_spot = Vector3.ZERO
 	_q_net_end = 0.0
@@ -1494,14 +1722,18 @@ func _play_q_falcata() -> void:
 	arena.fx_dust(position + fwd * 0.45)
 
 
-## Хаста «Фаланговый пробой»: присед, щит вперёд, древко вдоль правого бока, а
-## потом три метра по прямой. След — выжженная линия на всю длину выпада.
+## Хаста «Стена копий»: гладиатор вкапывается в песок — щит вперёд, древко
+## у бедра — и держит стойку всю серию. Ноги не двигаются (это стена), поэтому
+## на песке остаются только вмятины опорной стопы и пыль от первого выпада.
 func _play_q_hasta() -> void:
 	var fwd: Vector3 = _aim_flat()
-	arena.fx_dust(position - fwd * 0.5)
-	arena.fx_decal("groove", position - fwd * 0.35, {
-		"size": Vector2(0.62, 0.95), "life": 1.4, "yaw": atan2(fwd.x, fwd.z),
-		"color": Color("a8845a"), "alpha": 0.40,
+	_wall_fwd = fwd
+	_wall_i = 0
+	_wall_beats = Arsenal.wall_beats(_special)
+	arena.fx_dust(position - fwd * 0.35)
+	arena.fx_ring(position, 0.9, Color("ffd98a"))
+	arena.fx_decal("print", position + Vector3(0.0, 0.0, 0.0), {
+		"size": Vector2(0.42, 0.5), "life": 1.8, "alpha": 0.35,
 	})
 
 

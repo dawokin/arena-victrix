@@ -179,6 +179,7 @@ func _build_settings() -> Control:
 		["damage_numbers", Loc.t("pause.damage_numbers")],
 		["shadows", Loc.t("pause.shadows")],
 		["post_fx", Loc.t("pause.postfx")],
+		["ink_style_enabled", Loc.t("pause.ink")],
 		["blood", Loc.t("pause.blood")],
 	]
 	for spec in toggles:
@@ -190,6 +191,9 @@ func _build_settings() -> Control:
 		grid.add_child(b)
 		toggle_buttons[key] = b
 	_refresh_toggles()
+	# под сеткой — одна строка о том, что делает чернильный контур: тумблер
+	# эксперимента не должен требовать догадок
+	v.add_child(Ui.wrapped(Loc.t("pause.ink.tip"), 9, Ui.MUTED))
 
 	var lang_row = Ui.hbox(8)
 	lang_row.add_child(Ui.label(Loc.t("pause.language"), 12, Ui.MUTED))
@@ -280,7 +284,7 @@ func _refresh_stats() -> void:
 func _refresh_toggles() -> void:
 	for key in toggle_buttons.keys():
 		var b: Button = toggle_buttons[key]
-		var on = bool(Save.get_setting(str(key), str(key) != "shake"))
+		var on = bool(Save.get_setting(str(key), _default_of(str(key))))
 		b.text = "%s  %s" % [_label_for(str(key)), Loc.t("menu.on") if on else Loc.t("menu.off")]
 		Ui.style_toggle(b, on)
 
@@ -295,6 +299,8 @@ func _label_for(key: String) -> String:
 			return Loc.t("pause.shadows")
 		"post_fx":
 			return Loc.t("pause.postfx")
+		"ink_style_enabled":
+			return Loc.t("pause.ink")
 		"blood":
 			return Loc.t("pause.blood")
 	return key
@@ -305,11 +311,19 @@ func _on_volume(value: float) -> void:
 	SFXManager.apply_volume()
 
 
+## Умолчание спрашивается по имени: «ТРЯСКА» и «ЧЕРНИЛЬНЫЙ КОНТУР» — флаги-
+## эксперименты и стартуют ВЫКЛ, всё остальное — ВКЛ.
+func _default_of(key: String) -> bool:
+	return key != "shake" and key != "ink_style_enabled"
+
+
 func _on_toggle(key: String) -> void:
-	var current = bool(Save.get_setting(key, true))
+	var current = bool(Save.get_setting(key, _default_of(key)))
 	Save.set_setting(key, not current)
 	_refresh_toggles()
 	if arena != null:
+		# тумблер живой: арена перечитывает настройки в тот же кадр, пауза не
+		# пересобирается и бой не перезапускается
 		arena.apply_settings()
 	SFXManager.play_ui("ui_economy", -8.0)
 

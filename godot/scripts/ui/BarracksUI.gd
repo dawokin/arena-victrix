@@ -2,6 +2,7 @@ extends Control
 ## Barracks of Glory: spend laurels on permanent upgrades.
 
 const Ui = preload("res://scripts/ui/Ui.gd")
+const CardFrames = preload("res://scripts/ui/CardFrames.gd")
 const Art = preload("res://scripts/ui/UiArt.gd")
 ## The 5x3 card sheet stops at `purse`; the two legendary upgrades borrow an
 ## ability icon so their card does not look empty.
@@ -370,28 +371,20 @@ func _build_talent(def: Dictionary) -> PanelContainer:
 	var keystone = bool(def.get("is_keystone", false))
 	var legend = bool(def.get("legend", false))
 	var maxed = level >= max_level
-	var border = accent.darkened(0.55)
-	var border_w = 1
+	# Round 37: ключевой талант носит переливчатую золотую рамку, легендарный —
+	# багровую, обычный — тихую стальную
+	var cat := "utility"
 	if keystone:
-		border = TALENT_GOLD
-		border_w = 2
-	if legend:
-		border = TALENT_LEGEND
-		border_w = 3
-	var card = Ui.card(10)
-	var frame: StyleBoxFlat = Ui.sb(Ui.PANEL_SOFT, border, border_w, 4)
-	frame.content_margin_left = 10
-	frame.content_margin_right = 10
-	frame.content_margin_top = 6
-	frame.content_margin_bottom = 6
-	card.add_theme_stylebox_override("panel", frame)
-	card.custom_minimum_size = Vector2(0, 162)
+		cat = "legend"
+	elif legend:
+		cat = "offense"
+	var built: Dictionary = CardFrames.card(cat, 8)
+	var card: PanelContainer = built["frame"]
+	var v: VBoxContainer = built["body"]
+	card.custom_minimum_size = Vector2(0, 164)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
 	card.gui_input.connect(_on_talent_input.bind(id))
-	var v = VBoxContainer.new()
-	v.add_theme_constant_override("separation", 3)
-	card.add_child(v)
 	var edge_tint = accent if level > 0 or maxed else accent.darkened(0.55)
 	if keystone:
 		edge_tint = TALENT_GOLD
@@ -457,6 +450,7 @@ func _build_talent(def: Dictionary) -> PanelContainer:
 		foot.add_child(Ui.label("%d" % cost, 12, Ui.GOLD if affordable else Color("7a6f60")))
 		foot.add_child(Ui.label(Loc.t("menu.laurels_short"), 9, Ui.MUTED))
 	v.add_child(foot)
+	CardFrames.animate(cat, card)
 	return card
 
 
@@ -490,14 +484,16 @@ func _build_upgrade(def: Dictionary) -> PanelContainer:
 	var max_level = int(def["max_level"])
 	var accent = Upgrades.accent_of(def)
 	var maxed = level >= max_level
-	var card = Ui.card(10, accent.darkened(0.65))
-	card.custom_minimum_size = Vector2(0, 116)
+	# Round 37: рамка идёт от категории улучшения — атака, защита, утилита,
+	# экономика и легенда выглядят как разные вещи, а не как один шаблон
+	var cat := CardFrames.category_of_upgrade(str(def.get("category", "")))
+	var built: Dictionary = CardFrames.card(cat, 8)
+	var card: PanelContainer = built["frame"]
+	var v: VBoxContainer = built["body"]
+	card.custom_minimum_size = Vector2(0, 118)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
 	card.gui_input.connect(_on_card_input.bind(id))
-	var v = VBoxContainer.new()
-	v.add_theme_constant_override("separation", 3)
-	card.add_child(v)
 	var edge = Ui.accent_strip(accent if level > 0 or maxed else accent.darkened(0.55))
 	edge.custom_minimum_size = Vector2(0, 2)
 	v.add_child(edge)
@@ -514,8 +510,9 @@ func _build_upgrade(def: Dictionary) -> PanelContainer:
 	title_l.clip_text = true
 	title_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	head.add_child(title_l)
-	head.add_child(Ui.badge(_category_label(str(def["category"])), Color(accent.r * 0.22, accent.g * 0.22, accent.b * 0.22, 1.0), accent, 9))
+	head.add_child(Ui.badge(_category_label(str(def["category"])), Color(accent.r * 0.2, accent.g * 0.2, accent.b * 0.2, 1.0), accent, 9))
 	v.add_child(head)
+	CardFrames.animate(cat, card)
 	v.add_child(Ui.label(str(def["latin"]).to_upper(), 9, Ui.MUTED))
 	var effect = Ui.wrapped(Loc.l(def["effect"]), 10, Ui.TEXT)
 	effect.size_flags_vertical = Control.SIZE_EXPAND_FILL

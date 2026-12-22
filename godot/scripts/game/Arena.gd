@@ -9,6 +9,7 @@ const PickupScript = preload("res://scripts/game/Pickup.gd")
 const WaveDirectorScript = preload("res://scripts/game/WaveDirector.gd")
 const ArenaBuilder = preload("res://scripts/game/ArenaBuilder.gd")
 const FxScript = preload("res://scripts/game/Fx.gd")
+const InkScript = preload("res://scripts/game/InkOutline.gd")
 const DecalPoolScript = preload("res://scripts/game/VFXDecalPool.gd")
 const HudScript = preload("res://scripts/ui/ArenaHUD.gd")
 const PauseScript = preload("res://scripts/ui/PauseMenu.gd")
@@ -27,6 +28,9 @@ var fx = null
 ## Round 36: пул остаточных следов на песке (траншеи, борозды, кольца, кратеры)
 ## живёт рядом с `fx` и переживает его настройки: песок рисуется всегда.
 var decals = null
+## Round 37: чернильный контур — полноэкранный проход поверх арены. Живёт
+## отдельно от `fx`: у него свой тумблер, и он не влияет на кровь и песок.
+var ink = null
 var hud = null
 var director = null
 var camera: Camera3D = null
@@ -131,6 +135,10 @@ func _ready() -> void:
 	fx.enabled = true
 	fx.numbers = show_numbers
 	add_child(fx)
+	# чернила включаются только по флагу «ЧЕРНИЛЬНЫЙ КОНТУР» (по умолчанию ВЫКЛ)
+	ink = InkScript.new()
+	ink.name = "InkOutline"
+	add_child(ink)
 	director = WaveDirectorScript.new()
 	director.arena = self
 	add_child(director)
@@ -1083,6 +1091,17 @@ func offer_level_up() -> void:
 	get_tree().paused = true
 
 
+## Round 37 — оружие сменилось картой драфта (или ещё чем-то вне спавна).
+## Боец пересобирает меш, хват, стойку и удары, HUD перекрашивает слот Q.
+func apply_weapon_change() -> void:
+	if player == null or not is_instance_valid(player):
+		return
+	if player.has_method("apply_weapon"):
+		player.apply_weapon("")
+	if hud != null and hud.has_method("refresh_q_slot"):
+		hud.refresh_q_slot()
+
+
 func close_level_up() -> void:
 	level_up_pending = false
 	if level_up_modal != null and is_instance_valid(level_up_modal):
@@ -1133,6 +1152,8 @@ func apply_settings() -> void:
 		world_env.environment.glow_enabled = bool(Save.get_setting("post_fx", true))
 	show_numbers = bool(Save.get_setting("damage_numbers", true))
 	show_blood = bool(Save.get_setting("blood", true))
+	if ink != null and is_instance_valid(ink):
+		ink.apply()
 	if fx != null:
 		fx.enabled = true
 		fx.numbers = show_numbers
