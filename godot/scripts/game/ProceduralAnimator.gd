@@ -1038,7 +1038,9 @@ func update(delta: float, s: Dictionary) -> void:
 	# через ОБЕ руки, поэтому ориентация берётся из отрезка «правая кисть →
 	# левая кисть». Левая рука лежит на древке по построению, а не по удачной
 	# позе, и хват не ломается ни в замахе, ни в блоке, ни в спецударе.
-	_orient_two_hand(delta, state, special_kind)
+	var grip_relaxed: bool = state == "idle" or state == "dash" \
+		or state == "stagger" or state == "return_idle"
+	_orient_two_hand(delta, state, special_kind, grip_relaxed)
 
 	# ---- secondary motion ------------------------------------------------
 	_secondary(delta, berserk)
@@ -1184,7 +1186,7 @@ func shield_hit(strength: float = 1.0) -> void:
 ## на 1–2 кадра и не щёлкает между позами.
 ## Если руки сошлись так, что древко смотрит назад, направление подмешивается к
 ## взгляду бойца — так оружие никогда не окажется за спиной.
-func _orient_two_hand(delta: float, state: String, kind: String) -> void:
+func _orient_two_hand(delta: float, state: String, kind: String, relaxed: bool) -> void:
 	if not two_hand or _weapon == null or _hand_l == null or _hand_r == null:
 		return
 	# Левая рука занята собой: бросок сети, любое колдовство. Тогда древко
@@ -1208,9 +1210,13 @@ func _orient_two_hand(delta: float, state: String, kind: String) -> void:
 	if ahead.length() < 0.01:
 		ahead = Vector3.FORWARD
 	ahead = ahead.normalized()
-	var fwd: float = axis.dot(ahead)
-	if fwd < 0.35:
-		axis = (axis + ahead * (0.35 - fwd)).normalized()
+	# Поправка «древко вперёд» — только в стойке: там хват выбираю я, и за спину
+	# оружие уходить не должно. В ударе древко идёт РОВНО по линии рук: это
+	# физика двуручного хвата, и никакая эстетика её не перебивает.
+	if relaxed:
+		var fwd: float = axis.dot(ahead)
+		if fwd < 0.35:
+			axis = (axis + ahead * (0.35 - fwd)).normalized()
 	var up_ref := Vector3.UP if absf(axis.dot(Vector3.UP)) < 0.9 else Vector3.FORWARD
 	var side_v: Vector3 = axis.cross(up_ref)
 	if side_v.length() < 0.01:
