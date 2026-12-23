@@ -1849,11 +1849,18 @@ func _run() -> void:
 			player.crit_chance = 0.0
 			player.backstab_mult = 1.0
 			dummy.position = player.position + player.forward() * 1.2
+			# враг умеет блокировать случайно (0.5 * block_skill) — для проверки
+			# множителя контратаки щит убираем, иначе цифры плавают от прогона
+			dummy.blocking = false
+			dummy.block_skill = 0.0
+			dummy.block_timer = 0.0
 			var plain_before: float = dummy.hp
 			player.counter_charge = 1.0
 			player._hit_enemy(dummy, 6.0, 2.0, 0.0)
 			var plain_dmg: float = plain_before - dummy.hp
 			dummy.hp = dummy.max_hp
+			dummy.blocking = false
+			dummy.block_timer = 0.0
 			player.counter_charge = 2.5
 			player.counter_t = 4.0
 			var charged_before: float = dummy.hp
@@ -4575,7 +4582,7 @@ func _run() -> void:
 	# контракт сцены: у каждой части коопа есть своя дверь
 	var miss_arena39 := _missing_methods(load("res://scripts/game/Arena.gd"),
 		["_setup_coop_network", "_spawn_player_node", "_spawn_enemy_node",
-		"_on_session_ready", "_on_coop_player_entered", "nearest_player_to",
+		"_on_session_ready", "_on_coop_player_ready", "nearest_player_to",
 		"_add_enemy"])
 	_check(miss_arena39.is_empty(), "arena builds the co-op frame %s" % str(miss_arena39))
 	var miss_ctrl39 := _missing_methods(load("res://scripts/game/GladiatorController.gd"),
