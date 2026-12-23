@@ -1,6 +1,2 @@
-  FAIL the parry counter hits for x2.5 (11.2 vs 6.0)
-  FAIL arena builds the co-op frame ["_on_coop_player_entered"]
-=== checks: 795 failures: 2 ===
-FAILED: the parry counter hits for x2.5 (11.2 vs 6.0)
-FAILED: arena builds the co-op frame ["_on_coop_player_entered"]
-SMOKE TEST FAILED
+=== checks: 795 failures: 0 ===
+SMOKE TEST PASSED
