@@ -4513,6 +4513,120 @@ func _run() -> void:
 		ply38._set_state("idle")
 		c38.decals.clear_all()
 
+	# --- round 39: кооп на двоих (ENet / UDP 7000) -------------------------
+	print("phase: round 39 — co-op: transport, roles, arena scaffolding")
+	var net_path := str(ProjectSettings.get_setting("autoload/NetworkManager", ""))
+	_check(net_path.ends_with("NetworkManager.gd"),
+		"NetworkManager is registered as an autoload (%s)" % net_path)
+	_check(NetworkManager.DEFAULT_PORT == 7000 and NetworkManager.MAX_PLAYERS == 2,
+		"co-op listens on the fixed port 7000 and seats exactly two (%d / %d)" %
+		[NetworkManager.DEFAULT_PORT, NetworkManager.MAX_PLAYERS])
+	_check(NetworkManager.SERVER_ID == 1, "the host is always peer 1, as ENet numbers them")
+	# соло: кооп выключен, транспорт офлайновый, список пуст
+	_check(not NetworkManager.is_coop_mode and not NetworkManager.is_online()
+			and not NetworkManager.coop_active() and NetworkManager.players.is_empty(),
+		"solo stays offline: no transport, no roster, no co-op branch is entered")
+	_check(NetworkManager.multiplayer.multiplayer_peer is OfflineMultiplayerPeer,
+		"the default peer is OfflineMultiplayerPeer (solo never opens a socket)")
+	_check(NetworkManager.local_id() == 1 and NetworkManager.peer_count() == 0,
+		"offline the local id is the host id and nobody is in the roster")
+	# адреса для напарника: настоящие IPv4, без петли и без IPv6
+	var ips39 = NetworkManager.get_local_ips()
+	var ip_bad39: Array = []
+	for ip39 in ips39:
+		if str(ip39).find(":") >= 0:
+			ip_bad39.append(str(ip39))
+		elif str(ip39).begins_with("127.") and ips39.size() > 1:
+			ip_bad39.append(str(ip39))
+	_check(ips39.size() >= 1 and ip_bad39.is_empty(),
+		"host shows a reachable IPv4 for the partner %s" % str(ips39))
+	_check(str(NetworkManager.host_address_lines(7000)).find(":7000") >= 0,
+		"the address line ends in port 7000 (%s)" % NetworkManager.host_address_lines(7000))
+	# полный цикл host → ростер → leave
+	var err_host39: int = NetworkManager.host_game(NetworkManager.DEFAULT_PORT)
+	if err_host39 == OK:
+		_check(NetworkManager.is_online() and NetworkManager.is_host()
+				and NetworkManager.is_coop_mode and NetworkManager.coop_active(),
+			"hosting opens the server and flips the co-op flag")
+		_check(NetworkManager.players.has(1) and NetworkManager.peer_count() == 1,
+			"the host registers itself in the roster as peer 1")
+		_check(not NetworkManager.can_start(),
+			"one gladiator is not enough: «НАЧАТЬ БОЙ» stays locked")
+		NetworkManager.players[2] = {"name": "Гость", "weapon_id": "hasta"}
+		_check(NetworkManager.can_start(), "two in the roster unlock the start button")
+		NetworkManager.players.erase(2)
+		_check(not NetworkManager.can_start(), "and losing the partner locks it again")
+	else:
+		print("  (port 7000 is busy in this container: the host cycle is skipped)")
+	NetworkManager.leave_game()
+	_check(not NetworkManager.is_coop_mode and not NetworkManager.is_online()
+			and NetworkManager.players.is_empty(),
+		"leave_game puts the transport back to offline and clears the roster")
+	# гость: пустой адрес означает локальную машину
+	var err_join39: int = NetworkManager.join_game("", NetworkManager.DEFAULT_PORT)
+	if err_join39 == OK:
+		_check(NetworkManager.is_coop_mode and NetworkManager.is_client_only(),
+			"an empty address falls back to 127.0.0.1 and becomes a client")
+	else:
+		print("  (join could not open a client socket: %d)" % err_join39)
+	NetworkManager.leave_game()
+	_check(NetworkManager.multiplayer.multiplayer_peer is OfflineMultiplayerPeer,
+		"a closed session leaves no socket behind")
+	# контракт сцены: у каждой части коопа есть своя дверь
+	var miss_arena39 := _missing_methods(load("res://scripts/game/Arena.gd"),
+		["_setup_coop_network", "_spawn_player_node", "_spawn_enemy_node",
+		"_on_session_ready", "_on_coop_player_entered", "nearest_player_to",
+		"_add_enemy"])
+	_check(miss_arena39.is_empty(), "arena builds the co-op frame %s" % str(miss_arena39))
+	var miss_ctrl39 := _missing_methods(load("res://scripts/game/GladiatorController.gd"),
+		["net_setup", "net_event", "_ensure_camera", "_peer_from_name", "_enter_tree"])
+	_check(miss_ctrl39.is_empty(), "the gladiator owns its camera and one-shot RPC %s" % str(miss_ctrl39))
+	var miss_fgt39 := _missing_methods(load("res://scripts/game/Fighter.gd"),
+		["_setup_net_sync", "is_net_remote", "_net_remote_tick", "_rpc_apply_damage"])
+	_check(miss_fgt39.is_empty(), "every body carries a synchronizer contract %s" % str(miss_fgt39))
+	var miss_dir39 := _missing_methods(load("res://scripts/game/WaveDirector.gd"), ["is_host_side"])
+	_check(miss_dir39.is_empty(), "waves ask who the host is before spawning")
+	var miss_net39 := _missing_methods(load("res://scripts/autoload/NetworkManager.gd"),
+		["host_game", "join_game", "leave_game", "get_local_ips", "arena_ready",
+		"begin_run", "can_start", "host_address_lines", "set_local_weapon",
+		"start_session", "start_coop_run", "_rpc_hello", "_rpc_roster", "_rpc_arena_ready"])
+	_check(miss_net39.is_empty(), "the net manager exposes the whole lobby API %s" % str(miss_net39))
+	var miss_menu39 := _missing_methods(load("res://scripts/ui/LudusMenu.gd"),
+		["_open_coop", "_close_coop", "_refresh_coop", "_on_coop_host",
+		"_on_coop_join", "_on_coop_start"])
+	_check(miss_menu39.is_empty(), "the lobby has the co-op panel wired %s" % str(miss_menu39))
+	# каждый coop.* ключ, который показывает панель, существует и не пуст
+	var coop_keys39: Array = ["coop.title", "coop.subtitle", "coop.host", "coop.join",
+		"coop.start", "coop.back", "coop.ip.hint", "coop.ip.label", "coop.port",
+		"coop.players", "coop.copy", "coop.need_players", "coop.status.idle",
+		"coop.status.hosting", "coop.status.hosting_ready", "coop.status.joining",
+		"coop.status.joined", "coop.status.error", "coop.status.bye"]
+	var coop_miss39: Array = []
+	for key39 in coop_keys39:
+		if not Loc.STR.has(str(key39)) or str(Loc.t(str(key39))).strip_edges() == "":
+			coop_miss39.append(str(key39))
+	_check(coop_miss39.is_empty(), "every co-op label is translated %s" % str(coop_miss39))
+	_check(str(Loc.t("mode.new")) != "", "the co-op card wears the «НОВОЕ» badge")
+	# соло-арена осталась прежней: ни контейнеров, ни камеры, ни синхронизатора
+	_check(c38.get_node_or_null("Players") == null and c38.get_node_or_null("Enemies") == null
+			and c38.player_spawner == null and c38.enemy_spawner == null,
+		"a solo arena has no co-op containers and no spawners")
+	_check(c38.player.is_net_remote() == false,
+		"the solo gladiator is owned locally and simulates itself")
+	_check(c38.player.get_node_or_null("NetSync") == null
+			and c38.player.get_node_or_null("PlayerCamera") == null,
+		"solo keeps the scene camera and no network synchronizer")
+	c38.player._setup_net_sync(["position", "hp"])
+	_check(c38.player.get_node_or_null("NetSync") == null,
+		"even a manual sync request is inert outside co-op")
+	_check(c38.camera != null and c38.camera == c38.get_node_or_null("Camera")
+			and c38.camera.current,
+		"the solo camera is the scene one and it is the only one rendering")
+	_check(c38.director != null and c38.director.is_host_side(),
+		"solo waves are always the host's, so the loop runs as before")
+	_check(c38.nearest_player_to(c38.player.position) == c38.player,
+		"enemies target the nearest living gladiator — the only one in solo")
+
 	# --- report
 	print("=== checks: ", checks, " failures: ", failures.size(), " ===")
 	if failures.is_empty():
@@ -4523,3 +4637,17 @@ func _run() -> void:
 			print("FAILED: ", f)
 		print("SMOKE TEST FAILED")
 		get_tree().quit(1)
+
+
+## Round 39: список методов скрипта, которых не хватает, — контракт коопа
+## проверяется по именам, без поднятия второго процесса.
+func _missing_methods(script: Script, names: Array) -> Array:
+	var have: Dictionary = {}
+	if script != null:
+		for m in script.get_script_method_list():
+			have[str(m["name"])] = true
+	var miss: Array = []
+	for raw in names:
+		if not have.has(str(raw)):
+			miss.append(str(raw))
+	return miss

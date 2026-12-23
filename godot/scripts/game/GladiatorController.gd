@@ -8,6 +8,9 @@ const Talents = preload("res://scripts/data/TalentsData.gd")
 
 var run = null
 var aim_point: Vector3 = Vector3.ZERO
+## Round 38 — своя камера на каждого гладиатора. В соло она не создаётся
+## (ареной владеет сценовая `Camera`), в коопе каждый игрок смотрит из своей.
+var cam: Camera3D = null
 var combo: int = 0
 var combo_timer: float = 0.0
 var dash_cd: float = 0.0
@@ -169,7 +172,54 @@ const CHAIN_RETURN_HEAVY := 0.30
 const CHAIN_BUFFER := 0.18
 
 
+## Round 38 — авторитет ставится ДО `_ready()`: к моменту, когда строится тело,
+## создаётся камера и синхронизатор, уже известно, наш это боец или напарника.
+## Источник — имя узла (`Player_<peer_id>`), поэтому контракт виден и в отладчике.
+func _enter_tree() -> void:
+	var peer := _peer_from_name(str(name))
+	if peer > 0:
+		set_multiplayer_authority(peer)
+
+
+## `Player_7` → 7. Всё остальное (соло-игрок без имени) — 0, то есть «не кооп».
+func _peer_from_name(node_name: String) -> int:
+	if not node_name.begins_with("Player_"):
+		return 0
+	var tail := node_name.substr(7)
+	if tail == "" or not tail.is_valid_int():
+		return 0
+	return int(tail)
+
+
+## Готовит бойца к коопу: авторитет из данных спавна, своя камера и
+## синхронизатор позиции/поворота/FSM/hp. Вызывается из спавнера арены, поэтому
+## в соло не вызывается вообще.
+func net_setup(peer_id: int) -> void:
+	if not NetworkManager.coop_active():
+		return
+	if peer_id > 0:
+		set_multiplayer_authority(peer_id)
+	_ensure_camera()
+	_setup_net_sync(["position", "rotation", "state", "state_t", "hp"])
+
+
+func _ensure_camera() -> void:
+	if cam != null and is_instance_valid(cam):
+		return
+	cam = Camera3D.new()
+	cam.name = "PlayerCamera"
+	cam.top_level = true
+	cam.fov = 42.0
+	cam.near = 0.3
+	cam.far = 240.0
+	# активна ровно одна камера в мире: у локального игрока
+	cam.current = is_multiplayer_authority()
+	add_child(cam)
+
+
 func _ready() -> void:
+	if NetworkManager.coop_active():
+		_ensure_camera()
 	shield = PlayerShieldComponent.new()
 	shield.name = "Shield"
 	add_child(shield)
@@ -292,6 +342,7 @@ func apply_weapon(new_id: String = "") -> void:
 		if arena.hud != null and arena.hud.has_method("refresh_q_slot"):
 			arena.hud.refresh_q_slot()
 	SFXManager.play_front("swing_heavy", -5.0, 1.05)
+	_net_oneshot("swap", position, Vector3.ZERO, {"weapon": str(w.get("id", ""))})
 
 
 var hit_sfx: bool = true
@@ -336,6 +387,11 @@ func _talent_value(id: String, field: String, fallback: float) -> float:
 
 
 func _think(delta: float) -> void:
+	# Round 38 — ввод, поворот к мыши и камера принадлежат только владельцу тела.
+	# чужой гладиатор управляется пакетами, а не клавиатурой этой машины.
+	if not is_multiplayer_authority():
+		desired_vel = Vector3.ZERO
+		return
 	dash_cd = maxf(0.0, dash_cd - delta)
 	# выпад копьём живёт ровно столько, сколько длится состояние DASH
 	if _spear_dash and state != "dash":
@@ -699,6 +755,7 @@ func _on_strike() -> void:
 	# swing_light, тяжёлые (лабрис, булава) и третий удар серии — swing_heavy.
 	# Плоский голос: свои звуки не глушит расстояние до камеры (~20 м).
 	SFXManager.play_weapon_swing(wid, combo, -2.0 if combo == 3 else -4.0)
+	_net_oneshot("swing", position + Vector3(0.0, 1.2, 0.0), forward())
 	var reach = float(w["range"])
 	var arc = float(w["arc"])
 	if combo == 3:
@@ -793,6 +850,7 @@ func _hit_enemy(e, base_dmg: float, knock: float, stun_time: float,
 		e.hit_flash(Color(1.0, 0.95, 0.7) if (crit or back) else Color(1.0, 0.35, 0.25))
 		var blocked_hit: bool = bool(res.get("blocked", false))
 		arena.fx_sparks(impact, hit_dir, Color("cfe0ff") if blocked_hit else Color("ffd27a"))
+		_net_oneshot("hit", impact, hit_dir)
 		if not blocked_hit:
 			arena.fx_blood_burst(impact, hit_dir)
 	if bool(res.get("blocked", false)):
@@ -858,6 +916,42 @@ func _maybe_crowd_drop(pos: Vector3, force: bool = false) -> void:
 	var frac := _talent_value("crowd_drops", "flask", 0.20)
 	arena.spawn_pickup(kind, pos, value, frac)
 	arena.fx_dust(pos)
+
+
+## Разовые события, которые нельзя вывести из синхронизированного состояния:
+## взмах, смена оружия, начало спецудара. Уходят «unreliable» — это украшение
+## кадра, а не игровые данные: потерянный пакет не ломает бой.
+@rpc("any_peer", "call_remote", "unreliable")
+func net_event(kind: String, pos: Vector3, dir: Vector3, extra: Dictionary = {}) -> void:
+	if not NetworkManager.coop_active() or is_multiplayer_authority():
+		return
+	match kind:
+		"swing":
+			SFXManager.play_weapon_swing_at(weapon_kind, pos, -8.0, 1.0)
+		"hit":
+			if arena != null:
+				arena.fx_sparks(pos, dir, Color("ffd27a"))
+			SFXManager.play_at("hit_slash", pos, -10.0, 1.0)
+		"dash":
+			if arena != null:
+				arena.fx_dust(pos)
+			SFXManager.play_at("berserk_dash", pos, -8.0, 1.1)
+		"special":
+			if arena != null:
+				arena.fx_ring(pos, 1.2, Color(str(extra.get("ring", "ffd98a"))))
+			SFXManager.play_at("swing_heavy", pos, -8.0, 0.92)
+		"swap":
+			if arena != null:
+				arena.fx_ring(pos, 1.1, Color("ffd98a"))
+			SFXManager.play_front("swing_heavy", -12.0, 1.05)
+
+
+## Отправить разовое событие остальным. В соло и на сервере без гостей — no-op.
+func _net_oneshot(kind: String, pos: Vector3, dir: Vector3 = Vector3.ZERO,
+		extra: Dictionary = {}) -> void:
+	if not NetworkManager.coop_active():
+		return
+	net_event.rpc(kind, pos, dir, extra)
 
 
 func _try_dash(move: Vector3) -> void:
@@ -949,6 +1043,7 @@ func _spear_dash_begin(dir: Vector3) -> void:
 		Color("fff0b8"), 0.20, 0.10)
 	arena.fx_dust(position)
 	SFXManager.play_weapon_swing("hasta", 3, -4.0, 1.05)
+	_net_oneshot("dash", position, dir)
 
 
 ## Выпад копьём: пока тело летит, каждый враг на линии пролёта получает урон,
@@ -1683,6 +1778,7 @@ func _play_q() -> void:
 	arena.fx_ring(position, 0.9, ring_c.darkened(0.25))
 	arena.fx_sparks(position + Vector3(0.0, 1.1, 0.0), _aim_flat(), ring_c)
 	SFXManager.play_ability(str(_special.get("id", "")), "cast", -6.0)
+	_net_oneshot("special", position, _aim_flat(), {"ring": str(_special.get("ring", "ffd98a"))})
 	match _q_weapon:
 		"gladius":
 			_play_q_gladius()

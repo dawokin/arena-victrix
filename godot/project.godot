@@ -22,6 +22,7 @@ SFXManager="*res://scripts/core/SFXManager.gd"
 Music="*res://scripts/core/MusicManager.gd"
 Tokens="*res://scripts/combat/AttackTokenManager.gd"
 App="*res://scripts/core/App.gd"
+NetworkManager="*res://scripts/autoload/NetworkManager.gd"
 
 [display]
 

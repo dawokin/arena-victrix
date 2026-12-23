@@ -20,6 +20,16 @@ const RAIL_WIDTH := 352
 
 var selected_loc: String = "colosseum"
 var mode: String = "solo"
+## Round 38 — панель кооператива. Живёт поверх лобби, поэтому её узлы держим
+## ссылками: статус, адрес и кнопка «НАЧАТЬ БОЙ» обновляются сигналами сети.
+var coop_root: Control = null
+var coop_status: Label = null
+var coop_host_box: Control = null
+var coop_addr: Label = null
+var coop_players: Label = null
+var coop_start_btn: Button = null
+var coop_join_btn: Button = null
+var coop_ip: LineEdit = null
 var toggle_buttons: Dictionary = {}
 ## Подпись каждого тумблера хранится рядом с кнопкой: тумблеров стало четыре,
 ## и тернарная цепочка «post_fx / shadows / иначе blood» больше не годится.
@@ -34,6 +44,12 @@ func _ready() -> void:
 	Music.set_ducked(false)
 	Music.apply_volumes()
 	Music.play_state(Music.state_name(Music.State.MENU))
+	# сеть живёт в автозагрузке: панель только слушает её сигналы
+	NetworkManager.player_list_changed.connect(_on_net_players)
+	NetworkManager.connection_succeeded.connect(_on_net_connected)
+	NetworkManager.connection_failed.connect(_on_net_failed)
+	NetworkManager.server_disconnected.connect(_on_net_disconnected)
+	NetworkManager.host_started.connect(_on_net_hosted)
 	_build()
 
 
@@ -318,7 +334,7 @@ func _build_modes() -> Control:
 	row.add_theme_constant_override("separation", 10)
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	row.add_child(_mode_card("solo", Loc.t("mode.solo.title"), Loc.t("mode.solo.desc"), true, "", "laurels"))
-	row.add_child(_mode_card("coop", Loc.t("mode.coop.title"), Loc.t("mode.coop.desc"), false, Loc.t("mode.soon"), "allies"))
+	row.add_child(_mode_card("coop", Loc.t("mode.coop.title"), Loc.t("mode.coop.desc"), true, Loc.t("mode.new"), "allies"))
 	row.add_child(_mode_card("duel", Loc.t("mode.duel.title"), Loc.t("mode.duel.desc"), false, Loc.t("mode.soon"), "attack"))
 	row.add_child(_mode_card("training", Loc.t("mode.training.title"), Loc.t("mode.training.desc"), true, Loc.t("mode.new"), "block"))
 	return row
@@ -935,6 +951,11 @@ func _on_mode_input(event: InputEvent, key: String) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		SFXManager.play_ui("ui_economy", -10.0)
 		mode = key
+		if key == "coop":
+			# кооп — не режим лобби, а отдельная панель: в бой ведёт хост
+			_build()
+			_open_coop()
+			return
 		_build()
 
 
@@ -1009,3 +1030,216 @@ func _start() -> void:
 		SFXManager.play_ui("shield_block", -6.0, 0.92)
 		return
 	App.start_run(selected_loc, mode == "training")
+
+
+# ------------------------------------------------------------ кооператив (2 игрока)
+## Панель коопа: тёмное золото, минимум полей. Хост видит СВОЙ адрес и порт —
+## иначе напарнику нечего вводить; гость видит статус подключения и причину
+## отказа словами, а не кодом ошибки.
+
+func _open_coop() -> void:
+	if coop_root != null and is_instance_valid(coop_root):
+		coop_root.queue_free()
+	coop_root = Control.new()
+	coop_root.name = "CoopPanel"
+	coop_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	coop_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(coop_root)
+
+	var scrim = ColorRect.new()
+	scrim.color = Color(0.03, 0.025, 0.02, 0.72)
+	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scrim.mouse_filter = Control.MOUSE_FILTER_STOP
+	coop_root.add_child(scrim)
+
+	var center = CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	coop_root.add_child(center)
+
+	var panel = PanelContainer.new()
+	var ps = Ui.sb(Color(0.086, 0.071, 0.051, 0.98), Color(0.55, 0.40, 0.16, 0.85), 2, 6)
+	ps.content_margin_left = 18
+	ps.content_margin_right = 18
+	ps.content_margin_top = 14
+	ps.content_margin_bottom = 14
+	ps.shadow_color = Color(0, 0, 0, 0.65)
+	ps.shadow_size = 10
+	panel.add_theme_stylebox_override("panel", ps)
+	panel.custom_minimum_size = Vector2(560, 0)
+	center.add_child(panel)
+
+	var v = VBoxContainer.new()
+	v.add_theme_constant_override("separation", 9)
+	panel.add_child(v)
+
+	v.add_child(Ui.kicker(Loc.t("coop.title")))
+	var sub = Ui.wrapped(Loc.t("coop.subtitle"), 11, Ui.MUTED)
+	v.add_child(sub)
+	v.add_child(Ui.hline(Ui.LINE))
+
+	# ---- роль 1: хост
+	var host_btn = Ui.primary_button(Loc.t("coop.host"), 15)
+	host_btn.custom_minimum_size = Vector2(0, 42)
+	host_btn.pressed.connect(_on_coop_host)
+	v.add_child(host_btn)
+
+	coop_host_box = VBoxContainer.new()
+	coop_host_box.add_theme_constant_override("separation", 4)
+	coop_host_box.visible = false
+	v.add_child(coop_host_box)
+	coop_addr = Ui.label("", 13, Ui.GOLD)
+	coop_addr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coop_host_box.add_child(coop_addr)
+	coop_players = Ui.label("", 11, Ui.MUTED)
+	coop_host_box.add_child(coop_players)
+	coop_start_btn = Ui.button(Loc.t("coop.start"), 14, true)
+	coop_start_btn.custom_minimum_size = Vector2(0, 38)
+	coop_start_btn.disabled = true
+	coop_start_btn.pressed.connect(_on_coop_start)
+	coop_host_box.add_child(coop_start_btn)
+
+	# ---- роль 2: гость
+	var join_head = Ui.label(Loc.t("coop.ip.label"), 10, Ui.MUTED)
+	v.add_child(join_head)
+	var join_row = HBoxContainer.new()
+	join_row.add_theme_constant_override("separation", 8)
+	v.add_child(join_row)
+	coop_ip = LineEdit.new()
+	coop_ip.text = "127.0.0.1"
+	coop_ip.placeholder_text = Loc.t("coop.ip.hint")
+	coop_ip.max_length = 64
+	coop_ip.custom_minimum_size = Vector2(0, 36)
+	coop_ip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	coop_ip.add_theme_font_size_override("font_size", 14)
+	coop_ip.add_theme_color_override("font_color", Ui.TEXT)
+	coop_ip.add_theme_color_override("font_placeholder_color", Color(0.55, 0.50, 0.42, 1.0))
+	coop_ip.add_theme_color_override("caret_color", Ui.GOLD)
+	var ip_style = Ui.sb(Color(0.055, 0.047, 0.037, 1.0), Ui.LINE, 1, 4)
+	ip_style.content_margin_left = 10
+	ip_style.content_margin_right = 10
+	ip_style.content_margin_top = 6
+	ip_style.content_margin_bottom = 6
+	coop_ip.add_theme_stylebox_override("normal", ip_style)
+	coop_ip.add_theme_stylebox_override("focus", Ui.sb(Color(0.075, 0.062, 0.046, 1.0), Ui.GOLD, 1, 4))
+	coop_ip.text_submitted.connect(func(_t: String) -> void: _on_coop_join())
+	join_row.add_child(coop_ip)
+	coop_join_btn = Ui.button(Loc.t("coop.join"), 14)
+	coop_join_btn.custom_minimum_size = Vector2(170, 36)
+	coop_join_btn.pressed.connect(_on_coop_join)
+	join_row.add_child(coop_join_btn)
+
+	coop_status = Ui.wrapped(Loc.t("coop.status.idle"), 11, Ui.MUTED)
+	coop_status.custom_minimum_size = Vector2(0, 32)
+	v.add_child(coop_status)
+	v.add_child(Ui.hline(Color(0.30, 0.24, 0.15, 1.0)))
+
+	var back = Ui.button(Loc.t("coop.back"), 13)
+	back.custom_minimum_size = Vector2(0, 34)
+	back.pressed.connect(_close_coop)
+	v.add_child(back)
+
+	_refresh_coop()
+
+
+func _close_coop() -> void:
+	SFXManager.play_ui("ui_economy", -10.0)
+	NetworkManager.leave_game()
+	mode = "solo"
+	if coop_root != null and is_instance_valid(coop_root):
+		coop_root.queue_free()
+	coop_root = null
+	_build()
+
+
+func _on_coop_host() -> void:
+	SFXManager.play_ui("ui_economy", -8.0)
+	NetworkManager.pending_loc = selected_loc
+	var err: int = NetworkManager.host_game(NetworkManager.DEFAULT_PORT)
+	if err != OK:
+		if coop_status != null:
+			coop_status.text = Loc.tf("coop.status.error", [NetworkManager.last_error])
+			coop_status.add_theme_color_override("font_color", Color("e0553f"))
+		return
+	_refresh_coop()
+
+
+func _on_coop_join() -> void:
+	SFXManager.play_ui("ui_economy", -8.0)
+	var addr := "127.0.0.1"
+	if coop_ip != null:
+		addr = coop_ip.text.strip_edges()
+	var err: int = NetworkManager.join_game(addr, NetworkManager.DEFAULT_PORT)
+	if err != OK:
+		if coop_status != null:
+			coop_status.text = Loc.tf("coop.status.error", [NetworkManager.last_error])
+			coop_status.add_theme_color_override("font_color", Color("e0553f"))
+		return
+	_refresh_coop()
+
+
+func _on_coop_start() -> void:
+	if not NetworkManager.can_start():
+		if coop_status != null:
+			coop_status.text = Loc.t("coop.need_players")
+		return
+	SFXManager.play_ui("ui_economy", -6.0)
+	NetworkManager.begin_run(selected_loc)
+
+
+## Панель перерисовывается из состояния сети: ни одна строка не «залипает».
+func _refresh_coop() -> void:
+	if coop_root == null or not is_instance_valid(coop_root):
+		return
+	var host := NetworkManager.is_host()
+	if coop_host_box != null:
+		coop_host_box.visible = host
+	if coop_addr != null:
+		coop_addr.text = "%s\n%s" % [
+			NetworkManager.host_address_lines(NetworkManager.DEFAULT_PORT),
+			Loc.tf("coop.port", [NetworkManager.DEFAULT_PORT]),
+		]
+	if coop_players != null:
+		coop_players.text = Loc.tf("coop.players", [NetworkManager.peer_count(), NetworkManager.MAX_PLAYERS])
+	if coop_start_btn != null:
+		coop_start_btn.disabled = not NetworkManager.can_start()
+	if coop_join_btn != null:
+		# гость подключается один раз: второй клик по живому сокету только шумит
+		coop_join_btn.disabled = NetworkManager.is_online()
+	if coop_ip != null:
+		coop_ip.editable = not NetworkManager.is_online()
+	if coop_status == null:
+		return
+	coop_status.add_theme_color_override("font_color", Ui.MUTED)
+	if NetworkManager.is_host():
+		coop_status.text = Loc.t("coop.status.hosting_ready") if NetworkManager.can_start() else Loc.t("coop.status.hosting")
+	elif NetworkManager.is_client_only():
+		coop_status.text = Loc.t("coop.status.joined")
+	elif NetworkManager.last_error != "":
+		coop_status.text = Loc.tf("coop.status.error", [NetworkManager.last_error])
+		coop_status.add_theme_color_override("font_color", Color("e0553f"))
+	else:
+		coop_status.text = Loc.t("coop.status.idle")
+
+
+func _on_net_players() -> void:
+	_refresh_coop()
+
+
+func _on_net_hosted() -> void:
+	_refresh_coop()
+
+
+func _on_net_connected() -> void:
+	_refresh_coop()
+
+
+func _on_net_failed() -> void:
+	_refresh_coop()
+
+
+func _on_net_disconnected() -> void:
+	_refresh_coop()
+	if coop_status != null:
+		coop_status.text = Loc.t("coop.status.bye")
+		coop_status.add_theme_color_override("font_color", Color("e0553f"))

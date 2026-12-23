@@ -368,6 +368,11 @@ func buff_damage() -> float:
 
 func take_damage(amount: float, from_pos: Vector3, attacker = null, opts: Dictionary = {}) -> Dictionary:
 	var res: Dictionary = super.take_damage(amount, from_pos, attacker, opts)
+	# Round 38: на чужой машине тело врага только рисуется — реакция на удар
+	# (блок, телеграф, вампиризм) остаётся работой владельца, иначе клиент
+	# начнёт спорить с сервером за одно и то же состояние
+	if bool(res.get("remote", false)):
+		return res
 	var landed: float = float(res.get("damage", 0.0))
 	var blocked: bool = bool(res.get("blocked", false))
 	if blocked:

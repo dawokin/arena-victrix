@@ -34,6 +34,14 @@ var ink = null
 var hud = null
 var director = null
 var camera: Camera3D = null
+## Round 38 — кооп. Контейнеры и спавнеры существуют ТОЛЬКО в кооперативе, чтобы
+## одиночная арена осталась ровно той же, что была.
+var players_root: Node3D = null
+var enemies_root: Node3D = null
+var player_spawner: MultiplayerSpawner = null
+var enemy_spawner: MultiplayerSpawner = null
+var _enemy_seq: int = 0
+var _coop_spawned: bool = false
 var world_env: WorldEnvironment = null
 var sun: DirectionalLight3D = null
 var crowd = null
@@ -125,7 +133,10 @@ func _ready() -> void:
 	show_blood = bool(Save.get_setting("blood", true))
 	_build_world()
 	_build_arena()
-	_spawn_player()
+	if NetworkManager.coop_active():
+		_setup_coop_network()
+	else:
+		_spawn_player()
 	decals = DecalPoolScript.new()
 	decals.name = "SandTraces"
 	decals.blood_enabled = show_blood
@@ -145,7 +156,9 @@ func _ready() -> void:
 	hud = HudScript.new()
 	hud.arena = self
 	add_child(hud)
-	director.begin()
+	# волны ведёт только хост: гость получает врагов спавнером
+	if not NetworkManager.coop_active() or NetworkManager.is_host():
+		director.begin()
 	# force: прошлый забег мог закончиться на BOSS, и «боевая» тема без force
 	# просто не встала бы — арена осталась бы с чужой музыкой (или без неё).
 	Music.play_state("COMBAT", {"loc": str(run.loc_id), "force": true})
@@ -259,7 +272,9 @@ func _build_world() -> void:
 	# fixed orientation: -75° pitch, no yaw. Never touched again, so the view
 	# can not swing or roll while the fight moves around
 	camera.rotation_degrees = Vector3(-CAMERA_ANGLE_DEG, 0.0, 0.0)
-	camera.current = true
+	# в коопе у каждого своя камера-ребёнок; сценовая остаётся запасной и
+	# выключается, иначе два Camera3D дерутся за кадр
+	camera.current = not NetworkManager.coop_active()
 	_cam_base = CAMERA_OFFSET
 	_apply_dof(camera)
 
@@ -298,6 +313,116 @@ func _spawn_player() -> void:
 		camera.position = _cam_base
 
 
+## Round 38 — каркас коопа. Контейнеры `Players`/`Enemies` и два
+## `MultiplayerSpawner` с `spawn_function`: сцена бойца строится кодом (как и вся
+## арена), поэтому packed-scene тут не нужен, а списки спавна не расходятся.
+func _setup_coop_network() -> void:
+	players_root = Node3D.new()
+	players_root.name = "Players"
+	add_child(players_root)
+	enemies_root = Node3D.new()
+	enemies_root.name = "Enemies"
+	add_child(enemies_root)
+	player_spawner = MultiplayerSpawner.new()
+	player_spawner.name = "PlayerSpawner"
+	player_spawner.spawn_path = NodePath("..")
+	player_spawner.spawn_function = _spawn_player_node
+	players_root.add_child(player_spawner)
+	enemy_spawner = MultiplayerSpawner.new()
+	enemy_spawner.name = "EnemySpawner"
+	enemy_spawner.spawn_path = NodePath("..")
+	enemy_spawner.spawn_function = _spawn_enemy_node
+	enemies_root.add_child(enemy_spawner)
+	NetworkManager.session_ready.connect(_on_session_ready)
+	# арена готова: сервер ждёт готовности всех, и только потом спавнит бойцов
+	NetworkManager.arena_ready()
+
+
+## Обе машины построили арену. Сервер рассылает спавн по ростеру, гость ничего
+## не создаёт сам — его спавн приедет пакетом от сервера.
+func _on_session_ready() -> void:
+	if _coop_spawned:
+		return
+	_coop_spawned = true
+	if not NetworkManager.is_host():
+		return
+	for raw_id in NetworkManager.players.keys():
+		player_spawner.spawn({"peer": int(raw_id)})
+
+
+## `spawn_function` игрока: имя несёт авторитет (`Player_<peer>`), поэтому
+## `_enter_tree()` бойца подхватит его до `_ready()`.
+func _spawn_player_node(data: Variant) -> Node:
+	var d: Dictionary = data
+	var peer := int(d.get("peer", 1))
+	var p = PlayerScript.new()
+	p.name = "Player_%d" % peer
+	p.set_multiplayer_authority(peer)
+	p.arena = self
+	p.position = _coop_spawn_pos(peer)
+	p.net_setup(peer)
+	# `configure()` ждёт, что `_ready()` уже прошёл (так делает и соло-путь:
+	# add_child → _ready → configure), а спавнер добавляет узел САМ
+	p.ready.connect(_on_coop_player_ready.bind(p), CONNECT_ONE_SHOT)
+	return p
+
+
+## Боец встал на песок: получает тело, попадает в общий список, а если он наш —
+## становится «камерой-целью» арены и включает свою камеру.
+func _on_coop_player_ready(p) -> void:
+	if p == null or not is_instance_valid(p):
+		return
+	p.configure(run)
+	if not fighters.has(p):
+		fighters.append(p)
+	if not p.is_multiplayer_authority():
+		return
+	player = p
+	if p.cam != null and is_instance_valid(p.cam):
+		# переносим оптику сценовой камеры на личную: тот же угол и та же DOF,
+		# только теперь она следит за СВОИМ гладиатором
+		p.cam.fov = CAMERA_FOV
+		p.cam.near = 0.3
+		p.cam.far = 240.0
+		if camera != null:
+			camera.current = false
+			p.cam.rotation_degrees = camera.rotation_degrees
+		p.cam.position = CAMERA_OFFSET + Vector3(p.position.x, 0.0,
+			p.position.z + CAMERA_FORWARD_BIAS)
+		p.cam.current = true
+		_apply_dof(p.cam)
+		camera = p.cam
+	_cam_base = CAMERA_OFFSET
+	# HUD читает arena.player каждый кадр, поэтому достаточно подменить поле
+	if hud != null and hud.has_method("on_local_player"):
+		hud.on_local_player(p)
+
+
+## Точки появления: хост у южной кромки, гость — напротив, лицом к центру.
+func _coop_spawn_pos(peer: int) -> Vector3:
+	if peer == 1:
+		return Vector3(0.0, 0.0, -2.5)
+	return Vector3(0.0, 0.0, 2.5)
+
+
+## Ближайший живой гладиатор к точке. Им пользуются и ИИ врагов, и эффекты.
+func nearest_player_to(pos: Vector3) -> Node3D:
+	var best = null
+	var best_d := 999999.0
+	for f in fighters:
+		if f == null or not is_instance_valid(f) or not f.is_alive():
+			continue
+		if str(f.faction) != "player":
+			continue
+		var d: float = f.position.distance_squared_to(pos)
+		if d < best_d:
+			best_d = d
+			best = f
+	if best == null and player != null and is_instance_valid(player) and player.is_alive():
+		return player
+	return best
+
+
 func _process(delta: float) -> void:
 	_tick_hitstop()
 	_crowd_roar_t = maxf(0.0, _crowd_roar_t - delta)
@@ -313,7 +438,10 @@ func _process(delta: float) -> void:
 		if buff_t <= 0.0:
 			buff_dmg = 1.0
 			buff_as = 1.0
-	_update_hazards(delta)
+	# Round 38 — жаровни и зыбучка это мир, а не боец: в коопе их считает хост,
+	# и урон он же пересылает владельцу тела
+	if not NetworkManager.coop_active() or NetworkManager.is_host():
+		_update_hazards(delta)
 	_update_camera(delta)
 	_tick_grade(delta)
 	_tick_embers(delta)
@@ -741,8 +869,11 @@ func pick_target(who) -> Node3D:
 				allies.append(f)
 		if allies.size() > 0 and randf() < 0.35:
 			return allies[randi() % allies.size()]
-		if player != null and is_instance_valid(player) and player.is_alive():
-			return player
+		# Round 38: в коопе враг идёт к БЛИЖАЙШЕМУ живому гладиатору, а не к
+		# «главному» игроку, иначе второй боец стоит нетронутым
+		var near_p := nearest_player_to(who.position)
+		if near_p != null:
+			return near_p
 		if allies.size() > 0:
 			return allies[randi() % allies.size()]
 		return null
@@ -773,21 +904,70 @@ func can_attack(fighter) -> bool:
 
 
 func spawn_enemy(type_id: String, elite: bool, trait_key: String, side: String) -> void:
-	var arch: Dictionary = Enemies.get_arch(type_id)
-	var e = EnemyScript.new()
-	e.arena = self
-	e.arch_id = type_id
-	add_child(e)
+	# Round 38 — враги принадлежат хосту. Гость не спавнит никого: его копии
+	# приезжают через `EnemySpawner`, иначе у каждого была бы своя волна.
+	if NetworkManager.coop_active() and not NetworkManager.is_host():
+		return
 	# the four gates sit on the diagonals, which is where the braziers stand:
 	# scan sideways for a spot with room around it so nobody materialises in fire
 	var gate = randi() % 4
 	var ang = PI * 0.25 + PI * 0.5 * float(gate) + randf_range(-0.2, 0.2)
 	var pos: Vector3 = _clear_spawn_point(ang)
-	e.position = pos
 	var diff = float(run.loc["difficulty"])
-	var hp_scale = Waves.hp_scale(int(run.wave)) * diff
-	var dmg_scale = Waves.damage_scale(int(run.wave)) * diff
-	e.configure(arch, int(run.wave), run.loc, side, elite, trait_key, hp_scale, dmg_scale)
+	_enemy_seq += 1
+	var payload := {
+		# порядковый номер считается ХОСТОМ и едет в данных: имя узла обязано
+		# совпасть на обеих машинах, иначе RPC по этому врагу не найдёт адресата
+		"seq": _enemy_seq,
+		"type": type_id, "elite": elite, "trait": trait_key, "side": side,
+		"pos": pos, "wave": int(run.wave),
+		"hp_scale": Waves.hp_scale(int(run.wave)) * diff,
+		"dmg_scale": Waves.damage_scale(int(run.wave)) * diff,
+	}
+	if NetworkManager.coop_active():
+		# спавнер сам создаст врага локально и разошлёт те же данные гостю
+		# (узел он добавит сам — поэтому для него врага строим «без родителя»)
+		enemy_spawner.spawn(payload)
+		return
+	_add_enemy(payload, self)
+
+
+## `spawn_function` врага: гость строит ровно то, что построил хост.
+func _spawn_enemy_node(data: Variant) -> Node:
+	var d: Dictionary = data
+	return _add_enemy(d)
+
+
+## Общая сборка врага для хоста и гостя: тело, цифры волны, спавн-грация.
+## `into == null` — сборка для `MultiplayerSpawner`: родителя назначит он сам.
+func _add_enemy(payload: Dictionary, into: Node = null) -> Node:
+	var type_id := str(payload.get("type", "pit_fighter"))
+	var e = EnemyScript.new()
+	e.arena = self
+	e.arch_id = type_id
+	if NetworkManager.coop_active():
+		# имя уникально и одинаково на обеих машинах: спавнер адресует узлы по нему
+		e.name = "Enemy_%d" % int(payload.get("seq", 0))
+		# авторитет врага — сервер: клиент его только рисует
+		e.set_multiplayer_authority(1)
+	e.position = payload.get("pos", Vector3.ZERO)
+	e.ready.connect(_on_enemy_ready.bind(e, payload), CONNECT_ONE_SHOT)
+	if into != null:
+		into.add_child(e)
+	return e
+
+
+## Враг вошёл в мир. Тело собирается здесь, а не до `add_child`: так порядок
+## (`_ready` → `configure`) совпадает у соло, хоста и гостя.
+func _on_enemy_ready(e: Node, payload: Dictionary) -> void:
+	if e == null or not is_instance_valid(e):
+		return
+	var type_id := str(payload.get("type", "pit_fighter"))
+	var arch: Dictionary = Enemies.get_arch(type_id)
+	e.configure(arch, int(payload.get("wave", run.wave)), run.loc,
+		str(payload.get("side", "enemy")), bool(payload.get("elite", false)),
+		str(payload.get("trait", "")), float(payload.get("hp_scale", 1.0)),
+		float(payload.get("dmg_scale", 1.0)))
 	# a fighter that materialises inside a hazard must not lose health on the
 	# first frame: max_hp is final by now, so the pool and the bar are reset to
 	# it, and 0.25 s of spawn invulnerability covers collisions and stray hits
@@ -796,12 +976,14 @@ func spawn_enemy(type_id: String, elite: bool, trait_key: String, side: String) 
 	e.spawn_invuln = SPAWN_INVULN
 	e.refresh_health_bar()
 	e.face_towards(Vector3.ZERO)
+	if NetworkManager.coop_active():
+		e._setup_net_sync(["position", "rotation", "state", "state_t", "hp", "alive"])
 	fighters.append(e)
 	if _is_boss_type(type_id):
 		Music.play_state("BOSS", {"loc": str(run.loc_id), "force": true})
 		Music.play_stinger("intro")
 	if fx != null:
-		fx.ring(pos, 1.4, Color("f0b64b"))
+		fx.ring(e.position, 1.4, Color("f0b64b"))
 
 
 ## A gate position with breathing room from every fire and solid hazard.
@@ -839,6 +1021,10 @@ func _hazard_room(p: Vector3) -> float:
 
 
 func summon_allies(count: int, duration: float, power: float) -> void:
+	# союзники спавнятся на сервере и приезжают гостю спавнером врагов? нет —
+	# это те же тела, но их спавнит только хост, чтобы не было двух наборов
+	if NetworkManager.coop_active() and not NetworkManager.is_host():
+		return
 	var spawn = mini(count, 3 - ally_count())
 	var i = 0
 	var arch: Dictionary = Enemies.get_arch("pit_fighter")
@@ -1013,12 +1199,38 @@ func on_fighter_died(f) -> void:
 	if bool(f.is_boss):
 		Music.play_state("COMBAT", {"loc": str(run.loc_id), "force": true})
 	if bool(f.is_player):
+		# Round 38 — кооп на двоих: бой кончается, только когда легли ОБА.
+		# Смерть напарника — это падение камеры и вскрик толпы, а не конец забега.
+		if NetworkManager.coop_active():
+			var still_up := false
+			for other in fighters:
+				if other != null and is_instance_valid(other) and other.is_alive() \
+						and str(other.faction) == "player":
+					still_up = true
+			if still_up:
+				shake(0.5)
+				SFXManager.set_crowd(0.5)
+				return
 		player_dead = true
 		input_locked = true
 		shake(0.9)
 		SFXManager.set_crowd(0.2)
 		return
 	if str(f.faction) == "enemy":
+		# Round 38: смерть, которую симулировал хост, приезжает гостю готовой —
+		# труп и кровь он рисует, а денарии и опыт за неё не получает
+		if f.has_method("is_net_remote") and bool(f.is_net_remote()):
+			if fx != null:
+				fx.blood(f.position + Vector3(0, 1.0, 0), Vector3.UP, 10)
+				fx.ring(f.position, 1.1, Color("c02020"))
+			# У каждого свой забег: гость получает те же денарии и опыт за
+			# убийство, которое симулировал хост, иначе он не растёт в коопе
+			var arch_g: Dictionary = Enemies.get_arch(str(f.arch_id))
+			var leveled_g: bool = run.on_kill(int(arch_g["denarii"]), int(arch_g["xp"]),
+				bool(f.is_boss))
+			if leveled_g:
+				offer_level_up()
+			return
 		var arch: Dictionary = Enemies.get_arch(str(f.arch_id))
 		var leveled: bool = run.on_kill(int(arch["denarii"]), int(arch["xp"]), bool(f.is_boss))
 		if crowd != null:

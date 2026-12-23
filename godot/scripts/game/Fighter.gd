@@ -63,6 +63,8 @@ var blocking: bool = false
 var block_time: float = 0.0
 var berserk_t: float = 0.0
 var alive: bool = true
+## Round 38: прошлая позиция чужого тела — из неё считается его скорость.
+var _net_last_pos: Vector3 = Vector3.ZERO
 var death_t: float = 0.0
 var elite: bool = false
 var trait_id: String = ""
@@ -192,6 +194,12 @@ func setup(cfg: Dictionary) -> void:
 func _process(delta: float) -> void:
 	if not alive:
 		_death_tick(delta)
+		return
+	# Round 38 — кооп: чужое тело не думает и не ходит само. Позицию, поворот,
+	# состояние и hp ему присылает владелец через MultiplayerSynchronizer, а мы
+	# только доигрываем анимацию и полоску, чтобы он не стоял истуканом.
+	if is_net_remote():
+		_net_remote_tick(delta)
 		return
 	_tick_timers(delta)
 	_think(delta)
@@ -581,7 +589,88 @@ func in_arc(target: Node3D, arc_deg: float, reach: float) -> bool:
 	return ang <= arc_deg * 0.5
 
 
+## Приём урона от чужой машины. Сервер бьёт любого, гость — только врагов
+## (их телом владеет сервер) и своё собственное тело; чужого игрока трогать
+## нельзя, иначе один гость мог бы «убить» второго в обход боя.
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_apply_damage(amount: float, from_pos: Vector3, opts: Dictionary) -> void:
+	if not NetworkManager.is_online():
+		return
+	var from := multiplayer.get_remote_sender_id()
+	var owner_id := get_multiplayer_authority()
+	if from != 1 and owner_id != 1 and from != owner_id:
+		return
+	# тело чужое — значит, решать не нам: иначе урон уйдёт по кругу
+	if is_net_remote():
+		return
+	take_damage(amount, from_pos, null, opts)
+
+
+## Round 38 — сетевое тело. Владелец (тот, у кого `is_multiplayer_authority()`)
+## симулирует бойца целиком; остальные получают его состояние синхронизатором.
+## В соло `coop_active()` ложно, поэтому обе функции — просто `false`.
+func is_net_remote() -> bool:
+	return NetworkManager.coop_active() and not is_multiplayer_authority()
+
+
+## Владеет ли этим телом СЕРВЕР: враги и волны принадлежат хосту, поэтому на
+## гостевой машине они только отображаются.
+func is_net_owned_by_server() -> bool:
+	return NetworkManager.coop_active() and get_multiplayer_authority() == 1
+
+
+func _net_remote_tick(delta: float) -> void:
+	# смерть приходит числом: hp доехал по сети, ragdoll — уже локальная работа
+	if hp <= 0.0 and alive:
+		die()
+		return
+	# Скорость чужого тела читается из его смещения за кадр: без этого ноги
+	# стоят, а тело едет по песку — аниматор берёт темп именно из `desired_vel`
+	if delta > 0.0001:
+		var moved := position - _net_last_pos
+		moved.y = 0.0
+		desired_vel = moved / delta
+	_net_last_pos = position
+	_tick_timers(delta)
+	_animate(delta)
+	_update_bar()
+	_update_floor_arcs()
+
+
+## Один `MultiplayerSynchronizer` на тело: свойства перечислены списком, чтобы
+## сетевой контракт бойца был виден рядом с его состоянием, а не в .tscn.
+func _setup_net_sync(props: Array) -> void:
+	if not NetworkManager.coop_active() or props.is_empty():
+		return
+	if get_node_or_null("NetSync") != null:
+		return
+	var sync := MultiplayerSynchronizer.new()
+	sync.name = "NetSync"
+	var cfg := SceneReplicationConfig.new()
+	for raw in props:
+		var path := NodePath(".:" + str(raw))
+		cfg.add_property(path)
+		# spawn: попадает в стартовый пакет (поздний гость видит бойца целиком)
+		cfg.property_set_spawn(path, true)
+		# always: состояние едет каждый сетевой тик, а не по изменению — у FSM
+		# половина полей (state_t) меняется постоянно
+		cfg.property_set_replication_mode(path, SceneReplicationConfig.REPLICATION_MODE_ALWAYS)
+		cfg.property_set_sync(path, true)
+	sync.scene_replication_config = cfg
+	sync.set_multiplayer_authority(get_multiplayer_authority())
+	add_child(sync)
+	# стартовая точка для скорости: боец появляется уже в своей позе
+	_net_last_pos = position
+
+
 func take_damage(amount: float, from_pos: Vector3, attacker = null, opts: Dictionary = {}) -> Dictionary:
+	# Round 38 — урон применяет ВЛАДЕЛЕЦ тела. Если тело чужое (враг на сервере
+	# или напарник, которого бьёт ИИ хоста), запрос уходит ему, а мы возвращаем
+	# оптимистичный ответ: искры и цифры рисуются в кадре удара, а не через
+	# полсекунды, когда вернётся пакет.
+	if is_net_remote():
+		rpc_id(get_multiplayer_authority(), "_rpc_apply_damage", amount, from_pos, opts)
+		return {"damage": amount, "blocked": false, "parried": false, "remote": true}
 	var res = {"damage": 0.0, "blocked": false, "parried": false}
 	last_hit_brazier = bool(opts.get("brazier", false))
 	if not alive or invuln_t > 0.0:

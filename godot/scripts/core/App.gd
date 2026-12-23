@@ -99,6 +99,10 @@ func restart_run() -> void:
 
 
 func end_run(conquered: bool = false, _player_name: String = "") -> void:
+	# Round 39: забег кончился — сессия коопа тоже. Иначе лобби вернулось бы к
+	# живому сокету, из которого уже никто не ждёт бойцов.
+	if NetworkManager.is_coop_mode:
+		NetworkManager.leave_game()
 	if run == null:
 		show_lobby()
 		return

@@ -16,8 +16,14 @@ const PREP_TIME := 2.2
 const TRAINING_GOAL := 12
 
 
+## Round 38 — волны, враги и дроп принадлежат ХОСТУ. Гость ничего не считает:
+## он получает врагов через `MultiplayerSpawner`, а их состояние — синхронизатором.
+func is_host_side() -> bool:
+	return not NetworkManager.coop_active() or NetworkManager.is_host()
+
+
 func begin() -> void:
-	if arena == null:
+	if arena == null or not is_host_side():
 		return
 	wave = 1
 	if bool(arena.run.training):
@@ -30,7 +36,7 @@ func begin() -> void:
 
 
 func _process(delta: float) -> void:
-	if arena == null or bool(arena.ended):
+	if arena == null or bool(arena.ended) or not is_host_side():
 		return
 	if state == "fight":
 		_tick_fight(delta)
