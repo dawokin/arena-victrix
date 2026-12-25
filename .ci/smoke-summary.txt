@@ -1,2 +1,6 @@
-=== checks: 813 failures: 0 ===
-SMOKE TEST PASSED
+  FAIL and he greaves only the leading leg (1)
+  FAIL a quiver of four arrows rides his back
+=== checks: 832 failures: 2 ===
+FAILED: and he greaves only the leading leg (1)
+FAILED: a quiver of four arrows rides his back
+SMOKE TEST FAILED
