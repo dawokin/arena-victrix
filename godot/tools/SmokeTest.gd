@@ -4828,8 +4828,16 @@ func _run() -> void:
 	_check(_vis41(mur, "Brim") and _vis41(mur, "Comb"), "the murmillo wears the broad brim and a crest")
 	_check(_vis41(mur, "ManicaForeR0"), "his sword arm is segmented steel")
 	var mur_greaves: Array = _visibles41(mur, "Greave")
-	_check(mur_greaves.size() == 1 and str((mur_greaves[0] as Node).get_path()).find("LeftShin") >= 0,
-		"and he greaves only the leading leg (%d)" % mur_greaves.size())
+	var mur_side := ""
+	if mur_greaves.size() == 1:
+		var upn: Node = mur_greaves[0]
+		while upn != null:
+			if str(upn.name) in ["LeftLeg", "RightLeg"]:
+				mur_side = str(upn.name)
+				break
+			upn = upn.get_parent()
+	_check(mur_greaves.size() == 1 and mur_side == "LeftLeg",
+		"and he greaves only the leading leg (%d on %s)" % [mur_greaves.size(), mur_side])
 	# ---- ретиарий: без шлема, гале́р, сеть, голые ноги ---------------------
 	var ret: Dictionary = rigs41["retiarius"]
 	_check(not _vis41(ret, "Helmet") and _vis41(ret, "Galerus") and not _vis41(ret, "PauldronL"),
@@ -4840,8 +4848,10 @@ func _run() -> void:
 	var sag: Dictionary = rigs41["sagittarius"]
 	_check(_vis41(sag, "Nasal") and not _vis41(sag, "FaceMask") and not _vis41(sag, "Comb"),
 		"the archer wears a conical helm with a nasal and no mask")
-	_check(_vis41(sag, "Quiver") and _visibles41(sag, "Arrow").size() == 4,
-		"a quiver of four arrows rides his back")
+	var sag_arrows: int = _visibles41(sag, "Arrow*").size()
+	_check(_vis41(sag, "Quiver") and sag_arrows == 4,
+		"a quiver of four arrows rides his back (quiver=%s arrows=%d)" %
+		[str(_vis41(sag, "Quiver")), sag_arrows])
 	# ---- чемпион: двойной гребень, плащ, полный доспех --------------------
 	var cha: Dictionary = rigs41["champion"]
 	_check(_vis41(cha, "Comb2") and _vis41(cha, "Cape"), "the champion wears the double crest and the cape")
