@@ -76,6 +76,8 @@ func configure(arch: Dictionary, wave: int, loc: Dictionary, side: String, elite
 		"skin": colors[2],
 		"weapon": str(arch["weapon"]),
 		"weapon_len": float(arch["weapon_len"]),
+		# Round 41: роль задаёт силуэт — шлем, панцирь, плечи, обмотки, колчан
+		"kit": str(arch.get("kit", "legionary")),
 		"scale": scale_v,
 		"elite": elite_v,
 		"trait_key": trait_key,

@@ -638,6 +638,81 @@ static func _deg_to_rad_vec(v: Vector3) -> Vector3:
 	return Vector3(deg_to_rad(v.x), deg_to_rad(v.y), deg_to_rad(v.z))
 
 
+# ================================================================ kits ====
+## Round 41 — РОЛИ. Раньше все враги собирались одним и тем же телом: разница
+## была только в цвете и оружии, поэтому мурмиллон, ретиарий и лучник читались
+## одинаково. Теперь у каждой архетипной роли свой «набор»: чем покрыта голова,
+## есть ли панцирь, чем заняты плечи, предплечья и голени, что висит за спиной.
+## Набор — это словарь флагов, а не отдельная модель: тело остаётся одним, но
+## силуэт у каждой роли свой, и его видно с игровой камеры.
+##
+## `legionary` — набор по умолчанию, ровно то тело, что было до раунда 41:
+## гладиатор игрока, союзники и незнакомые роли выглядят как раньше.
+static func kit_profile(kit: String) -> Dictionary:
+	var p := {
+		"kit": "legionary",
+		"helmet": "galea",      # galea | none | hood | spangen | brim
+		"crest": "low",         # low | tall | double | none
+		"torso": "cuirass",     # cuirass | harness | tunic
+		"shoulder": "pauldron", # pauldron | galerus | one | none
+		"forearm": "bracer",    # bracer | manica | wraps | none
+		"legs": "greaves",      # greaves | left | wraps | none
+		"cape": false,
+		"quiver": false,
+		"net": false,
+		"skirt": false,
+		"headband": false,
+	}
+	match kit:
+		"brawler":
+			# вольный боец: без шлема, с повязкой на лбу, голый торс в ремнях
+			p["helmet"] = "none"
+			p["torso"] = "harness"
+			p["shoulder"] = "one"
+			p["forearm"] = "manica"
+			p["legs"] = "wraps"
+			p["headband"] = true
+		"desert":
+			# налётчик: капюшон, ткань вместо брони, обмотки на руках и ногах
+			p["helmet"] = "hood"
+			p["torso"] = "tunic"
+			p["shoulder"] = "none"
+			p["forearm"] = "wraps"
+			p["legs"] = "wraps"
+			p["skirt"] = true
+		"murmillo":
+			# мурмиллон: широкие поля гребнятого шлема, тяжёлая манника
+			p["helmet"] = "brim"
+			p["crest"] = "tall"
+			p["forearm"] = "manica"
+			p["legs"] = "left"
+		"retiarius":
+			# ретиарий: без шлема, галера на ЛЕВОМ плече, сеть на бедре
+			p["helmet"] = "none"
+			p["torso"] = "harness"
+			p["shoulder"] = "galerus"
+			p["forearm"] = "none"
+			p["legs"] = "none"
+			p["net"] = true
+			p["headband"] = true
+		"sagittarius":
+			# сагиттарий: конический шлем без маски, колчан, туника до колен
+			p["helmet"] = "spangen"
+			p["crest"] = "none"
+			p["torso"] = "tunic"
+			p["shoulder"] = "none"
+			p["forearm"] = "wraps"
+			p["legs"] = "wraps"
+			p["quiver"] = true
+			p["skirt"] = true
+		"champion":
+			# чемпион: двойной гребень, плащ, золото поверх брони
+			p["crest"] = "double"
+			p["forearm"] = "manica"
+			p["cape"] = true
+	return p
+
+
 # =============================================================== build ====
 
 ## Builds a full gladiator. `cfg` carries the palette and the class flags.
@@ -670,6 +745,12 @@ static func build(cfg: Dictionary) -> Dictionary:
 		pauldron_col = ENEMY_HELM_LIGHT
 		accent = ENEMY_ACCENT if not bool(cfg.get("elite", false)) else ENEMY_ACCENT_PLUM
 
+	# Round 41: набор роли. Всё, что ниже, читает его флаги, поэтому силуэт
+	# задаётся в одном месте, а не разбросан по телу.
+	var kit := str(cfg.get("kit", "legionary"))
+	var kp: Dictionary = kit_profile(kit)
+	var torso_style := str(kp["torso"])
+
 	var model := Node3D.new()
 	model.name = "Model"
 
@@ -679,8 +760,9 @@ static func build(cfg: Dictionary) -> Dictionary:
 	hips.position = Vector3(0, HIP_Y, 0)
 	model.add_child(hips)
 
-	var leg_l := _build_leg("LeftLeg", 1.0, hips, skin, tunic)
-	var leg_r := _build_leg("RightLeg", -1.0, hips, skin, tunic)
+	var leg_style := str(kp["legs"])
+	var leg_l := _build_leg("LeftLeg", 1.0, hips, skin, tunic, leg_style)
+	var leg_r := _build_leg("RightLeg", -1.0, hips, skin, tunic, leg_style)
 
 	# ============================================================== pelvis
 	var pelvis := Node3D.new()
@@ -745,13 +827,23 @@ static func build(cfg: Dictionary) -> Dictionary:
 	# Cuirass: a 16-sided elliptical loft, narrow at the waist and broad across
 	# the chest, with the front half pushed out to carve the V of a muscled
 	# breastplate (lorica musculata) and the back left flatter.
+	# голый торс — это тот же лофт в цвет кожи, ткань — тот же лофт в цвет ткани:
+	# так у роли без панциря не появляется дыра на месте груди
+	var torso_low: Color = tunic.darkened(0.40)
+	var torso_high: Color = tunic.lightened(0.05)
+	if torso_style == "harness":
+		torso_low = skin.darkened(0.34)
+		torso_high = skin.lightened(0.10)
+	elif torso_style == "tunic":
+		torso_low = tunic.darkened(0.46)
+		torso_high = tunic.lightened(0.02)
 	var cuirass := _lofted([
 		Vector3(WAIST_SPAN * 0.5, 0.0, 0.150),
 		Vector3(0.252, 0.085, 0.162),
 		Vector3(0.298, 0.200, 0.182),
 		Vector3(0.315, 0.290, 0.174),
 		Vector3(0.292, SHOULDER_Y + 0.040, 0.150),
-	], 16, tunic.darkened(0.40), tunic.lightened(0.05), 0.22, 0.10)
+	], 16, torso_low, torso_high, 0.22, 0.10)
 	cuirass.name = "Cuirass"
 	torso.add_child(cuirass)
 
@@ -770,20 +862,24 @@ static func build(cfg: Dictionary) -> Dictionary:
 	chest.name = "ChestPlate"
 	var pec_l := _sphere(0.083, plate_col_top, Vector3(0.098, 0.245, 0.135), torso, 0.5)
 	pec_l.scale = Vector3(1.0, 0.82, 0.55)
+	pec_l.name = "PecL"
 	var pec_r := _sphere(0.083, plate_col_top, Vector3(-0.098, 0.245, 0.135), torso, 0.5)
 	pec_r.scale = Vector3(1.0, 0.82, 0.55)
+	pec_r.name = "PecR"
 	var ab := 0
 	while ab < 3:
 		var ay := 0.165 - float(ab) * 0.072
 		var ac: Color = plate_col_top.lerp(plate_col_bot, 0.35 + float(ab) * 0.22)
 		var al := _sphere(0.046, ac, Vector3(0.052, ay, 0.145), torso, 0.4)
 		al.scale = Vector3(0.95, 0.7, 0.5)
+		al.name = "AbL" + str(ab)
 		var ar := _sphere(0.046, ac, Vector3(-0.052, ay, 0.145), torso, 0.4)
 		ar.scale = Vector3(0.95, 0.7, 0.5)
+		ar.name = "AbR" + str(ab)
 		ab += 1
 
 	# accent stripe down the middle of the tunic
-	_box(Vector3(0.085, 0.16, 0.035), accent, Vector3(0, 0.20, 0.17), torso)
+	_box(Vector3(0.085, 0.16, 0.035), accent, Vector3(0, 0.20, 0.17), torso).name = "AccentStripe"
 
 	# bronze collar rim: catches the sun and separates chest from neck
 	var collar := _ring(0.226, 0.013, plate_col_top.lightened(0.10),
@@ -813,6 +909,25 @@ static func build(cfg: Dictionary) -> Dictionary:
 	hem_band.name = "CuirassHem"
 	hem_band.scale = Vector3(1.08, 1.0, 1.04)
 
+	# ---- Round 41: роль без панциря снимает металл и надевает своё ----------
+	if torso_style != "cuirass":
+		var armour_bits := ["ChestPlate", "PecL", "PecR", "AbL0", "AbL1", "AbL2",
+			"AbR0", "AbR1", "AbR2", "AccentStripe", "Collar", "StrapBuckle0",
+			"StrapBuckle1", "FlankPlateL", "FlankPlateR", "CuirassHem",
+			"SternumRidgeL", "SternumRidgeR"]
+		for bit in armour_bits:
+			var nd := torso.find_child(str(bit), true, false)
+			if nd != null:
+				nd.visible = false
+	if torso_style == "harness":
+		_build_harness(torso, trim, tunic)
+	if bool(kp["skirt"]) and torso_style == "tunic":
+		# ткань вместо птеруг: ремни легионера в тунике не носят
+		for kid in pelvis.get_children():
+			if str(kid.name).begins_with("Pteruges"):
+				kid.visible = false
+		_build_skirt(pelvis, tunic, trim)
+
 	# ================================================================ arms
 	var right_arm := Node3D.new()
 	right_arm.name = "RightArm"
@@ -828,38 +943,63 @@ static func build(cfg: Dictionary) -> Dictionary:
 	var delt_l := _joint(maxf(0.108, seal_radius(SHOULDER_R)), skin, Vector3(0.02, 0.005, 0), left_arm)
 	delt_r.scale = Vector3(1.0, 0.95, 1.0)
 	delt_l.scale = Vector3(1.0, 0.95, 1.0)
-	# The plate hugs the deltoid ball (radius 0.108 at +0.005): a 0.125 cap
-	# scaled 1.14 / 0.58 / 1.10 reaches 0.141 across, seats its underside at
-	# -0.024 — inside the ball — and its inner edge at 0.11 from the shoulder
-	# pivot, so there is no air between pauldron, joint and cuirass.
-	var pauldron_r := _sphere(0.125, pauldron_col, Vector3(-0.012, 0.048, 0), right_arm, 0.5)
-	pauldron_r.scale = Vector3(1.14, 0.58, 1.10)
-	pauldron_r.name = "PauldronR"
-	var pauldron_l := _sphere(0.125, pauldron_col, Vector3(0.012, 0.048, 0), left_arm, 0.5)
-	pauldron_l.scale = Vector3(1.14, 0.58, 1.10)
-	pauldron_l.name = "PauldronL"
-	# a second, smaller plate gives the shoulder a layered silhouette from above
-	var cap_r := _sphere(0.095, pauldron_col.darkened(0.12), Vector3(-0.018, 0.076, 0), right_arm, 0.55)
-	cap_r.scale = Vector3(1.05, 0.40, 1.02)
-	var cap_l := _sphere(0.095, pauldron_col.darkened(0.12), Vector3(0.018, 0.076, 0), left_arm, 0.55)
-	cap_l.scale = Vector3(1.05, 0.40, 1.02)
+	# Round 41: плечи — часть набора. Легионер носит наплечники, ретиарий —
+	# гале́р только на левом плече, налётчик — ничего.
+	var shoulder_style := str(kp["shoulder"])
+	if shoulder_style == "pauldron":
+		# The plate hugs the deltoid ball (radius 0.108 at +0.005): a 0.125 cap
+		# scaled 1.14 / 0.58 / 1.10 reaches 0.141 across, seats its underside at
+		# -0.024 — inside the ball — and its inner edge at 0.11 from the shoulder
+		# pivot, so there is no air between pauldron, joint and cuirass.
+		var pauldron_r := _sphere(0.125, pauldron_col, Vector3(-0.012, 0.048, 0), right_arm, 0.5)
+		pauldron_r.scale = Vector3(1.14, 0.58, 1.10)
+		pauldron_r.name = "PauldronR"
+		var pauldron_l := _sphere(0.125, pauldron_col, Vector3(0.012, 0.048, 0), left_arm, 0.5)
+		pauldron_l.scale = Vector3(1.14, 0.58, 1.10)
+		pauldron_l.name = "PauldronL"
+		# a second, smaller plate gives the shoulder a layered silhouette from above
+		var cap_r := _sphere(0.095, pauldron_col.darkened(0.12), Vector3(-0.018, 0.076, 0), right_arm, 0.55)
+		cap_r.scale = Vector3(1.05, 0.40, 1.02)
+		var cap_l := _sphere(0.095, pauldron_col.darkened(0.12), Vector3(0.018, 0.076, 0), left_arm, 0.55)
+		cap_l.scale = Vector3(1.05, 0.40, 1.02)
 
-	# rim + rivets on the shoulder plates so they read as hammered bronze
-	var pauldron_rim_r := _ring(0.140, 0.011, pauldron_col.lightened(0.22),
-		Vector3(-0.012, 0.012, 0), right_arm, 0.6)
-	pauldron_rim_r.name = "PauldronRimR"
-	pauldron_rim_r.scale = Vector3(1.12, 1.0, 1.08)
-	var pauldron_rim_l := _ring(0.140, 0.011, pauldron_col.lightened(0.22),
-		Vector3(0.012, 0.012, 0), left_arm, 0.6)
-	pauldron_rim_l.name = "PauldronRimL"
-	pauldron_rim_l.scale = Vector3(1.12, 1.0, 1.08)
+		# rim + rivets on the shoulder plates so they read as hammered bronze
+		var pauldron_rim_r := _ring(0.140, 0.011, pauldron_col.lightened(0.22),
+			Vector3(-0.012, 0.012, 0), right_arm, 0.6)
+		pauldron_rim_r.name = "PauldronRimR"
+		pauldron_rim_r.scale = Vector3(1.12, 1.0, 1.08)
+		var pauldron_rim_l := _ring(0.140, 0.011, pauldron_col.lightened(0.22),
+			Vector3(0.012, 0.012, 0), left_arm, 0.6)
+		pauldron_rim_l.name = "PauldronRimL"
+		pauldron_rim_l.scale = Vector3(1.12, 1.0, 1.08)
 
-	# shoulder sleeve: a leather hoop on top of each upper arm, so the joint
-	# reads as pauldron over sleeve over deltoid with no slit at any rotation
-	var sleeve_r := _ring(0.096, 0.014, tunic.darkened(0.30), Vector3(0, -0.014, 0), right_arm, 0.2)
-	sleeve_r.name = "SleeveR"
-	var sleeve_l := _ring(0.096, 0.014, tunic.darkened(0.30), Vector3(0, -0.014, 0), left_arm, 0.2)
-	sleeve_l.name = "SleeveL"
+		# shoulder sleeve: a leather hoop on top of each upper arm, so the joint
+		# reads as pauldron over sleeve over deltoid with no slit at any rotation
+		var sleeve_r := _ring(0.096, 0.014, tunic.darkened(0.30), Vector3(0, -0.014, 0), right_arm, 0.2)
+		sleeve_r.name = "SleeveR"
+		var sleeve_l := _ring(0.096, 0.014, tunic.darkened(0.30), Vector3(0, -0.014, 0), left_arm, 0.2)
+		sleeve_l.name = "SleeveL"
+	elif shoulder_style == "galerus":
+		# гале́р: большая бронзовая пластина на ЛЕВОМ плече (ретиарий прикрывает
+		# им голову от удара сверху), на правом — кожаная накладка
+		var galerus := _sphere(0.148, BRONZE, Vector3(0.020, 0.052, 0), left_arm, 0.62)
+		galerus.scale = Vector3(1.18, 0.52, 1.24)
+		galerus.name = "Galerus"
+		var gal_rim := _ring(0.164, 0.013, BRONZE_DARK, Vector3(0.020, 0.020, 0), left_arm, 0.6)
+		gal_rim.scale = Vector3(1.16, 1.0, 1.20)
+		gal_rim.name = "GalerusRim"
+		_rivets(left_arm, 6, 0.150, 0.030, 0.011, BRONZE_DARK, Vector3(0.020, 0.0, 0.0))
+		var pad := _sphere(0.108, LEATHER.lightened(0.12), Vector3(-0.012, 0.030, 0), right_arm, 0.0)
+		pad.scale = Vector3(1.10, 0.50, 1.08)
+		pad.name = "ShoulderPadR"
+	elif shoulder_style == "one":
+		# одна кожаная накладка на левом плече: дешёвая защита вольного бойца
+		var one := _sphere(0.124, LEATHER.lightened(0.08), Vector3(0.014, 0.034, 0), left_arm, 0.0)
+		one.scale = Vector3(1.12, 0.52, 1.12)
+		one.name = "ShoulderPadL"
+		var one_rim := _ring(0.130, 0.012, BRONZE_DARK, Vector3(0.014, 0.010, 0), left_arm, 0.5)
+		one_rim.scale = Vector3(1.10, 1.0, 1.08)
+		one_rim.name = "ShoulderRimL"
 
 	var arm_meta := [
 		[SHOULDER_R, 0.000], [0.090, -0.090], [0.080, -0.220], [0.072, -0.300],
@@ -867,9 +1007,11 @@ static func build(cfg: Dictionary) -> Dictionary:
 	_limb(right_arm, arm_meta, 12, skin).name = "UpperArmR"
 	_limb(left_arm, arm_meta, 12, skin).name = "UpperArmL"
 
-	# manica: four overlapping leather hoops down the sword arm
+	# Round 41: манника — не для всех. У вольного бойца и мурмиллона рука
+	# сегментирована, у налётчика только обмотки, у ретиария рука голая.
+	var forearm_style := str(kp["forearm"])
 	var manica_i := 0
-	while manica_i < 4:
+	while forearm_style in ["bracer", "manica"] and manica_i < 4:
 		var my: float = -0.048 - float(manica_i) * 0.060
 		var hoop := _ring(0.0925 - float(manica_i) * 0.0045, 0.013,
 			tunic.darkened(0.10 + float(manica_i) * 0.05), Vector3(0, my, 0),
@@ -887,9 +1029,7 @@ static func build(cfg: Dictionary) -> Dictionary:
 		[ELBOW_R, 0.000], [0.078, -0.075], [0.066, -0.190], [WRIST_R, -WRIST_Y],
 	]
 	_limb(right_fore, fore_meta, 12, skin).name = "ForearmR"
-	_cylinder(0.080, 0.15, LEATHER, Vector3(0, -0.200, 0), right_fore)
-	_ring(0.084, 0.011, BRONZE_DARK, Vector3(0, -0.130, 0), right_fore, 0.6).name = "BracerTopR"
-	_ring(0.072, 0.011, BRONZE_DARK, Vector3(0, -0.276, 0), right_fore, 0.6).name = "BracerCuffR"
+	_build_forearm_gear(right_fore, "R", forearm_style, tunic)
 
 	var left_fore := Node3D.new()
 	left_fore.name = "LeftForearm"
@@ -898,9 +1038,7 @@ static func build(cfg: Dictionary) -> Dictionary:
 	var elbow_l := _joint_flat(ELBOW_R, skin.darkened(0.04), Vector3.ZERO, left_fore)
 	elbow_l.name = "ElbowCapL"
 	_limb(left_fore, fore_meta, 12, skin).name = "ForearmL"
-	_cylinder(0.080, 0.15, LEATHER, Vector3(0, -0.200, 0), left_fore)
-	_ring(0.084, 0.011, BRONZE_DARK, Vector3(0, -0.130, 0), left_fore, 0.6).name = "BracerTopL"
-	_ring(0.072, 0.011, BRONZE_DARK, Vector3(0, -0.276, 0), left_fore, 0.6).name = "BracerCuffL"
+	_build_forearm_gear(left_fore, "L", forearm_style, tunic)
 
 	# Round 40 — кисть на своём шарнире. Раньше кулак был приварен к предплечью:
 	# запястье не могло ни довернуться, ни «просесть» под весом клинка. Теперь
@@ -967,12 +1105,24 @@ static func build(cfg: Dictionary) -> Dictionary:
 	skull.name = "Head"
 	var jaw := _box(Vector3(0.15, 0.09, 0.13), skin.darkened(0.08), Vector3(0, -0.09, 0.03), head)
 
-	_build_galea(head, helmet_col, crest_col, accent, is_player, trim)
+	# Round 41 — голова по роли: шлем легионера, широкополый мурмиллона,
+	# конический «spangen» лучника, капюшон налётчика или голая голова с
+	# повязкой у вольного бойца и ретиария.
+	var head_style := str(kp["helmet"])
+	var crest_style := str(kp["crest"])
+	if head_style == "none":
+		_build_bare_head(head, skin, helmet_col, crest_col, bool(kp["headband"]))
+	elif head_style == "hood":
+		_build_hood(head, skin, tunic, trim)
+	else:
+		_build_galea(head, helmet_col, crest_col, accent, is_player, trim,
+			head_style, crest_style)
 
 	# ================================================================ cape
 	var cape: Node3D = null
 	var cape_segs: Array = []
-	if is_player:
+	var cape_col: Color = PLAYER_CAPE if is_player else Color("6d1a1a")
+	if is_player or bool(kp["cape"]):
 		cape = Node3D.new()
 		cape.name = "Cape"
 		cape.position = Vector3(0, SHOULDER_Y + 0.02, -0.17)
@@ -989,15 +1139,15 @@ static func build(cfg: Dictionary) -> Dictionary:
 			var top_w: float = 0.46 - float(s_idx) * 0.015
 			var bot_w: float = 0.46 + float(s_idx) * 0.035
 			var plate := _shape_vc(_plate(top_w, bot_w, seg_h,
-				PLAYER_CAPE.lightened(0.12 - float(s_idx) * 0.04),
-				PLAYER_CAPE.darkened(0.30 + float(s_idx) * 0.04)), Vector3.ZERO, seg, 0.95)
+				cape_col.lightened(0.12 - float(s_idx) * 0.04),
+				cape_col.darkened(0.30 + float(s_idx) * 0.04)), Vector3.ZERO, seg, 0.95)
 			plate.name = "CapeCloth" + str(s_idx)
 			# soft folds: two vertical creases per segment, darker than the cloth
 			var fold_i := 0
 			while fold_i < 2:
 				var fx: float = (float(fold_i) - 0.5) * top_w * 0.52
 				var fold := _box(Vector3(0.030, seg_h * 0.92, 0.020),
-					PLAYER_CAPE.darkened(0.42), Vector3(fx, -seg_h * 0.46, 0.012), seg, 0.0)
+					cape_col.darkened(0.42), Vector3(fx, -seg_h * 0.46, 0.012), seg, 0.0)
 				fold.name = "CapeFold" + str(s_idx) + "_" + str(fold_i)
 				fold_i += 1
 			if s_idx == 0:
@@ -1059,6 +1209,12 @@ static func build(cfg: Dictionary) -> Dictionary:
 	var glint: Array = _build_glint(shield_node)
 	var glint_mi: MeshInstance3D = glint[0]
 	var glint_mat: StandardMaterial3D = glint[1]
+
+	# ---- Round 41: что висит за спиной и на бедре ------------------------
+	if bool(kp["quiver"]):
+		_build_quiver(torso, tunic, trim)
+	if bool(kp["net"]):
+		_build_net(pelvis)
 
 	_polish_materials()
 
@@ -1161,7 +1317,8 @@ static func _polish_materials() -> void:
 
 # ============================================================ sub-builds ====
 
-static func _build_leg(node_name: String, side: float, hips: Node3D, skin: Color, tunic: Color) -> Node3D:
+static func _build_leg(node_name: String, side: float, hips: Node3D, skin: Color, tunic: Color,
+		leg_style: String = "greaves") -> Node3D:
 	var leg := Node3D.new()
 	leg.name = node_name
 	leg.position = Vector3(STANCE_FOOT_X * side, -0.02, 0)
@@ -1182,21 +1339,35 @@ static func _build_leg(node_name: String, side: float, hips: Node3D, skin: Color
 	patella.name = "Patella"
 	_limb(shin, [[0.084, 0.000], [0.089, -0.070], [0.071, -0.250], [ANKLE_R, -FOOT_Y]],
 		12, skin.darkened(0.03)).name = "Shin"
-	# greave: bronze on the shin, reads as a hard highlight from above
-	var greave_col: Color = Color("b9a06a").lerp(tunic, 0.35)
-	var greave := _cylinder(0.088, 0.20, greave_col, Vector3(0, -0.16, 0.004), shin, 0.6)
-	greave.name = "Greave"
-	# a raised centre ridge and two rims turn the cylinder into armour
-	var g_ridge := _box(Vector3(0.020, 0.185, 0.028), greave_col.lightened(0.18),
-		Vector3(0, -0.160, 0.084), shin, 0.55)
-	g_ridge.name = "GreaveRidge"
-	_ring(0.091, 0.010, BRONZE_DARK, Vector3(0, -0.066, 0.004), shin, 0.6).name = "GreaveTop"
-	_ring(0.081, 0.010, BRONZE_DARK, Vector3(0, -0.256, 0.004), shin, 0.6).name = "GreaveCuff"
-	# thigh strap with a bronze stud
-	var thigh_strap := _ring(0.106, 0.012, LEATHER.lightened(0.18), Vector3(0, -0.150, 0), leg, 0.35)
-	thigh_strap.name = "ThighStrap"
-	var thigh_stud := _sphere(0.020, BRONZE, Vector3(0, -0.150, 0.104), leg, 0.6)
-	thigh_stud.name = "ThighStud"
+	# Round 41: голень — по роли. Мурмиллон закрывает ТОЛЬКО левую (переднюю)
+	# ногу, налётчик и лучник носят обмотки, ретиарий — ничего.
+	var wears_greave: bool = leg_style == "greaves" or (leg_style == "left" and side > 0.0)
+	if wears_greave:
+		# greave: bronze on the shin, reads as a hard highlight from above
+		var greave_col: Color = Color("b9a06a").lerp(tunic, 0.35)
+		var greave := _cylinder(0.088, 0.20, greave_col, Vector3(0, -0.16, 0.004), shin, 0.6)
+		greave.name = "Greave"
+		# a raised centre ridge and two rims turn the cylinder into armour
+		var g_ridge := _box(Vector3(0.020, 0.185, 0.028), greave_col.lightened(0.18),
+			Vector3(0, -0.160, 0.084), shin, 0.55)
+		g_ridge.name = "GreaveRidge"
+		_ring(0.091, 0.010, BRONZE_DARK, Vector3(0, -0.066, 0.004), shin, 0.6).name = "GreaveTop"
+		_ring(0.081, 0.010, BRONZE_DARK, Vector3(0, -0.256, 0.004), shin, 0.6).name = "GreaveCuff"
+		# thigh strap with a bronze stud
+		var thigh_strap := _ring(0.106, 0.012, LEATHER.lightened(0.18), Vector3(0, -0.150, 0), leg, 0.35)
+		thigh_strap.name = "ThighStrap"
+		var thigh_stud := _sphere(0.020, BRONZE, Vector3(0, -0.150, 0.104), leg, 0.6)
+		thigh_stud.name = "ThighStud"
+	elif leg_style == "wraps":
+		# обмотки: три витка ткани от лодыжки вверх
+		var wrap_col: Color = tunic.lightened(0.16)
+		var w_i := 0
+		while w_i < 3:
+			var wy: float = -0.300 + float(w_i) * 0.075
+			var wrap := _ring(0.078 - float(w_i) * 0.004, 0.024, wrap_col, Vector3(0, wy, 0.002), shin, 0.1)
+			wrap.name = "ShinWrap" + str(w_i)
+			w_i += 1
+		_ring(0.106, 0.012, LEATHER.lightened(0.10), Vector3(0, -0.150, 0), leg, 0.25).name = "ThighStrap"
 	# ---- ankle pivot -------------------------------------------------------
 	# Round 25: the foot is no longer welded to the shin. A pivot at the ankle
 	# lets the animator roll heel-to-toe, plant the sole flat on contact and
@@ -1245,8 +1416,199 @@ static func _build_leg(node_name: String, side: float, hips: Node3D, skin: Color
 	return leg
 
 
+## Round 41 — чем закрыто предплечье. Легионер: кожаный наруч с бронзовыми
+## обоймами. Мурмиллон: сегментированная манника. Налётчик: тканевые обмотки.
+## Ретиарий: ничего — рука голая, чтобы тризубец держался «живой» рукой.
+static func _build_forearm_gear(fore: Node3D, side: String, style: String, tunic: Color) -> void:
+	if style == "bracer":
+		_cylinder(0.080, 0.15, LEATHER, Vector3(0, -0.200, 0), fore)
+		_ring(0.084, 0.011, BRONZE_DARK, Vector3(0, -0.130, 0), fore, 0.6).name = "BracerTop" + side
+		_ring(0.072, 0.011, BRONZE_DARK, Vector3(0, -0.276, 0), fore, 0.6).name = "BracerCuff" + side
+	elif style == "manica":
+		var i := 0
+		while i < 3:
+			var hy: float = -0.120 - float(i) * 0.062
+			var hoop := _ring(0.082 - float(i) * 0.004, 0.014,
+				tunic.darkened(0.06 + float(i) * 0.05), Vector3(0, hy, 0), fore, 0.3)
+			hoop.name = "ManicaFore" + side + str(i)
+			i += 1
+	elif style == "wraps":
+		var wrap_col: Color = tunic.lightened(0.14)
+		var w := 0
+		while w < 3:
+			var wy: float = -0.150 - float(w) * 0.050
+			var wrap := _ring(0.076, 0.020, wrap_col, Vector3(0, wy, 0), fore, 0.1)
+			wrap.name = "ForeWrap" + side + str(w)
+			w += 1
+
+
+## Round 41 — голая голова: короткая стрижка, борода и повязка в цвет роли.
+## Вольный боец и ретиарий выходят на песок без шлема, и это должно читаться
+## как решение, а не как забытый шлем.
+static func _build_bare_head(head: Node3D, skin: Color, helm_col: Color,
+		accent: Color, headband: bool) -> void:
+	var hair_col: Color = Color("2b1d13")
+	var hair := _sphere(0.138, hair_col, Vector3(0, 0.014, -0.012), head)
+	hair.scale = Vector3(1.02, 0.92, 1.04)
+	hair.name = "Hair"
+	# стрижка «под горшок»: тёмная кромка над ушами, лоб открыт
+	var fringe := _box(Vector3(0.230, 0.055, 0.030), hair_col.darkened(0.20),
+		Vector3(0, 0.052, 0.108), head)
+	fringe.rotation_degrees = Vector3(12, 0, 0)
+	fringe.name = "HairFringe"
+	var beard := _box(Vector3(0.128, 0.070, 0.070), hair_col.lightened(0.06),
+		Vector3(0, -0.112, 0.056), head)
+	beard.name = "Beard"
+	if headband:
+		var band := _ring(0.138, 0.020, accent, Vector3(0, 0.044, -0.004), head, 0.1)
+		band.scale = Vector3(1.02, 1.0, 1.04)
+		band.name = "Headband"
+		# узел повязки на затылке
+		var knot := _sphere(0.030, accent.darkened(0.10), Vector3(0, 0.040, -0.136), head, 0.0)
+		knot.scale = Vector3(1.2, 0.9, 0.9)
+		knot.name = "HeadbandKnot"
+
+
+## Round 41 — капюшон налётчика: ткань по затылку, накинутая на плечи, и
+## закрывающая нижнюю половину лица накидка. Из-под капюшона видны только глаза.
+static func _build_hood(head: Node3D, skin: Color, tunic: Color, trim: Color) -> void:
+	var hood_col: Color = tunic.lightened(0.08)
+	var hood := Node3D.new()
+	hood.name = "Hood"
+	head.add_child(hood)
+	var cowl := _curved_plate(0.176, 0.170, 232.0, hood_col.darkened(0.28),
+		hood_col.lightened(0.10), Vector3(0, 0.010, -0.006), hood, 0.0, 0.0)
+	cowl.name = "Cowl"
+	cowl.rotation_degrees = Vector3(-6, 0, 0)
+	# накидка на плечи: конус ткани от шеи вниз
+	var mantle := MeshInstance3D.new()
+	mantle.name = "Mantle"
+	mantle.mesh = MeshKit.lathe([
+		Vector2(0.150, -0.230), Vector2(0.230, -0.170), Vector2(0.246, -0.120),
+	], 16, hood_col.darkened(0.42), hood_col.darkened(0.10), false, false)
+	mantle.material_override = _vc_material(0.95)
+	mantle.position = Vector3(0, 0.020, -0.010)
+	hood.add_child(mantle)
+	# вуаль: ткань от переносицы до подбородка, оставляет полосу глаз
+	var veil := _box(Vector3(0.190, 0.120, 0.030), hood_col.darkened(0.16),
+		Vector3(0, -0.072, 0.116), hood, 0.0)
+	veil.rotation_degrees = Vector3(-6, 0, 0)
+	veil.name = "Veil"
+	# ободок капюшона в цвет отделки
+	var trim_band := _ring(0.170, 0.014, trim.darkened(0.15), Vector3(0, 0.136, -0.010), hood, 0.2)
+	trim_band.scale = Vector3(1.04, 1.0, 1.06)
+	trim_band.name = "HoodTrim"
+
+
+## Round 41 — колчан сагиттария: труба за спиной, четыре стрелы с оперением.
+static func _build_quiver(torso: Node3D, tunic: Color, trim: Color) -> void:
+	var quiver := Node3D.new()
+	quiver.name = "Quiver"
+	quiver.position = Vector3(-0.128, 0.215, -0.238)
+	quiver.rotation_degrees = Vector3(-18, 0, 26)
+	torso.add_child(quiver)
+	var tube := _cylinder(0.062, 0.360, LEATHER.darkened(0.10), Vector3.ZERO, quiver, 0.1)
+	tube.name = "QuiverTube"
+	_ring(0.068, 0.012, BRONZE_DARK, Vector3(0, 0.150, 0), quiver, 0.5).name = "QuiverLip"
+	_ring(0.068, 0.012, BRONZE_DARK, Vector3(0, -0.090, 0), quiver, 0.5).name = "QuiverBand"
+	var strap := _box(Vector3(0.050, 0.320, 0.026), LEATHER.lightened(0.08),
+		Vector3(0.070, 0.030, 0.058), quiver, 0.0)
+	strap.rotation_degrees = Vector3(0, 0, -22)
+	strap.name = "QuiverStrap"
+	var i := 0
+	while i < 4:
+		var ax: float = (float(i) - 1.5) * 0.030
+		var shaft := _cylinder(0.008, 0.180, Color("b08a53"),
+			Vector3(ax, 0.245, -0.008), quiver, 0.2)
+		shaft.name = "Arrow" + str(i)
+		var fletch_col: Color = trim.lightened(0.10) if i % 2 == 0 else Color("dc2626")
+		var fletch := _box(Vector3(0.030, 0.052, 0.008), fletch_col,
+			Vector3(ax, 0.320, -0.008), quiver, 0.0)
+		fletch.name = "Fletch" + str(i)
+		i += 1
+
+
+## Round 41 — сеть ретиария: бухта верёвки на левом бедре и пара свисающих
+## концов. Он ею не бьёт (это силуэт), но по ней роль читается сразу.
+static func _build_net(pelvis: Node3D) -> void:
+	var net := Node3D.new()
+	net.name = "Net"
+	net.position = Vector3(0.262, -0.150, -0.040)
+	net.rotation_degrees = Vector3(-6, 0, 8)
+	pelvis.add_child(net)
+	var rope: Color = Color("cbb894")
+	# бухта висит на бедре плашмя к ноге: кольца стоят в плоскости YZ
+	var i := 0
+	while i < 3:
+		var coil := _ring(0.104 - float(i) * 0.010, 0.017, rope.darkened(float(i) * 0.08),
+			Vector3(float(i) * 0.021, 0, 0), net, 0.0)
+		coil.rotation_degrees = Vector3(0, 0, 90)
+		coil.scale = Vector3(1.0, 1.0, 0.86)
+		coil.name = "NetCoil" + str(i)
+		i += 1
+	var tail_i := 0
+	while tail_i < 3:
+		var tx: float = (float(tail_i) - 1.0) * 0.030
+		var tail := _cylinder(0.010, 0.260, rope.darkened(0.10),
+			Vector3(0.022 + tx * 0.4, -0.210, 0.030 * float(tail_i)), net, 0.0)
+		tail.rotation_degrees = Vector3(8.0 * float(tail_i - 1), 0, -6.0 * float(tail_i - 1))
+		tail.name = "NetTail" + str(tail_i)
+		tail_i += 1
+
+
+## Round 41 — сбруя вместо панциря: два ремня крест-накрест по груди, бронзовое
+## кольцо на грудине и наплечные бляхи. Голый торс волей-неволей должен чем-то
+## держаться, иначе «без брони» читается как «недоделанная модель».
+static func _build_harness(torso: Node3D, trim: Color, tunic: Color) -> void:
+	var strap_col: Color = LEATHER.lightened(0.10)
+	var i := 0
+	while i < 2:
+		var sgn: float = 1.0 if i == 0 else -1.0
+		var strap := _box(Vector3(0.062, 0.330, 0.030), strap_col,
+			Vector3(0.086 * sgn, 0.185, 0.158), torso, 0.0)
+		strap.rotation.z = 0.30 * sgn
+		strap.name = "HarnessStrap" + str(i)
+		var plate := _box(Vector3(0.080, 0.052, 0.036), trim.darkened(0.18),
+			Vector3(0.150 * sgn, 0.288, 0.130), torso, 0.5)
+		plate.rotation.z = 0.22 * sgn
+		plate.name = "HarnessPlate" + str(i)
+		i += 1
+	var ring := _ring(0.054, 0.014, BRONZE, Vector3(0, 0.198, 0.172), torso, 0.7)
+	ring.rotation_degrees = Vector3(90, 0, 0)
+	ring.name = "HarnessRing"
+	# широкий поясной ремень поверх голого живота
+	var belt := _box(Vector3(0.430, 0.066, 0.300), tunic.darkened(0.30),
+		Vector3(0, 0.070, 0.010), torso, 0.0)
+	belt.name = "HarnessBelt"
+	_box(Vector3(0.075, 0.052, 0.040), BRONZE, Vector3(0, 0.070, 0.158), torso, 0.6).name = "HarnessBuckle"
+
+
+## Round 41 — туника до колен: широкие полотнища ткани вместо узких птеруг.
+static func _build_skirt(pelvis: Node3D, tunic: Color, trim: Color) -> void:
+	var skirt := Node3D.new()
+	skirt.name = "Skirt"
+	pelvis.add_child(skirt)
+	var strips := 12
+	var i := 0
+	while i < strips:
+		var ang: float = -PI + TAU * float(i) / float(strips - 1)
+		var cloth_col: Color = tunic.lightened(0.05).lerp(tunic.darkened(0.25), 0.30)
+		if i % 2 == 0:
+			cloth_col = cloth_col.darkened(0.10)
+		var panel := _box(Vector3(0.098, 0.300, 0.038), cloth_col,
+			Vector3(sin(ang) * 0.235, -0.140, cos(ang) * 0.180), skirt)
+		panel.rotation.y = ang
+		panel.rotation.x = 0.06
+		panel.name = "Skirt" + str(i)
+		i += 1
+	var hem := _ring(0.242, 0.013, trim.darkened(0.10), Vector3(0, -0.020, 0), skirt, 0.3)
+	hem.scale = Vector3(1.0, 1.0, 0.78)
+	hem.name = "SkirtHem"
+
+
 static func _build_galea(head: Node3D, helm_col: Color, crest_col: Color, accent: Color,
-		is_player: bool, trim: Color) -> void:
+		is_player: bool, trim: Color, style: String = "galea",
+		crest_style: String = "low") -> void:
 	var helmet := Node3D.new()
 	helmet.name = "Helmet"
 	head.add_child(helmet)
@@ -1254,23 +1616,37 @@ static func _build_galea(head: Node3D, helm_col: Color, crest_col: Color, accent
 	# ---- dome: a lathe-turned galea, wide at the brow, tapering to the crown
 	var dome := MeshInstance3D.new()
 	dome.name = "Dome"
-	dome.mesh = MeshKit.lathe([
-		Vector2(0.118, -0.086), Vector2(0.156, -0.052), Vector2(0.172, 0.006),
-		Vector2(0.168, 0.062), Vector2(0.142, 0.110), Vector2(0.092, 0.152),
-		Vector2(0.032, 0.170),
-	], 18, helm_col.darkened(0.26), helm_col.lightened(0.16))
+	if style == "spangen":
+		# конический шлем: узкое темя, без маски и нащёчников
+		dome.mesh = MeshKit.lathe([
+			Vector2(0.112, -0.070), Vector2(0.150, -0.030), Vector2(0.166, 0.020),
+			Vector2(0.150, 0.086), Vector2(0.106, 0.150), Vector2(0.040, 0.196),
+			Vector2(0.010, 0.214),
+		], 18, helm_col.darkened(0.30), helm_col.lightened(0.20))
+	else:
+		dome.mesh = MeshKit.lathe([
+			Vector2(0.118, -0.086), Vector2(0.156, -0.052), Vector2(0.172, 0.006),
+			Vector2(0.168, 0.062), Vector2(0.142, 0.110), Vector2(0.092, 0.152),
+			Vector2(0.032, 0.170),
+		], 18, helm_col.darkened(0.26), helm_col.lightened(0.16))
 	dome.material_override = _vc_material(0.40, 0.55)
 	dome.position = Vector3(0, 0.004, -0.012)
 	dome.scale = Vector3(1.04, 1.0, 1.10)
 	helmet.add_child(dome)
 
 	# ---- comb: the raised spine the crest rides on
-	var comb := _box(Vector3(0.030, 0.052, 0.250), helm_col.lightened(0.30),
-		Vector3(0, 0.170, -0.022), helmet, 0.45)
-	comb.name = "Comb"
-	comb.rotation_degrees = Vector3(-9, 0, 0)
-	var finial := _sphere(0.024, BRONZE, Vector3(0, 0.192, -0.014), helmet, 0.65)
-	finial.name = "Finial"
+	if crest_style != "none":
+		var comb := _box(Vector3(0.030, 0.052, 0.250), helm_col.lightened(0.30),
+			Vector3(0, 0.170, -0.022), helmet, 0.45)
+		comb.name = "Comb"
+		comb.rotation_degrees = Vector3(-9, 0, 0)
+		var finial := _sphere(0.024, BRONZE, Vector3(0, 0.192, -0.014), helmet, 0.65)
+		finial.name = "Finial"
+		if crest_style == "double":
+			# двойной гребень: второй шип поперёк темени
+			var comb2 := _box(Vector3(0.150, 0.040, 0.045), helm_col.lightened(0.34),
+				Vector3(0, 0.182, 0.010), helmet, 0.45)
+			comb2.name = "Comb2"
 
 	# ---- brow band with a ring of rivets
 	var rim := _ring(0.170, 0.013, helm_col.lightened(0.26), Vector3(0, -0.028, -0.010), helmet, 0.65)
@@ -1282,19 +1658,38 @@ static func _build_galea(head: Node3D, helm_col: Color, crest_col: Color, accent
 	brow.name = "Brow"
 	brow.rotation_degrees = Vector3(10, 0, 0)
 
+	# ---- broad brim: мурмиллонский шлем с полями, закрывающими шею и плечи
+	if style == "brim":
+		var brim := _ring(0.196, 0.020, helm_col.darkened(0.16),
+			Vector3(0, -0.052, -0.010), helmet, 0.5)
+		brim.scale = Vector3(1.16, 1.0, 1.22)
+		brim.name = "Brim"
+		_rivets(helmet, 12, 0.206, -0.056, 0.010, BRONZE_DARK, Vector3(0, 0, -0.010))
+	if style == "spangen":
+		# назальный наносник и лобная обойма — вся защита лица у лучника
+		var nasal := _box(Vector3(0.026, 0.120, 0.022), helm_col.lightened(0.10),
+			Vector3(0, -0.040, 0.152), helmet, 0.5)
+		nasal.rotation_degrees = Vector3(-6, 0, 0)
+		nasal.name = "Nasal"
+		var band2 := _ring(0.166, 0.014, helm_col.lightened(0.28),
+			Vector3(0, -0.020, -0.008), helmet, 0.6)
+		band2.name = "BrowBand"
+
 	# ---- face mask: a curved plate with two dark eye slits
+	var full_face: bool = style != "spangen"
 	var mask := _curved_plate(0.152, 0.086, 132.0, helm_col.darkened(0.30),
 		helm_col.lightened(0.08), Vector3(0, -0.050, -0.008), helmet, PI, 0.5)
 	mask.name = "FaceMask"
+	mask.visible = full_face
 	var eye_i := 0
-	while eye_i < 2:
+	while eye_i < 2 and full_face:
 		var ex: float = 0.047 * (1.0 if eye_i == 0 else -1.0)
 		var slit := _box(Vector3(0.054, 0.019, 0.026), Color("0a0e13"),
 			Vector3(ex, -0.018, 0.150), helmet, 0.15)
 		slit.name = "EyeSlit" + str(eye_i)
 		eye_i += 1
 	# a heavy grille over the mouth keeps the face from looking empty
-	if not is_player:
+	if not is_player and full_face:
 		var bar_i := 0
 		while bar_i < 3:
 			var bx: float = (float(bar_i) - 1.0) * 0.036
@@ -1308,6 +1703,7 @@ static func _build_galea(head: Node3D, helm_col: Color, crest_col: Color, accent
 		helm_col.darkened(0.02), Vector3(0, -0.088, -0.014), helmet, 0.0, 0.5)
 	guard.name = "NeckGuard"
 	guard.rotation_degrees = Vector3(-14, 0, 0)
+	guard.visible = full_face
 
 	# ---- cheek guards: curved plates either side of the face
 	var cheek_i := 0
@@ -1317,24 +1713,29 @@ static func _build_galea(head: Node3D, helm_col: Color, crest_col: Color, accent
 			helm_col.lightened(0.06), Vector3(0, -0.078, 0), helmet,
 			PI + 0.86 * sgn_c, 0.5)
 		cheek.name = "CheekGuard" + ("L" if sgn_c > 0.0 else "R")
+		cheek.visible = full_face
 		cheek_i += 1
 
-	if not is_player:
+	if not is_player and style != "spangen":
 		var band := _box(Vector3(0.32, 0.045, 0.10), accent, Vector3(0, 0.045, 0.055), helmet)
 		band.name = "AccentBand"
 
 	# ---- crest (crista): overlapping arc segments, chained for lag ----------
+	var segs: Array = []
+	if crest_style == "none":
+		head.set_meta("crest_segs", segs)
+		return
+	var crest_tall: float = 1.35 if crest_style in ["tall", "double"] else 1.0
 	var crest_base := _box(Vector3(0.048, 0.042, 0.130), BRONZE,
 		Vector3(0, 0.150, 0.078), helmet, 0.6)
 	crest_base.name = "CrestBase"
 	crest_base.rotation_degrees = Vector3(12, 0, 0)
-	var segs: Array = []
 	var count := 7
 	var pts: Array = []
 	var i := 0
 	while i < count:
 		var k := float(i) / float(count - 1)          # 0 at the brow, 1 at the rear
-		var h: float = (0.072 + sin(k * PI) * 0.070) * (1.22 if is_player else 1.0)
+		var h: float = (0.072 + sin(k * PI) * 0.070) * (1.22 if is_player else 1.0) * crest_tall
 		pts.append({
 			"p": Vector3(0, 0.128 + sin(k * PI) * 0.062 - k * 0.030, 0.115 - k * 0.315),
 			"h": h,

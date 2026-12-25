@@ -409,6 +409,58 @@ func _run() -> void:
 				arena.hud.visible = true
 			await _wait(0.2)
 
+	# Round 41: роли врагов в один ряд. Шесть архетипов, шесть силуэтов — шлем,
+	# панцирь, плечи, обмотки, колчан и сеть должны различаться с одного взгляда.
+	if arena != null:
+		var roles41 := ["pit_fighter", "skirmisher", "murmillo", "retiarius",
+			"sagittarius", "champion"]
+		_clear_stage(arena, null)
+		for r41 in roles41:
+			arena.spawn_enemy(str(r41), false, "", "enemy")
+		var news41: Array = arena.fighters.slice(maxi(0, arena.fighters.size() - roles41.size()))
+		var idx41 := 0
+		for e41 in news41:
+			var f41 = e41
+			if f41 == null or not is_instance_valid(f41):
+				continue
+			var x41: float = (float(idx41) - 2.5) * 1.62
+			f41.global_position = Vector3(x41, 0.0, 2.0)
+			f41.face_towards(Vector3(x41, 0.0, 24.0))
+			f41.model.scale = Vector3.ONE * f41.body_scale
+			f41._spawn_t = 0.0
+			f41.set_process(false)
+			f41._set_state("idle")
+			f41._animate(0.016)
+			idx41 += 1
+		# всё, что не в ряду, на кадр не попадает: прячем модели, а не тела,
+		# иначе бой продолжится в пустоте и сломает следующие кадры
+		var hidden41: Array = []
+		for f42 in arena.fighters:
+			if news41.has(f42):
+				continue
+			if f42 != null and is_instance_valid(f42) and f42.model != null:
+				hidden41.append(f42.model)
+				f42.model.visible = false
+		var cam41 := Camera3D.new()
+		arena.add_child(cam41)
+		cam41.fov = 42.0
+		cam41.global_position = Vector3(0.0, 1.55, 9.2)
+		cam41.look_at(Vector3(0.0, 1.00, 2.0), Vector3.UP)
+		cam41.current = true
+		if arena.hud != null:
+			arena.hud.visible = false
+		await _wait(0.5)
+		await _shot("12-roles")
+		for m41 in hidden41:
+			if m41 != null and is_instance_valid(m41):
+				m41.visible = true
+		cam41.queue_free()
+		if arena.camera != null:
+			arena.camera.make_current()
+		if arena.hud != null:
+			arena.hud.visible = true
+		await _wait(0.2)
+
 	# fixed overhead camera: shows the arena layout regardless of the game camera
 	if arena != null and arena.camera != null:
 		var top := Camera3D.new()

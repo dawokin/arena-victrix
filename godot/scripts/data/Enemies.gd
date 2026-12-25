@@ -8,7 +8,7 @@ const LIST := [
 		"hp": 52.0, "damage": 9.0, "speed": 4.9, "range": 2.3, "arc": 105.0,
 		"windup": 0.62, "recover": 0.75, "cooldown": 1.55, "radius": 0.55,
 		"xp": 10, "denarii": 4, "shield": false, "ranged": false, "weight": 1.0,
-		"color": "8a6b4a", "trim": "d9c8a8", "weapon": "sword", "weapon_len": 0.95,
+		"color": "8a6b4a", "trim": "d9c8a8", "weapon": "sword", "weapon_len": 0.95, "kit": "brawler",
 	},
 	{
 		"id": "skirmisher",
@@ -16,7 +16,7 @@ const LIST := [
 		"hp": 40.0, "damage": 7.0, "speed": 5.9, "range": 2.0, "arc": 110.0,
 		"windup": 0.46, "recover": 0.6, "cooldown": 1.15, "radius": 0.5,
 		"xp": 9, "denarii": 4, "shield": false, "ranged": false, "weight": 1.0,
-		"color": "a4652f", "trim": "e7c48a", "weapon": "dagger", "weapon_len": 0.6,
+		"color": "a4652f", "trim": "e7c48a", "weapon": "dagger", "weapon_len": 0.6, "kit": "desert",
 	},
 	{
 		"id": "murmillo",
@@ -24,7 +24,7 @@ const LIST := [
 		"hp": 96.0, "damage": 13.0, "speed": 4.2, "range": 2.4, "arc": 120.0,
 		"windup": 0.8, "recover": 0.95, "cooldown": 2.0, "radius": 0.62,
 		"xp": 16, "denarii": 7, "shield": true, "ranged": false, "weight": 1.0,
-		"color": "4b5a71", "trim": "c8d3e4", "weapon": "sword", "weapon_len": 1.0,
+		"color": "4b5a71", "trim": "c8d3e4", "weapon": "sword", "weapon_len": 1.0, "kit": "murmillo",
 	},
 	{
 		"id": "retiarius",
@@ -32,7 +32,7 @@ const LIST := [
 		"hp": 64.0, "damage": 10.0, "speed": 5.1, "range": 3.4, "arc": 60.0,
 		"windup": 0.66, "recover": 0.8, "cooldown": 1.7, "radius": 0.55,
 		"xp": 13, "denarii": 6, "shield": false, "ranged": false, "weight": 1.0,
-		"color": "6b7f6a", "trim": "d6e2cf", "weapon": "trident", "weapon_len": 2.1,
+		"color": "6b7f6a", "trim": "d6e2cf", "weapon": "trident", "weapon_len": 2.1, "kit": "retiarius",
 	},
 	{
 		"id": "sagittarius",
@@ -40,7 +40,7 @@ const LIST := [
 		"hp": 42.0, "damage": 8.0, "speed": 4.7, "range": 11.0, "arc": 20.0,
 		"windup": 0.85, "recover": 0.7, "cooldown": 2.4, "radius": 0.5,
 		"xp": 12, "denarii": 5, "shield": false, "ranged": true, "weight": 1.0,
-		"color": "7a5f86", "trim": "e0d2ea", "weapon": "bow", "weapon_len": 0.8,
+		"color": "7a5f86", "trim": "e0d2ea", "weapon": "bow", "weapon_len": 0.8, "kit": "sagittarius",
 	},
 	{
 		"id": "champion",
@@ -48,7 +48,7 @@ const LIST := [
 		"hp": 300.0, "damage": 17.0, "speed": 4.6, "range": 2.9, "arc": 170.0,
 		"windup": 0.75, "recover": 0.85, "cooldown": 1.6, "radius": 0.78,
 		"xp": 90, "denarii": 40, "shield": true, "ranged": false, "weight": 0.0,
-		"color": "71262c", "trim": "ffd98a", "weapon": "greatsword", "weapon_len": 1.5,
+		"color": "71262c", "trim": "ffd98a", "weapon": "greatsword", "weapon_len": 1.5, "kit": "champion",
 	},
 ]
 

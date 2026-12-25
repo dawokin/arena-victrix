@@ -22,6 +22,7 @@ const LayersData = preload("res://scripts/game/ArenaLayers.gd")
 const TelegraphData = preload("res://scripts/combat/AttackTelegraph.gd")
 const FramesData = preload("res://scripts/ui/CardFrames.gd")
 const InkData = preload("res://scripts/game/InkOutline.gd")
+const EnemiesData = preload("res://scripts/data/Enemies.gd")
 
 var failures: Array = []
 var checks: int = 0
@@ -4777,6 +4778,93 @@ func _run() -> void:
 	print("round 40: knee ball %.3f m, elbow %.3f, wrist %.3f, ankle %.3f, fingers %d" %
 		[knee_r40, elbow_r40, wrist_r40, ankle_r40, fingers40.size()])
 
+	# --- round 41: роли врагов — свои силуэты, а не одно тело --------------
+	print("phase: round 41 — enemy roles: kits, silhouettes, weapons")
+	var roles41: Array = []
+	var sigs41: Dictionary = {}
+	for arch41 in EnemiesData.LIST:
+		var a41: Dictionary = arch41
+		var kid41 := str(a41.get("kit", ""))
+		var prof41: Dictionary = RigData.kit_profile(kid41)
+		roles41.append({"id": str(a41["id"]), "kit": kid41, "arch": a41})
+		var sig := "%s|%s|%s|%s|%s|%s|%s|%s" % [prof41["helmet"], prof41["crest"],
+			prof41["torso"], prof41["shoulder"], prof41["forearm"], prof41["legs"],
+			str(prof41["cape"]), str(prof41["quiver"]) + str(prof41["net"])]
+		sigs41[sig] = true
+	_check(roles41.size() >= 6 and sigs41.size() == roles41.size(),
+		"every enemy archetype owns a different kit (%d roles, %d silhouettes)" %
+		[roles41.size(), sigs41.size()])
+	var rigs41: Dictionary = {}
+	var cloths41: Dictionary = {}
+	for row41 in roles41:
+		var arch41b: Dictionary = row41["arch"]
+		var cfg41 := {
+			"is_player": false, "is_ally": false, "skin": "c9986a",
+			"color": str(arch41b["color"]), "trim": str(arch41b["trim"]),
+			"weapon": str(arch41b["weapon"]), "weapon_len": float(arch41b["weapon_len"]),
+			"kit": str(row41["kit"]), "shield": bool(arch41b["shield"]),
+		}
+		var rig41: Dictionary = RigData.build(cfg41)
+		rigs41[str(row41["id"])] = rig41
+		cloths41[str((rig41["palette"] as Dictionary)["cloth"])] = true
+	_check(rigs41.size() == roles41.size() and cloths41.size() >= 6,
+		"each role also gets its own cloth, %d colours" % cloths41.size())
+	# ---- вольный боец: без шлема, в ремнях, с одной накладкой --------------
+	var braw: Dictionary = rigs41["pit_fighter"]
+	_check(_has41(braw, "Hair") and not _vis41(braw, "Helmet") and _vis41(braw, "Headband"),
+		"the pit fighter fights bare-headed under a headband")
+	_check(_vis41(braw, "HarnessStrap0") and not _vis41(braw, "ChestPlate"),
+		"and his chest carries straps, not a breastplate")
+	_check(_vis41(braw, "ShoulderPadL") and not _vis41(braw, "PauldronL"),
+		"one leather shoulder pad, no legionary pauldrons")
+	# ---- налётчик: капюшон, туника, обмотки --------------------------------
+	var des: Dictionary = rigs41["skirmisher"]
+	_check(_vis41(des, "Hood") and _vis41(des, "Veil") and not _vis41(des, "Helmet"),
+		"the skirmisher is hooded and veiled")
+	_check(_vis41(des, "Skirt") and _vis41(des, "ShinWrap0") and _vis41(des, "ForeWrapR0"),
+		"cloth skirt and wraps instead of armour")
+	# ---- мурмиллон: широкие поля, гребень, одна наколенка -----------------
+	var mur: Dictionary = rigs41["murmillo"]
+	_check(_vis41(mur, "Brim") and _vis41(mur, "Comb"), "the murmillo wears the broad brim and a crest")
+	_check(_vis41(mur, "ManicaForeR0"), "his sword arm is segmented steel")
+	var mur_greaves: Array = _visibles41(mur, "Greave")
+	_check(mur_greaves.size() == 1 and str((mur_greaves[0] as Node).get_path()).find("LeftShin") >= 0,
+		"and he greaves only the leading leg (%d)" % mur_greaves.size())
+	# ---- ретиарий: без шлема, гале́р, сеть, голые ноги ---------------------
+	var ret: Dictionary = rigs41["retiarius"]
+	_check(not _vis41(ret, "Helmet") and _vis41(ret, "Galerus") and not _vis41(ret, "PauldronL"),
+		"the retiarius has no helmet: one bronze galerus on the shield shoulder")
+	_check(_vis41(ret, "Net") and _vis41(ret, "NetCoil0"), "and a coiled net on his hip")
+	_check(_visibles41(ret, "Greave").is_empty(), "his legs are bare")
+	# ---- сагиттарий: конический шлем, колчан, туника ----------------------
+	var sag: Dictionary = rigs41["sagittarius"]
+	_check(_vis41(sag, "Nasal") and not _vis41(sag, "FaceMask") and not _vis41(sag, "Comb"),
+		"the archer wears a conical helm with a nasal and no mask")
+	_check(_vis41(sag, "Quiver") and _visibles41(sag, "Arrow").size() == 4,
+		"a quiver of four arrows rides his back")
+	# ---- чемпион: двойной гребень, плащ, полный доспех --------------------
+	var cha: Dictionary = rigs41["champion"]
+	_check(_vis41(cha, "Comb2") and _vis41(cha, "Cape"), "the champion wears the double crest and the cape")
+	_check(_vis41(cha, "ChestPlate") and _visibles41(cha, "Greave").size() == 2,
+		"in full plate, greaved on both legs")
+	# ---- скелет раунда 40 пережил переодевание ----------------------------
+	var joints41: Array = []
+	for rid41 in rigs41.keys():
+		var rr: Dictionary = rigs41[rid41]
+		if not _vis41(rr, "KneeCap") or not _vis41(rr, "ElbowCapR") or not _vis41(rr, "WristBallR"):
+			joints41.append(str(rid41))
+	_check(joints41.is_empty(), "every role keeps the sealed skeleton %s" % str(joints41))
+	# ---- игрок и легионер выглядят как раньше ----------------------------
+	_check(_vis41({"model": c38.player.model}, "ChestPlate")
+			and _vis41({"model": c38.player.model}, "PauldronL")
+			and _vis41({"model": c38.player.model}, "Comb"),
+		"the player is still a legionary: breastplate, pauldrons and crest")
+	for rid42 in rigs41.keys():
+		var mm: Node3D = (rigs41[rid42] as Dictionary).get("model", null)
+		if mm != null:
+			mm.free()
+	print("round 41: %d role rigs, %d distinct cloth colours" % [rigs41.size(), cloths41.size()])
+
 	# --- report
 	print("=== checks: ", checks, " failures: ", failures.size(), " ===")
 	if failures.is_empty():
@@ -4825,3 +4913,34 @@ func _joint_radius(mi: MeshInstance3D) -> float:
 	if mi == null or not (mi.mesh is SphereMesh):
 		return 0.0
 	return (mi.mesh as SphereMesh).radius * absf(mi.scale.x)
+
+
+## Round 41: есть ли узел в модели роли (по имени, рекурсивно).
+func _has41(rig: Dictionary, node_name: String) -> bool:
+	var model: Node3D = rig.get("model", null)
+	return model != null and model.find_child(node_name, true, false) != null
+
+
+## Round 41: виден ли узел роли сам по себе (снятые набором детали скрыты).
+func _vis41(rig: Dictionary, node_name: String) -> bool:
+	var model: Node3D = rig.get("model", null)
+	if model == null:
+		return false
+	var nd: Node = model.find_child(node_name, true, false)
+	if nd == null:
+		return false
+	if nd is Node3D:
+		return (nd as Node3D).visible
+	return true
+
+
+## Round 41: все ВИДИМЫЕ экземпляры детали (наколенник может быть один на двоих).
+func _visibles41(rig: Dictionary, node_name: String) -> Array:
+	var out: Array = []
+	var model: Node3D = rig.get("model", null)
+	if model == null:
+		return out
+	for nd in model.find_children(node_name, "MeshInstance3D", true, false):
+		if (nd as MeshInstance3D).visible:
+			out.append(nd)
+	return out
