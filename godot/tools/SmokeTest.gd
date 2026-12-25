@@ -4757,22 +4757,22 @@ func _run() -> void:
 	_check(foot_a.rotation.x < -0.10 and toes_a.rotation.x > 0.05,
 		"in the swing the toes hang the other way (%.2f / %.2f rad)" %
 		[foot_a.rotation.x, toes_a.rotation.x])
-	# на песке стопа не проваливается: низ пальцев держится на уровне низа пятки
-	var toe_bottom := INF
+	# подошва — жёсткая пластина, пальцы живут на своей оси: в системе КИСТИ
+	# СТОПЫ (а не мира, где модель наклонена и подпрыгивает) носок не должен
+	# уходить под подошву больше чем на 2 см, иначе он сквозь песок.
+	var foot_inv: Transform3D = foot_a.global_transform.affine_inverse()
+	var toe_low := INF
 	var toe_spheres := 0
 	for t40 in toes_a.get_children():
 		var tmi: MeshInstance3D = t40
 		if tmi is MeshInstance3D and tmi.mesh is SphereMesh:
 			toe_spheres += 1
 			var rad: float = (tmi.mesh as SphereMesh).radius * absf(tmi.scale.y)
-			toe_bottom = minf(toe_bottom, tmi.global_position.y - rad)
-	var heel_bottom := INF
-	if heel40 != null and heel40.mesh is SphereMesh:
-		heel_bottom = heel40.global_position.y \
-			- (heel40.mesh as SphereMesh).radius * absf(heel40.scale.y)
-	_check(toe_spheres >= 3 and heel_bottom < INF and toe_bottom >= heel_bottom - 0.02,
-		"the toe tips stay on the sand, level with the heel (%.3f vs %.3f, %d toes)" %
-		[toe_bottom, heel_bottom, toe_spheres])
+			var local_toe: Vector3 = foot_inv * tmi.global_position
+			toe_low = minf(toe_low, local_toe.y - rad)
+	_check(toe_spheres >= 3 and toe_low >= -0.104 and toe_low <= -0.040,
+		"the toes hang at the sole's level, never through the sand (%.3f m, %d toes)" %
+		[toe_low, toe_spheres])
 	c38.player._set_state("idle")
 	print("round 40: knee ball %.3f m, elbow %.3f, wrist %.3f, ankle %.3f, fingers %d" %
 		[knee_r40, elbow_r40, wrist_r40, ankle_r40, fingers40.size()])
