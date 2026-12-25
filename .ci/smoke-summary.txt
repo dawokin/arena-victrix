@@ -1,2 +1,1 @@
-=== checks: 795 failures: 0 ===
-SMOKE TEST PASSED
+  FAIL each fist is a palm with four curled fingers and a thumb (16 + 2)
