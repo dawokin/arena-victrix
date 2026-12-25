@@ -1,4 +1,4 @@
-  FAIL the toe tips stay level with the heel, not under the sand (0.000 / 0.158)
+  FAIL the toe tips stay on the sand, level with the heel (0.059 vs 0.129, 3 toes)
 === checks: 813 failures: 1 ===
-FAILED: the toe tips stay level with the heel, not under the sand (0.000 / 0.158)
+FAILED: the toe tips stay on the sand, level with the heel (0.059 vs 0.129, 3 toes)
 SMOKE TEST FAILED
