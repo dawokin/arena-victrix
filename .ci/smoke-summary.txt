@@ -1,1 +1,4 @@
-  FAIL each fist is a palm with four curled fingers and a thumb (16 + 2)
+  FAIL the toe tips stay level with the heel, not under the sand (0.000 / 0.158)
+=== checks: 813 failures: 1 ===
+FAILED: the toe tips stay level with the heel, not under the sand (0.000 / 0.158)
+SMOKE TEST FAILED

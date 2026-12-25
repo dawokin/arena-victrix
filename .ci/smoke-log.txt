@@ -25,7 +25,7 @@ Godot Engine v4.4.stable.official.4c311cbee - https://godotengine.org
   ok   Music bus follows the saved music slider: -3.10 dB
   ok   a legacy 0..1 volume slider is read as 70 %, not 0.7 %
   ok   the menu bed is actually audible (-7.0 dB), not stuck at -60
-[MUSIC] state=COMBAT track=Tavern Mud-Pit Brawl.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=COMBAT track=Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
   ok   a crossfaded state fades in instead of being muted by the outgoing tween (-7.0 dB)
 [MUSIC] ensure_audible: COMBAT restarted at -7.0 dB
   ok   a stalled silent bed is revived
@@ -153,7 +153,7 @@ phase: sfx
 [SFX] apply_volume: slider 80% -> -1.94 dB
 [SFX] play_at hit_slash @ (4.0, 1.0, -7.0) -2.0 dB (world voice playing=true)
   ok   a positional hit is placed at the impact point (4, 1, -7)
-  ok   the voice is pitch-randomised inside 0.94-1.06 (0.987)
+  ok   the voice is pitch-randomised inside 0.94-1.06 (0.986)
   ok   the positional voice carries hit_slash
   ok   hook_buttons() wires the menu click onto a button (1)
 [SFX] play_ui ui_economy @ -12.0 dB (ui voice 2 of 6)
@@ -215,7 +215,7 @@ phase: audio-live
   ok   the music manifest matches the folder exactly (19 files)
   ok   the manifest alone covers every state []
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
-[MUSIC] play_state COMBAT: already playing stream:COMBAT
+[MUSIC] state=COMBAT track=Arena Victrix Combat.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
 [MUSIC] state=COMBAT track=Tavern Mud-Pit Brawl.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
   ok   the audio probe arena is built
@@ -223,8 +223,10 @@ phase: audio-live
   ok   the combat bed has a stream
   ok   the combat bed is playing
 [SFX] play_at brazier_burn @ (-8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
-[SFX] play_at brazier_burn @ (8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
 [SFX] play_at brazier_burn @ (8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (-8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (-8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
   ok   the bed faded up to -7.0 dB (floor -60)
   ok   in the editor the library comes from the folder, not the manifest
 [MUSIC] state=BOSS track=Final Colossus Boss.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
@@ -240,7 +242,7 @@ phase: arenas
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
 [MUSIC] play_state COMBAT: already playing Roman Naval Battle.ogg
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
-[MUSIC] state=COMBAT track=Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=COMBAT track=Imperial Palace Duel.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
   ok   run screen created for colosseum
   ok   player spawned (colosseum)
   ok   camera exists (colosseum)
@@ -253,7 +255,7 @@ phase: arenas
   ok   hazards built (colosseum)
   ok   weapon is mounted on RightHandSocket inside the right fist
   ok   shield is mounted on LeftForearmSocket inside the left fist
-  ok   the blade leaves the fist in a guard — square to the arm and level with the chest: (-0.278615, 0.195958, -0.940199)
+  ok   the blade leaves the fist in a guard — square to the arm and level with the chest: (-0.304427, 0.240863, -0.92158)
   ok   fighter has a contact shadow on the sand
   ok   player has floor health/stamina arcs
   ok   the body is lofted: cuirass, pelvis, cingulum, limbs and joint guards are all present
@@ -274,7 +276,7 @@ phase: arenas
   ok   the weapon socket is called RightHandSocket and is parented to the fist
   ok   the shield socket is called LeftForearmSocket
   ok   the sword is held by the grip: hilt spans -0.14 .. 1.09 m around the fist
-  ok   the guard blade points at the enemy (11° up, 0.87 forward)
+  ok   the guard blade points at the enemy (14° up, 0.88 forward)
   ok   the shield faces the enemy, convex side out (dot 0.98)
   ok   the shield hangs in front of the chest (0.26 m ahead, 0.09 m aside)
   ok   the guard shield hangs on the shield side, off the sword hand (0.09 m)
@@ -300,17 +302,17 @@ phase: arenas
   ok   the wall carries pilasters (14) and a cornice
   ok   banners hang on the inner wall face, not sunk into it (20/20)
   ok   every spectator is a body with a head, not a bare capsule
-  ok   shield board is anchored in front of the chest: (-0.249631, 1.101137, -0.127264)
+  ok   shield board is anchored in front of the chest: (-0.249749, 1.091994, -0.127071)
   ok   rig has knee pivots (left/right shin)
   ok   cape is built from 4 overlapping segments: 4
   ok   crest is built from overlapping arc segments: 7
-  ok   combat idle lowers the hips: 0.86065125465393
+  ok   combat idle lowers the hips: 0.85608261823654
   ok   block blend pulls the shield arm across the chest
   ok   windup winds the weapon arm back: (22.70625, -54.04125, 24.41063)
   ok   enemies spawned (colosseum)
   ok   hostiles_of returns targets (colosseum)
-[SFX] play_at hit_backstab @ (-11.0, 1.0, 12.5) -3.0 dB (world voice playing=true)
-[SFX] play_at crowd_cheer @ (-11.0, 0.0, 12.5) -8.0 dB (world voice playing=true)
+[SFX] play_at hit_backstab @ (9.5, 1.0, 13.7) -3.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (9.5, 0.0, 13.7) -8.0 dB (world voice playing=true)
   ok   killing an enemy counts (colosseum)
   ok   death spawns a physics ragdoll (colosseum)
   ok   ragdoll has >=10 rigid bodies: 11
@@ -331,7 +333,7 @@ phase: arenas
 [SFX] play_front shield_block @ -4.0 dB (front voice 2 of 4)
 [SFX] play_ui ui_economy @ -8.0 dB (ui voice 3 of 6)
 [SFX] play_front net_grapple @ -2.0 dB (front voice 3 of 4)
-[SFX] play_at brazier_burn @ (-13.1, 0.0, -16.1) -2.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (-13.3, 0.0, -16.3) -2.0 dB (world voice playing=true)
 [SFX] play_front crowd_cheer @ -6.0 dB (front voice 0 of 4)
   ok   every ability executed without error (colosseum)
   ok   rally summons allies (colosseum)
@@ -342,7 +344,7 @@ phase: arenas
   .. fire colosseum hp after standing in it: 99995.6 / 100000.0
   ok   fire hazard burns the player (colosseum)
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
-[MUSIC] play_state COMBAT: already playing Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg
+[MUSIC] play_state COMBAT: already playing Imperial Palace Duel.ogg
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
   ok   wave director starts a wave (colosseum)
   ok   wave deploys enemies (colosseum)
@@ -350,14 +352,14 @@ phase: arenas
   ok   no solid mesh covers the arena (colosseum, found 0)
   ok   camera keeps near 0.30 / far 240 inside the 0.3 / 250 budget (colosseum)
   ok   the sand is matte, mapped and anisotropic (colosseum, shader)
-  ok   every flat alpha layer on the sand skips the depth buffer (colosseum, 83 layers) []
+  ok   every flat alpha layer on the sand skips the depth buffer (colosseum, 82 layers) []
   ok   pause pauses the tree (colosseum)
   ok   resume unpauses the tree (colosseum)
 [SFX] play_front hit_blunt @ -4.0 dB (front voice 2 of 4)
 [SFX] play_at brazier_burn @ (8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
 [SFX] play_at brazier_burn @ (-8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
-[MUSIC] play_state COMBAT: already playing Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg
+[MUSIC] play_state COMBAT: already playing Imperial Palace Duel.ogg
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
 [MUSIC] state=COMBAT track=Exotic Beast Hunt.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
   ok   run screen created for carthage
@@ -372,8 +374,8 @@ phase: arenas
   ok   hazards built (carthage)
   ok   enemies spawned (carthage)
   ok   hostiles_of returns targets (carthage)
-[SFX] play_at hit_backstab @ (-9.7, 1.0, -13.6) -3.0 dB (world voice playing=true)
-[SFX] play_at crowd_cheer @ (-9.7, 0.0, -13.6) -8.0 dB (world voice playing=true)
+[SFX] play_at hit_backstab @ (9.400001, 1.0, 13.7) -3.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (9.400001, 0.0, 13.7) -8.0 dB (world voice playing=true)
   ok   killing an enemy counts (carthage)
   ok   death spawns a physics ragdoll (carthage)
   ok   ragdoll has >=10 rigid bodies: 11
@@ -394,7 +396,7 @@ phase: arenas
 [SFX] play_front shield_block @ -4.0 dB (front voice 2 of 4)
 [SFX] play_ui ui_economy @ -8.0 dB (ui voice 4 of 6)
 [SFX] play_front net_grapple @ -2.0 dB (front voice 3 of 4)
-[SFX] play_at brazier_burn @ (-13.1, 0.0, -16.1) -2.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (-13.2, 0.0, -16.2) -2.0 dB (world voice playing=true)
 [SFX] play_front crowd_cheer @ -6.0 dB (front voice 0 of 4)
   ok   every ability executed without error (carthage)
   ok   rally summons allies (carthage)
@@ -410,7 +412,7 @@ phase: arenas
   ok   no solid mesh covers the arena (carthage, found 0)
   ok   camera keeps near 0.30 / far 240 inside the 0.3 / 250 budget (carthage)
   ok   the sand is matte, mapped and anisotropic (carthage, roughness 0.90)
-  ok   every flat alpha layer on the sand skips the depth buffer (carthage, 57 layers) []
+  ok   every flat alpha layer on the sand skips the depth buffer (carthage, 58 layers) []
   ok   pause pauses the tree (carthage)
   ok   resume unpauses the tree (carthage)
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
@@ -429,8 +431,8 @@ phase: arenas
   ok   hazards built (germania)
   ok   enemies spawned (germania)
   ok   hostiles_of returns targets (germania)
-[SFX] play_at hit_backstab @ (-13.1, 1.0, -10.3) -3.0 dB (world voice playing=true)
-[SFX] play_at crowd_cheer @ (-13.1, 0.0, -10.3) -8.0 dB (world voice playing=true)
+[SFX] play_at hit_backstab @ (13.6, 1.0, 9.7) -3.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (13.6, 0.0, 9.7) -8.0 dB (world voice playing=true)
   ok   killing an enemy counts (germania)
   ok   death spawns a physics ragdoll (germania)
   ok   ragdoll has >=10 rigid bodies: 11
@@ -451,14 +453,14 @@ phase: arenas
 [SFX] play_front shield_block @ -4.0 dB (front voice 0 of 4)
 [SFX] play_ui ui_economy @ -8.0 dB (ui voice 5 of 6)
 [SFX] play_front net_grapple @ -2.0 dB (front voice 1 of 4)
-[SFX] play_at brazier_burn @ (-13.0, 0.0, -16.0) -2.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (-13.1, 0.0, -16.1) -2.0 dB (world voice playing=true)
 [SFX] play_front crowd_cheer @ -6.0 dB (front voice 2 of 4)
   ok   every ability executed without error (germania)
   ok   rally summons allies (germania)
   ok   boons change stats (germania)
   ok   xp levels the gladiator (germania)
 [SFX] play_front hit_blunt @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at brazier_burn @ (-12.2, 0.0, -0.3) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (12.2, 0.0, 0.0) -5.0 dB (world voice playing=true)
   .. fire germania hp after standing in it: 99994.8 / 100000.0
   ok   fire hazard burns the player (germania)
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
@@ -470,17 +472,18 @@ phase: arenas
   ok   no solid mesh covers the arena (germania, found 0)
   ok   camera keeps near 0.30 / far 240 inside the 0.3 / 250 budget (germania)
   ok   the sand is matte, mapped and anisotropic (germania, roughness 0.95)
-  ok   every flat alpha layer on the sand skips the depth buffer (germania, 66 layers) []
+  ok   every flat alpha layer on the sand skips the depth buffer (germania, 61 layers) []
   ok   pause pauses the tree (germania)
   ok   resume unpauses the tree (germania)
 phase: telegraph
 [SFX] play_front hit_blunt @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at brazier_burn @ (-12.2, 0.0, -0.3) -5.0 dB (world voice playing=true)
-[SFX] play_at brazier_burn @ (9.7, 0.0, 7.4) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (12.2, 0.0, 0.0) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (-9.900001, 0.0, 7.1) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (-9.8, 0.0, -7.2) -5.0 dB (world voice playing=true)
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
 [MUSIC] play_state COMBAT: already playing Tavern Mud-Pit Brawl.ogg
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
-[MUSIC] state=COMBAT track=Imperial Palace Duel.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=COMBAT track=Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
   ok   arena for the telegraph phase
   ok   light attack is parryable emerald #1CFF85
   ok   heavy attack is unparryable crimson #FF2A00
@@ -512,7 +515,7 @@ phase: telegraph
   ok   a thrust paints a narrow spike instead of a fan
   ok   a slam paints a full ring
   ok   direction locks before the blow
-[SFX] play_at swing_light @ (-12.3, 0.0, -11.3) -10.0 dB (world voice playing=true)
+[SFX] play_at swing_light @ (12.2, 0.0, 11.4) -10.0 dB (world voice playing=true)
   ok   blow lands in the active window
   ok   recovery returns the token
   ok   parry lands inside the window
@@ -611,13 +614,13 @@ phase: heavy combat
   ok   a thrown spear is reflected by the parry
   ok   the reflected spear deals double damage (18.0)
   ok   projectiles are registered for reflection
-[SFX] play_front hit_slash @ -2.0 dB (front voice 3 of 4)
-[SFX] play_front hit_slash: debounced
+[SFX] play_front hit_backstab @ -1.0 dB (front voice 3 of 4)
+[SFX] play_front hit_backstab: debounced
   ok   the parry counter hits for x2.5 (15.0 vs 6.0)
   ok   the counter is spent on the next blow
   ok   a broken enemy carries the execution marker
   ok   the execution finds its target
-[SFX] play_front hit_backstab @ -1.0 dB (front voice 0 of 4)
+[SFX] play_front hit_backstab: debounced
 [SFX] play_at hit_backstab @ (-1.0, 1.0, -3.5) -3.0 dB (world voice playing=true)
 [SFX] play_at crowd_cheer @ (-1.0, 0.0, -3.5) -8.0 dB (world voice playing=true)
 [SFX] play_at hit_pierce @ (-1.0, 0.0, -3.5) -1.0 dB (world voice playing=true)
@@ -626,8 +629,8 @@ phase: heavy combat
   ok   the execution pays back health (75 -> 102)
   ok   the crowd approves of an execution
   ok   a heavy hit punches the lens wider (42.00 -> 39.50)
-[SFX] play_front berserk_dash @ -2.0 dB (front voice 1 of 4)
-[SFX] play_front crowd_cheer @ -5.0 dB (front voice 2 of 4)
+[SFX] play_front berserk_dash @ -2.0 dB (front voice 0 of 4)
+[SFX] play_front crowd_cheer @ -5.0 dB (front voice 1 of 4)
   ok   fury at full triggers berserk
   ok   berserk drains the colour out of the arena (1.00)
   ok   the berserk grade desaturates toward crimson (0.80)
@@ -638,19 +641,19 @@ phase: camera and spawn
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
 [MUSIC] play_state COMBAT: already playing Imperial Palace Duel.ogg
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
-[MUSIC] state=COMBAT track=Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=COMBAT track=Tavern Mud-Pit Brawl.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
   ok   arena for the camera/spawn phase
   ok   the gladiator rests above the middle of the frame (0.40 of the height)
-[SFX] play_at brazier_burn @ (-8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
-[SFX] play_at brazier_burn @ (-8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
 [SFX] play_at brazier_burn @ (-8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (-8.3, 0.0, 8.3): debounced
+[SFX] play_at brazier_burn @ (-8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (-8.3, 0.0, 8.3): debounced
 [SFX] play_at brazier_burn @ (-8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
-[SFX] play_at brazier_burn @ (-8.3, 0.0, -8.3): debounced
 [SFX] play_at brazier_burn @ (-8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
-[SFX] play_at brazier_burn @ (-8.3, 0.0, -8.3): debounced
-  ok   the camera holds the gladiator on screen at every edge (y 0.32..0.44)
+  ok   the camera holds the gladiator on screen at every edge (y 0.32..0.43)
   ok   the gladiator cannot leave the sand (17.4 <= 18.5)
 [SFX] play_at brazier_burn @ (-8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
   ok   camera shake is off by default
   ok   combat trauma no longer shakes the frame
   ok   the opt-in toggle restores the shake
@@ -672,13 +675,13 @@ phase: corpse and blades
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
 [MUSIC] state=COMBAT track=Imperial Palace Duel.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
   ok   arena for the corpse/blade phase
-[SFX] play_at hit_backstab @ (-13.8, 1.0, -9.400001) -3.0 dB (world voice playing=true)
-[SFX] play_at crowd_cheer @ (-13.8, 0.0, -9.400001) -8.0 dB (world voice playing=true)
+[SFX] play_at hit_backstab @ (13.7, 1.0, 9.6) -3.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (13.7, 0.0, 9.6) -8.0 dB (world voice playing=true)
   ok   the kill spawns a corpse
   ok   every corpse part lives on layer 4 «Corpse»
   ok   corpse parts mask only layer 1 «Ground»: no self-collision
   ok   corpse damping is 3.5 / 4.0, dead weight instead of rubber
-  ok   one soft chest impulse, not a launch (chest 0.00, fastest 0.00 m/s)
+  ok   one soft chest impulse, not a launch (chest 4.63, fastest 4.63 m/s)
   ok   the neck is clamped to 25° swing / 20° twist
   ok   shoulders stay inside the 55–75° cone
   ok   elbows and knees are hinge-like (≤8° twist, ≤110° bend)
@@ -687,7 +690,7 @@ phase: corpse and blades
   ok   the corpse shield keeps its colour in vertex paint, not a white slab
   ok   the fighter carries his shield colour into death (b3121a)
   ok   a kill opens a streak window
-[SFX] play_at crowd_cheer @ (-13.8, 0.0, -9.400001): debounced
+[SFX] play_at crowd_cheer @ (13.7, 0.0, 9.6): debounced
   ok   five quick kills build a series of five (5)
   ok   every link of the chain pays fury
   ok   five links buy a frenzy: damage x1.15, swing x1.15
@@ -701,12 +704,12 @@ phase: corpse and blades
   ok   the shield arm swings back as a counterweight (26°)
   ok   the whole body sinks into the coil (hips 0.83 m)
   ok   the chest turns with the swing (18°)
-round 22: corpse parts=11 chest 0.00 m/s hips 0.828 m coil 40° chest 18° counter 26°
+round 22: corpse parts=11 chest 4.63 m/s hips 0.835 m coil 40° chest 18° counter 26°
 phase: swing chain
   ok   one click opens the chain from the right side
   ok   wind-up 0.10 s and strike 0.06 s sit inside the spec
   ok   hold 0.18 s / window 0.35 s / return 0.22 s sit inside the spec
-[SFX] play_front swing_light @ -4.0 dB (front voice 3 of 4)
+[SFX] play_front swing_light @ -4.0 dB (front voice 2 of 4)
 [SFX] play_front swing_light: debounced
   ok   the coil hands over to the contact beat
   ok   the blow stops at the arc end instead of snapping back to guard
@@ -724,7 +727,7 @@ phase: swing chain
 [SFX] play_front swing_light: debounced
 [SFX] play_front swing_light: debounced
   ok   a spent window sends the arm home on a tween, not a snap
-  ok   the walk home starts fast and settles — EASE_OUT (0.22 early, 0.128 late)
+  ok   the walk home starts fast and settles — EASE_OUT (0.30 early, 0.115 late)
   ok   a click mid-return kills the tween and starts the coil
   ok   the coil starts from the interrupted angle: no teleport (0.9°)
   ok   the chain alternates sides and the finisher resets the pendulum ([1, -1, 1, 1])
@@ -734,31 +737,31 @@ phase: swing chain
   ok   the right-to-left blow throws the board back and out (0.21 m back, 0.17 m wide)
   ok   the left-to-right blow tucks the board to the chest (+0.14 m up, 0.11 m in)
   ok   the retracted board holds through the window instead of snapping home (60°)
-  ok   the scutum itself travels 0.24 m from the coil to the contact
+  ok   the scutum itself travels 0.25 m from the coil to the contact
   ok   the board lags the hand with a live counterweight offset (0.16 m back)
   ok   at rest the counterweight offset dies out (0.00 m)
 round 29: windup 0.10 s strike 0.06 s hold 0.18 s window 0.35 s return 0.22 s hold 84° jump 0.9°
 phase: living idle
   ok   the centre of gravity sits low (hips 0.862 m)
   ok   the pelvis stands bladed 22° off the target, not square
-  ok   both knees are pre-bent under the armour (0.14 / 0.13 rad)
+  ok   both knees are pre-bent under the armour (0.13 / 0.14 rad)
   ok   the left foot is forward, the right braces behind (-0.09 / 0.10)
   ok   the feet stand about a shoulder apart (0.40 m)
   ok   the chest rises and falls ±1.5 cm (0.030 m)
   ok   the weight walks from foot to foot (0.040 m)
-  ok   breath 1.99 Hz, weight shift 0.97 Hz sit inside the brief
-  ok   two fighters breathe out of step (1.42 rad apart)
-  ok   and on their own clocks (1.99 vs 1.89 Hz)
+  ok   breath 1.95 Hz, weight shift 1.01 Hz sit inside the brief
+  ok   two fighters breathe out of step (0.29 rad apart)
+  ok   and on their own clocks (1.95 vs 1.92 Hz)
   ok   the sword hand follows the breath 0.35 rad late (as steel should)
   ok   the head turns toward the target (43°)
   ok   the neck stops at 45° instead of breaking (-44°)
   ok   an idle enemy glances around (22° off his guard)
   ok   enemies glance around, the player's eyes stay on the cursor
   ok   below 30 % hp the body sags into the wound (0.81)
-  ok   a wounded fighter stands more hunched (1.4° vs -1.4°)
+  ok   a wounded fighter stands more hunched (1.4° vs -1.2°)
   ok   the idle layers fade out under a run, they do not fight the stride
   ok   the weapon picks the body: hammer → heavy, dagger → light
-  ok   a heavyweight breathes slower and shifts less than a light blade (1.91 vs 2.14 Hz)
+  ok   a heavyweight breathes slower and shifts less than a light blade (1.89 vs 2.17 Hz)
 ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
    at: get_global_transform (scene/3d/node_3d.cpp:466)
 ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
@@ -1326,34 +1329,34 @@ ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
   ok   a fighter at full health hides his bar (was false)
   ok   a hurt fighter shows a bar a third full (0.30)
   ok   and it turns crimson when the pool runs out (ff7a5a)
-round 30: hips 0.868 m blade 22° breath 1.99 Hz sway 0.97 Hz sagged 0.00 stance 0.40 m
+round 30: hips 0.863 m blade 22° breath 1.95 Hz sway 1.01 Hz sagged 0.00 stance 0.40 m
 phase: weapon guard
   ok   the guard probe sees a scutum 0.55 x 0.92 m
   ok   no point of the gladius is inside the scutum in guard (0 samples)
-  ok   the guard blade points 13° up and -0.44 across the chest (0.22 / -0.44)
-  ok   and it looks the enemy in the chest, level with it (0.87 forward)
+  ok   the guard blade points 17° up and -0.43 across the chest (0.29 / -0.43)
+  ok   and it looks the enemy in the chest, level with it (0.85 forward)
   ok   the board hangs on the shield side, clear of the sword hand (0.09 m)
   ok   the blade stays outside a squared block too (0 samples)
   ok   the block turns the board square to the enemy (-0.1°)
   ok   a blow un-cocks the wrist back to the swing base (grip 0.00)
-  ok   the swing base straightens the point at the enemy (25° off guard, 0.59 forward)
+  ok   the swing base straightens the point at the enemy (24° off guard, 0.61 forward)
   ok   no fighter on the sand has his own weapon through his own board (0, )
-round 31: blade 0.22 up / -0.44 out, board aside 0.09 m, board 0.55 x 0.92 m
+round 31: blade 0.29 up / -0.43 out, board aside 0.09 m, board 0.55 x 0.92 m
 phase: legionary guard
   ok   mesh (0,0,0) is the middle of the grip (spans -0.100 .. 0.100 m)
   ok   the hilt closes evenly round the fist: guard +0.105, pommel -0.112 m
   ok   the blade leaves the fist square to the forearm (88°)
-  ok   the point stands forward and 15° up, with no sideways skew (0.86 / -0.44)
-  ok   the sword hand rests at the right hip (0.73 up, -0.22 outboard, -0.10 ahead)
-  ok   the shield fist sits behind the board on the shield side (0.09 m off it)
+  ok   the point stands forward and 14° up, with no sideways skew (0.87 / -0.43)
+  ok   the sword hand rests at the right hip (0.72 up, -0.18 outboard, -0.10 ahead)
+  ok   the shield fist sits behind the board on the shield side (0.07 m off it)
   ok   and the guard blade is clear of the scutum's face
   ok   the tap block holds 0.40 s and recovers in 0.62 s
-[SFX] play_front swing_heavy @ -12.0 dB (front voice 0 of 4)
+[SFX] play_front swing_heavy @ -12.0 dB (front voice 3 of 4)
   ok   a tap raises the scutum
   ok   a second tap inside the cooldown is refused
   ok   the board is up inside a tenth of a second (1.00 of the way)
   ok   it is thrown out in front of the chest (0.26 → 0.36 m)
-  ok   and the sword hand is thrown back behind the hip (-0.07 → -0.15 m)
+  ok   and the sword hand is thrown back behind the hip (-0.08 → -0.15 m)
   ok   the rim of the board burns gold while the window is open
   ok   the drawn-back blade still clears the centred board
   ok   the board drops by itself after 0.40 s, button still held
@@ -1366,14 +1369,14 @@ phase: legionary guard
   ok   the whirl turns the body a full circle (360°)
   ok   the charge coils the chest 109° and sinks the hips
   ok   a shaft gets a lunge instead of a spin (0.26 m of thrust)
-[SFX] play_front swing_heavy @ -6.0 dB (front voice 1 of 4)
+[SFX] play_front swing_heavy @ -6.0 dB (front voice 0 of 4)
   ok   Q only winds up on the press — no invisible damage around
   ok   a blade takes the whirl (kind whirl)
   ok   nothing is hurt before the blade crosses the front
-[SFX] play_front hit_backstab @ -1.0 dB (front voice 2 of 4)
-[SFX] play_front hit_slash @ -2.0 dB (front voice 3 of 4)
+[SFX] play_front hit_backstab @ -3.0 dB (front voice 1 of 4)
+[SFX] play_front hit_slash @ -2.0 dB (front voice 2 of 4)
 [SFX] play_front hit_slash: debounced
-  ok   the contact beat hits the whole ring (24 / 43 points off)
+  ok   the contact beat hits the whole ring (24 / 42 points off)
   ok   and throws the caught foes away from the centre (1.00)
   ok   the whirl hands the body back to the stance
   ok   the whirl paints the blade ribbon gold (ffd27a)
@@ -1381,20 +1384,20 @@ phase: legionary guard
   ok   the mace's Q winds up on the press and spends its cooldown (0.27 s)
   ok   nothing is hurt before the mace head reaches the sand
 [SFX] play_front hit_backstab: debounced
-[SFX] play_front hit_blunt @ -2.0 dB (front voice 0 of 4)
-[SFX] play_front hit_blunt: debounced
+[SFX] play_front hit_backstab: debounced
+[SFX] play_front hit_blunt @ -2.0 dB (front voice 3 of 4)
   ok   both men in the ring take the slam
   ok   and it launches and stuns for 1.3 s (stun 1.30)
-[SFX] play_front net_grapple @ -6.0 dB (front voice 1 of 4)
+[SFX] play_front net_grapple @ -6.0 dB (front voice 0 of 4)
   ok   the trident's Q is the net (kind net)
-[SFX] play_front hit_pierce @ -2.0 dB (front voice 2 of 4)
+[SFX] play_front hit_backstab: debounced
 ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
    at: get_global_transform (scene/3d/node_3d.cpp:466)
-[SFX] play_front hit_pierce: debounced
+[SFX] play_front hit_pierce @ -2.0 dB (front voice 1 of 4)
   ok   the net plants its catch for 2 s (root 2.00)
   ok   the onslaught skewers the lane and spares the man behind it
-round 32: wrist 88°, hand 0.22 m out, board +0.10 m, spin 360°, book 0.55 s
-round 32 rig: elbow (0.578872, 0.889777, -0.380837), hand (-0.21549, 0.725375, -0.095674), forearm (-0.251917, -0.948453, 0.192289), blade (-0.439791, 0.258746, 0.86002), guard aim (-0.28554, 0.238408, 0.928239)
+round 32: wrist 88°, hand 0.18 m out, board +0.10 m, spin 360°, book 0.55 s
+round 32 rig: elbow (0.549344, 0.927735, -0.342119), hand (-0.181746, 0.717258, -0.099684), forearm (-0.213845, -0.958025, 0.190939), blade (-0.427082, 0.237134, 0.872564), guard aim (-0.28554, 0.238408, 0.928239)
 phase: abilities and decals
   ok   every ability kind has its own body (14/14)
   ok   a cast swings the sword arm (31° off stance)
@@ -1412,12 +1415,12 @@ phase: abilities and decals
 phase: gait
   ok   the rig has ankle pivots for both feet
   ok   the foot mesh hangs off the ankle, not the shin
-  ok   the legs stride in opposition (L -0.13, R 0.13 rad)
-  ok   the knees flex out of phase (0.62 rad apart)
-  ok   the ankle rolls heel-to-toe (20°)
-  ok   the stride stays inside the joints: ankle 24°, knee 37°
-  ok   the sword arm pumps with the stride (11.1°)
-  ok   the shield arm swings opposite the legs (17.4°)
+  ok   the legs stride in opposition (L 0.18, R -0.18 rad)
+  ok   the knees flex out of phase (0.58 rad apart)
+  ok   the ankle rolls heel-to-toe (19°)
+  ok   the stride stays inside the joints: ankle 22°, knee 37°
+  ok   the sword arm pumps with the stride (11.0°)
+  ok   the shield arm swings opposite the legs (17.3°)
   ok   landing compresses the legs (0.041 m)
   ok   the neck cancels the chest roll so the gaze stays level
 phase: shield charge
@@ -1481,11 +1484,11 @@ phase: talents
 [SFX] play_ui ui_economy: debounced
   ok   every talent of the brief can be bought (0 missing)
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
-[MUSIC] state=COMBAT track=Tavern Mud-Pit Brawl.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=COMBAT track=Roman Naval Battle.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
-[MUSIC] state=COMBAT track=Arena Victrix Combat.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=COMBAT track=Tavern Mud-Pit Brawl.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
   ok   arena for the talent phase (Arena.gd)
-[SFX] play_front parry_perfect @ -2.0 dB (front voice 3 of 4)
+[SFX] play_front parry_perfect @ -2.0 dB (front voice 2 of 4)
   ok   a perfect parry still lands without the talent
   ok   without «Ответный раскат» the parry has no wave
 [SFX] play_front parry_perfect: debounced
@@ -1495,16 +1498,16 @@ phase: talents
   ok   «Солнечный диск» speeds the comeback by half (24 → 36 m/s)
   ok   the reflected missile carries fire
   ok   the burning steel leaves the target alight (9.0 dps, 1 steps)
-[SFX] play_front hit_backstab @ -1.0 dB (front voice 0 of 4)
+[SFX] play_front hit_backstab @ -1.0 dB (front voice 3 of 4)
   ok   a backstab resets the dash (0.00 s left)
-[SFX] play_front hit_backstab: debounced
+[SFX] play_front hit_backstab @ -1.0 dB (front voice 0 of 4)
   ok   the second link of the chain does not bleed
 [SFX] play_front hit_backstab: debounced
   ok   the third link of the chain causes bleeding (5.0 dps)
-[SFX] play_at hit_backstab @ (-0.4, 1.0, -1.4) -3.0 dB (world voice playing=true)
-[SFX] play_at crowd_cheer @ (-0.4, 0.0, -1.4) -8.0 dB (world voice playing=true)
-[SFX] play_at hit_pierce @ (-0.4, 0.0, -1.4) -1.0 dB (world voice playing=true)
-[SFX] play_at crowd_cheer @ (-0.4, 0.0, -1.4): debounced
+[SFX] play_at hit_backstab @ (-0.5, 1.0, -1.4) -3.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (-0.5, 0.0, -1.4) -8.0 dB (world voice playing=true)
+[SFX] play_at hit_pierce @ (-0.5, 0.0, -1.4) -1.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (-0.5, 0.0, -1.4): debounced
   ok   «Второе дыхание» extends the berserk (3.0 → 4.5 s)
   ok   the execution also heals fifteen percent (60 → 110)
   ok   in berserk a crushing blow does not break the guard (block)
@@ -1520,14 +1523,14 @@ phase: talents
   ok   a crit or execution above 70% approval drops a reward (1)
   ok   below 70% the stands keep their purse shut
   ok   without the talent nothing drops
-[SFX] play_at ui_economy @ (0.0, 0.0, -2.5) -6.0 dB (world voice playing=true)
-  ok   a denarius coin pays out when walked over (8 → 33)
 [SFX] play_at ui_economy @ (0.0, 0.0, -2.6) -6.0 dB (world voice playing=true)
+  ok   a denarius coin pays out when walked over (8 → 33)
+[SFX] play_at ui_economy @ (0.1, 0.0, -2.7) -6.0 dB (world voice playing=true)
   ok   a healing flask restores health (60 → 90)
   ok   a finished crowd contract is recognised
   ok   «Ставка на кровь» doubles the contract (x2.0)
   ok   without the talent the contract pays its base price
-[SFX] play_at hit_backstab @ (0.1, 1.0, -0.6) -3.0 dB (world voice playing=true)
+[SFX] play_at hit_backstab @ (-0.2, 1.0, -0.8) -3.0 dB (world voice playing=true)
 [SFX] play_front berserk_dash @ -2.0 dB (front voice 2 of 4)
 [SFX] play_ui ui_economy @ -1.0 dB (ui voice 2 of 6)
   ok   «Аватара Марса» pulls the gladiator back (60 HP)
@@ -1582,7 +1585,7 @@ ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
   ok   every weapon stretches STRIKE to its own beat and swings off the guard []
   ok   the six weapons do not share one swing (15 distinct pairs of 15)
 round 35 poses: { "falcata": (-15.74486, 49.55556, -25.81893), "hasta": (-63.49794, 7.884773, 2.049383), "trident": (-56.40959, 11.45059, 4.202415), "labrys": (4.317533, 69.42662, -26.82467), "mace": (47.375, 8.75, 4.375), "cestus": (-5.987198, 29.97952, -13.9904) }
-  ok   both fists ride one shaft (0.50 m apart, 0.99 aligned)
+  ok   both fists ride one shaft (0.49 m apart, 0.99 aligned)
   ok   and the axe is carried forward, not behind the back (0.33)
   ok   the grip holds through the swing (0.99)
   ok   every Q lands inside its STRIKE, not on the press []
@@ -1608,7 +1611,7 @@ phase: round 36 — Q per weapon, traces on the sand
 ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
    at: get_global_transform (scene/3d/node_3d.cpp:466)
 [SFX] play_front hit_slash @ -2.0 dB (front voice 1 of 4)
-  ok   the thrust lands in the middle of the STRIKE (61 points off)
+  ok   the thrust lands in the middle of the STRIKE (35 points off)
   ok   and the thrust carves the sand as it passes (1 grooves, 0 crosses)
 [SFX] play_front hit_backstab: debounced
 [SFX] play_front hit_slash: debounced
@@ -1715,7 +1718,7 @@ ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
 [SFX] play_front swing_heavy: debounced
   ok   Shift with the hasta is a piercing lunge that keeps the dodge's invulnerability
 [SFX] play_front hit_pierce @ -2.0 dB (front voice 3 of 4)
-[SFX] play_at hit_pierce @ (-3.9, 0.0, -3.2) -3.0 dB (world voice playing=true)
+[SFX] play_at hit_pierce @ (-3.7, 0.0, -4.3) -3.0 dB (world voice playing=true)
   ok   the lunge spears everything on its line
   ok   and drags a dust strip the length of the lunge (1 grooves)
   ok   the lunge flag dies with the dash, so the next Shift is a dodge again
@@ -1727,8 +1730,8 @@ phase: round 39 — co-op: transport, roles, arena scaffolding
   ok   solo stays offline: no transport, no roster, no co-op branch is entered
   ok   the default peer is OfflineMultiplayerPeer (solo never opens a socket)
   ok   offline the local id is the host id and nobody is in the roster
-  ok   host shows a reachable IPv4 for the partner ["172.17.0.1", "10.1.1.39"]
-  ok   the address line ends in port 7000 (172.17.0.1:7000  ·  10.1.1.39:7000)
+  ok   host shows a reachable IPv4 for the partner ["172.17.0.1", "10.1.0.120"]
+  ok   the address line ends in port 7000 (172.17.0.1:7000  ·  10.1.0.120:7000)
   ok   hosting opens the server and flips the co-op flag
   ok   the host registers itself in the roster as peer 1
   ok   one gladiator is not enough: «НАЧАТЬ БОЙ» stays locked
@@ -1754,66 +1757,29 @@ phase: round 39 — co-op: transport, roles, arena scaffolding
   ok   enemies target the nearest living gladiator — the only one in solo
 phase: round 40 — skeleton: sealed joints, wrists, fists, feet
   ok   the fist hangs on its own wrist pivot, not on the forearm
-  ok   the sword is gripped inside the fist, which hangs off the wrist (root/Boot/ArenaMain/@Node3D@68703/Model/Hips/Torso/RightArm/RightForearm/RightWrist/RightHand/RightHandSocket/)
-  FAIL each fist is a palm with four curled fingers and a thumb (16 + 2)
-ERROR: SMOKE FAIL: each fist is a palm with four curled fingers and a thumb (16 + 2)
-   at: push_error (core/variant/variant_utility.cpp:1098)
+  ok   the sword is gripped inside the fist, which hangs off the wrist (root/Boot/ArenaMain/@Node3D@67945/Model/Hips/Torso/RightArm/RightForearm/RightWrist/RightHand/RightHandSocket/)
+  ok   each fist is a palm with four curled fingers (two bones each) and a thumb (16 + 2)
   ok   both phalanges of every finger curl the same way
   ok   the toes have their own pivot at the ball of the foot
   ok   the toe pivot sits between the ankle and the toes (Hips/LeftLeg/LeftShin/LeftFoot/Toes)
   ok   the heel is rounded and hangs behind and below the ankle
   ok   every joint ball is cast from the limb it joins []
   ok   the knee ball (0.091) covers both ends it joins (0.086 / 0.084)
-  ok   the elbow ball (0.078) covers both ends it joins (0.000 / 0.074)
-  ok   the wrist ball (0.061) covers the forearm's end (0.000)
-  ok   the ankle ball (0.061) covers the shin's end (0.000)
+  ok   the elbow ball (0.078) covers both ends it joins (0.072 / 0.074)
+  ok   the wrist ball (0.061) covers the forearm's end (0.058)
+  ok   the ankle ball (0.061) covers the shin's end (0.058)
   ok   left and right joints are mirror twins []
   ok   both knees carry the same sealed ball (2)
-SCRIPT ERROR: Invalid call. Nonexistent function '_pose_leg' in base 'Nil'.
-          at: _run (res://tools/SmokeTest.gd:4746)
-[SFX] play_at swing_light @ (-5.7, 0.0, -3.7) -10.0 dB (world voice playing=true)
-[SFX] play_at brazier_burn @ (8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
-[SFX] play_at swing_light @ (-15.3, 0.0, -5.1) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (-16.1, 0.0, -4.2) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (-13.8, 0.0, -6.7) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (-15.4, 0.0, -8.0) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at brazier_burn @ (-8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
-[SFX] play_at swing_light @ (-15.0, 0.0, -6.7) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (-13.3, 0.0, -6.1) -10.0 dB (world voice playing=true)
-[SFX] play_at swing_light @ (-15.4, 0.0, -5.1) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (-17.0, 0.0, -3.8) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (-15.3, 0.0, -6.2) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at swing_light @ (-14.6, 0.0, -3.9) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (-16.5, 0.0, -5.6) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (-14.7, 0.0, -4.0) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (-16.1, 0.0, -3.4) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at swing_light @ (-16.1, 0.0, -3.6) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (-17.4, 0.0, -0.4) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (-15.2, 0.0, -1.7) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (-17.3, 0.0, -2.2) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_backstab @ -3.0 dB (front voice 3 of 4)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (-16.3, 0.0, 0.4) -10.0 dB (world voice playing=true)
-[SFX] logging stopped after 240 lines (SFXManager.debug_log = false to silence)
-[MUSIC] state=DEFEAT track=Arena Defeat Stinger.ogg bus_db=-3.10 bed_target=-4.0 played=true loop=false
-SMOKE WATCHDOG: the test did not finish in time
-ERROR: SMOKE WATCHDOG: the test did not finish in time
+  ok   at push-off the foot rolls onto the toes and the toes fold back (0.42 / -0.23 rad)
+  ok   the fold is exactly the counter-roll of the ankle (0.55)
+  ok   in the swing the toes hang the other way (-0.35 / 0.19 rad)
+  FAIL the toe tips stay level with the heel, not under the sand (0.000 / 0.158)
+ERROR: SMOKE FAIL: the toe tips stay level with the heel, not under the sand (0.000 / 0.158)
    at: push_error (core/variant/variant_utility.cpp:1098)
+round 40: knee ball 0.091 m, elbow 0.078, wrist 0.061, ankle 0.061, fingers 16
+=== checks: 813 failures: 1 ===
+FAILED: the toe tips stay level with the heel, not under the sand (0.000 / 0.158)
+SMOKE TEST FAILED
 WARNING: 1 RID of type "CanvasItem" was leaked.
      at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2677)
 ERROR: Pages in use exist at exit in PagedAllocator: N20RasterizerSceneDummy21GeometryInstanceDummyE
