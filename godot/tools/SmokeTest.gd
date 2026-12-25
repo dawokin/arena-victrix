@@ -4654,8 +4654,8 @@ func _run() -> void:
 	for kid in model40.find_children("Finger*", "MeshInstance3D", true, false):
 		fingers40.append(kid)
 	thumbs40 = model40.find_children("Thumb*", "MeshInstance3D", true, false).size()
-	_check(fingers40.size() == 8 and thumbs40 == 2,
-		"each fist is a palm with four curled fingers and a thumb (%d + %d)" %
+	_check(fingers40.size() == 16 and thumbs40 == 2,
+		"each fist is a palm with four curled fingers (two bones each) and a thumb (%d + %d)" %
 		[fingers40.size(), thumbs40])
 	# верхняя фаланга идёт вниз, нижняя подворачивается под хват
 	var finger_curl := true
@@ -4704,12 +4704,12 @@ func _run() -> void:
 	var elbow_r40: float = _joint_radius(model40.find_child("ElbowCapR", true, false) as MeshInstance3D)
 	var wrist_r40: float = _joint_radius(model40.find_child("WristBallR", true, false) as MeshInstance3D)
 	var ankle_r40: float = _joint_radius(model40.find_child("AnkleBall", true, false) as MeshInstance3D)
-	var thigh_end: float = _limb_radius_near(thigh40, -0.42, -0.40)
-	var shin_top: float = _limb_radius_near(shin40, 0.0, 0.02)
-	var shin_end: float = _limb_radius_near(shin40, -0.40, -0.38)
-	var arm_end: float = _limb_radius_near(arm40, -0.30, -0.28)
-	var fore_top: float = _limb_radius_near(fore40, 0.0, 0.02)
-	var fore_end: float = _limb_radius_near(fore40, -0.30, -0.28)
+	var thigh_end: float = _limb_radius_near(thigh40, -0.43, -0.39)
+	var shin_top: float = _limb_radius_near(shin40, -0.02, 0.02)
+	var shin_end: float = _limb_radius_near(shin40, -0.42, -0.36)
+	var arm_end: float = _limb_radius_near(arm40, -0.32, -0.28)
+	var fore_top: float = _limb_radius_near(fore40, -0.02, 0.02)
+	var fore_end: float = _limb_radius_near(fore40, -0.32, -0.28)
 	_check(knee_r40 >= thigh_end and knee_r40 >= shin_top,
 		"the knee ball (%.3f) covers both ends it joins (%.3f / %.3f)" %
 		[knee_r40, thigh_end, shin_top])
@@ -4738,7 +4738,9 @@ func _run() -> void:
 			knee_count40 += 1
 	_check(knee_count40 == 2, "both knees carry the same sealed ball (%d)" % knee_count40)
 	# ---- перекат стопы: пальцы гасят качение, а не уезжают вместе с носком
-	var anim40 = c38.player.animator
+	# свой аниматор, а не тот, что висит на бойце: после смены оружия в раунде 38
+	# ссылка на старый обнулена, а поза нужна здесь и сейчас
+	var anim40 = AnimData.new(rig40, str(c38.player.weapon_kind), true, false)
 	var leg_a: Node3D = rig40["leg_l"]
 	var shin_a: Node3D = rig40["shin_l"]
 	var foot_a: Node3D = rig40["foot_l"]
