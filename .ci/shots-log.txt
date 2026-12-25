@@ -36,30 +36,28 @@ WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using th
 WARNING: DoF blur is only available when using the Forward+ or Mobile renderers.
      at: camera_attributes_set_dof_blur (servers/rendering/storage/camera_attributes_storage.cpp:70)
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
-[MUSIC] state=COMBAT track=Roman Naval Battle.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=COMBAT track=Arena Victrix Combat.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
-[MUSIC] state=COMBAT track=Tavern Mud-Pit Brawl.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
-[SFX] play_at brazier_burn @ (-8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
+[MUSIC] state=COMBAT track=Roman Naval Battle.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 [SFX] play_at brazier_burn @ (-8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
-[SFX] play_at brazier_burn @ (-8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
-[SFX] play_at brazier_burn @ (-8.3, 0.0, -8.3): debounced
-[SFX] play_at brazier_burn @ (-8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
-[SFX] play_at swing_light @ (-2.0, 0.0, -1.6) -10.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
+[SFX] play_at swing_light @ (0.0, 0.0, -4.6) -10.0 dB (world voice playing=true)
 [SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (-0.2, 0.0, -4.4) -10.0 dB (world voice playing=true)
+[SFX] play_at swing_light @ (-0.6, 0.0, -4.3) -10.0 dB (world voice playing=true)
 [SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (1.8, 0.0, -1.1) -10.0 dB (world voice playing=true)
+[SFX] play_at swing_light @ (-0.5, 0.0, -3.5) -10.0 dB (world voice playing=true)
 [SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at swing_light @ (0.5, 0.0, -3.4) -10.0 dB (world voice playing=true)
+[SFX] play_at swing_light @ (1.9, 0.0, -1.5) -10.0 dB (world voice playing=true)
 [SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (0.0, 0.0, -4.4) -10.0 dB (world voice playing=true)
+[SFX] play_at swing_light @ (0.4, 0.0, 0.9) -10.0 dB (world voice playing=true)
 [SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
   shot user://shots/03-arena.png 1600x900 err=0
-telegraph shot: parry arc verts=408 progress=0.92 wedge verts=147 kind=1 trail points=6
+telegraph shot: parry arc verts=408 progress=0.92 wedge verts=147 kind=1 trail points=5
   shot user://shots/08-telegraph.png 1600x900 err=0
-REPORT meshes=1795
-REPORT camera pos=(0.006524, 16.5, 13.17781) rot_deg=(-54.0, 0.0, 0.0) fov=42.1900062561035
-REPORT player pos=(-0.004303, 0.0, -1.62515) scale=(1.0, 1.0, 1.0) visible=true
+REPORT meshes=1639
+REPORT camera pos=(-0.204987, 16.5, 13.41684) rot_deg=(-54.0, 0.0, 0.0) fov=42.0772399902344
+REPORT player pos=(-0.230374, 0.0, -1.641974) scale=(1.0, 1.0, 1.0) visible=true
 REPORT player mesh count=231
    player mesh PlayerRing local_size=(1.6, 0.14, 1.6) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.035, 0.0)
    player mesh PlayerChevron local_size=(0.34, 0.22, 0.12) scale=(1.0, 1.0, 1.0) pos=(0.0, 2.72, 0.0)
@@ -136,15 +134,15 @@ REPORT player mesh count=231
    player mesh SternumRidgeR local_size=(0.03, 0.185, 0.026) scale=(1.0, 1.0, 1.0) pos=(-0.052, 0.215, 0.176)
    player mesh SternumRidgeL local_size=(0.03, 0.185, 0.026) scale=(1.0, 1.0, 1.0) pos=(0.052, 0.215, 0.176)
    player mesh ChestPlate local_size=(0.5, 0.26, 0.1) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.04, 0.135)
-   player mesh @MeshInstance3D@1610 local_size=(0.161838, 0.166, 0.161838) scale=(1.0, 0.82, 0.55) pos=(0.098, 0.245, 0.135)
-   player mesh @MeshInstance3D@1611 local_size=(0.161838, 0.166, 0.161838) scale=(1.0, 0.82, 0.55) pos=(-0.098, 0.245, 0.135)
-   player mesh @MeshInstance3D@1612 local_size=(0.089693, 0.092, 0.089693) scale=(0.95, 0.7, 0.5) pos=(0.052, 0.165, 0.145)
-   player mesh @MeshInstance3D@1613 local_size=(0.089693, 0.092, 0.089693) scale=(0.95, 0.7, 0.5) pos=(-0.052, 0.165, 0.145)
-   player mesh @MeshInstance3D@1614 local_size=(0.089693, 0.092, 0.089693) scale=(0.95, 0.7, 0.5) pos=(0.052, 0.093, 0.145)
-   player mesh @MeshInstance3D@1615 local_size=(0.089693, 0.092, 0.089693) scale=(0.95, 0.7, 0.5) pos=(-0.052, 0.093, 0.145)
-   player mesh @MeshInstance3D@1616 local_size=(0.089693, 0.092, 0.089693) scale=(0.95, 0.7, 0.5) pos=(0.052, 0.021, 0.145)
-   player mesh @MeshInstance3D@1617 local_size=(0.089693, 0.092, 0.089693) scale=(0.95, 0.7, 0.5) pos=(-0.052, 0.021, 0.145)
-   player mesh @MeshInstance3D@1618 local_size=(0.085, 0.16, 0.035) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.2, 0.17)
+   player mesh PecL local_size=(0.161838, 0.166, 0.161838) scale=(1.0, 0.82, 0.55) pos=(0.098, 0.245, 0.135)
+   player mesh PecR local_size=(0.161838, 0.166, 0.161838) scale=(1.0, 0.82, 0.55) pos=(-0.098, 0.245, 0.135)
+   player mesh AbL0 local_size=(0.089693, 0.092, 0.089693) scale=(0.95, 0.7, 0.5) pos=(0.052, 0.165, 0.145)
+   player mesh AbR0 local_size=(0.089693, 0.092, 0.089693) scale=(0.95, 0.7, 0.5) pos=(-0.052, 0.165, 0.145)
+   player mesh AbL1 local_size=(0.089693, 0.092, 0.089693) scale=(0.95, 0.7, 0.5) pos=(0.052, 0.093, 0.145)
+   player mesh AbR1 local_size=(0.089693, 0.092, 0.089693) scale=(0.95, 0.7, 0.5) pos=(-0.052, 0.093, 0.145)
+   player mesh AbL2 local_size=(0.089693, 0.092, 0.089693) scale=(0.95, 0.7, 0.5) pos=(0.052, 0.021, 0.145)
+   player mesh AbR2 local_size=(0.089693, 0.092, 0.089693) scale=(0.95, 0.7, 0.5) pos=(-0.052, 0.021, 0.145)
+   player mesh AccentStripe local_size=(0.085, 0.16, 0.035) scale=(1.0, 1.0, 1.0) pos=(0.0, 0.2, 0.17)
    player mesh Collar local_size=(0.478, 0.022517, 0.478) scale=(1.2, 1.0, 1.02) pos=(0.0, 0.296, 0.004)
    player mesh StrapBuckle0 local_size=(0.058, 0.032, 0.08) scale=(1.0, 1.0, 1.0) pos=(0.168, 0.3, 0.086)
    player mesh StrapBuckle1 local_size=(0.058, 0.032, 0.08) scale=(1.0, 1.0, 1.0) pos=(-0.168, 0.3, 0.086)
@@ -297,33 +295,32 @@ REPORT run wave=1 training=false loc={ "id": "colosseum", "order": 0, "name": { 
    biggest Cornice vol=1155 gpos=(0.0, 3.32, 0.0) local_aabb=(41.84, 0.66, 41.84) gscale=(1.0, 1.0, 1.0)
    biggest Sand vol=960 gpos=(0.0, -0.3, 0.0) local_aabb=(40.0, 0.6, 40.0) gscale=(1.0, 1.0, 1.0)
    biggest @MeshInstance3D@1131 vol=905 gpos=(0.0, 3.21, 0.0) local_aabb=(41.72, 0.52, 41.72) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1434 vol=66 gpos=(-31.90368, 2.5, -3.873808) local_aabb=(3.9647, 5.04, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1433 vol=66 gpos=(-32.162, 2.5, -0.0) local_aabb=(3.9647, 5.04, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1432 vol=66 gpos=(-31.90368, 2.5, 3.873808) local_aabb=(3.9647, 5.04, 3.32) gscale=(1.0, 1.0, 1.0)
    biggest @MeshInstance3D@1429 vol=66 gpos=(-30.04955, 2.5, 11.39629) local_aabb=(3.9647, 5.04, 3.32) gscale=(1.0, 1.0, 1.0)
    biggest @MeshInstance3D@1428 vol=66 gpos=(-28.47804, 2.5, 14.94643) local_aabb=(3.9647, 5.04, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1427 vol=66 gpos=(-26.44905, 2.5, 18.25646) local_aabb=(3.9647, 5.04, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1425 vol=66 gpos=(-21.31144, 2.5, 24.05564) local_aabb=(3.9647, 5.04, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1423 vol=66 gpos=(-18.2701, 2.5, 26.46881) local_aabb=(3.9647, 5.04, 3.32) gscale=(1.0, 1.0, 1.0)
   shot user://shots/04-pause.png 1600x900 err=0
 [SFX] play_at brazier_burn @ (8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
   shot user://shots/06-rig.png 1600x900 err=0
-[SFX] play_at swing_light @ (-1.1, 0.0, -8.900001) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
   shot user://shots/10-stance.png 1600x900 err=0
 11-block glint: visible=true alpha=1.00
   shot user://shots/11-block.png 1600x900 err=0
   shot user://shots/09-bash.png 1600x900 err=0
-[SFX] play_at hit_backstab @ (0.0, 1.0, -8.2) -3.0 dB (world voice playing=true)
-[SFX] play_at crowd_cheer @ (0.0, 0.0, -8.2) -8.0 dB (world voice playing=true)
-[SFX] play_at swing_light @ (0.0, 0.0, -8.2) -10.0 dB (world voice playing=true)
-[SFX] play_at swing_light @ (-0.6, 0.0, -7.8) -10.0 dB (world voice playing=true)
-[SFX] play_at swing_light @ (0.8, 0.0, -9.2) -10.0 dB (world voice playing=true)
-[SFX] play_at swing_light @ (-2.0, 0.0, -10.7) -10.0 dB (world voice playing=true)
-  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(0.594432, 0.117676, -7.68446) victim_pos=(-0.031866, 0.0, -8.167693)
+[SFX] play_at hit_backstab @ (1.0, 1.0, -8.7) -3.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (1.0, 0.0, -8.7) -8.0 dB (world voice playing=true)
+[SFX] play_at swing_light @ (0.1, 0.0, -9.0) -10.0 dB (world voice playing=true)
+  ragdoll check: corpse_root=true roots=2 bodies=11 centre=(1.627371, 0.130272, -8.304554) victim_pos=(0.981975, 0.0, -8.700924)
+[SFX] play_at swing_light @ (-1.7, 0.0, -8.8) -10.0 dB (world voice playing=true)
   shot user://shots/07-ragdoll.png 1600x900 err=0
-[SFX] play_at swing_light @ (2.3, 0.0, -10.6) -10.0 dB (world voice playing=true)
-[SFX] play_at swing_light @ (-0.9, 0.0, -11.3) -10.0 dB (world voice playing=true)
+[MUSIC] state=BOSS track=Final Colossus Boss.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+  shot user://shots/12-roles.png 1600x900 err=0
+[SFX] play_at swing_light @ (-2.2, 0.0, -8.400001) -10.0 dB (world voice playing=true)
   shot user://shots/05-overhead.png 1600x900 err=0
-=== shots: 12 ===
+[SFX] play_at swing_light @ (0.5, 0.0, -8.1) -10.0 dB (world voice playing=true)
+[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
+=== shots: 13 ===
 WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
      at: cleanup (core/object/object.cpp:2378)
-ERROR: 2 resources still in use at exit (run with --verbose for details).
+ERROR: 6 resources still in use at exit (run with --verbose for details).
    at: clear (core/io/resource.cpp:614)
