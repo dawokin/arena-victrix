@@ -1472,7 +1472,9 @@ static func _build_bare_head(head: Node3D, skin: Color, helm_col: Color,
 ## Round 41 — капюшон налётчика: ткань по затылку, накинутая на плечи, и
 ## закрывающая нижнюю половину лица накидка. Из-под капюшона видны только глаза.
 static func _build_hood(head: Node3D, skin: Color, tunic: Color, trim: Color) -> void:
-	var hood_col: Color = tunic.lightened(0.08)
+	# светлая песчаная ткань: капюшон должен читаться светлым пятном на тёмном
+	# теле, иначе на игровой камере налётчик неотличим от вольного бойца
+	var hood_col: Color = Color("d9c7a2").lerp(tunic, 0.22)
 	var hood := Node3D.new()
 	hood.name = "Hood"
 	head.add_child(hood)
@@ -1490,7 +1492,7 @@ static func _build_hood(head: Node3D, skin: Color, tunic: Color, trim: Color) ->
 	mantle.position = Vector3(0, 0.020, -0.010)
 	hood.add_child(mantle)
 	# вуаль: ткань от переносицы до подбородка, оставляет полосу глаз
-	var veil := _box(Vector3(0.190, 0.120, 0.030), hood_col.darkened(0.16),
+	var veil := _box(Vector3(0.190, 0.120, 0.030), hood_col.darkened(0.46),
 		Vector3(0, -0.072, 0.116), hood, 0.0)
 	veil.rotation_degrees = Vector3(-6, 0, 0)
 	veil.name = "Veil"
@@ -1533,24 +1535,28 @@ static func _build_quiver(torso: Node3D, tunic: Color, trim: Color) -> void:
 static func _build_net(pelvis: Node3D) -> void:
 	var net := Node3D.new()
 	net.name = "Net"
-	net.position = Vector3(0.262, -0.150, -0.040)
-	net.rotation_degrees = Vector3(-6, 0, 8)
+	net.position = Vector3(0.196, -0.128, 0.150)
+	net.rotation_degrees = Vector3(0, 0, 6)
 	pelvis.add_child(net)
 	var rope: Color = Color("cbb894")
-	# бухта висит на бедре плашмя к ноге: кольца стоят в плоскости YZ
+	# бухта висит на передней стороне бедра и развёрнута к камере: три витка
+	# верёвки видны как кольца, а не как ребро тора
 	var i := 0
 	while i < 3:
-		var coil := _ring(0.104 - float(i) * 0.010, 0.017, rope.darkened(float(i) * 0.08),
-			Vector3(float(i) * 0.021, 0, 0), net, 0.0)
-		coil.rotation_degrees = Vector3(0, 0, 90)
-		coil.scale = Vector3(1.0, 1.0, 0.86)
+		var coil := _ring(0.106 - float(i) * 0.011, 0.019, rope.darkened(float(i) * 0.07),
+			Vector3(0, -float(i) * 0.014, float(i) * 0.022), net, 0.0)
+		coil.rotation_degrees = Vector3(90, 0, 0)
+		coil.scale = Vector3(1.0, 0.86, 1.0)
 		coil.name = "NetCoil" + str(i)
 		i += 1
+	# узел, которым бухта привязана к поясу
+	var knot := _sphere(0.034, rope, Vector3(0.0, 0.098, 0.024), net, 0.0)
+	knot.name = "NetKnot"
 	var tail_i := 0
 	while tail_i < 3:
 		var tx: float = (float(tail_i) - 1.0) * 0.030
-		var tail := _cylinder(0.010, 0.260, rope.darkened(0.10),
-			Vector3(0.022 + tx * 0.4, -0.210, 0.030 * float(tail_i)), net, 0.0)
+		var tail := _cylinder(0.011, 0.260, rope.darkened(0.10),
+			Vector3(tx * 0.9, -0.196, 0.034 + 0.010 * float(tail_i)), net, 0.0)
 		tail.rotation_degrees = Vector3(8.0 * float(tail_i - 1), 0, -6.0 * float(tail_i - 1))
 		tail.name = "NetTail" + str(tail_i)
 		tail_i += 1
