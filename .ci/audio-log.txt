@@ -9,7 +9,7 @@
 [MUSIC] state=MENU track=Arena Victrix Prelude.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 [SFX] apply_volume: slider 80% -> -1.94 dB
 [MUSIC] play_state MENU: already playing Arena Victrix Prelude.ogg
-[MUSIC] state=COMBAT track=Tavern Mud-Pit Brawl.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=COMBAT track=Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 [MUSIC] ensure_audible: COMBAT restarted at -7.0 dB
 [MUSIC] state=MENU track=Arena Victrix Prelude.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 [MUSIC] state=LUDUS track=Training Courtyard.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
@@ -27,12 +27,14 @@
 [SFX] apply_volume: slider 80% -> -1.94 dB
 [SFX] play_front hit_slash @ 0.0 dB (front voice 1 of 4)
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
-[MUSIC] play_state COMBAT: already playing stream:COMBAT
+[MUSIC] state=COMBAT track=Arena Victrix Combat.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
 [MUSIC] state=COMBAT track=Tavern Mud-Pit Brawl.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 [SFX] play_at brazier_burn @ (-8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
-[SFX] play_at brazier_burn @ (8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
 [SFX] play_at brazier_burn @ (8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (-8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (-8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
 [MUSIC] state=BOSS track=Final Colossus Boss.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 [MUSIC] play_state COMBAT ignored: boss bed still holds (pass force to override)
 [MUSIC] state=COMBAT track=Roman Naval Battle.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
@@ -40,9 +42,9 @@
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
 [MUSIC] play_state COMBAT: already playing Roman Naval Battle.ogg
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
-[MUSIC] state=COMBAT track=Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
-[SFX] play_at hit_backstab @ (-11.0, 1.0, 12.5) -3.0 dB (world voice playing=true)
-[SFX] play_at crowd_cheer @ (-11.0, 0.0, 12.5) -8.0 dB (world voice playing=true)
+[MUSIC] state=COMBAT track=Imperial Palace Duel.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[SFX] play_at hit_backstab @ (9.5, 1.0, 13.7) -3.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (9.5, 0.0, 13.7) -8.0 dB (world voice playing=true)
 [SFX] play_front swing_light @ -4.0 dB (front voice 3 of 4)
 [SFX] play_front swing_light: debounced
 [SFX] play_front berserk_dash @ -2.0 dB (front voice 0 of 4)
@@ -55,22 +57,22 @@
 [SFX] play_front shield_block @ -4.0 dB (front voice 2 of 4)
 [SFX] play_ui ui_economy @ -8.0 dB (ui voice 3 of 6)
 [SFX] play_front net_grapple @ -2.0 dB (front voice 3 of 4)
-[SFX] play_at brazier_burn @ (-13.1, 0.0, -16.1) -2.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (-13.3, 0.0, -16.3) -2.0 dB (world voice playing=true)
 [SFX] play_front crowd_cheer @ -6.0 dB (front voice 0 of 4)
 [SFX] play_front hit_blunt @ -4.0 dB (front voice 1 of 4)
 [SFX] play_at brazier_burn @ (8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
-[MUSIC] play_state COMBAT: already playing Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg
+[MUSIC] play_state COMBAT: already playing Imperial Palace Duel.ogg
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
 [SFX] play_front hit_blunt @ -4.0 dB (front voice 2 of 4)
 [SFX] play_at brazier_burn @ (8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
 [SFX] play_at brazier_burn @ (-8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
-[MUSIC] play_state COMBAT: already playing Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg
+[MUSIC] play_state COMBAT: already playing Imperial Palace Duel.ogg
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
 [MUSIC] state=COMBAT track=Exotic Beast Hunt.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
-[SFX] play_at hit_backstab @ (-9.7, 1.0, -13.6) -3.0 dB (world voice playing=true)
-[SFX] play_at crowd_cheer @ (-9.7, 0.0, -13.6) -8.0 dB (world voice playing=true)
+[SFX] play_at hit_backstab @ (9.400001, 1.0, 13.7) -3.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (9.400001, 0.0, 13.7) -8.0 dB (world voice playing=true)
 [SFX] play_front swing_light @ -4.0 dB (front voice 3 of 4)
 [SFX] play_front swing_light: debounced
 [SFX] play_front berserk_dash @ -2.0 dB (front voice 0 of 4)
@@ -83,7 +85,7 @@
 [SFX] play_front shield_block @ -4.0 dB (front voice 2 of 4)
 [SFX] play_ui ui_economy @ -8.0 dB (ui voice 4 of 6)
 [SFX] play_front net_grapple @ -2.0 dB (front voice 3 of 4)
-[SFX] play_at brazier_burn @ (-13.1, 0.0, -16.1) -2.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (-13.2, 0.0, -16.2) -2.0 dB (world voice playing=true)
 [SFX] play_front crowd_cheer @ -6.0 dB (front voice 0 of 4)
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
 [MUSIC] play_state COMBAT: already playing Exotic Beast Hunt.ogg
@@ -92,8 +94,8 @@
 [MUSIC] play_state COMBAT: already playing Exotic Beast Hunt.ogg
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
 [MUSIC] state=COMBAT track=Tavern Mud-Pit Brawl.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
-[SFX] play_at hit_backstab @ (-13.1, 1.0, -10.3) -3.0 dB (world voice playing=true)
-[SFX] play_at crowd_cheer @ (-13.1, 0.0, -10.3) -8.0 dB (world voice playing=true)
+[SFX] play_at hit_backstab @ (13.6, 1.0, 9.7) -3.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (13.6, 0.0, 9.7) -8.0 dB (world voice playing=true)
 [SFX] play_front swing_light @ -4.0 dB (front voice 1 of 4)
 [SFX] play_front swing_light: debounced
 [SFX] play_front berserk_dash @ -2.0 dB (front voice 2 of 4)
@@ -106,21 +108,22 @@
 [SFX] play_front shield_block @ -4.0 dB (front voice 0 of 4)
 [SFX] play_ui ui_economy @ -8.0 dB (ui voice 5 of 6)
 [SFX] play_front net_grapple @ -2.0 dB (front voice 1 of 4)
-[SFX] play_at brazier_burn @ (-13.0, 0.0, -16.0) -2.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (-13.1, 0.0, -16.1) -2.0 dB (world voice playing=true)
 [SFX] play_front crowd_cheer @ -6.0 dB (front voice 2 of 4)
 [SFX] play_front hit_blunt @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at brazier_burn @ (-12.2, 0.0, -0.3) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (12.2, 0.0, 0.0) -5.0 dB (world voice playing=true)
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
 [MUSIC] play_state COMBAT: already playing Tavern Mud-Pit Brawl.ogg
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
 [SFX] play_front hit_blunt @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at brazier_burn @ (-12.2, 0.0, -0.3) -5.0 dB (world voice playing=true)
-[SFX] play_at brazier_burn @ (9.7, 0.0, 7.4) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (12.2, 0.0, 0.0) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (-9.900001, 0.0, 7.1) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (-9.8, 0.0, -7.2) -5.0 dB (world voice playing=true)
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
 [MUSIC] play_state COMBAT: already playing Tavern Mud-Pit Brawl.ogg
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
-[MUSIC] state=COMBAT track=Imperial Palace Duel.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
-[SFX] play_at swing_light @ (-12.3, 0.0, -11.3) -10.0 dB (world voice playing=true)
+[MUSIC] state=COMBAT track=Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[SFX] play_at swing_light @ (12.2, 0.0, 11.4) -10.0 dB (world voice playing=true)
 [SFX] play_front swing_heavy @ -12.0 dB (front voice 1 of 4)
 [SFX] play_at hit_blunt @ (0.0, 0.0, -2.5) -2.0 dB (world voice playing=true)
 [MUSIC] state=COMBAT track=Roman Naval Battle.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
@@ -130,36 +133,36 @@
 [MUSIC] state=COMBAT track=Imperial Palace Duel.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 [SFX] play_front shield_block @ -2.0 dB (front voice 2 of 4)
 [SFX] play_front shield_block: debounced
-[SFX] play_front hit_slash @ -2.0 dB (front voice 3 of 4)
-[SFX] play_front hit_slash: debounced
-[SFX] play_front hit_backstab @ -1.0 dB (front voice 0 of 4)
+[SFX] play_front hit_backstab @ -1.0 dB (front voice 3 of 4)
+[SFX] play_front hit_backstab: debounced
+[SFX] play_front hit_backstab: debounced
 [SFX] play_at hit_backstab @ (-1.0, 1.0, -3.5) -3.0 dB (world voice playing=true)
 [SFX] play_at crowd_cheer @ (-1.0, 0.0, -3.5) -8.0 dB (world voice playing=true)
 [SFX] play_at hit_pierce @ (-1.0, 0.0, -3.5) -1.0 dB (world voice playing=true)
 [SFX] play_at crowd_cheer @ (-1.0, 0.0, -3.5): debounced
-[SFX] play_front berserk_dash @ -2.0 dB (front voice 1 of 4)
-[SFX] play_front crowd_cheer @ -5.0 dB (front voice 2 of 4)
+[SFX] play_front berserk_dash @ -2.0 dB (front voice 0 of 4)
+[SFX] play_front crowd_cheer @ -5.0 dB (front voice 1 of 4)
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
 [MUSIC] play_state COMBAT: already playing Imperial Palace Duel.ogg
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
-[MUSIC] state=COMBAT track=Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
-[SFX] play_at brazier_burn @ (-8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
-[SFX] play_at brazier_burn @ (-8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
+[MUSIC] state=COMBAT track=Tavern Mud-Pit Brawl.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 [SFX] play_at brazier_burn @ (-8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (-8.3, 0.0, 8.3): debounced
+[SFX] play_at brazier_burn @ (-8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (-8.3, 0.0, 8.3): debounced
 [SFX] play_at brazier_burn @ (-8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
-[SFX] play_at brazier_burn @ (-8.3, 0.0, -8.3): debounced
 [SFX] play_at brazier_burn @ (-8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
-[SFX] play_at brazier_burn @ (-8.3, 0.0, -8.3): debounced
 [SFX] play_at brazier_burn @ (-8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
 [MUSIC] state=BOSS track=Arena Victrix Boss.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
 [MUSIC] play_state COMBAT ignored: boss bed still holds (pass force to override)
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
 [MUSIC] state=COMBAT track=Imperial Palace Duel.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
-[SFX] play_at hit_backstab @ (-13.8, 1.0, -9.400001) -3.0 dB (world voice playing=true)
-[SFX] play_at crowd_cheer @ (-13.8, 0.0, -9.400001) -8.0 dB (world voice playing=true)
-[SFX] play_at crowd_cheer @ (-13.8, 0.0, -9.400001): debounced
-[SFX] play_front swing_light @ -4.0 dB (front voice 3 of 4)
+[SFX] play_at hit_backstab @ (13.7, 1.0, 9.6) -3.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (13.7, 0.0, 9.6) -8.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (13.7, 0.0, 9.6): debounced
+[SFX] play_front swing_light @ -4.0 dB (front voice 2 of 4)
 [SFX] play_front swing_light: debounced
 [SFX] play_front swing_light: debounced
 [SFX] play_front swing_light: debounced
@@ -167,18 +170,18 @@
 [SFX] play_front swing_light: debounced
 [SFX] play_front swing_light: debounced
 [SFX] play_front swing_light: debounced
-[SFX] play_front swing_heavy @ -12.0 dB (front voice 0 of 4)
-[SFX] play_front swing_heavy @ -6.0 dB (front voice 1 of 4)
-[SFX] play_front hit_backstab @ -1.0 dB (front voice 2 of 4)
-[SFX] play_front hit_slash @ -2.0 dB (front voice 3 of 4)
+[SFX] play_front swing_heavy @ -12.0 dB (front voice 3 of 4)
+[SFX] play_front swing_heavy @ -6.0 dB (front voice 0 of 4)
+[SFX] play_front hit_backstab @ -3.0 dB (front voice 1 of 4)
+[SFX] play_front hit_slash @ -2.0 dB (front voice 2 of 4)
 [SFX] play_front hit_slash: debounced
 [SFX] play_front swing_heavy: debounced
 [SFX] play_front hit_backstab: debounced
-[SFX] play_front hit_blunt @ -2.0 dB (front voice 0 of 4)
-[SFX] play_front hit_blunt: debounced
-[SFX] play_front net_grapple @ -6.0 dB (front voice 1 of 4)
-[SFX] play_front hit_pierce @ -2.0 dB (front voice 2 of 4)
-[SFX] play_front hit_pierce: debounced
+[SFX] play_front hit_backstab: debounced
+[SFX] play_front hit_blunt @ -2.0 dB (front voice 3 of 4)
+[SFX] play_front net_grapple @ -6.0 dB (front voice 0 of 4)
+[SFX] play_front hit_backstab: debounced
+[SFX] play_front hit_pierce @ -2.0 dB (front voice 1 of 4)
 [SFX] play_ui ui_economy @ -4.0 dB (ui voice 0 of 6)
 [SFX] play_ui ui_economy: debounced
 [SFX] play_ui ui_economy: debounced
@@ -192,25 +195,25 @@
 [SFX] play_ui ui_economy: debounced
 [SFX] play_ui ui_economy: debounced
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
-[MUSIC] state=COMBAT track=Tavern Mud-Pit Brawl.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=COMBAT track=Roman Naval Battle.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
-[MUSIC] state=COMBAT track=Arena Victrix Combat.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
-[SFX] play_front parry_perfect @ -2.0 dB (front voice 3 of 4)
+[MUSIC] state=COMBAT track=Tavern Mud-Pit Brawl.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[SFX] play_front parry_perfect @ -2.0 dB (front voice 2 of 4)
 [SFX] play_front parry_perfect: debounced
+[SFX] play_front hit_backstab @ -1.0 dB (front voice 3 of 4)
 [SFX] play_front hit_backstab @ -1.0 dB (front voice 0 of 4)
 [SFX] play_front hit_backstab: debounced
-[SFX] play_front hit_backstab: debounced
-[SFX] play_at hit_backstab @ (-0.4, 1.0, -1.4) -3.0 dB (world voice playing=true)
-[SFX] play_at crowd_cheer @ (-0.4, 0.0, -1.4) -8.0 dB (world voice playing=true)
-[SFX] play_at hit_pierce @ (-0.4, 0.0, -1.4) -1.0 dB (world voice playing=true)
-[SFX] play_at crowd_cheer @ (-0.4, 0.0, -1.4): debounced
+[SFX] play_at hit_backstab @ (-0.5, 1.0, -1.4) -3.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (-0.5, 0.0, -1.4) -8.0 dB (world voice playing=true)
+[SFX] play_at hit_pierce @ (-0.5, 0.0, -1.4) -1.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (-0.5, 0.0, -1.4): debounced
 [SFX] play_front shield_block @ -2.0 dB (front voice 1 of 4)
 [SFX] play_front shield_block: debounced
 [SFX] play_at brazier_burn @ (4.0, 0.0, 4.0) -2.0 dB (world voice playing=true)
 [SFX] play_at hit_backstab @ (4.0, 1.0, 4.0) -3.0 dB (world voice playing=true)
-[SFX] play_at ui_economy @ (0.0, 0.0, -2.5) -6.0 dB (world voice playing=true)
 [SFX] play_at ui_economy @ (0.0, 0.0, -2.6) -6.0 dB (world voice playing=true)
-[SFX] play_at hit_backstab @ (0.1, 1.0, -0.6) -3.0 dB (world voice playing=true)
+[SFX] play_at ui_economy @ (0.1, 0.0, -2.7) -6.0 dB (world voice playing=true)
+[SFX] play_at hit_backstab @ (-0.2, 1.0, -0.8) -3.0 dB (world voice playing=true)
 [SFX] play_front berserk_dash @ -2.0 dB (front voice 2 of 4)
 [SFX] play_ui ui_economy @ -1.0 dB (ui voice 2 of 6)
 [SFX] play_front swing_heavy @ -6.0 dB (front voice 3 of 4)
@@ -238,45 +241,5 @@
 [SFX] play_front hit_slash: debounced
 [SFX] play_front swing_heavy: debounced
 [SFX] play_front hit_pierce @ -2.0 dB (front voice 3 of 4)
-[SFX] play_at hit_pierce @ (-3.9, 0.0, -3.2) -3.0 dB (world voice playing=true)
+[SFX] play_at hit_pierce @ (-3.7, 0.0, -4.3) -3.0 dB (world voice playing=true)
 [SFX] play_front swing_heavy: debounced
-[SFX] play_at swing_light @ (-5.7, 0.0, -3.7) -10.0 dB (world voice playing=true)
-[SFX] play_at brazier_burn @ (8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
-[SFX] play_at swing_light @ (-15.3, 0.0, -5.1) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (-16.1, 0.0, -4.2) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (-13.8, 0.0, -6.7) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (-15.4, 0.0, -8.0) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at brazier_burn @ (-8.3, 0.0, -8.3) -5.0 dB (world voice playing=true)
-[SFX] play_at swing_light @ (-15.0, 0.0, -6.7) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (-13.3, 0.0, -6.1) -10.0 dB (world voice playing=true)
-[SFX] play_at swing_light @ (-15.4, 0.0, -5.1) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (-17.0, 0.0, -3.8) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (-15.3, 0.0, -6.2) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at swing_light @ (-14.6, 0.0, -3.9) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (-16.5, 0.0, -5.6) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (-14.7, 0.0, -4.0) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (-16.1, 0.0, -3.4) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at swing_light @ (-16.1, 0.0, -3.6) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (-17.4, 0.0, -0.4) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 1 of 4)
-[SFX] play_at swing_light @ (-15.2, 0.0, -1.7) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at swing_light @ (-17.3, 0.0, -2.2) -10.0 dB (world voice playing=true)
-[SFX] play_front hit_backstab @ -3.0 dB (front voice 3 of 4)
-[SFX] play_front hit_slash @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at swing_light @ (-16.3, 0.0, 0.4) -10.0 dB (world voice playing=true)
-[SFX] logging stopped after 240 lines (SFXManager.debug_log = false to silence)
-[MUSIC] state=DEFEAT track=Arena Defeat Stinger.ogg bus_db=-3.10 bed_target=-4.0 played=true loop=false
