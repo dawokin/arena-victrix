@@ -579,6 +579,8 @@ var _shin_l: Node3D
 var _foot_l: Node3D
 var _foot_r: Node3D
 var _shin_r: Node3D
+var _toes_l: Node3D
+var _toes_r: Node3D
 var _shield: Node3D
 var _hand_l: Node3D
 var _hand_r: Node3D
@@ -686,6 +688,8 @@ func _init(rig: Dictionary, p_weapon_kind: String, p_is_player: bool, p_is_ally:
 	_shin_l = rig.get("shin_l", null)
 	_foot_l = rig.get("foot_l", null)
 	_foot_r = rig.get("foot_r", null)
+	_toes_l = rig.get("toes_l", null)
+	_toes_r = rig.get("toes_r", null)
 	_shin_r = rig.get("shin_r", null)
 	_shield = rig.get("shield_node", null)
 	_hand_l = rig.get("hand_l", null)
@@ -1144,13 +1148,13 @@ func _locomotion(delta: float) -> void:
 	# `left` follows the node, not the old inverted habit: the shield side (+x)
 	# now leads. A scutarius stands behind his board, not beside it — the left
 	# foot is forward and the right one braces behind with the toes turned out.
-	_pose_leg(_leg_l, _shin_l, _foot_l, phase, stride, blend, n, 1.0, side_swing)
-	_pose_leg(_leg_r, _shin_r, _foot_r, phase + PI, stride, blend, n, -1.0, -side_swing)
+	_pose_leg(_leg_l, _shin_l, _foot_l, _toes_l, phase, stride, blend, n, 1.0, side_swing)
+	_pose_leg(_leg_r, _shin_r, _foot_r, _toes_r, phase + PI, stride, blend, n, -1.0, -side_swing)
 
 
 ## One leg of the cycle. `c` is that leg's own phase, `left` is +1 for the left
 ## leg (used by the idle offsets and the toe-out).
-func _pose_leg(leg: Node3D, shin: Node3D, foot: Node3D, c: float, stride: float,
+func _pose_leg(leg: Node3D, shin: Node3D, foot: Node3D, toes: Node3D, c: float, stride: float,
 		blend: float, n: float, left: float, side: float) -> void:
 	if leg == null:
 		return
@@ -1186,6 +1190,11 @@ func _pose_leg(leg: Node3D, shin: Node3D, foot: Node3D, c: float, stride: float,
 		foot.rotation.x = ankle * blend
 		# a little roll onto the outer edge keeps the sole from skating flat
 		foot.rotation.z = sin(c) * deg_to_rad(4.0) * n
+	if toes != null:
+		# Round 40: пальцы гасят перекат. Стопа катится носком в песок, а пальцы
+		# ДОВОРАЧИВАЮТСЯ обратно — на подъёме пятки носок остаётся на песке, и
+		# подошва не проваливается под её уровень.
+		toes.rotation.x = -ankle * 0.55 * blend
 
 
 ## Triangular bump on the unit cycle, wrapping over 0: 1 at `center`, 0 at

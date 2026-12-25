@@ -229,7 +229,7 @@ func _run() -> void:
 		ply.model.scale = Vector3.ONE * ply.body_scale
 		if arena.fighters.size() > 1:
 			var foe = arena.fighters[1]
-			foe.position = ply.position - side * 1.9 + fwd * 0.6
+			foe.position = ply.position - side * 1.35 + fwd * 0.55
 			foe.face_towards(ply.position)
 			foe._spawn_t = 0.0
 			foe.model.scale = Vector3.ONE * foe.body_scale
@@ -237,9 +237,11 @@ func _run() -> void:
 			arena.hud.visible = false
 		var cam := Camera3D.new()
 		arena.add_child(cam)
-		cam.fov = 38.0
-		cam.global_position = ply.position + fwd * 5.4 + side * 2.0 + Vector3(0, 2.6, 0)
-		cam.look_at(ply.position + Vector3(0, 1.05, 0), Vector3.UP)
+		# Round 40: портрет скелета. Ближе и ниже, чем общий план: в кадр обязаны
+		# попасть стыки (локоть, колено, кисть, стопа), а не две фигурки на песке.
+		cam.fov = 42.0
+		cam.global_position = ply.position + fwd * 3.5 + side * 1.15 + Vector3(0, 1.55, 0)
+		cam.look_at(ply.position + Vector3(0, 1.02, 0), Vector3.UP)
 		cam.current = true
 		await _wait(0.5)
 		await _shot("06-rig")

@@ -4634,6 +4634,142 @@ func _run() -> void:
 	_check(c38.nearest_player_to(c38.player.position) == c38.player,
 		"enemies target the nearest living gladiator — the only one in solo")
 
+	# --- round 40: качество скелета моделей --------------------------------
+	print("phase: round 40 — skeleton: sealed joints, wrists, fists, feet")
+	var rig40: Dictionary = c38.player.rig
+	var model40: Node3D = c38.player.model
+	_check(rig40.get("wrist_r", null) != null and rig40.get("wrist_l", null) != null,
+		"the fist hangs on its own wrist pivot, not on the forearm")
+	var wnode40: Node3D = rig40.get("weapon_node", null)
+	var wspine := ""
+	var wn40: Node = wnode40
+	while wn40 != null:
+		wspine = str(wn40.name) + "/" + wspine
+		wn40 = wn40.get_parent()
+	_check(wspine.find("RightWrist/RightHand/RightHandSocket") >= 0,
+		"the sword is gripped inside the fist, which hangs off the wrist (%s)" % wspine)
+	# ---- кисть: ладонь, четыре пальца в два сгиба, большой палец
+	var fingers40: Array = []
+	var thumbs40 := 0
+	for kid in model40.find_children("Finger*", "MeshInstance3D", true, false):
+		fingers40.append(kid)
+	thumbs40 = model40.find_children("Thumb*", "MeshInstance3D", true, false).size()
+	_check(fingers40.size() == 8 and thumbs40 == 2,
+		"each fist is a palm with four curled fingers and a thumb (%d + %d)" %
+		[fingers40.size(), thumbs40])
+	# верхняя фаланга идёт вниз, нижняя подворачивается под хват
+	var finger_curl := true
+	for f40 in fingers40:
+		var fa: MeshInstance3D = f40
+		var want: float = -16.0 if str(fa.name).ends_with("a") else -58.0
+		if absf(fa.rotation_degrees.x - want) > 0.5:
+			finger_curl = false
+	_check(finger_curl, "both phalanges of every finger curl the same way")
+	# ---- стопа: лодыжка, пятка и ось пальцев
+	_check(rig40.get("toes_l", null) != null and rig40.get("toes_r", null) != null,
+		"the toes have their own pivot at the ball of the foot")
+	var toes_path40: String = str(model40.get_path_to(rig40["toes_l"]))
+	_check(toes_path40.ends_with("LeftShin/LeftFoot/Toes"),
+		"the toe pivot sits between the ankle and the toes (%s)" % toes_path40)
+	var heel40 := model40.find_child("Heel", true, false) as MeshInstance3D
+	_check(heel40 != null and heel40.position.z < -0.02 and heel40.position.y < -0.03,
+		"the heel is rounded and hangs behind and below the ankle")
+	# ---- закон запечатывания: шар шире любой конечности, которую он соединяет
+	var seal_rules := [
+		["HipBall", RigData.HIP_R, RigData.HIP_R],
+		["KneeCap", RigData.KNEE_R, RigData.KNEE_R],
+		["ElbowCapR", RigData.ELBOW_R, RigData.ELBOW_R],
+		["WristBallR", RigData.WRIST_R, RigData.WRIST_R],
+		["AnkleBall", RigData.ANKLE_R, RigData.ANKLE_R],
+	]
+	var seal_bad40: Array = []
+	for rule in seal_rules:
+		var row: Array = rule
+		var ball_mi := model40.find_child(str(row[0]), true, false) as MeshInstance3D
+		if ball_mi == null or not (ball_mi.mesh is SphereMesh):
+			seal_bad40.append(str(row[0]) + ":missing")
+			continue
+		var got_r: float = (ball_mi.mesh as SphereMesh).radius * absf(ball_mi.scale.x)
+		var want_r: float = RigData.seal_radius(float(row[1]))
+		if got_r + 0.0005 < want_r or got_r + 0.0005 < float(row[2]):
+			seal_bad40.append("%s:%.3f<%.3f" % [str(row[0]), got_r, want_r])
+	_check(seal_bad40.is_empty(),
+		"every joint ball is cast from the limb it joins %s" % str(seal_bad40))
+	# ---- и геометрически: шар не уже торца конечности, который он прячет
+	var thigh40 := model40.find_child("Thigh", true, false) as MeshInstance3D
+	var shin40 := model40.find_child("Shin", true, false) as MeshInstance3D
+	var fore40 := model40.find_child("ForearmR", true, false) as MeshInstance3D
+	var arm40 := model40.find_child("UpperArmR", true, false) as MeshInstance3D
+	var knee_r40: float = _joint_radius(model40.find_child("KneeCap", true, false) as MeshInstance3D)
+	var elbow_r40: float = _joint_radius(model40.find_child("ElbowCapR", true, false) as MeshInstance3D)
+	var wrist_r40: float = _joint_radius(model40.find_child("WristBallR", true, false) as MeshInstance3D)
+	var ankle_r40: float = _joint_radius(model40.find_child("AnkleBall", true, false) as MeshInstance3D)
+	var thigh_end: float = _limb_radius_near(thigh40, -0.42, -0.40)
+	var shin_top: float = _limb_radius_near(shin40, 0.0, 0.02)
+	var shin_end: float = _limb_radius_near(shin40, -0.40, -0.38)
+	var arm_end: float = _limb_radius_near(arm40, -0.30, -0.28)
+	var fore_top: float = _limb_radius_near(fore40, 0.0, 0.02)
+	var fore_end: float = _limb_radius_near(fore40, -0.30, -0.28)
+	_check(knee_r40 >= thigh_end and knee_r40 >= shin_top,
+		"the knee ball (%.3f) covers both ends it joins (%.3f / %.3f)" %
+		[knee_r40, thigh_end, shin_top])
+	_check(elbow_r40 >= arm_end and elbow_r40 >= fore_top,
+		"the elbow ball (%.3f) covers both ends it joins (%.3f / %.3f)" %
+		[elbow_r40, arm_end, fore_top])
+	_check(wrist_r40 >= fore_end, "the wrist ball (%.3f) covers the forearm's end (%.3f)" %
+		[wrist_r40, fore_end])
+	_check(ankle_r40 >= shin_end, "the ankle ball (%.3f) covers the shin's end (%.3f)" %
+		[ankle_r40, shin_end])
+	# ---- симметрия: левый и правый шарниры — одно и то же число
+	var sym_bad40: Array = []
+	for pair_name in [["KneeCap"], ["ElbowCapR", "ElbowCapL"], ["WristBallR", "WristBallL"],
+			["AnkleBall"]]:
+		var names: Array = pair_name
+		if names.size() == 2:
+			var a_r: float = _joint_radius(model40.find_child(str(names[0]), true, false) as MeshInstance3D)
+			var b_r: float = _joint_radius(model40.find_child(str(names[1]), true, false) as MeshInstance3D)
+			if absf(a_r - b_r) > 0.0005:
+				sym_bad40.append(str(names[0]))
+	_check(sym_bad40.is_empty(), "left and right joints are mirror twins %s" % str(sym_bad40))
+	var knee_count40: int = 0
+	for k40 in model40.find_children("KneeCap", "MeshInstance3D", true, false):
+		var kk: MeshInstance3D = k40
+		if absf(_joint_radius(kk) - knee_r40) < 0.0005:
+			knee_count40 += 1
+	_check(knee_count40 == 2, "both knees carry the same sealed ball (%d)" % knee_count40)
+	# ---- перекат стопы: пальцы гасят качение, а не уезжают вместе с носком
+	var anim40 = c38.player.animator
+	var leg_a: Node3D = rig40["leg_l"]
+	var shin_a: Node3D = rig40["shin_l"]
+	var foot_a: Node3D = rig40["foot_l"]
+	var toes_a: Node3D = rig40["toes_l"]
+	anim40._pose_leg(leg_a, shin_a, foot_a, toes_a, TAU * 0.50, 0.30, 1.0, 1.0, 1.0, 0.0)
+	var push_foot: float = foot_a.rotation.x
+	var push_toes: float = toes_a.rotation.x
+	_check(push_foot > 0.15 and push_toes < -0.05,
+		"at push-off the foot rolls onto the toes and the toes fold back (%.2f / %.2f rad)" %
+		[push_foot, push_toes])
+	_check(absf(-push_toes / maxf(push_foot, 0.001) - 0.55) < 0.02,
+		"the fold is exactly the counter-roll of the ankle (%.2f)" % (-push_toes / push_foot))
+	anim40._pose_leg(leg_a, shin_a, foot_a, toes_a, TAU * 0.78, 0.30, 1.0, 1.0, 1.0, 0.0)
+	_check(foot_a.rotation.x < -0.10 and toes_a.rotation.x > 0.05,
+		"in the swing the toes hang the other way (%.2f / %.2f rad)" %
+		[foot_a.rotation.x, toes_a.rotation.x])
+	# на песке стопа не проваливается: носок остаётся выше подошвы пятки
+	var tip_y := 0.0
+	var heel_y := 0.0
+	for t40 in toes_a.get_children():
+		var tmi: MeshInstance3D = t40
+		if tmi is MeshInstance3D and tmi.mesh is SphereMesh:
+			tip_y = minf(tip_y, tmi.global_position.y)
+	if heel40 != null:
+		heel_y = heel40.global_position.y
+	_check(heel40 == null or tip_y >= heel_y - 0.04,
+		"the toe tips stay level with the heel, not under the sand (%.3f / %.3f)" % [tip_y, heel_y])
+	c38.player._set_state("idle")
+	print("round 40: knee ball %.3f m, elbow %.3f, wrist %.3f, ankle %.3f, fingers %d" %
+		[knee_r40, elbow_r40, wrist_r40, ankle_r40, fingers40.size()])
+
 	# --- report
 	print("=== checks: ", checks, " failures: ", failures.size(), " ===")
 	if failures.is_empty():
@@ -4658,3 +4794,27 @@ func _missing_methods(script: Script, names: Array) -> Array:
 		if not have.has(str(raw)):
 			miss.append(str(raw))
 	return miss
+
+
+## Round 40: наибольший радиус конечностi в сечении [y0..y1] её собственной
+## системы координат — так проверяется, что шарнир не уже торца, который он
+## обязан прятать на изгибе.
+func _limb_radius_near(mi: MeshInstance3D, y0: float, y1: float) -> float:
+	var best := 0.0
+	if mi == null or mi.mesh == null or mi.mesh.get_surface_count() == 0:
+		return best
+	var arrays: Array = mi.mesh.surface_get_arrays(0)
+	if arrays.size() == 0 or arrays[Mesh.ARRAY_VERTEX] == null:
+		return best
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	for v in verts:
+		if v.y >= y0 and v.y <= y1:
+			best = maxf(best, sqrt(v.x * v.x + v.z * v.z))
+	return best
+
+
+## Round 40: радиус шарнирного шара с учётом его собственного масштаба.
+func _joint_radius(mi: MeshInstance3D) -> float:
+	if mi == null or not (mi.mesh is SphereMesh):
+		return 0.0
+	return (mi.mesh as SphereMesh).radius * absf(mi.scale.x)

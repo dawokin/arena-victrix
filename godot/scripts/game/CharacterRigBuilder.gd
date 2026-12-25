@@ -150,6 +150,21 @@ const SHOULDER_Y := 0.32     # shoulder pivot above the waist
 const SHOULDER_X := 0.24     # half shoulder span
 const UPPER_ARM := 0.30
 const FOREARM := 0.30
+## Round 40 — «скелет»: шарниры. Каждый шарнир — шар, и его радиус выводится из
+## ТОЛЩИНЫ КОНЕЧНОСТИ, а не подбирается на глаз: шар обязан быть шире самого
+## толстого конца соседних сегментов, иначе на сильном изгибе (локоть 128°,
+## колено 65°) между капсулой и шаром открывается щель, через которую с
+## верхней камеры видно песок. `JOINT_SEAL` — запас «на глаз» в 6 %.
+const JOINT_SEAL := 1.06
+const HIP_R := 0.104         # бедро у таза
+const KNEE_R := 0.086        # бедро над коленом (низ шире — шар растёт)
+const ELBOW_R := 0.074       # предплечье у локтя
+const SHOULDER_R := 0.086    # плечо под дельтой
+const WRIST_R := 0.058       # предплечье у кисти
+const ANKLE_R := 0.058       # голень у стопы
+const WRIST_Y := 0.30        # кисть: свой шарнир, а не продолжение предплечья
+const TOE_Y := 0.036         # плюсна: ось сгиба пальцев над подошвой
+const TOE_Z := 0.108
 const HEAD_Y := 0.56         # head centre above the waist
 const SHOULDER_SPAN := 0.70  # widest point across the deltoids
 const WAIST_SPAN := 0.44     # 1.55 : 1, heroic V torso
@@ -253,6 +268,21 @@ static func _joint(r: float, color: Color, pos: Vector3, parent: Node3D) -> Mesh
 	## Anatomical joint ball: keeps the capsules connected at every angle.
 	var mi := _sphere(r, color, pos, parent)
 	mi.name = "Joint"
+	return mi
+
+
+## Round 40: радиус шарнира от толщины конечности. Считается один раз и в одном
+## месте, поэтому «шар уже капсулы» больше не может появиться случайно.
+static func seal_radius(limb_r: float) -> float:
+	return limb_r * JOINT_SEAL
+
+
+## Шарнир с уплощением по оси конечности: колено и локоть чуть сплющены сверху,
+## поэтому читаются суставом, а не бильярдным шаром, вклеенным в ногу.
+static func _joint_flat(limb_r: float, color: Color, pos: Vector3, parent: Node3D,
+		flat: float = 0.92) -> MeshInstance3D:
+	var mi := _joint(seal_radius(limb_r), color, pos, parent)
+	mi.scale = Vector3(1.0, flat, 1.0)
 	return mi
 
 
@@ -794,8 +824,8 @@ static func build(cfg: Dictionary) -> Dictionary:
 	torso.add_child(left_arm)
 
 	# deltoid ball under the pauldron plate: no shoulder gap at any rotation
-	var delt_r := _joint(0.108, skin, Vector3(-0.02, 0.005, 0), right_arm)
-	var delt_l := _joint(0.108, skin, Vector3(0.02, 0.005, 0), left_arm)
+	var delt_r := _joint(maxf(0.108, seal_radius(SHOULDER_R)), skin, Vector3(-0.02, 0.005, 0), right_arm)
+	var delt_l := _joint(maxf(0.108, seal_radius(SHOULDER_R)), skin, Vector3(0.02, 0.005, 0), left_arm)
 	delt_r.scale = Vector3(1.0, 0.95, 1.0)
 	delt_l.scale = Vector3(1.0, 0.95, 1.0)
 	# The plate hugs the deltoid ball (radius 0.108 at +0.005): a 0.125 cap
@@ -832,7 +862,7 @@ static func build(cfg: Dictionary) -> Dictionary:
 	sleeve_l.name = "SleeveL"
 
 	var arm_meta := [
-		[0.086, 0.000], [0.090, -0.090], [0.080, -0.220], [0.072, -0.300],
+		[SHOULDER_R, 0.000], [0.090, -0.090], [0.080, -0.220], [0.072, -0.300],
 	]
 	_limb(right_arm, arm_meta, 12, skin).name = "UpperArmR"
 	_limb(left_arm, arm_meta, 12, skin).name = "UpperArmL"
@@ -851,46 +881,79 @@ static func build(cfg: Dictionary) -> Dictionary:
 	right_fore.name = "RightForearm"
 	right_fore.position = Vector3(0, -UPPER_ARM, 0)
 	right_arm.add_child(right_fore)
-	var elbow_r := _joint(0.072, skin.darkened(0.04), Vector3.ZERO, right_fore)
+	var elbow_r := _joint_flat(ELBOW_R, skin.darkened(0.04), Vector3.ZERO, right_fore)
 	elbow_r.name = "ElbowCapR"
 	var fore_meta := [
-		[0.074, 0.000], [0.078, -0.075], [0.066, -0.190], [0.058, -0.280],
+		[ELBOW_R, 0.000], [0.078, -0.075], [0.066, -0.190], [WRIST_R, -WRIST_Y],
 	]
 	_limb(right_fore, fore_meta, 12, skin).name = "ForearmR"
 	_cylinder(0.080, 0.15, LEATHER, Vector3(0, -0.200, 0), right_fore)
 	_ring(0.084, 0.011, BRONZE_DARK, Vector3(0, -0.130, 0), right_fore, 0.6).name = "BracerTopR"
-	_ring(0.082, 0.011, BRONZE_DARK, Vector3(0, -0.268, 0), right_fore, 0.6).name = "BracerCuffR"
+	_ring(0.072, 0.011, BRONZE_DARK, Vector3(0, -0.276, 0), right_fore, 0.6).name = "BracerCuffR"
 
 	var left_fore := Node3D.new()
 	left_fore.name = "LeftForearm"
 	left_fore.position = Vector3(0, -UPPER_ARM, 0)
 	left_arm.add_child(left_fore)
-	var elbow_l := _joint(0.072, skin.darkened(0.04), Vector3.ZERO, left_fore)
+	var elbow_l := _joint_flat(ELBOW_R, skin.darkened(0.04), Vector3.ZERO, left_fore)
 	elbow_l.name = "ElbowCapL"
 	_limb(left_fore, fore_meta, 12, skin).name = "ForearmL"
 	_cylinder(0.080, 0.15, LEATHER, Vector3(0, -0.200, 0), left_fore)
 	_ring(0.084, 0.011, BRONZE_DARK, Vector3(0, -0.130, 0), left_fore, 0.6).name = "BracerTopL"
-	_ring(0.082, 0.011, BRONZE_DARK, Vector3(0, -0.268, 0), left_fore, 0.6).name = "BracerCuffL"
+	_ring(0.072, 0.011, BRONZE_DARK, Vector3(0, -0.276, 0), left_fore, 0.6).name = "BracerCuffL"
 
-	var hand_r := _box(Vector3(0.10, 0.115, 0.125), skin.darkened(0.05), Vector3(0, -0.325, 0.01), right_fore)
+	# Round 40 — кисть на своём шарнире. Раньше кулак был приварен к предплечью:
+	# запястье не могло ни довернуться, ни «просесть» под весом клинка. Теперь
+	# в конце предплечья стоит `RightWrist`/`LeftWrist`, и всё содержимое кисти
+	# живёт в его системе координат (смещения пересчитаны на WRIST_Y).
+	var wrist_r := Node3D.new()
+	wrist_r.name = "RightWrist"
+	wrist_r.position = Vector3(0, -WRIST_Y, 0)
+	right_fore.add_child(wrist_r)
+	_joint(seal_radius(WRIST_R), skin.darkened(0.06), Vector3.ZERO, wrist_r).name = "WristBallR"
+	var wrist_l := Node3D.new()
+	wrist_l.name = "LeftWrist"
+	wrist_l.position = Vector3(0, -WRIST_Y, 0)
+	left_fore.add_child(wrist_l)
+	_joint(seal_radius(WRIST_R), skin.darkened(0.06), Vector3.ZERO, wrist_l).name = "WristBallL"
+
+	var hand_r := _box(Vector3(0.10, 0.115, 0.125), skin.darkened(0.05),
+		Vector3(0, -0.025, 0.01), wrist_r)
 	hand_r.name = "RightHand"
-	var hand_l := _box(Vector3(0.10, 0.115, 0.125), skin.darkened(0.05), Vector3(0, -0.325, 0.01), left_fore)
+	var hand_l := _box(Vector3(0.10, 0.115, 0.125), skin.darkened(0.05),
+		Vector3(0, -0.025, 0.01), wrist_l)
 	hand_l.name = "LeftHand"
 
-	# thumbs and knuckles: a fist reads as a hand instead of a brick
+	# Кулак: ладонь, четыре пальца в два сгиба и большой палец поверх хвата.
+	# Один блок-«кирпич» читался кирпичом; пальцы дают силуэт сжатой кисти с
+	# любой стороны, а на оружии они обхватывают рукоять.
 	var hand_i := 0
 	while hand_i < 2:
-		var fore: Node3D = right_fore if hand_i == 0 else left_fore
+		var wrist: Node3D = wrist_r if hand_i == 0 else wrist_l
 		var side_h: float = 1.0 if hand_i == 0 else -1.0
-		var thumb := _box(Vector3(0.042, 0.056, 0.052), skin.darkened(0.08),
-			Vector3(0.038 * side_h, -0.352, 0.058), fore)
-		thumb.rotation_degrees = Vector3(28, 0, -18 * side_h)
+		var thumb := _box(Vector3(0.042, 0.058, 0.052), skin.darkened(0.08),
+			Vector3(0.040 * side_h, -0.048, 0.056), wrist)
+		thumb.rotation_degrees = Vector3(24, 0, -18 * side_h)
 		thumb.name = "Thumb" + ("R" if hand_i == 0 else "L")
 		var knuckle := _box(Vector3(0.098, 0.030, 0.030), skin.lightened(0.04),
-			Vector3(0, -0.283, 0.048), fore)
+			Vector3(0, 0.017, 0.048), wrist)
 		knuckle.name = "Knuckles" + ("R" if hand_i == 0 else "L")
-		var wrist := _ring(0.070, 0.011, BRONZE_DARK, Vector3(0, -0.268, 0.01), fore, 0.55)
-		wrist.name = "WristBand" + ("R" if hand_i == 0 else "L")
+		var band := _ring(0.070, 0.011, BRONZE_DARK, Vector3(0, 0.032, 0.01), wrist, 0.55)
+		band.name = "WristBand" + ("R" if hand_i == 0 else "L")
+		var f_i := 0
+		while f_i < 4:
+			var fx: float = (float(f_i) - 1.5) * 0.026
+			# first phalanx: down over the palm, canted a little towards the thumb
+			var p1 := _box(Vector3(0.023, 0.052, 0.030), skin.darkened(0.04),
+				Vector3(fx, -0.082, 0.040), wrist)
+			p1.rotation_degrees = Vector3(-16.0, 0.0, 0.0)
+			p1.name = "Finger%s%da" % ["R" if hand_i == 0 else "L", f_i]
+			# second phalanx curls back under the grip
+			var p2 := _box(Vector3(0.022, 0.044, 0.028), skin.darkened(0.10),
+				Vector3(fx, -0.104, 0.020), wrist)
+			p2.rotation_degrees = Vector3(-58.0, 0.0, 0.0)
+			p2.name = "Finger%s%db" % ["R" if hand_i == 0 else "L", f_i]
+			f_i += 1
 		hand_i += 1
 
 	# ================================================================ head
@@ -1028,6 +1091,10 @@ static func build(cfg: Dictionary) -> Dictionary:
 		"LeftForearm": left_fore,
 		"hand_r": hand_r,
 		"hand_l": hand_l,
+		"wrist_r": wrist_r,
+		"wrist_l": wrist_l,
+		"toes_l": leg_l.get_node_or_null("LeftShin/LeftFoot/Toes"),
+		"toes_r": leg_r.get_node_or_null("RightShin/RightFoot/Toes"),
 		"cape": cape,
 		"cape_segs": cape_segs,
 		"crest_segs": head.get_meta("crest_segs", []),
@@ -1100,20 +1167,20 @@ static func _build_leg(node_name: String, side: float, hips: Node3D, skin: Color
 	leg.position = Vector3(STANCE_FOOT_X * side, -0.02, 0)
 	hips.add_child(leg)
 	# hip ball, tapered thigh, knee ball inside the shin pivot
-	_joint(0.100, skin.darkened(0.05), Vector3(0, 0.0, 0), leg)
-	_limb(leg, [[0.104, 0.000], [0.112, -0.080], [0.098, -0.280], [0.086, -0.410]],
+	_joint_flat(HIP_R, skin.darkened(0.05), Vector3(0, 0.0, 0), leg, 0.96).name = "HipBall"
+	_limb(leg, [[HIP_R, 0.000], [0.113, -0.080], [0.099, -0.280], [KNEE_R, -0.410]],
 		12, skin).name = "Thigh"
 	var shin := Node3D.new()
 	shin.name = "LeftShin" if side > 0.0 else "RightShin"
 	shin.position = Vector3(0, -THIGH, 0)
 	leg.add_child(shin)
-	var knee := _joint(0.082, skin.darkened(0.02), Vector3.ZERO, shin)
+	var knee := _joint_flat(KNEE_R, skin.darkened(0.02), Vector3.ZERO, shin)
 	knee.name = "KneeCap"
 	# bronze knee guard (patella) over the joint
-	var patella := _sphere(0.070, BRONZE_DARK, Vector3(0, 0.005, 0.052), shin, 0.55)
+	var patella := _sphere(0.079, BRONZE_DARK, Vector3(0, 0.005, 0.056), shin, 0.55)
 	patella.scale = Vector3(1.05, 0.95, 0.55)
 	patella.name = "Patella"
-	_limb(shin, [[0.084, 0.000], [0.088, -0.070], [0.070, -0.250], [0.058, -0.380]],
+	_limb(shin, [[0.084, 0.000], [0.089, -0.070], [0.071, -0.250], [ANKLE_R, -FOOT_Y]],
 		12, skin.darkened(0.03)).name = "Shin"
 	# greave: bronze on the shin, reads as a hard highlight from above
 	var greave_col: Color = Color("b9a06a").lerp(tunic, 0.35)
@@ -1138,6 +1205,15 @@ static func _build_leg(node_name: String, side: float, hips: Node3D, skin: Color
 	ankle.name = "LeftFoot" if side > 0.0 else "RightFoot"
 	ankle.position = Vector3(0, -FOOT_Y, 0)
 	shin.add_child(ankle)
+	# Round 40: шарнир стопы и скруглённая пятка. Голень заканчивается на оси
+	# переката, и без шара на подъёме пятки в стыке открывалась щель; плоский
+	# торец подошвы при перекате втыкался углом в песок — теперь угол круглый.
+	_joint(seal_radius(ANKLE_R), skin.darkened(0.06), Vector3.ZERO, ankle).name = "AnkleBall"
+	# пятка: круглый задний угол подошвы. Низ шара — ровно на уровне подошвы
+	# (−0.077 против −0.080), поэтому в песок она не проваливается
+	var heel := _sphere(0.045, LEATHER, Vector3(0, -0.045, -0.052), ankle)
+	heel.scale = Vector3(1.32, 0.72, 1.25)
+	heel.name = "Heel"
 	# foot: leather sole, three straps, three toes (all in the ankle's own frame)
 	var foot := _box(Vector3(0.145, 0.08, 0.27), LEATHER, Vector3(0, -0.44 + FOOT_Y, 0.055), ankle)
 	foot.name = "Foot"
@@ -1148,13 +1224,24 @@ static func _build_leg(node_name: String, side: float, hips: Node3D, skin: Color
 			Vector3(0, -0.404 + FOOT_Y, sz), ankle, 0.3)
 		strap_mi.name = "SandalStrap" + str(strap_i)
 		strap_i += 1
+	# Round 40: пальцы живут на своей оси — у плюсны. Пока стопа «катится»,
+	# пальцы гасят перекат и остаются на песке, а не уезжают вместе с носком.
+	var toes := Node3D.new()
+	toes.name = "Toes"
+	toes.position = Vector3(0, -TOE_Y, TOE_Z)
+	ankle.add_child(toes)
 	var toe_i := 0
 	while toe_i < 3:
 		var tx2: float = (float(toe_i) - 1.0) * 0.042
-		var toe := _sphere(0.026, skin.darkened(0.06), Vector3(tx2, -0.468 + FOOT_Y, 0.182), ankle)
+		# низ пальцев — на уровне подошвы (−0.080), а не под ней
+		var toe := _sphere(0.026, skin.darkened(0.06), Vector3(tx2, -0.024, 0.074), toes)
 		toe.scale = Vector3(1.0, 0.78, 1.30)
 		toe.name = "Toe" + str(toe_i)
 		toe_i += 1
+	# ремешок по пальцам: тёмная полоса поверх плюсны читается как сандалий
+	var toe_strap := _box(Vector3(0.128, 0.018, 0.030), LEATHER.lightened(0.20),
+		Vector3(0, -0.006, 0.020), toes, 0.3)
+	toe_strap.name = "ToeStrap"
 	return leg
 
 
