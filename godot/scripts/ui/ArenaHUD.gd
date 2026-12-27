@@ -38,6 +38,13 @@ var banner_label: Label
 var hint_label: Label
 var flash: ColorRect
 var end_label: Label
+## Round 42 — панель учебного полигона: шаг, подсказка и подсвеченные клавиши.
+var tutorial_box: PanelContainer
+var tutorial_kicker: Label
+var tutorial_title: Label
+var tutorial_hint: Label
+var tutorial_keys: HBoxContainer
+var tutorial_progress: Label
 var banner_t: float = 0.0
 var contract_ref: Dictionary = {}
 
@@ -52,6 +59,7 @@ func _ready() -> void:
 	_build_vignette()
 	_build_layout()
 	_build_banner()
+	_build_tutorial()
 	_setup_contract()
 
 
@@ -384,6 +392,92 @@ func _build_banner() -> void:
 	root.add_child(end_label)
 
 
+## Round 42 — верхняя по центру карточка шага: «ШАГ 3 ИЗ 7», название
+## механики, одна короткая строка подсказки и клавиши, которые нужно нажать.
+## Клавиша подсвечивается золотом — это и есть «подсказка с подсветкой».
+func _build_tutorial() -> void:
+	tutorial_box = Ui.panel(12)
+	tutorial_box.name = "TutorialHint"
+	tutorial_box.anchor_left = 0.5
+	tutorial_box.anchor_right = 0.5
+	tutorial_box.anchor_top = 0.012
+	tutorial_box.anchor_bottom = 0.012
+	tutorial_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	tutorial_box.grow_vertical = Control.GROW_DIRECTION_BOTH
+	tutorial_box.custom_minimum_size = Vector2(600, 0)
+	tutorial_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(tutorial_box)
+	var v = Ui.vbox(6)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tutorial_box.add_child(v)
+	var row = Ui.hbox(10)
+	tutorial_kicker = Ui.kicker(Loc.t("tutorial.kicker"))
+	row.add_child(tutorial_kicker)
+	row.add_child(Ui.stretch(true, false))
+	tutorial_progress = Ui.label("1 / 7", 12, Ui.GOLD)
+	if Ui.font_bold() != null:
+		tutorial_progress.add_theme_font_override("font", Ui.font_bold())
+	row.add_child(tutorial_progress)
+	v.add_child(row)
+	v.add_child(Ui.accent_strip(Ui.GOLD))
+	tutorial_title = Ui.label("", 20, Ui.GOLD)
+	if Ui.font_bold() != null:
+		tutorial_title.add_theme_font_override("font", Ui.font_bold())
+	v.add_child(tutorial_title)
+	tutorial_hint = Ui.wrapped("", 14, Ui.TEXT)
+	tutorial_hint.custom_minimum_size = Vector2(560, 0)
+	v.add_child(tutorial_hint)
+	tutorial_keys = Ui.hbox(6)
+	tutorial_keys.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(tutorial_keys)
+	tutorial_box.visible = false
+
+
+## Показать шаг. `keys` — клавиши механики, `progress` — «2 / 3» внутри шага.
+func tutorial_show(index: int, total: int, title: String, hint: String,
+		keys: Array, progress: String) -> void:
+	if tutorial_box == null:
+		return
+	tutorial_box.visible = true
+	if tutorial_kicker != null:
+		tutorial_kicker.text = Loc.tf("tutorial.kicker", [index, total]).to_upper()
+	if tutorial_title != null:
+		tutorial_title.text = title.to_upper()
+	if tutorial_hint != null:
+		tutorial_hint.text = hint
+	if tutorial_progress != null:
+		tutorial_progress.text = str(progress)
+	if tutorial_keys != null:
+		for child in tutorial_keys.get_children():
+			tutorial_keys.remove_child(child)
+			child.queue_free()
+		for k in keys:
+			tutorial_keys.add_child(_key_chip(str(k)))
+
+
+func tutorial_hide() -> void:
+	if tutorial_box != null:
+		tutorial_box.visible = false
+
+
+## Клавиша-плашка: тёмная подложка, золотая кромка, жирный золотой символ.
+func _key_chip(key: String) -> Control:
+	var p = PanelContainer.new()
+	p.name = "Key_" + key
+	var st := Ui.sb(Color("241a11"), Ui.GOLD, 2, 5)
+	st.content_margin_left = 9
+	st.content_margin_right = 9
+	st.content_margin_top = 3
+	st.content_margin_bottom = 3
+	p.add_theme_stylebox_override("panel", st)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l = Ui.label(key, 13, Ui.GOLD)
+	if Ui.font_bold() != null:
+		l.add_theme_font_override("font", Ui.font_bold())
+	p.add_child(l)
+	return p
+
+
 func _setup_contract() -> void:
 	contract_ref = {}
 
@@ -426,7 +520,12 @@ func _process(delta: float) -> void:
 		if str(director.state) == "prep":
 			status_label.text = Loc.tf("hud.next_wave", [snappedf(director.time_to_next(), 0.1)])
 		elif bool(run.training):
-			status_label.text = Loc.tf("training.goal", [])
+			# Round 42: счётчик «12 убийств» заменён живым прогрессом шагов
+			var tut = arena.tutorial
+			if tut != null:
+				status_label.text = Loc.tf("tutorial.progress", [tut.index + 1, tut.total()])
+			else:
+				status_label.text = Loc.t("tutorial.title")
 		else:
 			status_label.text = Loc.tf("hud.wave_in_progress", [director.remaining()])
 			status_label.text += "\n" + Loc.tf("hud.conquest", [mini(int(run.wave), int(run.loc["goal_wave"])), int(run.loc["goal_wave"])])
@@ -653,21 +752,8 @@ func _slot_tip(key: String, title: String, ability_id: String,
 	return tip
 
 
+## Round 42 — в обучении нижней строки больше нет: подсказки ведёт режиссёр
+## шагов (`TutorialDirector` → `tutorial_show`), и он же знает, что уже сделано.
+## Счётчик «убей 12 врагов» из обучения удалён целиком.
 func _update_hints(run) -> void:
-	if not bool(run.training):
-		hint_label.modulate = Color(1, 1, 1, 0)
-		return
-	var kills = int(run.kills)
-	var text = ""
-	if kills < 3:
-		text = Loc.t("hint.training.attack")
-	elif kills < 5:
-		text = Loc.t("hint.training.block")
-	elif kills < 7:
-		text = Loc.t("hint.training.bash")
-	elif kills < 9:
-		text = Loc.t("hint.training.dash")
-	else:
-		text = Loc.t("hint.training.berserk")
-	hint_label.text = text + "\n" + Loc.tf("training.goal", [])
-	hint_label.modulate = Color(1, 1, 1, 0.9)
+	hint_label.modulate = Color(1, 1, 1, 0)

@@ -7,6 +7,7 @@ const EnemyScript = preload("res://scripts/game/Enemy.gd")
 const ProjectileScript = preload("res://scripts/game/Projectile.gd")
 const PickupScript = preload("res://scripts/game/Pickup.gd")
 const WaveDirectorScript = preload("res://scripts/game/WaveDirector.gd")
+const TutorialDirectorScript = preload("res://scripts/game/TutorialDirector.gd")
 const ArenaBuilder = preload("res://scripts/game/ArenaBuilder.gd")
 const FxScript = preload("res://scripts/game/Fx.gd")
 const InkScript = preload("res://scripts/game/InkOutline.gd")
@@ -114,6 +115,8 @@ var death_timer: float = 0.0
 var elapsed: float = 0.0
 var mouse_point: Vector3 = Vector3.ZERO
 var training_mode: bool = false
+## Round 42 — режиссёр учебного полигона (только при `run.training`).
+var tutorial = null
 var buff_t: float = 0.0
 var buff_dmg: float = 1.0
 var buff_as: float = 1.0
@@ -156,9 +159,20 @@ func _ready() -> void:
 	hud = HudScript.new()
 	hud.arena = self
 	add_child(hud)
+	# Round 42 — обучение: семь шагов вместо волн. Режиссёр создаётся после HUD
+	# (ему нужна панель подсказок) и до `director.begin()`, чтобы первый шаг
+	# успел показать подсказку в том же кадре.
+	if training_mode:
+		tutorial = TutorialDirectorScript.new()
+		tutorial.name = "Tutorial"
+		tutorial.arena = self
+		tutorial.hud = hud
+		add_child(tutorial)
 	# волны ведёт только хост: гость получает врагов спавнером
 	if not NetworkManager.coop_active() or NetworkManager.is_host():
 		director.begin()
+	if tutorial != null:
+		tutorial.begin()
 	# force: прошлый забег мог закончиться на BOSS, и «боевая» тема без force
 	# просто не встала бы — арена осталась бы с чужой музыкой (или без неё).
 	Music.play_state("COMBAT", {"loc": str(run.loc_id), "force": true})
@@ -1162,11 +1176,36 @@ func on_wave_cleared(cleared: int) -> void:
 		finish_run(true)
 
 
-func on_training_complete() -> void:
+## Round 42 — единственный канал событий полигона. Боевой код игрока и врага
+## зовёт его, не зная, идёт ли обучение: без режиссёра вызов ничего не делает.
+func tutorial_notify(kind: String, info: Dictionary = {}) -> void:
+	if tutorial != null and is_instance_valid(tutorial):
+		tutorial.notify(kind, info)
+
+
+## Финал полигона: баннер, короткая пауза и возврат в лудус (без экрана
+## результатов — в обучении нечего записывать в летопись).
+func finish_tutorial() -> void:
 	if ended:
 		return
-	banner(Loc.t("training.done"))
-	finish_run(false)
+	ended = true
+	input_locked = true
+	if hud != null:
+		hud.banner(Loc.t("tutorial.done.title"))
+	SFXManager.play_ui("ui_economy", -2.0, 1.1)
+	var timer = get_tree().create_timer(2.0)
+	timer.timeout.connect(_back_to_ludus)
+
+
+func _back_to_ludus() -> void:
+	if not is_inside_tree():
+		return
+	App.show_lobby()
+
+
+## Легаси-вход обучения: теперь ведёт в финал полигона (возврат в лудус).
+func on_training_complete() -> void:
+	finish_tutorial()
 
 
 func finish_run(conquered: bool) -> void:

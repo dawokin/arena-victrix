@@ -85,7 +85,7 @@ func is_busy() -> bool:
 
 
 func accepts_parry() -> bool:
-	if attack == null:
+	if attack == null or not _caster_alive():
 		return false
 	if state != State.WINDUP and state != State.LOCKED_ON and state != State.ACTIVE:
 		return false
@@ -97,6 +97,10 @@ func accepts_parry() -> bool:
 ## Starts a new attack. Returns false when a token is unavailable or busy.
 func begin(data: AttackData) -> bool:
 	if data == null or is_busy():
+		return false
+	# Round 42 — у мёртвого носителя не бывает замаха. Проверка стоит ДО токена,
+	# иначе труп держал бы слот атаки до конца волны.
+	if not _caster_alive():
 		return false
 	if tokens != null and not tokens.request_token(caster):
 		return false
@@ -117,6 +121,8 @@ func begin(data: AttackData) -> bool:
 
 ## Interrupt: parry landed. Only legal inside the parry window of a parryable move.
 func parry() -> bool:
+	if not _caster_alive():
+		return false
 	if not accepts_parry():
 		return false
 	var data: AttackData = attack
@@ -146,6 +152,34 @@ func _enter_staggered() -> void:
 	set_process(false)
 
 
+## Round 42 — жёсткое выключение на смерти носителя. В отличие от `cancel()`
+## гасит и `set_process`, и сам слот атаки, и наземный индикатор, поэтому
+## отложенный удар не может доехать до игрока уже после смерти врага.
+func shutdown() -> void:
+	state = State.IDLE
+	elapsed = 0.0
+	attack = null
+	_locked_emitted = false
+	_executed_emitted = false
+	if telegraph != null:
+		telegraph.hide_zone()
+	if glint != null:
+		glint.visible = false
+	_release_token()
+	_caster_lock(false)
+	set_process(false)
+
+
+## Round 42 — жив ли носитель. Через `combat_active()`, чтобы мёртвый (или
+## добитый в нуль) враг не мог ни начать удар, ни отдать парирование.
+func _caster_alive() -> bool:
+	if caster == null or not is_instance_valid(caster):
+		return false
+	if caster.has_method("combat_active"):
+		return bool(caster.combat_active())
+	return true
+
+
 func cancel() -> void:
 	if state == State.IDLE:
 		return
@@ -163,6 +197,11 @@ func cancel() -> void:
 # -------------------------------------------------------------------- tick
 
 func _process(delta: float) -> void:
+	# Round 42 — каждый кадр телеграфа начинается с вопроса «а носитель жив?».
+	# Это и есть тот единственный рубеж, из-за которого раньше труп бил.
+	if not _caster_alive():
+		shutdown()
+		return
 	if attack == null:
 		set_process(false)
 		return
@@ -199,6 +238,9 @@ func _process(delta: float) -> void:
 
 
 func _go_active() -> void:
+	if not _caster_alive():
+		shutdown()
+		return
 	state = State.ACTIVE
 	if not _executed_emitted:
 		_executed_emitted = true

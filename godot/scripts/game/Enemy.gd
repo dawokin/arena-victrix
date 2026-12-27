@@ -23,6 +23,9 @@ var home: Vector3 = Vector3.ZERO
 var preferred_range: float = 2.0
 var block_skill: float = 0.0
 var _spawn_t: float = 0.0
+## Round 42 — учебный полигон: враг обязан бить ЗЕЛЁНЫМ ударом, чтобы шаг
+## «блок и парирование» можно было пройти по-честному, а не по удаче.
+var force_parryable: bool = false
 ## Round 20: the Glory Strike marker — a pulsing gold/crimson diamond over any
 ## foe that is broken enough to be executed.
 var exec_marker: MeshInstance3D = null
@@ -112,9 +115,28 @@ func _side_colors(arch: Dictionary, side: String) -> Array:
 
 
 func _is_parryable() -> bool:
+	# Round 42: мёртвый враг не бывает «зелёным» — иначе клинок трупа ещё
+	# полсекунды зовёт игрока в парирование, которого уже нет
+	if not combat_active():
+		return false
 	if telegraph != null and telegraph.attack != null:
 		return telegraph.attack.is_parryable()
 	return parryable
+
+
+## Round 42 — что враг гасит на смерти: телеграф (вместе с слотом атаки и
+## наземным индикатором), маркер казни, «залипание» направления и таймеры.
+func _on_dead_combat_shutdown() -> void:
+	target = null
+	block_timer = 0.0
+	telegraph_locked = false
+	ai_t = 0.0
+	if telegraph != null:
+		telegraph.shutdown()
+	if exec_marker != null:
+		exec_marker.visible = false
+	if heat != null:
+		heat.add_heat(-heat.current_heat)
 
 
 ## Round 30 — the enemy's head follows whoever he is about to kill. The body
@@ -139,6 +161,9 @@ func anim_micro_look() -> bool:
 
 
 func _think(delta: float) -> void:
+	if not combat_active():
+		desired_vel = Vector3.ZERO
+		return
 	_update_exec_marker(delta)
 	if _spawn_t > 0.0:
 		_spawn_t = maxf(0.0, _spawn_t - delta)
@@ -254,7 +279,10 @@ func _build_exec_marker() -> void:
 
 
 func begin_attack() -> void:
-	parryable = randf() < 0.52
+	# Round 42 — мёртвый не начинает удар, даже если таймер успел дозреть
+	if not combat_active():
+		return
+	parryable = force_parryable or randf() < 0.52
 	blocking = false
 	if telegraph != null:
 		var data: AttackData = AttackPresets.for_enemy(parryable, attack_windup, damage, is_boss)
@@ -285,6 +313,12 @@ func _setup_combat_components() -> void:
 # ---- hooks the telegraph component calls back into
 
 func execute_telegraph_attack() -> void:
+	# Round 42 — последний рубеж: удар телеграфа не выполняется, если тело уже
+	# мертво, даже когда компонент успел дойти до ACTIVE в том же кадре
+	if not combat_active():
+		if telegraph != null:
+			telegraph.shutdown()
+		return
 	if not ranged:
 		SFXManager.weapon_swing_at(weapon_kind, position, -9.0 if is_boss else -10.0, 1.0, 3 if is_boss else 0)
 	_on_strike()
@@ -322,7 +356,10 @@ func current_attack() -> AttackData:
 
 ## «Пироман Колизея»: an enemy who burns to death in a brazier bursts into
 ## sparks and sets his own line alight before the body even hits the sand.
-func die() -> void:
+func die(hit_dir: Vector3 = Vector3.ZERO, hit_force: float = 0.0) -> void:
+	# Round 42: `alive` здесь — единственный критерий. hp к этому моменту уже
+	# ноль (так приходит удар), и проверять `combat_active()` было бы ошибкой:
+	# «Пироман Колизея» взрывается ровно один раз, пока тело ещё числится живым.
 	if alive and str(faction) == "enemy" and not is_ally and last_hit_brazier \
 			and arena != null and Save.has_talent("brazier_explosion"):
 		var def: Dictionary = Talents.get_talent("brazier_explosion")
@@ -335,10 +372,14 @@ func die() -> void:
 		arena.fx_tag(position + Vector3(0.0, 2.8, 0.0), Loc.t("talents.proc.pyromancer"), Color("ff9a4d"))
 		if caught > 0:
 			arena.fx_ring(position, radius_v, Color("ff7a2a"))
-	super.die()
+	super.die(hit_dir, hit_force)
 
 
 func _on_strike() -> void:
+	# Round 42 — «мёртвый не бьёт». Удар, доехавший после смерти, не наносит
+	# урона и не запускает ни проекции, ни звук.
+	if not combat_active():
+		return
 	if arena == null:
 		return
 	if target == null or not is_instance_valid(target):
@@ -351,6 +392,10 @@ func _on_strike() -> void:
 		SFXManager.play_at("hit_pierce", position + Vector3(0, 1.3, 0), -6.0, 1.06)
 		return
 	if in_arc(target, attack_arc, attack_range):
+		# Round 42 — промах по неуязвимому (рывок) засчитывается полигону как
+		# уклонение: шаг «уйди от красного телеграфа» проверяет факт промаха
+		if arena != null and float(target.get("invuln_t")) > 0.0:
+			arena.tutorial_notify("dodge", {"enemy": self, "kind": attack_kind_name()})
 		var knock = 3.0 if not is_boss else 7.0
 		target.take_damage(dmg, position, self, {"knock": knock, "stun": 0.15 if not is_boss else 0.5})
 		if is_boss:
@@ -398,3 +443,8 @@ func block_reduction() -> float:
 	if trait_id == "aegis":
 		return 0.75
 	return 0.6 if shield_capable else 0.25
+
+
+## Имя вида удара для событий полигона: зелёный (парируемый) или красный.
+func attack_kind_name() -> String:
+	return "green" if _is_parryable() else "red"

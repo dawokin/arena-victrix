@@ -63,6 +63,17 @@ var blocking: bool = false
 var block_time: float = 0.0
 var berserk_t: float = 0.0
 var alive: bool = true
+## Round 42 — «мёртвый не бьёт и не парируется». `is_dead` выводится из
+## `alive`, поэтому второго источника правды нет и рассинхрона быть не может:
+## любая система, спрашивающая `is_dead`, видит ровно то же, что и `alive`.
+var is_dead: bool:
+	get:
+		return not alive
+## Round 42 — годится ли тело как цель парирования (живо, есть hp, бьёт).
+var is_parryable: bool = true
+## Импульс последнего удара, которым тело ушло в рэгдолл (Н·с; 12–18 обычный,
+## 22–30 крит / Q / таран). Считается в `take_damage`, применяется в `die()`.
+var _death_force: float = 0.0
 ## Round 38: прошлая позиция чужого тела — из неё считается его скорость.
 var _net_last_pos: Vector3 = Vector3.ZERO
 var death_t: float = 0.0
@@ -110,6 +121,9 @@ var flash_color: Color = Color(1.0, 0.35, 0.25)
 var _flash_dur: float = 0.1
 var hit_lean: float = 0.0
 const FLASH_TIME := 0.1
+## Round 42 — границы импульса, которым удар отправляет тело в рэгдолл.
+const RAGDOLL_FORCE_MIN := 12.0
+const RAGDOLL_FORCE_MAX := 30.0
 ## The last blow that landed was a brazier's fire. The «Пироман Колизея» talent
 ## reads this in `die()`: a body that burns to death explodes into sparks.
 var last_hit_brazier: bool = false
@@ -673,7 +687,9 @@ func take_damage(amount: float, from_pos: Vector3, attacker = null, opts: Dictio
 		return {"damage": amount, "blocked": false, "parried": false, "remote": true}
 	var res = {"damage": 0.0, "blocked": false, "parried": false}
 	last_hit_brazier = bool(opts.get("brazier", false))
-	if not alive or invuln_t > 0.0:
+	# Round 42: мёртвое тело не получает урон и не запускает реакций — иначе
+	# добивание трупа перезапускало `die()` и плодило рэгдоллов
+	if not combat_active() or invuln_t > 0.0:
 		return res
 	# environment damage (hazard ticks, body collisions) can never shave a
 	# bar that just spawned; a weapon blow from a fighter still lands
@@ -686,7 +702,7 @@ func take_damage(amount: float, from_pos: Vector3, attacker = null, opts: Dictio
 	if dir.length_squared() > 0.0001:
 		frontal = forward().dot(dir.normalized()) > 0.1
 	if blocking and frontal and not bool(opts.get("ignore_block", false)):
-		if _check_parry(attacker):
+		if _check_parry(attacker, opts):
 			res["parried"] = true
 			if attacker != null and attacker.has_method("on_parried"):
 				attacker.on_parried(self)
@@ -701,6 +717,10 @@ func take_damage(amount: float, from_pos: Vector3, attacker = null, opts: Dictio
 	notify_hit_reaction(bool(res["blocked"]), clampf(dmg / 18.0, 0.45, 2.0))
 	if dir.length_squared() > 0.0001:
 		_death_dir = -dir.normalized()   # knock the corpse away from the blow
+	# Round 42 — сила, с которой труп полетит: обычный удар 12–18, крит/Q/таран
+	# 22–30. Считается здесь, потому что только тут известны и урон, и толчок.
+	_death_force = clampf(8.0 + dmg * 0.35 + float(opts.get("knock", 0.0)) * 0.6,
+		RAGDOLL_FORCE_MIN, RAGDOLL_FORCE_MAX)
 	var hot: bool = bool(opts.get("crit", false)) or bool(opts.get("backstab", false))
 	hit_flash(Color(1.0, 0.95, 0.7) if hot else Color(1.0, 0.35, 0.25))
 	# the body gives way: a short backward recoil that settles on its own
@@ -715,7 +735,9 @@ func take_damage(amount: float, from_pos: Vector3, attacker = null, opts: Dictio
 		arena.on_fighter_damaged(self, dmg, from_pos, res)
 	if hp <= 0.0:
 		hp = 0.0
-		die()
+		# Round 42 — смерть уносит НАПРАВЛЕНИЕ и силу удара: рэгдолл падает
+		# от последнего попадания, а не проседает на месте
+		die(_death_dir, _death_force)
 	return res
 
 
@@ -738,13 +760,13 @@ func on_parried(_by) -> void:
 
 ## Round 35 — подброс: тело получает вертикальный импульс и падает обратно.
 func launch(power: float) -> void:
-	if power <= 0.0:
+	if power <= 0.0 or is_dead:
 		return
 	hop_vel = maxf(hop_vel, power)
 
 
 func stun(seconds: float) -> void:
-	if seconds <= 0.0:
+	if seconds <= 0.0 or is_dead:
 		return
 	stun_t = maxf(stun_t, seconds)
 	blocking = false
@@ -756,10 +778,14 @@ func stun(seconds: float) -> void:
 ## сходит, пока сеть на нём. Отдельно от `slow`, потому что `slow` уже
 ## ограничен снизу множителем 0.15 и до нуля его не опустить.
 func root(seconds: float) -> void:
+	if is_dead:
+		return
 	root_t = maxf(root_t, seconds)
 
 
 func slow(seconds: float, factor: float) -> void:
+	if is_dead:
+		return
 	slow_t = maxf(slow_t, seconds)
 	slow_factor = minf(slow_factor, clamped_factor(factor))
 
@@ -781,7 +807,7 @@ func heal(amount: float) -> void:
 
 
 func set_blocking(value: bool) -> void:
-	if not alive:
+	if not combat_active():
 		blocking = false
 		return
 	if value and blocking:
@@ -798,22 +824,33 @@ func _set_state(next: String) -> void:
 	state_t = 0.0
 
 
-func die() -> void:
+## Round 42 — смерть с направлением и силой удара. Обе части необязательны:
+## старые вызовы `die()` (кровотечение, сеть, конец забега) работают как раньше
+## и получают удар «по умолчанию» из последнего попадания.
+func die(hit_dir: Vector3 = Vector3.ZERO, hit_force: float = 0.0) -> void:
 	if not alive:
 		return
 	alive = false
-	blocking = false
+	# Round 42 — СНАЧАЛА бой выключается целиком (одна точка правды), и только
+	# потом тело уходит в физику: иначе отложенный удар телеграфа успевал
+	# долететь до игрока уже после смерти.
+	_combat_shutdown()
 	death_t = 0.0
 	_fade_t = 0.0
-	state = "dead"
 	bar_root.visible = false
 	# hand the body over to physics: the procedural model is hidden and eleven
 	# jointed rigid bodies take its place, inheriting the killing blow
 	if ragdoll == null and model != null and arena != null:
-		# a soft shove, not a launch: the ragdoll clamps this to 2.0..5.5 and
-		# applies it to the chest alone, so the body topples instead of exploding
-		var push: Vector3 = _death_dir * 1.6 + Vector3(0.0, 0.5, 0.0)
-		ragdoll = RagdollScript.spawn(arena, rig, push, _palette)
+		var dir: Vector3 = hit_dir
+		if dir.length_squared() < 0.0001:
+			dir = _death_dir
+		if dir.length_squared() < 0.0001:
+			dir = forward()
+		var force: float = hit_force
+		if force <= 0.0:
+			force = _death_force if _death_force > 0.0 else 15.0
+		ragdoll = RagdollScript.spawn(arena, rig, dir.normalized(), _palette,
+			clampf(force, RAGDOLL_FORCE_MIN, RAGDOLL_FORCE_MAX))
 	model.visible = false
 	if shadow_disc != null:
 		shadow_disc.visible = false
@@ -833,6 +870,54 @@ func die() -> void:
 		arena.on_fighter_died(self)
 
 
+## Round 42 — полное выключение боя в ОДНОМ месте. Всё, что может сработать
+## с задержкой, обнуляется здесь: таймеры удара, состояние FSM, блок, скорости,
+## подсветка клинка, хитбоксы. Подклассы добавляют своё через хук
+## `_on_dead_combat_shutdown()` (враг гасит телеграф и слот атаки, игрок —
+## заряд парирования), и ни один из них не переопределяет порядок.
+func _combat_shutdown() -> void:
+	blocking = false
+	block_time = 0.0
+	is_parryable = false
+	attack_timer = 0.0
+	stun_t = 0.0
+	root_t = 0.0
+	slow_t = 0.0
+	slow_factor = 1.0
+	berserk_t = 0.0
+	invuln_t = 0.0
+	desired_vel = Vector3.ZERO
+	knock_vel = Vector3.ZERO
+	hop_vel = 0.0
+	state = "dead"
+	state_t = 0.0
+	_set_weapon_glow(Color("000000"), 0.0)
+	_disable_hitboxes()
+	_on_dead_combat_shutdown()
+
+
+## Hook for subclasses: everything role-specific that must stop on death.
+func _on_dead_combat_shutdown() -> void:
+	pass
+
+
+## Round 42 — у мёртвого тела не остаётся ни одного живого Area3D: ни щит, ни
+## будущие триггеры оружия не могут ни поймать, ни выдать удар. Настройки
+## дублируются отложенно: смерть может прийти изнутри физического шага.
+func _disable_hitboxes() -> void:
+	for node in find_children("*", "Area3D", true, false):
+		var area: Area3D = node
+		area.monitoring = false
+		area.monitorable = false
+		if area.is_inside_tree():
+			area.set_deferred("monitoring", false)
+			area.set_deferred("monitorable", false)
+	for node2 in find_children("*", "CollisionShape3D", true, false):
+		var shape: CollisionShape3D = node2
+		if shape.get_parent() is Area3D:
+			shape.set_deferred("disabled", true)
+
+
 ## Оружие, которым боец бьёт: по нему выбирается звук попадания.
 func sound_weapon_id() -> String:
 	return weapon_kind
@@ -840,6 +925,14 @@ func sound_weapon_id() -> String:
 
 func is_alive() -> bool:
 	return alive
+
+
+## Round 42 — единственная проверка «можно ли этому телу драться». Всё, что
+## может сработать с задержкой (отложенный удар телеграфа, отложенный урон,
+## парирование), обязано спросить её ПЕРВОЙ строкой. Мёртвое тело отвечает
+## `false` мгновенно, ещё до того как рэгдолл возьмёт геометрию.
+func combat_active() -> bool:
+	return alive and hp > 0.0
 
 
 func hp_fraction() -> float:

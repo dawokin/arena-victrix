@@ -380,6 +380,13 @@ func talent_level(id: String) -> int:
 	return Save.get_talent_level(id)
 
 
+## Round 42 — события для учебного полигона. Один канал, без сигналов между
+## узлами: арена просто пересылает их режиссёру шагов, если тот существует.
+func _tutorial_emit(kind: String, info: Dictionary = {}) -> void:
+	if arena != null and arena.has_method("tutorial_notify"):
+		arena.tutorial_notify(kind, info)
+
+
 func _talent_value(id: String, field: String, fallback: float) -> float:
 	var def: Dictionary = Talents.get_talent(id)
 	return Talents.value_at(def, field, Save.get_talent_level(id), fallback)
@@ -830,6 +837,9 @@ func _hit_enemy(e, base_dmg: float, knock: float, stun_time: float,
 		opts[k] = extra[k]
 	var res: Dictionary = e.take_damage(dmg, position, self, opts)
 	var dealt = float(res.get("damage", 0.0))
+	if dealt > 0.0:
+		_tutorial_emit("hit", {"target": e, "back": back, "crit": crit,
+			"blocked": bool(res.get("blocked", false))})
 	if empowered and dealt > 0.0:
 		counter_charge = 1.0
 		counter_t = 0.0
@@ -973,6 +983,7 @@ func _try_dash(move: Vector3) -> void:
 	# неуязвимость, но тело несётся остриём вперёд и сшибает всех на линии.
 	if run != null and str(run.weapon_id) == "hasta":
 		_spear_dash_begin(dir.normalized())
+		_tutorial_emit("dash", {"spear": true})
 		return
 	dash_cd = DASH_COOLDOWN
 	invuln_t = 0.34
@@ -987,6 +998,7 @@ func _try_dash(move: Vector3) -> void:
 	_dash_groove_done = false
 	arena.fx_dust(position)
 	SFXManager.play_front("berserk_dash", -6.0, 1.12)
+	_tutorial_emit("dash", {"spear": false})
 
 
 ## Рывок: «стрела» из тела (позу рисует аниматор) плюс два следа — золотистые
@@ -1152,6 +1164,7 @@ func _bash_tick(delta: float) -> void:
 			continue
 		hit_any = true
 		run.throws += 1
+		_tutorial_emit("bash", {"target": e})
 		arena.fx_sparks(e.position + Vector3(0, 1.1, 0), _bash_dir, Color("cfe0ff"))
 		arena.fx_dust(e.position)
 		arena.fx_scar(e.position, -_bash_dir)
@@ -1391,6 +1404,7 @@ func _try_special() -> void:
 	# Round 36: у каждого оружия свой режиссёр замаха, и он же раскладывает
 	# ключевые кадры. Кнопка больше не «бьёт»: она только начинает движение.
 	_play_q()
+	_tutorial_emit("ability", {"kind": special_kind})
 
 
 ## The damage beat. Each kind owns its own clock (`Arsenal.special_timeline`):
@@ -2337,9 +2351,20 @@ func add_fury(amount: float) -> void:
 	fury = clampf(fury + amount, 0.0, 100.0)
 
 
-func _check_parry(attacker) -> bool:
+func _check_parry(attacker, opts: Dictionary = {}) -> bool:
 	if not blocking:
 		return false
+	# Round 42 — парируется ТОЛЬКО живой враг, который прямо сейчас замахивается
+	# или бьёт. Мёртвое тело (и тело с нулевым hp) больше не кормит игрока
+	# парированиями: раньше отложенный удар трупа проходил через этот путь.
+	# Стрелы и дротики парировать можно всегда: у снаряда нет FSM удара.
+	if attacker != null and is_instance_valid(attacker) and attacker is Node3D:
+		if attacker.has_method("combat_active") and not bool(attacker.combat_active()):
+			return false
+		if not bool(opts.get("projectile", false)):
+			var attacker_state := str(attacker.get("state")) if ("state" in attacker) else ""
+			if attacker_state != "" and attacker_state != "windup" and attacker_state != "strike":
+				return false
 	var incoming: AttackData = null
 	if attacker != null and attacker.has_method("current_attack"):
 		incoming = attacker.current_attack()
@@ -2355,6 +2380,7 @@ func _check_parry(attacker) -> bool:
 	if outcome != "parry":
 		return false
 	run.parries += 1
+	_tutorial_emit("parry", {"target": attacker})
 	if attacker != null and attacker.has_method("take_damage"):
 		var counter = float(run.weapon()["damage"]) * run.dmg_mult * 0.8
 		attacker.take_damage(counter, position, self, {"ignore_block": true, "stun": 1.2})
@@ -2459,7 +2485,7 @@ func _berserk_thorns(attacker, blocked_dmg: float) -> void:
 		arena.fx_tag(attacker.position + Vector3(0.0, 2.6, 0.0), Loc.t("talents.proc.thorns"), Color("ff8a5a"))
 
 
-func die() -> void:
+func die(hit_dir: Vector3 = Vector3.ZERO, hit_force: float = 0.0) -> void:
 	# Two paths lead back from the sand: the barracks' «Феникс» upgrade and the
 	# «Аватара Марса» talent. Both spend the one revive the run allows; the
 	# talent adds the god's own rage on top.
@@ -2492,7 +2518,20 @@ func die() -> void:
 		arena.banner(Loc.t("combat.phoenix"))
 		SFXManager.play_ui("ui_economy", -1.0, 0.88)
 		return
-	super.die()
+	super.die(hit_dir, hit_force)
+
+
+## Round 42 — на смерти игрока гаснут его собственные «заряды»: парирование,
+## замах спецудара, берсерк. Общий выключатель боя — в `Fighter._combat_shutdown`.
+func _on_dead_combat_shutdown() -> void:
+	counter_charge = 1.0
+	counter_t = 0.0
+	if shield != null:
+		shield.stop_block()
+	_special = {}
+	special_cd = 0.0
+	bash_cd = 0.0
+	dash_cd = 0.0
 
 
 func _update_bar() -> void:

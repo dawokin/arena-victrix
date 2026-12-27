@@ -23,6 +23,9 @@ const TelegraphData = preload("res://scripts/combat/AttackTelegraph.gd")
 const FramesData = preload("res://scripts/ui/CardFrames.gd")
 const InkData = preload("res://scripts/game/InkOutline.gd")
 const EnemiesData = preload("res://scripts/data/Enemies.gd")
+const RagdollData = preload("res://scripts/game/Ragdoll.gd")
+const TutorialStepsData = preload("res://scripts/game/TutorialSteps.gd")
+const TutorialDirectorData = preload("res://scripts/game/TutorialDirector.gd")
 
 var failures: Array = []
 var checks: int = 0
@@ -1605,7 +1608,9 @@ func _run() -> void:
 	_check(training != null, "training screen created")
 	if training != null:
 		_check(bool(training.run.training), "training flag set")
-		_check(str(training.director.state) == "training", "training director active")
+		# Round 42: обучение ведут шаги, волновой режиссёр в нём молчит
+		_check(str(training.director.state) == "off" and training.tutorial != null,
+			"training runs on the step director, waves are off")
 		if training.player != null:
 			training.player.hp = 100000.0
 		await _frames(30)
@@ -4874,6 +4879,256 @@ func _run() -> void:
 		if mm != null:
 			mm.free()
 	print("round 41: %d role rigs, %d distinct cloth colours" % [rigs41.size(), cloths41.size()])
+
+	# --- round 42: смерть выключает бой, рэгдолл падает, полигон учит --------
+	print("phase: round 42 — dead men do not swing")
+	App.start_run("colosseum", true)
+	await _wait(0.7)
+	var t42 = _screen()
+	_check(t42 != null and bool(t42.run.training), "round 42: a fresh training ground is up")
+	if t42 != null and t42.player != null:
+		var p42 = t42.player
+		p42.hp = p42.max_hp
+		# ---------- 1) мёртвый враг не бьёт и не парируется ----------
+		t42.spawn_enemy("pit_fighter", false, "", "enemy")
+		await _frames(2)
+		var foe42 = null
+		for f42 in t42.fighters:
+			if f42 != null and is_instance_valid(f42) and not f42.is_player and not f42.alive:
+				continue
+			if f42 != null and is_instance_valid(f42) and not f42.is_player and str(f42.faction) == "enemy":
+				foe42 = f42
+				break
+		_check(foe42 != null, "an enemy took the sand for the death test")
+		if foe42 != null:
+			foe42.spawn_invuln = 0.0
+			foe42.spawn_grace = 0.0
+			var began42: bool = foe42.telegraph.begin(AttackPresets.light(0.5, 12.0))
+			_check(began42 and Tokens.has_token(foe42) and foe42.telegraph.zone.visible,
+				"the enemy holds an attack slot and paints its tell")
+			foe42.hp = 0.0
+			foe42.die(-p42.forward(), 18.0)
+			_check(bool(foe42.is_dead) and not bool(foe42.combat_active()),
+				"a dead body reports is_dead and refuses combat")
+			_check(not Tokens.has_token(foe42), "death gives the attack slot back at once")
+			_check(foe42.telegraph.state_name() == "IDLE", "the telegraph FSM drops to IDLE")
+			_check(not foe42.telegraph.zone.visible, "the ground tell is wiped off the sand")
+			_check(not foe42.telegraph.glint.visible, "the weapon glint is off")
+			_check(not foe42.is_parryable and not foe42._is_parryable(), "a corpse is never parryable")
+			p42.hp = p42.max_hp
+			p42.invuln_t = 0.0
+			foe42.target = p42
+			foe42.position = p42.position + p42.forward() * 1.0
+			var hp_before42: float = p42.hp
+			foe42.execute_telegraph_attack()
+			foe42._on_strike()
+			_check(is_equal_approx(p42.hp, hp_before42), "a strike from a corpse deals no damage")
+			_check(foe42.state == "dead" and foe42.telegraph.state_name() == "IDLE",
+				"and the dead cannot restart the blow")
+			p42.blocking = true
+			p42.shield.blocking = true
+			p42.shield.parry_t = 0.2
+			p42.shield.cooldown_t = 0.0
+			_check(not p42._check_parry(foe42, {}), "the tap block refuses to parry a corpse")
+			foe42.alive = true
+			foe42.hp = foe42.max_hp
+			foe42.state = "recover"
+			p42.shield.parry_t = 0.2
+			p42.shield.cooldown_t = 0.0
+			_check(not p42._check_parry(foe42, {}), "and refuses an enemy who is not swinging")
+			foe42.state = "strike"
+			p42.shield.parry_t = 0.2
+			p42.shield.cooldown_t = 0.0
+			_check(p42._check_parry(foe42, {}), "a live enemy in the strike beat still parries")
+		# ---------- 2) рэгдолл: массы, демпферы, импульс, пол ----------
+		var tune42: Dictionary = RagdollData.tuning()
+		var lin42: float = float(tune42["lin_damp"])
+		var ang42: float = float(tune42["ang_damp"])
+		_check(lin42 >= 0.25 and lin42 <= 0.4, "ragdoll linear damping sits in 0.25..0.4 (%.2f)" % lin42)
+		_check(ang42 >= 1.5 and ang42 <= 2.5, "angular damping sits in 1.5..2.5 (%.2f)" % ang42)
+		var masses42: Dictionary = tune42["masses"]
+		var heavy42 := true
+		var light42 := true
+		for key42 in ["Pelvis", "Chest"]:
+			var m42: float = float(masses42.get(key42, 0.0))
+			if m42 < 3.0 or m42 > 5.0:
+				heavy42 = false
+		for key43 in ["Head", "ArmL", "ArmR", "ForeL", "ForeR", "LegL", "LegR", "ShinL", "ShinR"]:
+			var m43: float = float(masses42.get(key43, 0.0))
+			if m43 < 0.6 or m43 > 1.2:
+				light42 = false
+		_check(heavy42 and masses42.size() == 11, "torso and pelvis weigh 3–5 kg, 11 bodies in the table")
+		_check(light42, "head and limbs weigh 0.6–1.2 kg each")
+		var imp42: Vector3 = RagdollData.impulse_for(Vector3(1, 0, 0), 16.0)
+		_check(absf(imp42.x - 13.6) < 0.01 and absf(imp42.y - 5.6) < 0.01 and absf(imp42.z) < 0.001,
+			"the death impulse is (dir*0.85 + up*0.35) * force = %s" % str(imp42))
+		var clamped42: Vector3 = RagdollData.impulse_for(Vector3(0, 0, 1), 90.0)
+		_check(absf(clamped42.z - float(tune42["impulse_max"]) * 0.85) < 0.01,
+			"the hit force is clamped into the 12..30 window")
+		var joints42 := true
+		var hinges42 := true
+		for jkey42 in RagdollData.JOINT_LIMITS.keys():
+			var lim42: Array = RagdollData.JOINT_LIMITS[jkey42]
+			var swing42: float = float(lim42[0])
+			var twist42: float = float(lim42[1])
+			if swing42 <= 0.0 or swing42 > 130.0 or twist42 <= 0.0 or twist42 > 40.0:
+				joints42 = false
+			var k42 := str(jkey42)
+			var is_hinge42: bool = k42.find("Fore") >= 0 or k42.find("Shin") >= 0
+			if is_hinge42 and twist42 > 6.0:
+				hinges42 = false
+		_check(joints42 and RagdollData.JOINT_LIMITS.size() == 10,
+			"all ten joints are clamped to anatomy, no free spin")
+		_check(hinges42, "elbows and knees twist at most 6 degrees: they hinge, not swivel")
+		# отдельный свежий труп: у первого уже есть рэгдолл, и он успел осесть
+		t42.spawn_enemy("skirmisher", false, "", "enemy")
+		await _frames(2)
+		var corpse42 = null
+		for f43 in t42.fighters:
+			if f43 != null and is_instance_valid(f43) and str(f43.faction) == "enemy" and f43.alive:
+				if f43 != foe42:
+					corpse42 = f43
+		if corpse42 != null:
+			corpse42.spawn_invuln = 0.0
+			corpse42.spawn_grace = 0.0
+			corpse42.take_damage(9999.0, corpse42.position + Vector3(1.0, 0.0, 0.0), p42, {"knock": 24.0})
+			await _frames(2)
+			var rag42 = corpse42.ragdoll
+			_check(rag42 != null, "the corpse is handed over to the ragdoll")
+			if rag42 != null:
+				var bodies42: Array = []
+				for ch42 in rag42.get_children():
+					if ch42 is RigidBody3D:
+						bodies42.append(ch42)
+				_check(bodies42.size() == 11, "eleven jointed bodies take the sand (%d)" % bodies42.size())
+				var layer42 := true
+				var damp42 := true
+				var mass42 := true
+				var chest42 := 0.0
+				for b42 in bodies42:
+					var rb42: RigidBody3D = b42
+					if rb42.collision_layer != 8 or rb42.collision_mask != 1:
+						layer42 = false
+					if absf(rb42.linear_damp - lin42) > 0.001 or absf(rb42.angular_damp - ang42) > 0.001:
+						damp42 = false
+					if absf(rb42.mass - float(masses42.get(str(rb42.name), -1.0))) > 0.001:
+						mass42 = false
+					if str(rb42.name) == "Chest":
+						chest42 = rb42.linear_velocity.length()
+				_check(layer42, "a corpse only ever touches the ground: neighbours cannot collide")
+				_check(damp42, "every body carries the new damping")
+				_check(mass42, "every body weighs what the anatomy table says")
+				_check(chest42 > 0.5, "the killing blow still moves the chest (%.2f m/s)" % chest42)
+				var floor42 = t42.get_node_or_null("RagdollFloor")
+				_check(floor42 != null, "the sand under the corpse is a real static body")
+				if floor42 != null:
+					var cs42: CollisionShape3D = floor42.get_child(0)
+					var box42: BoxShape3D = cs42.shape as BoxShape3D
+					var top42: float = (floor42 as Node3D).position.y + box42.size.y * 0.5
+					_check(box42 != null and box42.size.y >= 1.0 and absf(top42) < 0.001,
+						"the floor plate is %.1f m thick with its top edge at y = 0" % box42.size.y)
+		# ---------- 3) полигон: семь шагов вместо счётчика ----------
+		var tut = t42.tutorial
+		_check(tut != null, "the training ground runs on a step director")
+		_check(str(t42.director.state) == "off", "the wave loop stays out of the training ground")
+		_check(TutorialStepsData.count() == 7, "seven steps, not a kill counter")
+		var ids42: Array = []
+		for i42 in TutorialStepsData.count():
+			ids42.append(TutorialStepsData.id_of(i42))
+		_check(ids42 == ["move", "combo", "parry", "bash", "dodge", "ability", "duel"],
+			"the ladder is move, chain, parry, bash, dodge, Q, duel: %s" % str(ids42))
+		var texts42 := true
+		for i43 in TutorialStepsData.count():
+			if Loc.t(TutorialStepsData.title_key(i43)) == TutorialStepsData.title_key(i43):
+				texts42 = false
+			if Loc.t(TutorialStepsData.hint_key(i43)) == TutorialStepsData.hint_key(i43):
+				texts42 = false
+		_check(texts42, "every step owns a Russian title and a hint")
+		_check(Loc.t("training.goal") == "training.goal" \
+				and Loc.t("hint.training.attack") == "hint.training.attack",
+			"the 12-kill goal and its hints are gone from the strings")
+		if tut != null:
+			var hb42 = t42.hud
+			_check(tut.index == 0 and tut.step_id() == "move" and not tut.completed,
+				"the ground opens on step 1: movement")
+			_check(tut.marker != null and tut.marker.get_node_or_null("MarkerRing") != null,
+				"step 1 paints a gold ring on the sand")
+			_check(hb42 != null and hb42.tutorial_box != null and hb42.tutorial_box.visible,
+				"the hint card is up at the top centre")
+			_check(hb42.tutorial_keys.get_child_count() == 5 \
+					and str(hb42.tutorial_keys.get_child(0).name) == "Key_W",
+				"and it highlights the five movement keys")
+			_check(hb42.tutorial_title.text == Loc.t("tutorial.step.1.title").to_upper(),
+				"the card names the mechanic of the current step")
+			t42.tutorial_notify("dash", {})
+			_check(tut.index == 0, "a dash alone does not close the walking step")
+			t42.tutorial_notify("move_marker", {})
+			_check(tut.index == 1 and tut.step_id() == "combo",
+				"ring + dash opens step 2: the strike chain")
+			_check(tut.marker == null or not is_instance_valid(tut.marker), "the ring goes with its step")
+			t42.tutorial_notify("hit", {"blocked": true})
+			_check(tut.index == 1 and tut.progress == 0, "a blocked hit does not count in the chain")
+			var hit42 := 0
+			while hit42 < 2:
+				t42.tutorial_notify("hit", {})
+				hit42 += 1
+			_check(tut.index == 1 and tut.progress == 2, "two clean hits leave the chain at 2 / 3")
+			t42.tutorial_notify("hit", {})
+			_check(tut.index == 2 and tut.step_id() == "parry", "the third hit opens the parry step")
+			await _frames(2)
+			var parry_dummy42 = tut._spawned[0] if tut._spawned.size() > 0 else null
+			_check(parry_dummy42 != null and bool(parry_dummy42.force_parryable),
+				"the parry dummy is forced to swing green")
+			_check(parry_dummy42 != null and float(parry_dummy42.max_hp) >= 500.0,
+				"and it survives the lesson (immortal dummy)")
+			t42.tutorial_notify("parry", {})
+			_check(tut.index == 2 and tut.progress == 1, "one parry leaves the step at 1 / 2")
+			t42.tutorial_notify("parry", {})
+			_check(tut.index == 3 and tut.step_id() == "bash", "the second parry opens the bash step")
+			await _frames(2)
+			var guard42 = tut._spawned[0] if tut._spawned.size() > 0 else null
+			_check(guard42 != null and bool(guard42.blocking) and float(guard42.block_timer) > 100.0,
+				"the bash dummy holds a locked guard")
+			t42.tutorial_notify("bash", {})
+			_check(tut.index == 3 and tut.bash_done, "the bash breaks the guard but does not close the step")
+			_check(guard42 != null and not bool(guard42.blocking), "the guard is down after the ram")
+			t42.tutorial_notify("hit", {"back": false})
+			_check(tut.index == 3, "a frontal hit after the bash is not a backstab")
+			t42.tutorial_notify("hit", {"back": true})
+			_check(tut.index == 4 and tut.step_id() == "dodge", "the backstab opens the dodge step")
+			t42.tutorial_notify("hit", {"back": false})
+			_check(tut.index == 4, "a hit taken does not count as a dodge")
+			t42.tutorial_notify("dodge", {})
+			_check(tut.index == 5 and tut.step_id() == "ability", "a whiff on the red tell opens the Q step")
+			await _frames(2)
+			_check(tut._spawned.size() == 3,
+				"the ability step spawns a group of three (%d)" % tut._spawned.size())
+			t42.tutorial_notify("ability", {})
+			_check(tut.index == 5 and tut.ability_used, "pressing Q alone leaves the group standing")
+			await _frames(2)
+			var killed42 := 0
+			for g42 in tut._spawned.duplicate():
+				if g42 != null and is_instance_valid(g42) and g42.alive and killed42 < 2:
+					g42.take_damage(999.0, g42.position + Vector3(1.0, 0.0, 0.0), p42, {})
+					killed42 += 1
+			await _frames(2)
+			_check(tut.index == 6 and tut.step_id() == "duel", "two bodies down close the Q step")
+			_check(tut._spawned.size() == 1 and not tut.completed,
+				"the final duel puts one murmillo on the sand (7 of 7)")
+			# финал проверяется без арены: режиссёр закрывает лестницу и зовёт арену
+			var solo_tut = TutorialDirectorData.new()
+			solo_tut.index = solo_tut.total()
+			solo_tut._finish()
+			_check(solo_tut.completed and solo_tut.index == 7,
+				"finishing the ladder marks the ground complete")
+			solo_tut.free()
+			# уборка: дальше в этом прогоне полигон не должен спавнить бойцов
+			tut.completed = true
+			tut.set_process(false)
+			tut._clear_step()
+			hb42.tutorial_hide()
+			solo_tut = null
+	print("round 42: the training ground runs %d steps" % TutorialStepsData.count())
 
 	# --- report
 	print("=== checks: ", checks, " failures: ", failures.size(), " ===")

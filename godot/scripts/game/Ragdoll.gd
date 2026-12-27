@@ -22,12 +22,30 @@ const CORPSE_LAYER := 8        # 1 << 3 → layer 4 «Corpse»
 const GROUND_LAYER := 1        # layer 1 «Ground»: the sand plane only
 const LIFE := 4.6              # seconds before the corpse is removed
 const MAX_LIVE := 8            # oldest corpse is dropped beyond this
-## Heavy, dead weight instead of rubber: 3.5 / 4.0 bleach the springiness out.
-const LIN_DAMP := 3.5
-const ANG_DAMP := 4.0
-## One soft, clamped impulse — to the chest only.
-const IMPULSE_MIN := 2.0
-const IMPULSE_MAX := 5.5
+## Round 42 — демпфирование по спецификации: тело должно долетать от импульса и
+## гаснуть на песке, а не висеть на пружинах. 0.30 / 2.0 — в серединах
+## рекомендованных коридоров 0.25–0.4 и 1.5–2.5.
+const LIN_DAMP := 0.30
+const ANG_DAMP := 2.0
+## Round 42 — анатомические массы костей. Торс и таз тяжёлые (3–5 кг), поэтому
+## корпус ведёт падение, а конечности (0.6–1.2 кг) его догоняют: соотношение
+## масс ≤ 6 держит решатель суставов устойчивым и не даёт «домика».
+const MASS := {
+	"Pelvis": 5.0, "Chest": 4.2, "Head": 1.2,
+	"ArmL": 0.9, "ArmR": 0.9, "ForeL": 0.8, "ForeR": 0.8,
+	"LegL": 1.2, "LegR": 1.2, "ShinL": 1.0, "ShinR": 1.0,
+}
+## Round 42 — импульс последнего удара: вперёд и чуть вверх, в торс и таз.
+## Нормальный удар 12–18 Н·с, крит / Q / таран 22–30 Н·с.
+const IMPULSE_FWD := 0.85
+const IMPULSE_UP := 0.35
+const IMPULSE_MIN := 12.0
+const IMPULSE_MAX := 30.0
+## Толщина пола арены под трупом и высота его верхней грани.
+const FLOOR_THICK := 2.0
+const FLOOR_TOP := 0.0
+## Тело, провалившееся ниже этой отметки, возвращается на песок.
+const FLOOR_GUARD_Y := -0.04
 ## A body that stays this slow for this long is frozen for good.
 const SETTLE_SPEED := 0.30
 const SETTLE_TIME := 2.5
@@ -69,7 +87,8 @@ const JOINT_BALL := {
 
 
 ## `palette` keys: cloth, cloth_dark, skin, helm, crest, metal.
-static func spawn(parent: Node3D, rig: Dictionary, impulse: Vector3, palette: Dictionary) -> Node3D:
+static func spawn(parent: Node3D, rig: Dictionary, impulse: Vector3, palette: Dictionary,
+		hit_force: float = 0.0) -> Node3D:
 	if parent == null or rig.is_empty():
 		return null
 	_ensure_floor(parent)
@@ -164,25 +183,28 @@ static func spawn(parent: Node3D, rig: Dictionary, impulse: Vector3, palette: Di
 	_join_limited(root, bodies, "LegL", "ShinL", rig.get("shin_l", null))
 	_join_limited(root, bodies, "LegR", "ShinR", rig.get("shin_r", null))
 
-	# ---- momentum: ONE clamped impulse, straight into the chest ----------
-	# A per-body impulse plus random torque was what turned corpses into
-	# fireworks. The whole mass now follows the chest, and the joints drag the
-	# rest along, which is how a body actually falls.
-	for key in bodies.keys():
-		var zeroed: RigidBody3D = bodies[key]
-		if zeroed != null:
-			zeroed.linear_velocity = Vector3.ZERO
-			zeroed.angular_velocity = Vector3.ZERO
-	var push: Vector3 = impulse
-	if push.length() < 0.01:
-		push = Vector3(0.0, 0.35, 0.15)
-	var strength: float = clampf(push.length(), IMPULSE_MIN, IMPULSE_MAX)
-	var dir: Vector3 = push.normalized()
+	# ---- momentum: направленный импульс удара в торс и таз ---------------
+	# Round 42: раньше тело получало один слабый толчок в грудь (2.0–5.5) и
+	# «складывалось домиком» на месте. Теперь импульс несёт НАПРАВЛЕНИЕ удара и
+	# силу 12–30 Н·с, приходит в торс и таз, и корпус увлекает конечности через
+	# суставы. Скорости не обнуляются: кость стартует с той, что у неё есть.
+	var dir: Vector3 = impulse
+	if dir.length_squared() > 0.0001:
+		dir = dir.normalized()
+	else:
+		dir = Vector3(0.0, 0.0, 1.0)
+	var force: float = hit_force
+	if force <= 0.0:
+		force = clampf(impulse.length() * 3.0, IMPULSE_MIN, IMPULSE_MAX)
+	var push: Vector3 = impulse_for(dir, force)
 	var chest_body: RigidBody3D = bodies.get("Chest", null)
 	if chest_body != null:
-		chest_body.apply_central_impulse(dir * strength * chest_body.mass * 0.55)
+		chest_body.apply_central_impulse(push)
 		# a small twist so the torso rolls onto its shoulder instead of spinning
-		chest_body.apply_torque_impulse(Vector3(0.0, -strength * 0.05, strength * 0.03))
+		chest_body.apply_torque_impulse(Vector3(0.0, -force * 0.02, force * 0.012))
+	var hips_body: RigidBody3D = bodies.get("Pelvis", null)
+	if hips_body != null:
+		hips_body.apply_central_impulse(push * 0.55)
 
 	# ---- settle watchdog: freeze the corpse once it has stopped moving ----
 	var settle := Timer.new()
@@ -204,16 +226,40 @@ static func spawn(parent: Node3D, rig: Dictionary, impulse: Vector3, palette: Di
 
 # --------------------------------------------------------------------------
 
+## Round 42 — импульс смерти в одном выражении, чтобы его можно было проверить
+## без физики: направление × 0.85 плюс подброс × 0.35, всё умножить на силу.
+static func impulse_for(dir: Vector3, force: float) -> Vector3:
+	var d: Vector3 = dir
+	if d.length_squared() > 0.0001:
+		d = d.normalized()
+	else:
+		d = Vector3(0.0, 0.0, 1.0)
+	return (d * IMPULSE_FWD + Vector3.UP * IMPULSE_UP) * clampf(force, IMPULSE_MIN, IMPULSE_MAX)
+
+
+## Настройки рэгдолла одним словарём: автотест читает их, а не копирует числа.
+static func tuning() -> Dictionary:
+	return {
+		"lin_damp": LIN_DAMP, "ang_damp": ANG_DAMP,
+		"impulse_min": IMPULSE_MIN, "impulse_max": IMPULSE_MAX,
+		"fwd": IMPULSE_FWD, "up": IMPULSE_UP,
+		"floor_thick": FLOOR_THICK, "floor_top": FLOOR_TOP,
+		"masses": MASS.duplicate(),
+	}
+
+
 static func _ensure_floor(parent: Node3D) -> void:
 	if parent.get_node_or_null("RagdollFloor") != null:
 		return
 	var body := StaticBody3D.new()
 	body.name = "RagdollFloor"
-	body.position = Vector3(0, -0.5, 0)
+	# Round 42: толстая плита, верхняя грань ровно на y = 0.0 — труп не может
+	# проскочить её даже на большой скорости и не проваливается в пустоту
+	body.position = Vector3(0, FLOOR_TOP - FLOOR_THICK * 0.5, 0)
 	body.collision_layer = GROUND_LAYER
 	body.collision_mask = 0
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(140, 1, 140)
+	shape.size = Vector3(140, FLOOR_THICK, 140)
 	var cs := CollisionShape3D.new()
 	cs.shape = shape
 	body.add_child(cs)
@@ -242,7 +288,9 @@ static func _add_body(root: Node3D, reg: Dictionary, body_name: String, pivot,
 	var centre: Vector3 = node.global_position + basis * offset
 	var rb := RigidBody3D.new()
 	rb.name = body_name
-	rb.mass = mass
+	# Round 42: масса берётся из анатомической таблицы, аргумент остаётся
+	# значением по умолчанию для тел, которых в таблице нет
+	rb.mass = float(MASS.get(body_name, mass))
 	rb.linear_damp = LIN_DAMP
 	rb.angular_damp = ANG_DAMP
 	rb.can_sleep = true
@@ -314,6 +362,12 @@ static func _settle_step(root: Node3D, bodies: Dictionary) -> void:
 		var rb: RigidBody3D = bodies[key]
 		if rb == null or not is_instance_valid(rb) or rb.freeze:
 			continue
+		# Round 42 — страховка от провала: кость, ушедшая ниже песка, ставится
+		# обратно на верхнюю грань пола и теряет вертикальную скорость
+		if rb.global_position.y < FLOOR_GUARD_Y:
+			var p: Vector3 = rb.global_position
+			rb.global_position = Vector3(p.x, FLOOR_TOP + 0.02, p.z)
+			rb.linear_velocity = Vector3(rb.linear_velocity.x, 0.0, rb.linear_velocity.z)
 		fastest = maxf(fastest, rb.linear_velocity.length() + rb.angular_velocity.length() * 0.30)
 	var still: float = float(root.get_meta("still", 0.0))
 	if fastest < SETTLE_SPEED:

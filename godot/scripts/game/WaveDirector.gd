@@ -1,6 +1,9 @@
 extends Node
-## Runs the wave loop: announces waves, staggers spawns, checks clears and
-## handles the training sandbox.
+## Runs the wave loop: announces waves, staggers spawns, checks clears.
+##
+## Round 42 — учебный полигон больше не живёт здесь: волны в обучении не
+## идут вообще, а шаги ведёт `TutorialDirector`. Здесь осталась одна строчка
+## «в обучении волн нет», и никакого счётчика убийств.
 
 const Waves = preload("res://scripts/data/Waves.gd")
 
@@ -13,7 +16,6 @@ var spawn_timer: float = 0.0
 
 ## Round 23: 2.2 s between waves — enough to breathe, not enough to get bored.
 const PREP_TIME := 2.2
-const TRAINING_GOAL := 12
 
 
 ## Round 38 — волны, враги и дроп принадлежат ХОСТУ. Гость ничего не считает:
@@ -27,12 +29,10 @@ func begin() -> void:
 		return
 	wave = 1
 	if bool(arena.run.training):
-		state = "training"
-		timer = 0.0
-		arena.run.wave = 1
-		arena.banner(Loc.t("training.goal"))
-	else:
-		_start_wave(1)
+		# Round 42: обучение ведёт режиссёр шагов — волн и спавна здесь нет
+		state = "off"
+		return
+	_start_wave(1)
 
 
 func _process(delta: float) -> void:
@@ -45,8 +45,7 @@ func _process(delta: float) -> void:
 		if timer <= 0.0:
 			# _clear_wave() already advanced `wave` to the wave that comes next
 			_start_wave(wave)
-	elif state == "training":
-		_tick_training(delta)
+
 
 
 func _start_wave(n: int) -> void:
@@ -118,20 +117,6 @@ func _role_rank(item: Dictionary) -> int:
 	if t == "murmillo" or t == "champion":
 		return 1
 	return 0
-
-
-func _tick_training(delta: float) -> void:
-	if spawn_queue.size() > 0:
-		spawn_timer -= delta
-		if spawn_timer <= 0.0:
-			spawn_timer = 1.4
-			var item: Dictionary = spawn_queue.pop_front()
-			arena.spawn_enemy(str(item["type"]), false, "", "enemy")
-	if arena.hostile_count() < 3 and arena.run.kills < TRAINING_GOAL:
-		spawn_queue.append({"type": "pit_fighter", "elite": false, "trait_key": ""})
-	if arena.run.kills >= TRAINING_GOAL:
-		state = "done"
-		arena.on_training_complete()
 
 
 func time_to_next() -> float:
