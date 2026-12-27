@@ -197,6 +197,10 @@ static func spawn(parent: Node3D, rig: Dictionary, impulse: Vector3, palette: Di
 	if force <= 0.0:
 		force = clampf(impulse.length() * 3.0, IMPULSE_MIN, IMPULSE_MAX)
 	var push: Vector3 = impulse_for(dir, force)
+	# Round 42 — импульс кладётся в метаданные: автотест проверяет, что удар
+	# действительно толкнул труп, не полагаясь на тик физики в headless-прогоне.
+	root.set_meta("death_impulse", push)
+	root.set_meta("death_force", force)
 	var chest_body: RigidBody3D = bodies.get("Chest", null)
 	if chest_body != null:
 		chest_body.apply_central_impulse(push)

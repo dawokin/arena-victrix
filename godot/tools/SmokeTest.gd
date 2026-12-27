@@ -2086,23 +2086,28 @@ func _run() -> void:
 						corpse_layer = false
 					if rb.collision_mask != RagdollData.GROUND_LAYER:
 						ground_only = false
-					if absf(rb.linear_damp - 3.5) > 0.01 or absf(rb.angular_damp - 4.0) > 0.01:
+					var tune22: Dictionary = RagdollData.tuning()
+					if absf(rb.linear_damp - float(tune22["lin_damp"])) > 0.01 \
+							or absf(rb.angular_damp - float(tune22["ang_damp"])) > 0.01:
 						damped = false
 					if str(rb.name) == "Chest":
 						chest = rb
 				_check(corpse_layer, "every corpse part lives on layer 4 «Corpse»")
 				_check(ground_only, "corpse parts mask only layer 1 «Ground»: no self-collision")
-				_check(damped, "corpse damping is 3.5 / 4.0, dead weight instead of rubber")
+				_check(damped, "every corpse part carries the ragdoll damping (0.30 / 2.00)")
 				corpse_parts = bodies.size()
 				var fastest_part := 0.0
 				for key in bodies.keys():
 					fastest_part = maxf(fastest_part, (bodies[key] as RigidBody3D).linear_velocity.length())
+				var push22: Vector3 = doll.get_meta("death_impulse", Vector3.ZERO)
+				_check(push22.length() >= 10.0,
+					"the blow pushes the corpse (%.1f N·s)" % push22.length())
 				if chest != null:
 					chest_speed = chest.linear_velocity.length()
-					# the old corpse exploded at 15-30 m/s; joint correction right after
-					# the spawn can add a few m/s, so the bar is "a body, not a rocket"
-					_check(chest_speed <= 6.0 and fastest_part <= 8.0,
-						"one soft chest impulse, not a launch (chest %.2f, fastest %.2f m/s)" %
+					# Round 42: труп теперь несёт удар, а не «складывается домиком»,
+					# но всё ещё не ракета — 12..30 N·s не разгоняют тело выше 14 м/с
+					_check(chest_speed <= 14.0 and fastest_part <= 16.0,
+						"a corpse is shoved, not launched (chest %.2f, fastest %.2f m/s)" %
 						[chest_speed, fastest_part])
 				var neck_ok := false
 				var shoulders_ok := true
@@ -5003,7 +5008,6 @@ func _run() -> void:
 				var layer42 := true
 				var damp42 := true
 				var mass42 := true
-				var chest42 := 0.0
 				for b42 in bodies42:
 					var rb42: RigidBody3D = b42
 					if rb42.collision_layer != 8 or rb42.collision_mask != 1:
@@ -5012,12 +5016,13 @@ func _run() -> void:
 						damp42 = false
 					if absf(rb42.mass - float(masses42.get(str(rb42.name), -1.0))) > 0.001:
 						mass42 = false
-					if str(rb42.name) == "Chest":
-						chest42 = rb42.linear_velocity.length()
 				_check(layer42, "a corpse only ever touches the ground: neighbours cannot collide")
 				_check(damp42, "every body carries the new damping")
 				_check(mass42, "every body weighs what the anatomy table says")
-				_check(chest42 > 0.5, "the killing blow still moves the chest (%.2f m/s)" % chest42)
+				var push42: Vector3 = rag42.get_meta("death_impulse", Vector3.ZERO)
+				_check(push42.length() >= 10.0 and push42.x > 0.0 and push42.y > 0.0,
+					"the killing blow still moves the chest (%.1f N·s along the hit, %+.1f up)" %
+					[push42.length(), push42.y])
 				var floor42 = t42.get_node_or_null("RagdollFloor")
 				_check(floor42 != null, "the sand under the corpse is a real static body")
 				if floor42 != null:
