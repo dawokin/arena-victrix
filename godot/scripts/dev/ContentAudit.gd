@@ -35,6 +35,9 @@ const HAZARD_KINDS := ["fire", "slow", "solid"]
 const BOON_KINDS := ["stat", "weapon", "ability", "special"]
 ## Сколько находок показывает панель F9 (в консоль и в CI идут все).
 const PANEL_LIMIT := 12
+## Ключи, которым положено совпадать в двух языках: название игры и пример
+## адреса для кооператива. Всё остальное совпадение — повод посмотреть глазами.
+const SAME_OK := ["app.title", "coop.ip.hint"]
 ## Расширения, которые аудитор считает файлами при поиске путей res://.
 const FILE_EXT := "gd|tscn|tres|escn|res|png|svg|jpg|jpeg|ogg|wav|mp3|woff2|woff|ttf|otf|json|gdshader|import|cfg"
 
@@ -188,9 +191,11 @@ static func _is_num(value: Variant) -> bool:
 
 ## Форматные спецификаторы строки: `%s`, `%d`, `%.1f`. `%%` не считается.
 static func formats_in(text: String) -> Array:
+	# пробел в спецификаторе не допускается: иначе «+28% скорости» читается как
+	# подстановка «% с», и аудит ругается на обычный знак процента
 	var out: Array = []
 	var re := RegEx.new()
-	re.compile("%[-+ 0-9.]*[a-zA-Z]")
+	re.compile("%[-+0-9.]*[a-zA-Z]")
 	for m in re.search_all(text):
 		var token := m.get_string()
 		if token != "%%":
@@ -205,7 +210,8 @@ static func has_cyrillic(text: String) -> bool:
 
 
 ## Пара переводов из таблицы Loc: [ru, en].
-static func audit_pair(r: Report, section: String, where: String, row: Variant) -> void:
+static func audit_pair(r: Report, section: String, where: String, row: Variant,
+		key: String = "") -> void:
 	if typeof(row) != TYPE_ARRAY:
 		r.error(section, "loc.row", where, "перевод должен быть парой [ru, en]")
 		return
@@ -222,7 +228,8 @@ static func audit_pair(r: Report, section: String, where: String, row: Variant) 
 	if has_cyrillic(en):
 		r.error(section, "loc.cyrillic_en", where,
 			"в английском переводе кириллица: «%s»" % en)
-	if ru.strip_edges() == en.strip_edges() and ru.length() > 2 and not has_cyrillic(ru):
+	if ru.strip_edges() == en.strip_edges() and ru.length() > 2 and not has_cyrillic(ru) \
+			and not SAME_OK.has(key):
 		r.warn(section, "loc.same", where, "русский и английский совпадают: «%s»" % ru)
 	var fr := formats_in(ru)
 	var fe := formats_in(en)
@@ -568,10 +575,10 @@ static func _text(r: Report) -> void:
 	keys.sort()
 	var dynamic: Array = []
 	var re := RegEx.new()
-	re.compile("%[-+ 0-9.]*[a-zA-Z]")
+	re.compile("%[-+0-9.]*[a-zA-Z]")
 	for key_v in keys:
 		var key := str(key_v)
-		audit_pair(r, section, "Loc «%s»" % key, table[key_v])
+		audit_pair(r, section, "Loc «%s»" % key, table[key_v], key)
 		if re.search(key) != null:
 			dynamic.append(key)
 	if not dynamic.is_empty():
@@ -706,7 +713,7 @@ static func _source(r: Report) -> void:
 	var file_re := RegEx.new()
 	file_re.compile("\"(res://[^\"\\n]*?\\.(?:%s))\"" % FILE_EXT)
 	var fmt_re := RegEx.new()
-	fmt_re.compile("%[-+ 0-9.]*[a-zA-Z]")
+	fmt_re.compile("%[-+0-9.]*[a-zA-Z]")
 	var scanned := 0
 	for path_v in files:
 		var path := str(path_v)
@@ -734,7 +741,7 @@ static func _source(r: Report) -> void:
 				r.error(section, "asset.missing", path, "путь «%s» никуда не ведёт" % res_path)
 			r.check(section)
 		# --- строки с подстановкой: по ним ищутся ключи, собранные кодом
-		for lit_v in _search_all(text, "\"([^\"\\n]*%[-+ 0-9.]*[a-zA-Z][^\"\\n]*)\""):
+		for lit_v in _search_all(text, "\"([^\"\\n]*%[-+0-9.]*[a-zA-Z][^\"\\n]*)\""):
 			var lit := str(lit_v)
 			if lit.contains("res://"):
 				continue
