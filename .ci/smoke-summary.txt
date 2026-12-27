@@ -1,2 +1,34 @@
-=== checks: 896 failures: 0 ===
-SMOKE TEST PASSED
+  FAIL the content audit is clean (26 errors, 2 warnings) Enemies.TRAITS «swift» · desc: разные подстановки: ru [] / en ["% m"]
+  FAIL the one-line headline says the content is clean
+  FAIL [loc.formats] tables Enemies.TRAITS «swift» · desc: разные подстановки: ru [] / en ["% m"]
+  FAIL [loc.formats] tables Enemies.TRAITS «brutal» · desc: разные подстановки: ru [] / en ["% d"]
+  FAIL [loc.formats] tables Enemies.TRAITS «vampiric» · desc: разные подстановки: ru [] / en ["% o"]
+  FAIL [loc.formats] tables Boons.LIST «might» · desc: разные подстановки: ru [] / en ["% d"]
+  FAIL [loc.formats] tables Boons.LIST «swift» · desc: разные подстановки: ru [] / en ["% m"]
+  FAIL [loc.formats] tables Boons.LIST «ferocity» · desc: разные подстановки: ru [] / en ["% a"]
+  FAIL [loc.formats] tables Boons.LIST «precision» · desc: разные подстановки: ru [] / en ["% c"]
+  FAIL [loc.formats] tables Boons.LIST «leech» · desc: разные подстановки: ru [] / en ["% l"]
+  FAIL [loc.formats] tables Boons.LIST «rage» · desc: разные подстановки: ru [] / en ["% f"]
+  FAIL [loc.formats] tables Boons.LIST «focus» · desc: разные подстановки: ru [] / en ["% t"]
+  FAIL [loc.formats] tables Boons.LIST «ward» · desc: разные подстановки: ru [] / en ["% d"]
+  FAIL [loc.formats] tables Boons.LIST «greed» · desc: разные подстановки: ru [] / en ["% d"]
+  FAIL [loc.formats] tables Boons.LIST «growth» · desc: разные подстановки: ru [] / en ["% g"]
+  FAIL [loc.formats] tables Boons.LIST «bulwark» · desc: разные подстановки: ru [] / en ["% m"]
+  FAIL [loc.formats] tables Boons.LIST «weapon_twin» · desc: разные подстановки: ru [] / en ["% c"]
+  FAIL [loc.formats] tables Boons.LIST «ability_war_cry» · desc: разные подстановки: ru [] / en ["% d"]
+  FAIL [loc.formats] tables Boons.LIST «ability_testudo» · desc: разные подстановки: ru [] / en ["% d"]
+  FAIL [loc.formats] tables TalentsData.LIST «reflect_fire» · effect: разные подстановки: ru [] / en ["% f"]
+  FAIL [loc.formats] tables TalentsData.LIST «execute_berserk_extend» · effect: разные подстановки: ru [] / en ["% o"]
+  FAIL [loc.formats] tables TalentsData.LIST «berserk_thorns» · effect: разные подстановки: ru [] / en ["% o", "% p"]
+  FAIL [loc.formats] tables TalentsData.LIST «crowd_drops» · effect: разные подстановки: ru ["% H"] / en ["% c", "% H"]
+  FAIL [loc.formats] tables TalentsData.LIST «phoenix_revive» · effect: разные подстановки: ru [] / en ["% o"]
+  FAIL [loc.formats] tables Upgrades.LIST «grip» · effect: разные подстановки: ru [] / en ["% C"]
+  FAIL [loc.formats] tables Arsenal.ABILITIES «war_cry» · desc: разные подстановки: ru [] / en ["% d", "% a"]
+  FAIL [loc.formats] tables Arsenal.ABILITIES «testudo» · desc: разные подстановки: ru [] / en ["% l"]
+  FAIL [loc.formats] tables Arsenal.ABILITIES «bloodthirst» · desc: разные подстановки: ru [] / en ["% h", "% l"]
+  FAIL F9 runs the same audit (2163 checks)
+=== checks: 914 failures: 3 ===
+FAILED: the content audit is clean (26 errors, 2 warnings) Enemies.TRAITS «swift» · desc: разные подстановки: ru [] / en ["% m"]
+FAILED: the one-line headline says the content is clean
+FAILED: F9 runs the same audit (2163 checks)
+SMOKE TEST FAILED
