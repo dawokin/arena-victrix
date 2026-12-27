@@ -1,2 +1,36 @@
 SFX triggers (event / sound / owner / space / level)
-no triggers found
+  attack_light             swing_light    GladiatorController    3d    -4.0 dB
+  attack_heavy             swing_heavy    GladiatorController    3d    -2.0 dB
+  attack_combo_finisher    swing_heavy    GladiatorController    3d    -2.0 dB
+  attack_miss              swing_light    GladiatorController    3d   -10.0 dB
+  hit_slash                hit_slash      GladiatorController    3d    -2.0 dB
+  hit_pierce               hit_pierce     GladiatorController    3d    -2.0 dB
+  hit_blunt                hit_blunt      GladiatorController    3d    -2.0 dB
+  hit_backstab             hit_backstab   GladiatorController    3d    -1.0 dB
+  hit_crit                 hit_backstab   GladiatorController    3d    -3.0 dB
+  block_absorbed           shield_block   GladiatorController    3d    -4.0 dB
+  block_absorbed           shield_block   Enemy                  3d    -4.0 dB
+  parry_perfect            parry_perfect  GladiatorController    3d    -2.0 dB
+  shove_grab               net_grapple    GladiatorController    3d    -3.0 dB
+  net_throw                net_grapple    GladiatorController    3d    -2.0 dB
+  dash                     berserk_dash   GladiatorController    3d    -6.0 dB
+  berserk                  berserk_dash   GladiatorController    3d    -2.0 dB
+  player_hurt              hit_blunt      GladiatorController    3d    -4.0 dB
+  fighter_died             hit_backstab   Fighter                3d    -3.0 dB
+  enemy_swing_light        swing_light    Enemy                  3d   -10.0 dB
+  enemy_swing_heavy        swing_heavy    Enemy                  3d    -9.0 dB
+  enemy_hit                hit_pierce     Enemy                  3d    -6.0 dB
+  enemy_ranged_shot        hit_pierce     Enemy                  3d    -6.0 dB
+  brazier_burn             brazier_burn   Arena                  3d    -5.0 dB
+  brazier_burn             brazier_burn   GladiatorController    3d    -6.0 dB
+  wave_started             crowd_cheer    Arena                  3d   -10.0 dB
+  wave_cleared             crowd_cheer    Arena                  3d    -4.0 dB
+  boss_wave                crowd_cheer    WaveDirector           3d    -4.0 dB
+  crowd_contract_approval  crowd_cheer    GladiatorController    3d    -6.0 dB
+  run_conquered            ui_economy     Arena                  2d    -2.0 dB
+  laurels_gained           ui_economy     SaveManager            2d    -8.0 dB
+  denarii_gained           ui_economy     WaveDirector           2d   -10.0 dB
+  upgrade_purchase         ui_economy     BarracksUI             2d    -4.0 dB
+  purchase_denied          shield_block   SaveManager            2d    -6.0 dB
+  menu_click               ui_economy     SFXManager.hook_buttons 2d   -12.0 dB
+  phoenix_revive           ui_economy     GladiatorController    3d    -1.0 dB

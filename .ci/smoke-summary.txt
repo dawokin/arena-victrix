@@ -1,1 +1,6 @@
-no summary lines
+  FAIL corpse damping is 3.5 / 4.0, dead weight instead of rubber
+  FAIL the killing blow still moves the chest (0.00 m/s)
+=== checks: 895 failures: 2 ===
+FAILED: corpse damping is 3.5 / 4.0, dead weight instead of rubber
+FAILED: the killing blow still moves the chest (0.00 m/s)
+SMOKE TEST FAILED
