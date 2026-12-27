@@ -179,7 +179,7 @@ func _clear_step() -> void:
 func _build_marker(st: Dictionary) -> void:
 	if not bool(st.get("marker", false)) or arena == null or arena.player == null:
 		return
-	var player: Node3D = arena.player
+	var player = arena.player
 	var fwd: Vector3 = player.forward()
 	marker = Node3D.new()
 	marker.name = "TutorialMarker"
@@ -257,7 +257,7 @@ func _spawn_step(st: Dictionary) -> void:
 
 
 func _setup_enemy(e, st: Dictionary, slot: int) -> void:
-	var player: Node3D = arena.player
+	var player = arena.player
 	var fwd: Vector3 = player.forward()
 	var right: Vector3 = Vector3(fwd.z, 0.0, -fwd.x)
 	var offset: Vector3 = fwd * 2.2

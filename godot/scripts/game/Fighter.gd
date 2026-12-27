@@ -741,7 +741,9 @@ func take_damage(amount: float, from_pos: Vector3, attacker = null, opts: Dictio
 	return res
 
 
-func _check_parry(_attacker) -> bool:
+## Round 42 — в базовом теле парирования нет, но сигнатура общая: подкласс
+## получает и атакующего, и опции удара (снаряд парируется без правила FSM).
+func _check_parry(_attacker, _opts: Dictionary = {}) -> bool:
 	return false
 
 

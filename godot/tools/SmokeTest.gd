@@ -23,7 +23,6 @@ const TelegraphData = preload("res://scripts/combat/AttackTelegraph.gd")
 const FramesData = preload("res://scripts/ui/CardFrames.gd")
 const InkData = preload("res://scripts/game/InkOutline.gd")
 const EnemiesData = preload("res://scripts/data/Enemies.gd")
-const RagdollData = preload("res://scripts/game/Ragdoll.gd")
 const TutorialStepsData = preload("res://scripts/game/TutorialSteps.gd")
 const TutorialDirectorData = preload("res://scripts/game/TutorialDirector.gd")
 
