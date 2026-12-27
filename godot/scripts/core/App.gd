@@ -3,11 +3,15 @@ extends Node
 ## so no scene files other than Boot.tscn are needed.
 
 const RunScript = preload("res://scripts/game/Run.gd")
+## Round 43 — служебные клавиши (F9 — контент-аудит). Живут в autoload, поэтому
+## переживают смену экрана и работают на паузе.
+const DevToolsScript = preload("res://scripts/dev/DevTools.gd")
 
 var host: Node = null
 var run: RunScript = null
 var result: Dictionary = {}
 
+var dev: DevToolsScript = null
 var _overlay: CanvasLayer = null
 var _fade: ColorRect = null
 var _alpha: float = 0.0
@@ -27,6 +31,10 @@ func boot(scene_root: Node) -> void:
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_overlay.add_child(_fade)
 	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# F9-аудит ставится раньше первого экрана: он не зависит от того, что
+	# сейчас на экране, и не должен пропадать при смене сцены.
+	dev = DevToolsScript.new()
+	add_child(dev)
 	show_lobby()
 
 

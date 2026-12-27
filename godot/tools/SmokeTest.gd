@@ -25,6 +25,7 @@ const InkData = preload("res://scripts/game/InkOutline.gd")
 const EnemiesData = preload("res://scripts/data/Enemies.gd")
 const TutorialStepsData = preload("res://scripts/game/TutorialSteps.gd")
 const TutorialDirectorData = preload("res://scripts/game/TutorialDirector.gd")
+const ContentAuditData = preload("res://scripts/dev/ContentAudit.gd")
 
 var failures: Array = []
 var checks: int = 0
@@ -5049,8 +5050,8 @@ func _run() -> void:
 			if Loc.t(TutorialStepsData.hint_key(i43)) == TutorialStepsData.hint_key(i43):
 				texts42 = false
 		_check(texts42, "every step owns a Russian title and a hint")
-		_check(Loc.t("training.goal") == "training.goal" \
-				and Loc.t("hint.training.attack") == "hint.training.attack",
+		_check(not Loc.STR.has("training.goal") \
+				and not Loc.STR.has("hint.training.attack"),
 			"the 12-kill goal and its hints are gone from the strings")
 		if tut != null:
 			var hb42 = t42.hud
@@ -5134,6 +5135,74 @@ func _run() -> void:
 			hb42.tutorial_hide()
 			solo_tut = null
 	print("round 42: the training ground runs %d steps" % TutorialStepsData.count())
+
+	# --- round 43: аудит контента -------------------------------------------
+	print("phase: round 43 — the content audit")
+	var audit43: Dictionary = ContentAuditData.run(true)
+	var audit_err43 := int(audit43["errors"])
+	var audit_msg43 := ""
+	if audit_err43 > 0:
+		for f43 in audit43["findings"]:
+			if str(f43["level"]) == "error":
+				audit_msg43 = "%s: %s" % [str(f43["where"]), str(f43["text"])]
+				break
+	_check(audit_err43 == 0,
+		"the content audit is clean (%d errors, %d warnings) %s" %
+		[audit_err43, int(audit43["warnings"]), audit_msg43])
+	_check(int(audit43["checks"]) >= 400,
+		"the audit makes %d checks, not a handful" % int(audit43["checks"]))
+	var sections43: Dictionary = audit43["sections"]
+	_check(sections43.has("tables") and sections43.has("text") and sections43.has("waves") \
+			and sections43.has("project") and sections43.has("source"),
+		"the audit covers tables, texts, waves, project and sources %s" % str(sections43.keys()))
+	# --- правила ловят подсунутый брак
+	var rotten: Array = [
+		{"id": "ok", "hp": 5.0, "color": "8a6b4a", "name": {"ru": "Целый", "en": "Whole"}},
+		{"id": "ok", "hp": -3.0, "color": "zzz", "name": {"ru": "Только по-русски"}},
+	]
+	var spec43 := {
+		"required": ["id", "hp", "color", "name"],
+		"positive": ["hp"], "colors": ["color"], "texts": ["name"],
+	}
+	var rep43 = ContentAuditData.Report.new()
+	ContentAuditData.audit_rows(rep43, "tables", "Test.LIST", rotten, spec43)
+	var codes43: Dictionary = {}
+	for f43 in rep43.findings:
+		codes43[str(f43["code"])] = true
+	_check(codes43.has("row.id_dup"), "the audit sees a repeated id")
+	_check(codes43.has("row.not_positive"), "the audit sees negative hp")
+	_check(codes43.has("row.color"), "the audit sees a colour that is not hex")
+	_check(codes43.has("loc.inline"), "the audit sees a translation without English")
+	var pair43 = ContentAuditData.Report.new()
+	ContentAuditData.audit_pair(pair43, "text", "Loc «one»", ["Цена %s", "Cost"])
+	ContentAuditData.audit_pair(pair43, "text", "Loc «two»", ["Ошибка", "Ошибка"])
+	ContentAuditData.audit_pair(pair43, "text", "Loc «three»", "просто строка")
+	var pcodes43: Dictionary = {}
+	for f43 in pair43.findings:
+		pcodes43[str(f43["code"])] = true
+	_check(pcodes43.has("loc.formats"), "the audit sees %s lost in translation")
+	_check(pcodes43.has("loc.cyrillic_en"), "the audit sees Russian typed into the English column")
+	_check(pcodes43.has("loc.row"), "the audit sees a row that is not a pair")
+	_check(ContentAuditData.hex_ok("8a6b4a") and not ContentAuditData.hex_ok("red") \
+			and not ContentAuditData.hex_ok(12),
+		"hex reader: 8a6b4a is a colour, «red» and 12 are not")
+	# --- сводка читается человеком
+	var audit_text43: String = ContentAuditData.format_text(audit43, false)
+	_check(audit_text43.find("АУДИТ") == 0, "the summary starts with the word audit")
+	_check(ContentAuditData.headline(audit43).find("чисто") >= 0,
+		"the one-line headline says the content is clean")
+	# --- F9: инструмент есть в сборке и рисует панель
+	var dev43 = App.dev
+	_check(dev43 != null, "the dev tools are created with the app")
+	if dev43 != null:
+		var f9: Dictionary = dev43.toggle_audit()
+		_check(int(f9["errors"]) == 0 and int(f9["checks"]) > 0,
+			"F9 runs the same audit (%d checks)" % int(f9["checks"]))
+		_check(dev43.panel_open(), "F9 opens the audit panel")
+		_check(str(dev43.panel_text()).find("АУДИТ") >= 0, "the panel is titled as an audit")
+		dev43.toggle_audit()
+		_check(not dev43.panel_open(), "F9 closes the panel again")
+	print("round 43: the audit makes %d checks and finds 0 errors" % int(audit43["checks"]))
 
 	# --- report
 	print("=== checks: ", checks, " failures: ", failures.size(), " ===")

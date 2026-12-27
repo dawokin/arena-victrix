@@ -1,10 +1,12 @@
 extends Node
 ## Entry point. Loads the save file, then hands control to the App router.
 ## `--smoke` (after `--`) runs the headless integration test instead of waiting
-## for a human to press buttons.
+## for a human to press buttons; `--audit` runs the content audit (round 43) and
+## exits with code 1 if the tables are inconsistent.
 
 const SmokeTest = preload("res://tools/SmokeTest.gd")
 const ShotTool = preload("res://tools/ShotTool.gd")
+const AuditTool = preload("res://tools/AuditTool.gd")
 
 
 func _ready() -> void:
@@ -19,3 +21,6 @@ func _ready() -> void:
 	elif args.has("--shots") or OS.get_cmdline_args().has("--shots"):
 		var shooter: Node = ShotTool.new()
 		App.add_child(shooter)
+	elif args.has("--audit") or OS.get_cmdline_args().has("--audit"):
+		var auditor: Node = AuditTool.new()
+		App.add_child(auditor)

@@ -21,6 +21,13 @@ extends RefCounted
 ## `build()` returns a Dictionary with all of those nodes plus the material list
 ## the damage-flash effect needs.
 
+## Round 43 — все роли, для которых есть профиль комплекта. Неизвестный kit
+## молча превращается в легионера, поэтому список существует: по нему
+## проверяет контент-аудит (`scripts/dev/ContentAudit.gd`), и им же стоит
+## сверяться, добавляя новую роль.
+const KITS := ["legionary", "brawler", "desert", "murmillo", "retiarius",
+	"sagittarius", "champion"]
+
 # ---- combat stance (degrees, local to each pivot) -------------------------
 # Left foot forward, right foot back, bladed torso: the classic gladiator guard.
 #

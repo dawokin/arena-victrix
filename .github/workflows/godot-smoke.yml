@@ -97,10 +97,31 @@ jobs:
           cat /tmp/smoke.log
           exit 1
 
+      # Раунд 43: аудит контента. Шаг идёт после дымового теста, чтобы сначала
+      # было видно, что игра вообще запускается, и пишет отчёт в .ci/ ещё до
+      # публикации, поэтому падение аудита читается прямо из репозитория.
+      - name: Audit the content tables
+        if: always()
+        run: |
+          set +e
+          mkdir -p .ci
+          timeout 300 /tmp/godot-bin --headless --path godot -- --audit 2>&1 | tee /tmp/audit.log
+          code=${PIPESTATUS[0]}
+          cp /tmp/audit.log .ci/audit-report.txt 2>/dev/null || true
+          echo "--- audit report ---"
+          cat /tmp/audit.log
+          if grep -q "AUDIT PASSED" /tmp/audit.log && [ "$code" = "0" ]; then
+            echo "Content audit passed."
+            exit 0
+          fi
+          echo "Content audit failed: the tables, the translations or the assets disagree."
+          exit 1
+
       - name: Keep a readable summary of the smoke run in .ci/
         if: always()
         run: |
           mkdir -p .ci
+          if [ -f /tmp/audit.log ]; then cp /tmp/audit.log .ci/audit-report.txt; fi
           if [ -f /tmp/smoke.log ]; then
             { grep -E "=== checks|SMOKE TEST|^  FAIL|^FAILED" /tmp/smoke.log || echo "no summary lines"; } > .ci/smoke-summary.txt
             { echo "soundtrack mapping (file -> state -> biome -> length -> loop)"; sed -n '/soundtrack mapping/,/phase: arenas/p' /tmp/smoke.log | grep -E " -> " || echo "no tracks found"; } > .ci/music-mapping.txt
@@ -131,14 +152,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ ! -f /tmp/smoke.log ]; then echo "no log"; exit 0; fi
-          cat /tmp/check.log /tmp/smoke.log > /tmp/full.log 2>/dev/null || cp /tmp/smoke.log /tmp/full.log
+          { cat /tmp/check.log /tmp/smoke.log /tmp/audit.log; } > /tmp/full.log 2>/dev/null || cp /tmp/smoke.log /tmp/full.log
           gh api repos/${{ github.repository }}/check-runs \
             -f name="smoke-log" \
             -f head_sha="${{ github.sha }}" \
             -f status=completed \
             -f conclusion=neutral \
             -f "output[title]=Headless smoke log" \
-            -f "output[summary]=Parse report + full smoke test output" \
+            -f "output[summary]=Parse report + full smoke test + content audit output" \
             -F "output[text]=@/tmp/full.log" > /dev/null && echo "log published" || echo "log publish failed"
 
   export:
