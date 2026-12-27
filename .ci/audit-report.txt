@@ -1,0 +1,54 @@
+Godot Engine v4.4.stable.official.4c311cbee - https://godotengine.org
+
+[SFX] mapping: json -> 19 weapons, 12 specials
+[SFX] apply_volume: slider 80% -> -1.94 dB
+[SFX] library 13/13 streams, missing=[]
+[SFX] bus 'SFX' -> Master, -1.94 dB (slider 80%), muted=false
+[SFX] pool: 6 ui + 4 front + 6 world, unit_size=18.0, max_distance=120.0
+[SFX] apply_volume: slider 80% -> -1.94 dB
+[MUSIC] library states=["BOSS=5", "COMBAT=6", "DEFEAT=1", "INTERMISSION=2", "LUDUS=1", "MENU=2", "SHOP=2", "VICTORY=1"] stingers=1 source=disk
+[MUSIC] bus 'Music' -3.10 dB, bed -7.0 dB, fade 1.25 s, state= track=
+--- content audit ---
+АУДИТ КОНТЕНТА: 26 ошибок, 2 замечаний (2163 проверок)
+  ok   project  10 проверок, без замечаний
+  ok   source   682 проверок, без замечаний
+  ..   tables   441 проверок, 26 ошибок, 0 замечаний
+  ..   text     281 проверок, 0 ошибок, 2 замечаний
+  ok   waves    749 проверок, без замечаний
+  FAIL [loc.formats] tables Enemies.TRAITS «swift» · desc: разные подстановки: ru [] / en ["% m"]
+  FAIL [loc.formats] tables Enemies.TRAITS «brutal» · desc: разные подстановки: ru [] / en ["% d"]
+  FAIL [loc.formats] tables Enemies.TRAITS «vampiric» · desc: разные подстановки: ru [] / en ["% o"]
+  FAIL [loc.formats] tables Boons.LIST «might» · desc: разные подстановки: ru [] / en ["% d"]
+  FAIL [loc.formats] tables Boons.LIST «swift» · desc: разные подстановки: ru [] / en ["% m"]
+  FAIL [loc.formats] tables Boons.LIST «ferocity» · desc: разные подстановки: ru [] / en ["% a"]
+  FAIL [loc.formats] tables Boons.LIST «precision» · desc: разные подстановки: ru [] / en ["% c"]
+  FAIL [loc.formats] tables Boons.LIST «leech» · desc: разные подстановки: ru [] / en ["% l"]
+  FAIL [loc.formats] tables Boons.LIST «rage» · desc: разные подстановки: ru [] / en ["% f"]
+  FAIL [loc.formats] tables Boons.LIST «focus» · desc: разные подстановки: ru [] / en ["% t"]
+  FAIL [loc.formats] tables Boons.LIST «ward» · desc: разные подстановки: ru [] / en ["% d"]
+  FAIL [loc.formats] tables Boons.LIST «greed» · desc: разные подстановки: ru [] / en ["% d"]
+  FAIL [loc.formats] tables Boons.LIST «growth» · desc: разные подстановки: ru [] / en ["% g"]
+  FAIL [loc.formats] tables Boons.LIST «bulwark» · desc: разные подстановки: ru [] / en ["% m"]
+  FAIL [loc.formats] tables Boons.LIST «weapon_twin» · desc: разные подстановки: ru [] / en ["% c"]
+  FAIL [loc.formats] tables Boons.LIST «ability_war_cry» · desc: разные подстановки: ru [] / en ["% d"]
+  FAIL [loc.formats] tables Boons.LIST «ability_testudo» · desc: разные подстановки: ru [] / en ["% d"]
+  FAIL [loc.formats] tables TalentsData.LIST «reflect_fire» · effect: разные подстановки: ru [] / en ["% f"]
+  FAIL [loc.formats] tables TalentsData.LIST «execute_berserk_extend» · effect: разные подстановки: ru [] / en ["% o"]
+  FAIL [loc.formats] tables TalentsData.LIST «berserk_thorns» · effect: разные подстановки: ru [] / en ["% o", "% p"]
+  FAIL [loc.formats] tables TalentsData.LIST «crowd_drops» · effect: разные подстановки: ru ["% H"] / en ["% c", "% H"]
+  FAIL [loc.formats] tables TalentsData.LIST «phoenix_revive» · effect: разные подстановки: ru [] / en ["% o"]
+  FAIL [loc.formats] tables Upgrades.LIST «grip» · effect: разные подстановки: ru [] / en ["% C"]
+  FAIL [loc.formats] tables Arsenal.ABILITIES «war_cry» · desc: разные подстановки: ru [] / en ["% d", "% a"]
+  FAIL [loc.formats] tables Arsenal.ABILITIES «testudo» · desc: разные подстановки: ru [] / en ["% l"]
+  FAIL [loc.formats] tables Arsenal.ABILITIES «bloodthirst» · desc: разные подстановки: ru [] / en ["% h", "% l"]
+  warn [loc.same] text Loc «app.title»: русский и английский совпадают: «ARENA VICTRIX»
+  warn [loc.same] text Loc «coop.ip.hint»: русский и английский совпадают: «192.168.x.x / VPN IP»
+=== audit: 2163 checks, 26 errors, 2 warnings, 28 ms ===
+AUDIT FAILED
+[MUSIC] state=MENU track=Arena Victrix Prelude.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[SFX] apply_volume: slider 80% -> -1.94 dB
+[MUSIC] play_state MENU: already playing Arena Victrix Prelude.ogg
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
