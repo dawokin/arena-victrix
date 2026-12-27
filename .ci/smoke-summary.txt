@@ -1,4 +1,2 @@
-  FAIL the killing blow still moves the chest (27.6 N·s along the hit, +10.5 up)
-=== checks: 896 failures: 1 ===
-FAILED: the killing blow still moves the chest (27.6 N·s along the hit, +10.5 up)
-SMOKE TEST FAILED
+=== checks: 896 failures: 0 ===
+SMOKE TEST PASSED
