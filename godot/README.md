@@ -37,8 +37,24 @@ godot --headless --path godot -- --smoke   # SMOKE TEST PASSED, exit 0
 ротация боя, громкости в сохранении, нарезка UI-арта: 16 иконок, 15 плашек
 казарм, 4 артворка арен, 9 плат HUD, геометрия телеграфа на песке, лофт-тела
 гладиаторов, изогнутые щиты, песок с кольцами, треногие жаровни с углями и
-искрами, детали шлема/доспеха/обуви и пилястры с карнизом) — 266 проверок,
+искрами, детали шлема/доспеха/обуви и пилястры с карнизом) — 914 проверок,
 `failures: 0`.
+
+## Аудит контента
+
+```bash
+godot --headless --path godot -- --audit   # AUDIT PASSED, exit 0
+```
+
+Отдельный инструмент, который проверяет не поведение игры, а сами данные:
+девять таблиц (уникальные `id`, положительные числа, hex-цвета, `windup +
+recover ≤ cooldown`, ссылки между таблицами), 264 пары перевода `RU/EN`
+(пустые строки, разные `%s`, кириллица в английской колонке), волны 1–40 на
+каждой арене, пути `res://` и ключи `Loc.t("…")` в исходниках. Сегодня это
+2135 проверок за ~30 мс. В самой игре тот же аудит открывается клавишей **F9**
+(панель поверх любого экрана), в CI — шагом `Audit the content tables`, отчёт
+кладётся в `.ci/audit-report.txt`. Все коды находок и способы починки —
+`docs/CONTENT_AUDIT.ru.md`.
 
 ## Скриншоты
 
@@ -85,7 +101,8 @@ godot/
 │   │                        # ArenaBuilder + ColosseumBuilder (песок на шейдере)
 │   ├── ui/                  # Ui + ArenaTheme.tres, UiArt (нарезанные текстуры),
 │   │                        # ArenaHUD, LudusMenu, BarracksUI, PauseMenu, LevelUp, GameOver
-│   └── tools/               # SmokeTest.gd (--smoke), ShotTool.gd (--shots)
+│   ├── dev/                 # ContentAudit (правила аудита), DevTools (F9 — панель аудита)
+│   └── tools/               # SmokeTest.gd (--smoke), ShotTool.gd (--shots), AuditTool.gd (--audit)
 ├── ArenaTheme.tres          # единая тёмно-золотая тема (#120f0c / #8c672e / #eab308)
 ├── shaders/                 # health_bar (полоска HP)
 ├── assets/ui/               # нарезанный арт: source/ (листы), icons/, cards/,
