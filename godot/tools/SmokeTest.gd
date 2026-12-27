@@ -5020,9 +5020,10 @@ func _run() -> void:
 				_check(damp42, "every body carries the new damping")
 				_check(mass42, "every body weighs what the anatomy table says")
 				var push42: Vector3 = rag42.get_meta("death_impulse", Vector3.ZERO)
-				_check(push42.length() >= 10.0 and push42.x > 0.0 and push42.y > 0.0,
-					"the killing blow still moves the chest (%.1f N·s along the hit, %+.1f up)" %
-					[push42.length(), push42.y])
+				# удар пришёл справа (+X), значит труп уносит влево (-X) и вверх
+				_check(push42.length() >= 10.0 and push42.x < 0.0 and push42.y > 0.0,
+					"the killing blow carries the corpse away from it (%.1f N·s, x %.1f, y %+.1f)" %
+					[push42.length(), push42.x, push42.y])
 				var floor42 = t42.get_node_or_null("RagdollFloor")
 				_check(floor42 != null, "the sand under the corpse is a real static body")
 				if floor42 != null:
