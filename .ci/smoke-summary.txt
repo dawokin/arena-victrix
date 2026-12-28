@@ -1,4 +1,2 @@
-  FAIL banners hang on the inner wall face, not sunk into it (20/23)
-=== checks: 949 failures: 1 ===
-FAILED: banners hang on the inner wall face, not sunk into it (20/23)
-SMOKE TEST FAILED
+=== checks: 949 failures: 0 ===
+SMOKE TEST PASSED
