@@ -171,7 +171,8 @@ func ability_rank_cd(id: String) -> float:
 
 
 func add_xp(amount: int) -> bool:
-	var gain = int(round(float(amount) * xp_mult))
+	# Round 46: опыт — такая же награда, поэтому растёт с тем же множителем
+	var gain = int(round(float(amount) * xp_mult * reward_mult()))
 	xp += gain
 	glory += gain
 	var leveled = false

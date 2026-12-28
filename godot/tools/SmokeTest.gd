@@ -5582,6 +5582,17 @@ func _run() -> void:
 		"laurels follow the same multiplier (%d on the Recruit, %d on the Champion)" % [lp_rec, lp_ch])
 	_check(absf(float(lp_ch) / float(lp_rec) - 1.75 / 0.75) < 0.12,
 		"the laurel ratio is the reward ratio (%.2f)" % (float(lp_ch) / float(lp_rec)))
+	# опыт идёт тем же множителем, что и денарии
+	# 20 xp не перешагивает порог уровня, поэтому остаток и есть начисление
+	var xp_r0: int = run_rec.xp
+	run_rec.add_xp(20)
+	var xp_r: int = int(run_rec.xp) - xp_r0
+	var xp_c0: int = run_ch.xp
+	run_ch.add_xp(20)
+	var xp_c: int = int(run_ch.xp) - xp_c0
+	_check(xp_c > xp_r and xp_r > 0,
+		"experience follows the tier too (%d on the Recruit, %d on the Champion for 20 xp)" %
+		[xp_r, xp_c])
 	# 4. меню: полоса сложности у кнопки старта
 	App.show_lobby()
 	await _wait(0.45)
