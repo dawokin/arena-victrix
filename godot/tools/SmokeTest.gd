@@ -971,13 +971,22 @@ func _run() -> void:
 			var fuller_n: Node = arena.player.find_child("Fuller", true, false)
 			_check(wraps_n.size() >= 4 and pommel_n != null and fuller_n != null,
 				"the hilt has %d leather wraps, a turned pommel and a blade fuller" % wraps_n.size())
+			# Round 45 — щит пришёл из пака: заклёпки теперь в запечённой текстуре,
+			# а не отдельными узлами. Проверяем, что доска настоящая модель с
+			# собственной текстурой, а процедурные «Rivet*» остались фолбэком.
 			var shield_rivets := 0
 			var shield_meshes2: Array = []
 			_meshes_in(arena.player.shield_node, shield_meshes2)
+			var pack_boards := 0
 			for sm2 in shield_meshes2:
 				if str((sm2 as Node).name).begins_with("Rivet"):
 					shield_rivets += 1
-			_check(shield_rivets >= 10, "the shield face is riveted (%d)" % shield_rivets)
+			# метка пака стоит на самом корне доски ("Shield"), не на мешах
+			for board in arena.player.shield_node.get_children():
+				if str(board.get_meta("pack_path", "")) != "":
+					pack_boards += 1
+			_check(shield_rivets >= 10 or pack_boards >= 1,
+				"the shield face is riveted (%d rivets, %d pack boards)" % [shield_rivets, pack_boards])
 
 			# ---- grip frame: hilt straddles the fist, blade forward, shield square
 			var fwd_p: Vector3 = arena.player.forward()

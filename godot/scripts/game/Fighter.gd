@@ -2,6 +2,7 @@ extends Node3D
 ## Base gladiator: a body built from primitives, procedural animation, damage,
 ## knockback, blocking, bleeding and death. Player and Enemy extend this.
 
+const PackAssets = preload("res://scripts/game/PackAssets.gd")
 const CharacterRig = preload("res://scripts/game/CharacterRigBuilder.gd")
 const WeaponMesh = preload("res://scripts/game/WeaponMeshBuilder.gd")
 const Animator = preload("res://scripts/game/ProceduralAnimator.gd")
@@ -973,6 +974,17 @@ func _capsule(radius_v: float, height_v: float, color: Color, pos: Vector3, pare
 ##
 ## Одна функция меняет всё, что делает оружие оружием:
 ##   1. меш в правом сокете: старый сразу удаляется, новый строится
+## Round 45 — меш из пака приезжает со своими материалами. Их надо продублировать
+## и подписать под вспышку урона, иначе удар перестанет подсвечивать клинок и щит.
+func _register_pack_flash(node: Node3D) -> void:
+	if node == null:
+		return
+	for pair in PackAssets.flash_materials(node):
+		var arr: Array = pair
+		flash_mats.append(arr[0])
+		_base_colors.append(arr[1])
+
+
 ##      `WeaponMeshBuilder.build_weapon(weapon_kind)`;
 ##   2. хват: базисы сокета, стража и блока пересчитываются
 ##      `CharacterRigBuilder.apply_grip` по `grip` профиля;
@@ -1008,6 +1020,7 @@ func equip_weapon(cfg: Dictionary) -> void:
 	# ---- 2. меш: старый убирается сразу, новый встаёт в тот же сокет
 	_clear_socket(weapon_node, "")
 	WeaponMesh.build_weapon(weapon_kind, weapon_len, weapon_node, weapon_mat, trim_color)
+	_register_pack_flash(weapon_node)
 	# ---- 3. левая рука
 	if shield_node != null:
 		# блик по кромке щита — отдельный узел, он переживает пересборку доски
@@ -1018,6 +1031,7 @@ func equip_weapon(cfg: Dictionary) -> void:
 			var style := "parma" if weapon_kind in ["trident", "bow"] else "scutum"
 			var cloth := Color("b3121a") if is_player else (Color("1e3a8a") if is_ally else Color("00000000"))
 			WeaponMesh.build_shield(style, shield_node, cloth)
+			_register_pack_flash(shield_node)
 	var hand_l: Node3D = rig.get("hand_l", null)
 	if hand_l != null:
 		var old_cestus := hand_l.get_node_or_null("Cestus")
@@ -1112,6 +1126,7 @@ func _build_body(cfg: Dictionary) -> void:
 	flash_mats.append(weapon_mat)
 	_base_colors.append(Color("b9c6d8"))
 	WeaponMesh.build_weapon(weapon_kind, weapon_len, weapon_node, weapon_mat, trim)
+	_register_pack_flash(weapon_node)
 
 	# ---- shield in the left hand (round 35: только если левая рука свободна)
 	var has_shield: bool = (shield_capable or is_player) and left_mode == "shield" and not two_hand
@@ -1123,6 +1138,7 @@ func _build_body(cfg: Dictionary) -> void:
 		elif is_ally:
 			cloth = Color("1e3a8a")
 		WeaponMesh.build_shield(shield_style, shield_node, cloth)
+		_register_pack_flash(shield_node)
 	else:
 		shield_node.visible = false
 	# ---- цестус: накладка на левый кулак, второй рукой бьют так же

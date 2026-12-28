@@ -13,6 +13,8 @@ extends RefCounted
 ## from a 60° top-down camera that reads as a clear metal glint instead of a
 ## pixel-thin line.
 
+const PackAssets = preload("res://scripts/game/PackAssets.gd")
+
 const STEEL := Color("cfd8e6")
 const GOLD := Color("e0b44a")
 const WOOD := Color("6b4a2a")
@@ -219,6 +221,17 @@ static func build_cestus(parent: Node3D, skin: Color, trim: Color) -> Node3D:
 
 
 static func build_weapon(kind: String, length_v: float, parent: Node3D, steel: StandardMaterial3D, trim: Color) -> Node3D:
+	# Round 45 — сначала пак. Если для вида есть настоящая модель (гладиус, пугио,
+	# трезубец, рудис), она встаёт в сокет с масштабом от `length_v`; иначе ниже
+	# собирается процедурный меш ровно как раньше (hasta, labrys, mace, bow,
+	# greatsword, falcata, cestus — под них моделей в паке нет).
+	var packed_weapon := PackAssets.spawn_weapon(kind, parent, clampf(length_v, 0.5, 2.6))
+	if packed_weapon != null:
+		packed_weapon.name = "Weapon"
+		# пак-модель приходит со своим металлом: чужой `steel` не навязываем,
+		# но рукоять школы всё равно читается цветом накладки
+		_paint_grip(packed_weapon, trim)
+		return packed_weapon
 	var node := Node3D.new()
 	node.name = "Weapon"
 	parent.add_child(node)
@@ -381,6 +394,14 @@ static func build_weapon(kind: String, length_v: float, parent: Node3D, steel: S
 ## the rim pulled back to z = 0, so the board always cradles the fist and never
 ## ends up sideways behind the back.
 static func build_shield(style: String, parent: Node3D, cloth_col: Color) -> Node3D:
+	# Round 45 — щиты пака (scutum / parmula / деревянный) ставятся как есть:
+	# выпуклая сторона у них уже по +Z, рукоять в начале координат.
+	var packed_shield := PackAssets.spawn_shield(style, parent)
+	if packed_shield != null:
+		packed_shield.name = "Shield"
+		if cloth_col != Color(0, 0, 0, 0):
+			_tint_cloth(packed_shield, cloth_col)
+		return packed_shield
 	var node := Node3D.new()
 	node.name = "Shield"
 	parent.add_child(node)
@@ -476,3 +497,38 @@ static func build_shield(style: String, parent: Node3D, cloth_col: Color) -> Nod
 		var grip := _cyl(0.032, 0.26, back, Vector3(0, 0.02, -0.040), node, 8)
 		grip.rotation.z = PI * 0.5
 	return node
+
+
+## Round 45 — цвет школы на пак-модели. Материал дублируется: у GLB он общий с
+## оригиналом ресурса, и без копии один боец перекрасил бы всех.
+static func _tint_cloth(root: Node3D, col: Color) -> void:
+	for mi in PackAssets.mesh_instances(root):
+		var m: Material = mi.material_override
+		if m == null and mi.mesh != null and mi.mesh.get_surface_count() > 0:
+			m = mi.mesh.surface_get_material(0)
+		if m is StandardMaterial3D:
+			var std: StandardMaterial3D = (m as StandardMaterial3D).duplicate()
+			std.albedo_color = col
+			mi.material_override = std
+
+
+## Накладка на рукоять: тонкое золотое кольцо у самого хвата, чтобы колористика
+## школы (золото/сталь) читалась и на импортированном клинке.
+static func _paint_grip(root: Node3D, trim: Color) -> void:
+	if trim.a < 0.05:
+		return
+	var ring_mat := StandardMaterial3D.new()
+	ring_mat.albedo_color = trim
+	ring_mat.metallic = 0.75
+	ring_mat.roughness = 0.32
+	var ring := CylinderMesh.new()
+	ring.top_radius = 0.045
+	ring.bottom_radius = 0.045
+	ring.height = 0.035
+	ring.radial_segments = 12
+	var mi := MeshInstance3D.new()
+	mi.name = "GripTrim"
+	mi.mesh = ring
+	mi.material_override = ring_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
