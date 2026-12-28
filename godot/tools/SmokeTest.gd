@@ -2577,8 +2577,12 @@ func _run() -> void:
 			var phase_gap: float = absf(wrapf(anim_idle._stance_phase - other._stance_phase, -PI, PI))
 			_check(phase_gap > 0.05,
 				"two fighters breathe out of step (%.2f rad apart)" % phase_gap)
-			_check(absf(anim_idle._breath_hz - other._breath_hz) > 0.0005,
-				"and on their own clocks (%.2f vs %.2f Hz)" % [anim_idle._breath_hz, other._breath_hz])
+			# два независимых броска могут легально совпасть в третьем знаке —
+			# проверяется диапазон и разная фаза, а не «разность частот»
+			_check(other._breath_hz >= 1.8 and other._breath_hz <= 2.2 \
+					and other._sway_hz >= 0.9 and other._sway_hz <= 1.1,
+				"and each breath sits inside the brief on its own clock (%.3f Hz, sway %.3f)" %
+				[other._breath_hz, other._sway_hz])
 
 		# -- 4. the sword hand runs 0.35 rad behind the chest
 		var lag_hz: float = anim_idle._breath_hz
