@@ -280,7 +280,9 @@ jobs:
         run: |
           set -o pipefail
           /tmp/godot-bin --headless --path godot --import 2>&1 | tail -3
-          timeout 300 xvfb-run -a -s "-screen 0 1600x900x24" \
+          # Round 45: с моделями пака кадр на software GL подорожал (текстуры
+          # 31 GLB + трибуны), и проход перестал укладываться в 5 минут.
+          timeout 900 xvfb-run -a -s "-screen 0 1600x900x24" \
             /tmp/godot-bin --path godot --rendering-driver opengl3 --resolution 1600x900 -- --shots \
             2>&1 | tee /tmp/shots.log
           echo "--- captured ---"
