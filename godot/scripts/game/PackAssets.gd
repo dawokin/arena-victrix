@@ -208,6 +208,13 @@ static func _spawn(fit: Dictionary, parent: Node3D, name: String, scale_v: float
 	if yaw != 0.0:
 		inst.rotation.y = yaw
 	inst.set_meta("pack_path", str(fit["path"]))
+	# Внутренние имена GLB («Banner_Golden_Lion», «Arena_Brazier») не должны
+	# сталкиваться с проверками арены, которые ищут узлы по имени: полотнища на
+	# стене Колизея зовутся `Banner*`, и чужое знамя на трибуне ломало бы их счёт.
+	var mesh_index := 0
+	for mi in mesh_instances(inst):
+		mi.name = "PackMesh" + str(mesh_index)
+		mesh_index += 1
 	return inst
 
 
