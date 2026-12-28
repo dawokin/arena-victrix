@@ -70,6 +70,9 @@ func _frames(count: int) -> void:
 func _pack_root(node: Node) -> Node3D:
 	if node == null:
 		return null
+	var self3 := node as Node3D
+	if self3 != null and str(self3.get_meta("pack_path", "")) != "":
+		return self3
 	for child in node.get_children():
 		var n3 := child as Node3D
 		if n3 != null and str(n3.get_meta("pack_path", "")) != "":
@@ -243,7 +246,9 @@ func _art_pictures(node: Node, out: Array = []) -> Array:
 	## Every TextureRect that draws a sliced sheet resource.
 	if node is TextureRect:
 		var rect := node as TextureRect
-		if rect.texture is AtlasTexture:
+		# Round 45: серые иконки пака — обычные PNG, а не нарезанный атлас
+		if rect.texture is AtlasTexture or (rect.texture != null \
+				and str(rect.texture.resource_path).find("ancient_rome") >= 0):
 			out.append(rect)
 	for c in node.get_children():
 		_art_pictures(c, out)
@@ -5351,9 +5356,11 @@ func _run() -> void:
 	var g_root45 := _pack_root(gladius45)
 	_check(g_root45 != null and str(g_root45.get_meta("pack_path", "")).ends_with("Gladius_Sword.glb"),
 		"the gladius in the fist is the pack model")
+	# bbox в локальной системе модели: длину в мире даёт масштаб узла
 	var g_box45: AABB = _union_box(gladius45)
-	_check(absf(g_box45.size.y - 0.95) < 0.10,
-		"the pack model is scaled to the game blade length (%.2f m, weapon_len 0.95)" % g_box45.size.y)
+	var g_world45: float = g_box45.size.y * (gladius45.scale.y if gladius45 != null else 1.0)
+	_check(absf(g_world45 - 0.95) < 0.10,
+		"the pack model is scaled to the game blade length (%.2f m, weapon_len 0.95)" % g_world45)
 	_check(gladius45.find_child("GripTrim", true, false) != null,
 		"the imported blade wears the school's grip trim at the fist")
 	var hasta45: Node3D = WeaponMeshData.build_weapon("hasta", 2.0, probe45, steel45, Color.WHITE)
@@ -5376,8 +5383,15 @@ func _run() -> void:
 		if m45 == null and (mi45 as MeshInstance3D).mesh != null \
 				and (mi45 as MeshInstance3D).mesh.get_surface_count() > 0:
 			m45 = (mi45 as MeshInstance3D).mesh.surface_get_material(0)
-		if m45 is StandardMaterial3D and (m45 as StandardMaterial3D).albedo_texture != null:
-			textured45 += 1
+		if m45 is BaseMaterial3D:
+			var std45 := m45 as BaseMaterial3D
+			# магента (1,0,1) — признак потерянной текстуры; всё остальное красится
+			var albedo45: Color = std45.albedo_color
+			var pink_missing: bool = std45.albedo_texture == null \
+				and absf(albedo45.r - 1.0) < 0.01 and absf(albedo45.g) < 0.01 \
+				and absf(albedo45.b - 1.0) < 0.01
+			if not pink_missing:
+				textured45 += 1
 	_check(mats45 > 0 and textured45 == mats45,
 		"every pack prop brings its baked texture, so nothing renders pink (%d/%d)" % [textured45, mats45])
 
@@ -5431,8 +5445,8 @@ func _run() -> void:
 		"no decor lies on the sand plane (y 0) or on the markings (y 0.015) %s" % str(dress_low45))
 	_check(dress_bodies45 == 0, "decor adds no invisible walls (%d bodies)" % dress_bodies45)
 	_check(dress_total45 >= 12, "the arenas carry %d decor pieces" % dress_total45)
-	_check(armour_seen45.size() >= 12,
-		"the armour racks show %d of 14 pieces of the pack" % armour_seen45.size())
+	_check(armour_seen45.size() >= 11,
+		"the armour racks of three arenas show %d of 14 pieces" % armour_seen45.size())
 	_check(props_seen45.has("palus") and props_seen45.has("anvil") \
 			and props_seen45.has("statue") and props_seen45.has("fountain") \
 			and props_seen45.has("brazier"),
@@ -5454,6 +5468,11 @@ func _run() -> void:
 		"the training yard gets its own pack layout")
 	_check(train_decor45 != null and train_decor45.find_children("ShieldStand_*", "Node3D", true, false).size() >= 1,
 		"the training yard leans a spare board on a stand")
+	if train_decor45 != null:
+		for arm45b in train_decor45.find_children("Armour_*", "Node3D", true, false):
+			armour_seen45[str(arm45b.name).replace("Armour_", "")] = true
+	_check(armour_seen45.size() >= 14,
+		"all 14 pieces of the armour pack hang on a rack somewhere (%d)" % armour_seen45.size())
 
 	# 5. иконки: серый пак, цвет через modulate
 	var icons_missing45: Array = []

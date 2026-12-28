@@ -47,6 +47,7 @@ const RECIPES := {
 		["banner", "eagle", 0.85, 0.2, 1.0],
 		["prop", "palus", 0.33, 0.3, 1.0],
 		["prop", "anvil", 0.45, 0.4, 1.0],
+		["rack", "", 0.5, 0.4, 1.0],
 		["brazier", "", 0.7, 0.5, 1.0],
 	],
 	"training": [
@@ -69,8 +70,12 @@ const RACK_ITEMS := [
 	["thraex_helmet", "bronze_shoulder", "manica"],
 	["dimachaerus_helmet", "lorica_cuirass", "galerus"],
 	["leather_shoulder", "arm_wraps", "leg_wraps"],
-	["harness", "loincloth", "leather_shoulder"],
+	["harness", "loincloth"],
 ]
+
+## С какой стойки начинается арена: пять стоек на четыре арены, и ни одна
+## вещь пака не повторяется дважды, пока не показаны все 14.
+const RACK_START := {"colosseum": 0, "carthage": 2, "germania": 4, "training": 3}
 
 
 ## Ставит весь декор арены. `ring_r` — радиус кольца, `ring_y` — высота пола на
@@ -88,7 +93,7 @@ static func dress(parent: Node3D, loc_id: String, ring_r: float, ring_y: float,
 	root.set_meta("ring_r", ring_r)
 	root.set_meta("fight_r", fight_r)
 	var counts: Dictionary = {}
-	var rack_index := 0
+	var rack_index := int(RACK_START.get(loc_id, 0))
 	for entry in recipe:
 		var kind := str(entry[0])
 		var id := str(entry[1])

@@ -177,7 +177,9 @@ static func spawn_banner(id: String, parent: Node3D, pos: Vector3, yaw: float = 
 		scale_v: float = 1.0) -> Node3D:
 	if not BANNERS.has(id):
 		return null
-	return _spawn(BANNERS[id], parent, "Banner_" + id, scale_v, pos, yaw)
+	# имя не начинается с «Banner»: так называются полотнища на стене Колизея,
+	# и смоук-тест проверяет именно их радиус
+	return _spawn(BANNERS[id], parent, "PackBanner_" + id, scale_v, pos, yaw)
 
 
 static func spawn_armour(id: String, parent: Node3D, pos: Vector3, yaw: float = 0.0,
