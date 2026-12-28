@@ -5652,6 +5652,9 @@ func _run() -> void:
 			champ.stun_t = 0.0
 			champ._think(0.016)
 			_check(champ.is_step_back(), "the blow ends in a step-back on the Gladiator tier")
+			# кадр, который взводит режим, скорости ещё не даёт — шаг считается
+			# на следующем тике, как и в бою
+			champ._think(0.016)
 			var back_dot: float = champ.desired_vel.dot(dir_to_player)
 			_check(back_dot < -0.5,
 				"and the step takes him away from the player (%.2f m/s along the line)" % back_dot)
@@ -5692,7 +5695,14 @@ func _run() -> void:
 			_check(champ.desired_vel.dot(inward) <= 0.05,
 				"hazard avoidance works on the Recruit tier too")
 		# -- 5.5 щит: калибровка хвата, посадка по оружию, блок и толчок
-		var board_node: Node3D = arena46.player.find_child("Shield", true, false) as Node3D
+		var shield_slot: Node3D = arena46.player.shield_node
+		var board_node: Node3D = null
+		if shield_slot != null:
+			# «Shield» — не обязательно первый ребёнок слота: рядом живут блик и
+			# след, поэтому доска ищется по мете калибровки
+			for slot_child in shield_slot.get_children():
+				if (slot_child as Node).has_meta("grip_fixed"):
+					board_node = slot_child as Node3D
 		_check(board_node != null and bool(board_node.get_meta("grip_fixed", false)),
 			"the imported board is grip-calibrated against LeftForearmSocket")
 		if board_node != null:
