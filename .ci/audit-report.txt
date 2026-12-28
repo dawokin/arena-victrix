@@ -16,7 +16,7 @@ Godot Engine v4.4.stable.official.4c311cbee - https://godotengine.org
   ok   tables   436 проверок, без замечаний
   ok   text     287 проверок, без замечаний
   ok   waves    749 проверок, без замечаний
-=== audit: 2345 checks, 0 errors, 0 warnings, 62 ms ===
+=== audit: 2345 checks, 0 errors, 0 warnings, 57 ms ===
 AUDIT PASSED
 [MUSIC] state=MENU track=Arena Victrix Prelude.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 [SFX] apply_volume: slider 80% -> -1.94 dB
