@@ -1,6 +1,4 @@
-  FAIL and the step takes him away from the player (0.00 m/s along the line)
-  FAIL the imported board is grip-calibrated against LeftForearmSocket
-=== checks: 984 failures: 2 ===
-FAILED: and the step takes him away from the player (0.00 m/s along the line)
-FAILED: the imported board is grip-calibrated against LeftForearmSocket
+  FAIL and on their own clocks (1.97 vs 1.97 Hz)
+=== checks: 985 failures: 1 ===
+FAILED: and on their own clocks (1.97 vs 1.97 Hz)
 SMOKE TEST FAILED
