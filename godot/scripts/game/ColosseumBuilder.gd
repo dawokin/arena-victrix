@@ -5,6 +5,7 @@ extends RefCounted
 ##
 ## Returns { hazards, flames, lights, crowd } exactly like ArenaBuilder.
 
+const PackDressing = preload("res://scripts/game/PackDressing.gd")
 const CrowdScript = preload("res://scripts/game/Crowd.gd")
 const Layers = preload("res://scripts/game/ArenaLayers.gd")
 
@@ -454,6 +455,14 @@ static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary
 		_brazier(root, brazier_index, bpos, flames, lights)
 		brazier_index += 1
 		hazards.append({"kind": "fire", "pos": bpos, "radius": 1.35, "dps": 22.0})
+
+	# ------------------------------------------------- Round 45: реквизит паков
+	# Знамёна, штандарты, статуя, фонтан, стойки с доспехами и щитами стоят на
+	# верхнем ярусе — за кольцом боя и выше разметки, поэтому ни один удар и ни
+	# один шаг их не касается.
+	var top_band: Dictionary = tier_tops[tier_tops.size() - 1]
+	PackDressing.dress(root, "colosseum", float(top_band["radius"]) + 0.6,
+		float(top_band["y"]), radius_v)
 
 	return {
 		"hazards": hazards,

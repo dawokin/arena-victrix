@@ -35,6 +35,9 @@ const DECIMAL_BELOW := 2.5
 var key_text: String = ""
 var title: String = ""
 var accent: Color = Ui.GOLD
+## Round 45 — цвет иконки. Серые иконки пака красятся `modulate`, а откат и
+## блокировка больше не затирают палитру белым: они затемняют её же цвет.
+var icon_tint: Color = Color.WHITE
 
 var _frame: Panel = null
 var _icon: TextureRect = null
@@ -213,15 +216,17 @@ static func disc_texture(size: int = 64) -> Texture2D:
 # ------------------------------------------------------------------- API
 
 ## Кто этот слот: клавиша, подпись, иконка, акцент рамки и длинный тултип.
-func setup(key: String, label_text: String, icon: Texture2D, accent_color: Color, tip: String = "") -> void:
+func setup(key: String, label_text: String, icon: Texture2D, accent_color: Color, tip: String = "", tint: Color = Color.WHITE) -> void:
 	key_text = key
 	title = label_text
 	accent = accent_color
+	icon_tint = tint
 	_bind_layers()
 	if _badge_label != null:
 		_badge_label.text = key
 	if _icon != null:
 		_icon.texture = icon
+		_icon.modulate = icon_tint
 	tooltip_text = tip if tip != "" else "%s — %s" % [key, label_text]
 	_apply_styles()
 
@@ -285,7 +290,9 @@ func set_locked() -> void:
 	if _time_label != null:
 		_time_label.visible = false
 	if _icon != null:
-		_icon.modulate = Color(0.34, 0.31, 0.28, 0.62)
+		var dim: Color = icon_tint.darkened(0.6)
+		dim.a = 0.62
+		_icon.modulate = dim
 	_was_cooling = false
 
 
@@ -339,7 +346,7 @@ func _hide_flash() -> void:
 
 func _set_cooling_visual(on: bool) -> void:
 	if _icon != null:
-		_icon.modulate = ICON_COOLING if on else ICON_READY
+		_icon.modulate = icon_tint.darkened(0.55) if on else icon_tint
 
 
 # ------------------------------------------------------------------ отладка

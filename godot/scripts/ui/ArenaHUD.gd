@@ -2,6 +2,7 @@ extends CanvasLayer
 ## In-arena HUD: wave state, health, glory, denarii, fury, crowd, contract,
 ## ability bar, banner and the damage vignette.
 
+const PackIcons = preload("res://scripts/ui/PackIcons.gd")
 const Ui = preload("res://scripts/ui/Ui.gd")
 const Art = preload("res://scripts/ui/UiArt.gd")
 const Arsenal = preload("res://scripts/data/Arsenal.gd")
@@ -142,6 +143,9 @@ func _build_left_panel() -> PanelContainer:
 	var money_row = Ui.hbox(6)
 	var coin_chip = _purse_chip()
 	var coin_row := coin_chip.get_child(0) as HBoxContainer
+	# Round 45 — денарий и лавры получили иконки пака; серые картинки красятся
+	# золотом, поэтому кошелёк читается одним взглядом
+	_chip_icon(coin_row, "denarii", 15)
 	money_label = Ui.label("0", 13, Color("fbbf24"))
 	money_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	coin_row.add_child(money_label)
@@ -149,6 +153,7 @@ func _build_left_panel() -> PanelContainer:
 
 	var ally_chip = _purse_chip()
 	var ally_row := ally_chip.get_child(0) as HBoxContainer
+	_chip_icon(ally_row, "friends", 13)
 	allies_label = Ui.label("", 11, Ui.MUTED)
 	allies_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	ally_row.add_child(allies_label)
@@ -158,6 +163,7 @@ func _build_left_panel() -> PanelContainer:
 
 	var laurel_row = Ui.hbox(5)
 	laurel_row.add_child(Ui.stretch(true, false))
+	_chip_icon(laurel_row, "laurels", 14)
 	laurels_label = Ui.label("", 10, Ui.GOLD_DIM)
 	laurels_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	laurel_row.add_child(laurels_label)
@@ -189,6 +195,15 @@ func _build_left_panel() -> PanelContainer:
 	abilities_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(abilities_label)
 	return p
+
+
+## Иконка пака в чипе кошелька: маленькая, по центру строки, без мыши.
+func _chip_icon(row: HBoxContainer, slot_id: String, side: int) -> void:
+	var pic: TextureRect = PackIcons.picture(slot_id, side)
+	if pic == null:
+		return
+	pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(pic)
 
 
 func _purse_chip() -> PanelContainer:
@@ -312,15 +327,18 @@ func _build_bottom_bar() -> Control:
 	var row = Ui.hbox(6)
 	panel.add_child(row)
 	slot_labels.clear()
+	# Round 45 — пятый элемент: роль иконки в паке `ancient_rome`. Серая
+	# картинка красится палитрой слота (рубин/сталь/золото), а если пака нет —
+	# HUD берёт прежний атлас, поэтому игра не зависит от наличия файлов.
 	var specs = [
-		["LMB", Loc.t("hud.attack"), Ui.GOLD, "attack"],
-		["RMB", Loc.t("hud.parry"), Ui.BLUE, "block"],
-		["SHIFT", "РЫВОК" if Loc.lang == "ru" else "DASH", Ui.MUTED, "dash"],
-		["Q", Loc.t("hud.special"), Color("ffb066"), "special"],
-		["E", "-", Ui.PURPLE, ""],
-		["R", "-", Ui.PURPLE, ""],
-		["F", Loc.t("hud.berserk"), Ui.RED, "berserk"],
-		["G", Loc.t("hud.shove"), Color("c9986a"), "shove"],
+		["LMB", Loc.t("hud.attack"), Ui.GOLD, "attack", "attack"],
+		["RMB", Loc.t("hud.parry"), Ui.BLUE, "block", "block"],
+		["SHIFT", "РЫВОК" if Loc.lang == "ru" else "DASH", Ui.MUTED, "dash", "dash"],
+		["Q", Loc.t("hud.special"), Color("ffb066"), "special", "special"],
+		["E", "-", Ui.PURPLE, "", "ability"],
+		["R", "-", Ui.PURPLE, "", "ability"],
+		["F", Loc.t("hud.berserk"), Ui.RED, "berserk", "berserk"],
+		["G", Loc.t("hud.shove"), Color("c9986a"), "shove", "shove"],
 	]
 	for spec in specs:
 		row.add_child(_ability_square(spec))
@@ -335,20 +353,26 @@ func _ability_square(spec: Array) -> AbilitySlot:
 	var title := str(spec[1])
 	var accent_c: Color = spec[2]
 	var icon_name := str(spec[3])
+	var slot_id := str(spec[4]) if spec.size() > 4 else ""
 	var slot: AbilitySlot = AbilitySlotScene.instantiate()
 	var icon: Texture2D = null
-	if icon_name != "":
+	var tint: Color = Color.WHITE
+	if slot_id != "":
+		icon = PackIcons.texture(slot_id)
+		if icon != null:
+			tint = PackIcons.tint(slot_id)
+	if icon == null and icon_name != "":
 		var prepared: TextureRect = Art.icon_picture(icon_name, SLOT_SIDE - SLOT_INSET * 2)
 		if prepared != null:
 			icon = prepared.texture
 			# временный TextureRect нужен только ради текстуры — узел не в дереве
 			prepared.free()
 	var tip := "%s — %s" % [key_text, title]
-	slot.setup(key_text, title, icon, accent_c, tip)
+	slot.setup(key_text, title, icon, accent_c, tip, tint)
 	slot.tooltip_text = tip
 	slot_labels.append({
 		"key": key_text, "title": title, "cl": slot, "slot": slot,
-		"icon_name": icon_name, "ready": true,
+		"icon_name": icon_name, "icon_slot": slot_id, "ready": true,
 	})
 	return slot
 
@@ -687,7 +711,16 @@ func _update_slots(run, player, _director) -> void:
 					q_tex = q_prep.texture
 					q_prep.free()
 				var q_accent := Color(str(q_special.get("ring", "ffb066")))
-				slot.setup(key, title, q_tex, q_accent, _slot_tip(key, title, "", q_special))
+				# Round 45: серый пак знает спецудары по имени, и это главный
+				# путь; атлас остаётся фолбэком
+				var q_pack: Texture2D = PackIcons.special_texture(sp_id)
+				var q_tint: Color = PackIcons.special_tint(sp_id)
+				if q_pack != null:
+					q_tex = q_pack
+				else:
+					q_tint = Color.WHITE
+				slot.setup(key, title, q_tex, q_accent,
+					_slot_tip(key, title, "", q_special), q_tint)
 				s["icon_name"] = q_icon
 				s["special_id"] = sp_id
 		if key == "E" and run.abilities.size() > 0:

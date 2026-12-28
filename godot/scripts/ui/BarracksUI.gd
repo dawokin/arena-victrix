@@ -1,6 +1,7 @@
 extends Control
 ## Barracks of Glory: spend laurels on permanent upgrades.
 
+const PackIcons = preload("res://scripts/ui/PackIcons.gd")
 const Ui = preload("res://scripts/ui/Ui.gd")
 const CardFrames = preload("res://scripts/ui/CardFrames.gd")
 const Art = preload("res://scripts/ui/UiArt.gd")
@@ -416,6 +417,15 @@ func _build_talent(def: Dictionary) -> PanelContainer:
 		var face = Art.picture(plate_tex, Vector2(44, 44))
 		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		head.add_child(face)
+	# Round 45 — серый знак семьи таланта рядом с рисунком: золото у ключевых и
+	# легендарных, сталь у защитных, рубин у атакующих
+	var pack_slot := "legend" if (keystone or legend) else _pack_slot_of(str(def.get("category", "")))
+	var pack_pic: TextureRect = PackIcons.picture(pack_slot, 22)
+	if pack_pic == null:
+		pack_pic = PackIcons.picture("utility", 22)
+	if pack_pic != null:
+		pack_pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		head.add_child(pack_pic)
 	var title_l = Ui.label(Loc.l(def["name"]), 14, accent)
 	title_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_l.clip_text = true
@@ -524,6 +534,11 @@ func _build_upgrade(def: Dictionary) -> PanelContainer:
 	title_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	head.add_child(title_l)
 	head.add_child(Ui.badge(_category_label(str(def["category"])), Color(accent.r * 0.2, accent.g * 0.2, accent.b * 0.2, 1.0), accent, 9))
+	# Round 45: категория усиления — оружие/доспех/экономика — серой иконкой пака
+	var cat_pic: TextureRect = PackIcons.picture(_pack_slot_of(str(def.get("category", ""))), 24)
+	if cat_pic != null:
+		cat_pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		head.add_child(cat_pic)
 	v.add_child(head)
 	CardFrames.animate(cat, card)
 	v.add_child(Ui.label(str(def["latin"]).to_upper(), 9, Ui.MUTED))
@@ -559,6 +574,26 @@ func _pips(level: int, max_level: int, accent: Color) -> Control:
 	if max_level > 8:
 		row.add_child(Ui.label("%d/%d" % [level, max_level], 9, Ui.MUTED))
 	return row
+
+
+## Категория (усиление или школа таланта) → роль иконки в паке.
+##   offense / sicarius / berserker — клинок и ярость (рубин);
+##   defense / murmillo             — сегментный доспех (сталь);
+##   economy / lanista              — денарий (золото);
+##   legend                         — лавровый венец;
+##   остальное                      — стрелка роста.
+func _pack_slot_of(category: String) -> String:
+	match category:
+		"offense", "attack", "damage", "sicarius", "berserker":
+			return "offense"
+		"defense", "defence", "armor", "murmillo":
+			return "defense"
+		"economy", "money", "lanista":
+			return "economy"
+		"legend", "keystone":
+			return "legend"
+		_:
+			return "utility"
 
 
 func _category_label(cat: String) -> String:

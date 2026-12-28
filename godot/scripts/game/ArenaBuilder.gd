@@ -13,6 +13,7 @@ extends RefCounted
 ##   3) мипмапы и анизотропия на всех процедурных текстурах, чтобы песок и
 ##      камень не «рябили» на ходу камеры.
 
+const PackDressing = preload("res://scripts/game/PackDressing.gd")
 const CrowdScript = preload("res://scripts/game/Crowd.gd")
 const ColosseumBuilder = preload("res://scripts/game/ColosseumBuilder.gd")
 const Layers = preload("res://scripts/game/ArenaLayers.gd")
@@ -195,6 +196,11 @@ static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary
 	elif damp:
 		_dress_germania(root, wall_r + tier_depth * float(TIER_COUNT) + 1.0, radius_v,
 			wall_r, tier_tops)
+
+	# ---- Round 45: реквизит паков на верхнем ярусе, за кольцом боя
+	var top_band: Dictionary = tier_tops[TIER_COUNT - 1]
+	PackDressing.dress(root, loc_id, float(top_band["radius"]) + 0.6,
+		float(top_band["y"]), radius_v)
 
 	# ---- crowd
 	var crowd_instances: Array = []
