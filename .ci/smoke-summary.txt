@@ -1,2 +1,6 @@
-=== checks: 949 failures: 0 ===
-SMOKE TEST PASSED
+  FAIL and the step takes him away from the player (0.00 m/s along the line)
+  FAIL the imported board is grip-calibrated against LeftForearmSocket
+=== checks: 984 failures: 2 ===
+FAILED: and the step takes him away from the player (0.00 m/s along the line)
+FAILED: the imported board is grip-calibrated against LeftForearmSocket
+SMOKE TEST FAILED
