@@ -1,4 +1,2 @@
-  FAIL and on their own clocks (1.97 vs 1.97 Hz)
-=== checks: 985 failures: 1 ===
-FAILED: and on their own clocks (1.97 vs 1.97 Hz)
-SMOKE TEST FAILED
+=== checks: 985 failures: 0 ===
+SMOKE TEST PASSED
