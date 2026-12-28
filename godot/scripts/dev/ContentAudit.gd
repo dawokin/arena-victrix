@@ -109,6 +109,7 @@ static func run(with_source: bool = true) -> Dictionary:
 	_text(r)
 	_waves(r)
 	_project(r)
+	_packs(r)
 	if with_source:
 		_source(r)
 	else:
@@ -712,6 +713,44 @@ static func _project(r: Report) -> void:
 		if not FileAccess.file_exists(path):
 			r.error(section, "project.file", path, "файла нет")
 		r.check(section)
+
+
+## ------------------------------------------------------------ сторонние паки
+## Каждый файл манифеста `PackAssets` обязан существовать, а любая иконка,
+## которую просит интерфейс, — быть в манифесте и на диске. Так «пропавший
+## пак» виден в аудите и в CI, а не в консоли Godot как pink-материал.
+static func _packs(r: Report) -> void:
+	var section := "packs"
+	var PackAssetsData = load("res://scripts/game/PackAssets.gd")
+	var PackIconsData = load("res://scripts/ui/PackIcons.gd")
+	if PackAssetsData == null or PackIconsData == null:
+		r.error(section, "packs.script", "res://scripts/game/PackAssets.gd", "манифеста паков нет")
+		r.check(section)
+		return
+	for path in PackAssetsData.model_paths():
+		if not ResourceLoader.exists(str(path)):
+			r.error(section, "packs.model", str(path), "модели пака нет по манифесту")
+		r.check(section)
+	for path in PackAssetsData.icon_paths():
+		if not ResourceLoader.exists(str(path)):
+			r.error(section, "packs.icon", str(path), "иконки пака нет по манифесту")
+		r.check(section)
+	var listed: Array = PackAssetsData.ICON_FILES
+	for id in PackIconsData.used_ids():
+		if PackAssetsData.icon_texture(str(id)) == null:
+			r.error(section, "packs.icon_role", str(id), "роль UI просит отсутствующую иконку")
+		r.check(section)
+		if not listed.has(str(id)):
+			r.error(section, "packs.icon_unlisted", str(id), "иконка не объявлена в манифесте")
+		r.check(section)
+	var counts: Dictionary = PackAssetsData.counts()
+	if int(counts["icons"]) != 46:
+		r.error(section, "packs.icon_count", "PackAssets.ICON_FILES",
+			"в паке 46 иконок, в манифесте %d" % int(counts["icons"]))
+	r.check(section)
+	if int(counts["armour"]) < 14:
+		r.error(section, "packs.armour", "PackAssets.ARMOUR", "не все доспехи пака в манифесте")
+	r.check(section)
 
 
 ## ============================================================ исходники ====

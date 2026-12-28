@@ -976,6 +976,13 @@ func _capsule(radius_v: float, height_v: float, color: Color, pos: Vector3, pare
 ##   1. меш в правом сокете: старый сразу удаляется, новый строится
 ## Round 45 — меш из пака приезжает со своими материалами. Их надо продублировать
 ## и подписать под вспышку урона, иначе удар перестанет подсвечивать клинок и щит.
+## Идёт ли бой на учебном полигоне (там деревянное оружие).
+func _in_training() -> bool:
+	if arena == null:
+		return false
+	return bool(arena.get("training_mode"))
+
+
 func _register_pack_flash(node: Node3D) -> void:
 	if node == null:
 		return
@@ -1125,7 +1132,12 @@ func _build_body(cfg: Dictionary) -> void:
 	weapon_mat.emission_energy_multiplier = 0.0
 	flash_mats.append(weapon_mat)
 	_base_colors.append(Color("b9c6d8"))
-	WeaponMesh.build_weapon(weapon_kind, weapon_len, weapon_node, weapon_mat, trim)
+	# Round 45 — учебный полигон: болванчики бьют деревянным рудисом из пака,
+	# игрок остаётся при своём оружии (иначе рушились бы проверки клинка)
+	var mesh_kind: String = weapon_kind
+	if not is_player and _in_training():
+		mesh_kind = "rudis"
+	WeaponMesh.build_weapon(mesh_kind, weapon_len, weapon_node, weapon_mat, trim)
 	_register_pack_flash(weapon_node)
 
 	# ---- shield in the left hand (round 35: только если левая рука свободна)

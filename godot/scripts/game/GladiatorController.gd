@@ -352,14 +352,17 @@ var hit_sfx: bool = true
 ## полотна, у булавы ребристое навершие, у цестуса накладка на кулак. Меч
 ## остался только запасным вариантом для незнакомого id.
 const MESH_KINDS := ["trident", "hasta", "labrys", "mace", "cestus", "falcata",
-	"bow", "dagger", "greatsword", "sword"]
+	"bow", "dagger", "greatsword", "sword", "sica"]
 
 func _weapon_kind(id: String) -> String:
 	match id:
 		"war_hammer", "great_falx", "maul", "hammer", "axe":
 			return "greatsword"
-		"twin_blades", "sica":
+		"twin_blades":
 			return "dagger"
+		"sica":
+			# Round 45: у фракийца своя кривая сика из пака, а не общий пугио
+			return "sica"
 		"fist", "unarmed", "caestus":
 			return "cestus"
 	if id in MESH_KINDS:

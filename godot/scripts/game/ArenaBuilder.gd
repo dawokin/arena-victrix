@@ -197,9 +197,11 @@ static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary
 		_dress_germania(root, wall_r + tier_depth * float(TIER_COUNT) + 1.0, radius_v,
 			wall_r, tier_tops)
 
-	# ---- Round 45: реквизит паков на верхнем ярусе, за кольцом боя
+	# ---- Round 45: реквизит паков на верхнем ярусе, за кольцом боя.
+	# У учебного полигона своя раскладка: палус, стойки железa, деревянный щит.
 	var top_band: Dictionary = tier_tops[TIER_COUNT - 1]
-	PackDressing.dress(root, loc_id, float(top_band["radius"]) + 0.6,
+	var dress_id := "training" if bool(arena.get("training_mode")) else loc_id
+	PackDressing.dress(root, dress_id, float(top_band["radius"]) + 0.6,
 		float(top_band["y"]), radius_v)
 
 	# ---- crowd

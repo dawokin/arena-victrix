@@ -461,7 +461,8 @@ static func build(arena: Node3D, loc: Dictionary, radius_v: float) -> Dictionary
 	# верхнем ярусе — за кольцом боя и выше разметки, поэтому ни один удар и ни
 	# один шаг их не касается.
 	var top_band: Dictionary = tier_tops[tier_tops.size() - 1]
-	PackDressing.dress(root, "colosseum", float(top_band["radius"]) + 0.6,
+	var dress_id := "training" if bool(arena.get("training_mode")) else "colosseum"
+	PackDressing.dress(root, dress_id, float(top_band["radius"]) + 0.6,
 		float(top_band["y"]), radius_v)
 
 	return {

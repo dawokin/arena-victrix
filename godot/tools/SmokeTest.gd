@@ -27,6 +27,10 @@ const TutorialStepsData = preload("res://scripts/game/TutorialSteps.gd")
 const TutorialDirectorData = preload("res://scripts/game/TutorialDirector.gd")
 const ContentAuditData = preload("res://scripts/dev/ContentAudit.gd")
 const CreditsData = preload("res://scripts/data/Credits.gd")
+const PackData = preload("res://scripts/game/PackAssets.gd")
+const PackDressData = preload("res://scripts/game/PackDressing.gd")
+const PackIconsData = preload("res://scripts/ui/PackIcons.gd")
+const WeaponMeshData = preload("res://scripts/game/WeaponMeshBuilder.gd")
 
 var failures: Array = []
 var checks: int = 0
@@ -60,6 +64,36 @@ func _frames(count: int) -> void:
 	while i < count:
 		await get_tree().process_frame
 		i += 1
+
+
+## Round 45 — модель пака на узле. `null`, если в сокете процедурная сборка.
+func _pack_root(node: Node) -> Node3D:
+	if node == null:
+		return null
+	for child in node.get_children():
+		var n3 := child as Node3D
+		if n3 != null and str(n3.get_meta("pack_path", "")) != "":
+			return n3
+	return null
+
+
+## Общий bbox всех мешей под `node`, в системе координат самого `node`.
+func _union_box(node: Node3D) -> AABB:
+	var meshes: Array = []
+	_meshes_in(node, meshes)
+	if meshes.is_empty():
+		return AABB()
+	var inv: Transform3D = node.global_transform.affine_inverse()
+	var lo := Vector3(INF, INF, INF)
+	var hi := Vector3(-INF, -INF, -INF)
+	for m in meshes:
+		var mi: MeshInstance3D = m
+		var box: AABB = mi.get_aabb()
+		for k in 8:
+			var p: Vector3 = inv * (mi.global_transform * box.get_endpoint(k))
+			lo = Vector3(minf(lo.x, p.x), minf(lo.y, p.y), minf(lo.z, p.z))
+			hi = Vector3(maxf(hi.x, p.x), maxf(hi.y, p.y), maxf(hi.z, p.z))
+	return AABB(lo, hi - lo)
 
 
 func _meshes_in(node: Node, out: Array) -> void:
@@ -933,7 +967,16 @@ func _run() -> void:
 				if box.size.y > 0.35 and box.size.x < 0.2:
 					blade_thin = box.size.z < 0.06
 					blade_verts = maxi(blade_verts, (wmi.mesh as ArrayMesh).surface_get_arrays(0).size() if wmi.mesh is ArrayMesh else 0)
-			_check(blade_thin, "the blade has a diamond section (thin in Z) with guard and point")
+			var pack_blade := _pack_root(arena.player.weapon_node)
+			if pack_blade != null:
+				# Round 45 — в руке модель пака: у гладиуса клинок 0.116 x 0.85 x
+				# 0.061 м. Он плоский, но на миллиметр толще процедурного клинка,
+				# поэтому проверяется силуэт модели, а не порог в 6 см.
+				var pb: AABB = _union_box(arena.player.weapon_node)
+				_check(pb.size.y > 0.45 and pb.size.x < 0.24 and pb.size.z < 0.12,
+					"the imported blade is a real sword (%.3f x %.3f x %.3f m)" % [pb.size.x, pb.size.y, pb.size.z])
+			else:
+				_check(blade_thin, "the blade has a diamond section (thin in Z) with guard and point")
 
 			# ---- fine detail: galea, armour trim, hands, sandals, hilt
 			var helm_parts := ["Dome", "Comb", "FaceMask", "EyeSlit0", "EyeSlit1",
@@ -969,8 +1012,15 @@ func _run() -> void:
 			var wraps_n: Array = arena.player.find_children("GripWrap*", "MeshInstance3D", true, false)
 			var pommel_n: Node = arena.player.find_child("Pommel", true, false)
 			var fuller_n: Node = arena.player.find_child("Fuller", true, false)
-			_check(wraps_n.size() >= 4 and pommel_n != null and fuller_n != null,
-				"the hilt has %d leather wraps, a turned pommel and a blade fuller" % wraps_n.size())
+			var trim_n: Node = arena.player.find_child("GripTrim", true, false)
+			if _pack_root(arena.player.weapon_node) != null:
+				# обмотка, головка и дол теперь в меше модели: в игре остаётся
+				# золотое кольцо школы на самом хвате
+				_check(trim_n != null,
+					"the imported hilt keeps the school's gold grip trim at the fist")
+			else:
+				_check(wraps_n.size() >= 4 and pommel_n != null and fuller_n != null,
+					"the hilt has %d leather wraps, a turned pommel and a blade fuller" % wraps_n.size())
 			# Round 45 — щит пришёл из пака: заклёпки теперь в запечённой текстуре,
 			# а не отдельными узлами. Проверяем, что доска настоящая модель с
 			# собственной текстурой, а процедурные «Rivet*» остались фолбэком.
@@ -2837,11 +2887,23 @@ func _run() -> void:
 			for c32 in n32.get_children():
 				stack32.append(c32)
 		var grip_mid: float = (grip_lo + grip_hi) * 0.5
-		_check(absf(grip_mid) < 0.02 and grip_hi - grip_lo > 0.15,
-			"mesh (0,0,0) is the middle of the grip (spans %.3f .. %.3f m)" % [grip_lo, grip_hi])
-		_check(saw_pommel and absf(guard_y + pommel_y) < 0.02 and guard_w > 0.12,
-			"the hilt closes evenly round the fist: guard +%.3f, pommel %.3f m" %
-			[guard_y, pommel_y])
+		if _pack_root(w32) != null:
+			# Round 45 — клинок из пака: рукоять уже стоит в начале координат
+			# (смещение хвата живёт в манифесте `PackAssets`), поэтому хват
+			# проверяется по bbox модели, а не по именам процедурных узлов.
+			var gb32: AABB = _union_box(w32)
+			_check(gb32.position.y < -0.05 and gb32.position.y > -0.35
+				and gb32.position.y + gb32.size.y > 0.45,
+				"the imported blade straddles the fist (%.2f .. %.2f m)" %
+				[gb32.position.y, gb32.position.y + gb32.size.y])
+			_check(w32.find_child("GripTrim", true, false) != null,
+				"the imported hilt closes round the fist with the school's trim ring")
+		else:
+			_check(absf(grip_mid) < 0.02 and grip_hi - grip_lo > 0.15,
+				"mesh (0,0,0) is the middle of the grip (spans %.3f .. %.3f m)" % [grip_lo, grip_hi])
+			_check(saw_pommel and absf(guard_y + pommel_y) < 0.02 and guard_w > 0.12,
+				"the hilt closes evenly round the fist: guard +%.3f, pommel %.3f m" %
+				[guard_y, pommel_y])
 		var blade32: Vector3 = w32.global_transform.basis.y.normalized()
 		var fore_axis: Vector3 = (hand32.global_position - fore32.global_position).normalized()
 		var wrist32: float = rad_to_deg(blade32.angle_to(fore_axis))
@@ -5257,6 +5319,187 @@ func _run() -> void:
 		await _frames(1)
 		_check(lobby44.get("credits_root") == null, "the window closes again")
 	print("round 44: %d credits, %d links" % [CreditsData.count(), credits_urls44.size()])
+
+	# --- round 45: сторонние паки в игре -----------------------------------
+	print("phase: round 45 — the packs")
+	# 1. манифест: что из пака, а что осталось процедурным
+	var pack_missing45: Array = []
+	for kind45 in ["sword", "dagger", "trident", "rudis", "sica"]:
+		if not PackData.has_weapon(str(kind45)):
+			pack_missing45.append(str(kind45))
+	_check(pack_missing45.is_empty(),
+		"five weapon models of the pack load from res:// (%s)" % str(pack_missing45))
+	var fallback45: Array = []
+	for kind45 in ["hasta", "labrys", "mace", "bow", "greatsword", "falcata", "cestus"]:
+		if PackData.has_weapon(str(kind45)):
+			fallback45.append(str(kind45))
+	_check(fallback45.is_empty(),
+		"kinds without a model keep the procedural builder (%s)" % str(fallback45))
+	var shield_missing45: Array = []
+	for style45 in ["scutum", "parma", "wooden"]:
+		if not PackData.has_shield(str(style45)):
+			shield_missing45.append(str(style45))
+	_check(shield_missing45.is_empty(),
+		"the three shields of the pack load (%s)" % str(shield_missing45))
+
+	# 2. собранный меш: масштаб от длины клинка, хват в кулаке, кольцо школы
+	var probe45 := Node3D.new()
+	probe45.name = "PackProbe"
+	add_child(probe45)
+	var steel45 := StandardMaterial3D.new()
+	var gladius45: Node3D = WeaponMeshData.build_weapon("sword", 0.95, probe45, steel45, Color("e6c15c"))
+	var g_root45 := _pack_root(gladius45)
+	_check(g_root45 != null and str(g_root45.get_meta("pack_path", "")).ends_with("Gladius_Sword.glb"),
+		"the gladius in the fist is the pack model")
+	var g_box45: AABB = _union_box(gladius45)
+	_check(absf(g_box45.size.y - 0.95) < 0.10,
+		"the pack model is scaled to the game blade length (%.2f m, weapon_len 0.95)" % g_box45.size.y)
+	_check(gladius45.find_child("GripTrim", true, false) != null,
+		"the imported blade wears the school's grip trim at the fist")
+	var hasta45: Node3D = WeaponMeshData.build_weapon("hasta", 2.0, probe45, steel45, Color.WHITE)
+	_check(_pack_root(hasta45) == null and hasta45.get_child_count() > 2,
+		"a spear has no model in the pack, so the procedural shaft is built (%d parts)" % hasta45.get_child_count())
+	var scutum45: Node3D = WeaponMeshData.build_shield("scutum", probe45, Color(0, 0, 0, 0))
+	var s_root45 := _pack_root(scutum45)
+	_check(s_root45 != null and str(s_root45.get_meta("pack_path", "")).ends_with("Scutum_Shield.glb"),
+		"the scutum in the left hand is the pack board")
+	var s_box45: AABB = _union_box(scutum45)
+	_check(s_box45.size.x > 0.60 and s_box45.size.y > 1.00 and s_box45.size.z > 0.15,
+		"the imported scutum is a deep curved board (%.2f x %.2f x %.2f m)" % [s_box45.size.x, s_box45.size.y, s_box45.size.z])
+	# материалы пака: запечённая текстура, иначе модель была бы розовой
+	var prop45: Node3D = PackData.spawn_prop("statue", probe45, Vector3(4, 0.02, 0), 0.0, 1.0)
+	var mats45 := 0
+	var textured45 := 0
+	for mi45 in PackData.mesh_instances(prop45):
+		mats45 += 1
+		var m45: Material = (mi45 as MeshInstance3D).material_override
+		if m45 == null and (mi45 as MeshInstance3D).mesh != null \
+				and (mi45 as MeshInstance3D).mesh.get_surface_count() > 0:
+			m45 = (mi45 as MeshInstance3D).mesh.surface_get_material(0)
+		if m45 is StandardMaterial3D and (m45 as StandardMaterial3D).albedo_texture != null:
+			textured45 += 1
+	_check(mats45 > 0 and textured45 == mats45,
+		"every pack prop brings its baked texture, so nothing renders pink (%d/%d)" % [textured45, mats45])
+
+	# 3. декор арен: за кольцом боя, выше разметки, без коллизий
+	var dress_missing45: Array = []
+	var dress_inside45: Array = []
+	var dress_low45: Array = []
+	var dress_bodies45 := 0
+	var dress_total45 := 0
+	var armour_seen45: Dictionary = {}
+	var props_seen45: Dictionary = {}
+	for loc45 in ["colosseum", "carthage", "germania"]:
+		App.start_run(str(loc45), false)
+		await _wait(0.6)
+		var scr45 = _screen()
+		var decor45: Node3D = null
+		if scr45 != null:
+			for holder45 in ["Colosseum", "Amphitheatre"]:
+				var h45 := scr45.get_node_or_null(holder45)
+				if h45 != null:
+					decor45 = h45.get_node_or_null("PackDecor") as Node3D
+					if decor45 != null:
+						break
+		if decor45 == null:
+			dress_missing45.append(str(loc45))
+			continue
+		var fight45: float = float(decor45.get_meta("fight_r", 0.0))
+		var counts45: Dictionary = decor45.get_meta("counts", {})
+		if counts45.is_empty():
+			dress_missing45.append(str(loc45) + ": empty")
+		for pkey45 in counts45.keys():
+			props_seen45[str(pkey45)] = true
+		dress_bodies45 += decor45.find_children("*", "CollisionObject3D", true, false).size()
+		for arm45 in decor45.find_children("Armour_*", "Node3D", true, false):
+			armour_seen45[str(arm45.name).replace("Armour_", "")] = true
+		for kid in decor45.get_children():
+			var k3 := kid as Node3D
+			if k3 == null:
+				continue
+			dress_total45 += 1
+			var flat45 := Vector2(k3.global_position.x, k3.global_position.z).length()
+			if flat45 < fight45 + 1.0:
+				dress_inside45.append("%s %.1f" % [str(k3.name), flat45])
+			if k3.global_position.y < 0.015:
+				dress_low45.append("%s %.3f" % [str(k3.name), k3.global_position.y])
+	_check(dress_missing45.is_empty(),
+		"every arena carries its pack decor %s" % str(dress_missing45))
+	_check(dress_inside45.is_empty(),
+		"no decor stands inside the fight ring %s" % str(dress_inside45))
+	_check(dress_low45.is_empty(),
+		"no decor lies on the sand plane (y 0) or on the markings (y 0.015) %s" % str(dress_low45))
+	_check(dress_bodies45 == 0, "decor adds no invisible walls (%d bodies)" % dress_bodies45)
+	_check(dress_total45 >= 12, "the arenas carry %d decor pieces" % dress_total45)
+	_check(armour_seen45.size() >= 12,
+		"the armour racks show %d of 14 pieces of the pack" % armour_seen45.size())
+	_check(props_seen45.has("palus") and props_seen45.has("anvil") \
+			and props_seen45.has("statue") and props_seen45.has("fountain") \
+			and props_seen45.has("brazier"),
+		"every prop of the pack stands somewhere %s" % str(props_seen45.keys()))
+
+	# 4. учебный полигон: своя раскладка (стойки, палус, деревянный щит)
+	App.start_run("colosseum", true)
+	await _wait(0.6)
+	var train_scr45 = _screen()
+	var train_decor45: Node3D = null
+	if train_scr45 != null:
+		for holder45b in ["Colosseum", "Amphitheatre"]:
+			var hb45 := train_scr45.get_node_or_null(holder45b)
+			if hb45 != null:
+				train_decor45 = hb45.get_node_or_null("PackDecor") as Node3D
+				if train_decor45 != null:
+					break
+	_check(train_decor45 != null and str(train_decor45.get_meta("loc", "")) == "training",
+		"the training yard gets its own pack layout")
+	_check(train_decor45 != null and train_decor45.find_children("ShieldStand_*", "Node3D", true, false).size() >= 1,
+		"the training yard leans a spare board on a stand")
+
+	# 5. иконки: серый пак, цвет через modulate
+	var icons_missing45: Array = []
+	for id45 in PackData.ICON_FILES:
+		if PackData.icon_texture(str(id45)) == null:
+			icons_missing45.append(str(id45))
+	_check(icons_missing45.is_empty(),
+		"all %d greyscale icons load (%d missing)" % [PackData.ICON_FILES.size(), icons_missing45.size()])
+	var used_ids45: Array = PackIconsData.used_ids()
+	var used_missing45: Array = []
+	for id45 in used_ids45:
+		if PackData.icon_texture(str(id45)) == null:
+			used_missing45.append(str(id45))
+	_check(used_missing45.is_empty() and used_ids45.size() >= 20,
+		"the UI paints %d pack icons, all present %s" % [used_ids45.size(), str(used_missing45)])
+	var tex45: Texture2D = PackData.icon_texture("ui_attack")
+	_check(tex45 != null and str(tex45.resource_path).find("Grayscale_Icons") >= 0,
+		"icons are tinted from the greyscale sheet, not recoloured on disk")
+	_check(PackIconsData.tint("block").is_equal_approx(Color("5fa8c4")) \
+			and PackIconsData.tint("attack").is_equal_approx(Color("d94a3d")) \
+			and PackIconsData.tint("special").is_equal_approx(Color("e6c15c")) \
+			and PackIconsData.tint("shove").is_equal_approx(Color("6b655a")),
+		"the palette holds: steel-teal defence, ruby attack, gold weapon, muted cooldown")
+	# HUD живого боя: слоты и Q-иконка текущего спецудара
+	var hud45 = train_scr45.get("hud") if train_scr45 != null else null
+	if hud45 != null:
+		var slots45 := 0
+		var q_icon45: Texture2D = null
+		for s45_v in hud45.slot_labels:
+			var s45: Dictionary = s45_v
+			if str(s45.get("icon_slot", "")) != "":
+				slots45 += 1
+			if str(s45.get("key", "")) == "Q":
+				var layers45: Dictionary = (s45["slot"] as Node).debug_layers()
+				var pic45 = layers45.get("icon")
+				if pic45 != null and is_instance_valid(pic45):
+					q_icon45 = (pic45 as TextureRect).texture
+		_check(slots45 >= 8, "all eight HUD slots ask the pack for their icon (%d)" % slots45)
+		var sp_id45 := ""
+		if train_scr45.get("run") != null:
+			sp_id45 = str(train_scr45.run.special().get("id", ""))
+		var want45: Texture2D = PackIconsData.special_texture(sp_id45)
+		_check(want45 != null and q_icon45 == want45,
+			"the Q slot repaints itself with the weapon's special (%s)" % sp_id45)
+	print("round 45: %d decor pieces, %d armour pieces, %d icons in play" %
+		[dress_total45, armour_seen45.size(), used_ids45.size()])
 
 	# --- report
 	print("=== checks: ", checks, " failures: ", failures.size(), " ===")
