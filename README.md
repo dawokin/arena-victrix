@@ -98,3 +98,9 @@ Platform app icons are in `build/icons/`; regenerate them with `python scripts/g
 Before publishing, choose whether this is a demo, Early Access title, or full release; the menu currently labels the content as a demo. A Steam release still needs a tested Windows build (plus any other advertised OS), a production multiplayer plan or revised online claims, clean-machine QA, store assets, rights/licensing review, Steamworks onboarding, and SteamPipe depots/uploads. The current wrapper does not include Steamworks API features such as achievements, Cloud saves, or Steam Networking. See [STEAM_RELEASE_CHECKLIST.md](STEAM_RELEASE_CHECKLIST.md).
 
 Current multiplayer uses PeerJS's default signaling configuration. Do not promise reliable online multiplayer until the chosen service is tested and operated for production. Game settings, records and progression currently use browser local storage; Steam Cloud integration is not present.
+
+## Ассеты и лицензии (Credits)
+
+Подробная информация о сторонних 3D-моделях, текстурах, анимациях и 2D-иконках, их авторах, лицензиях и ограничениях на распространение приведена в файле [CREDITS.md](CREDITS.md).
+
+> Примечание: пак **Roman Gladiator 3D Sample Pack** (Short Solutions) исключён из Git через `godot/.gitignore` (`assets/models/shortsolutions_sample/`), так как его `LICENSE.txt` запрещает распространение исходных `.glb`/текстур.

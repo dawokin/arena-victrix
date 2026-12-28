@@ -1,0 +1,141 @@
+Ancient Rome Icons - Free Demo - Filename and category inventory
+
+01_roman_landmarks - Roman Landmarks
+item_colosseum.png
+
+02_civic_infrastructure - Civic Buildings and Infrastructure
+item_senate_hall.png
+
+03_roman_houses - Roman Houses and Workplaces
+item_roman_domus.png
+
+04_architecture_parts - Roman Architecture Parts
+item_roman_leaf_column.png
+
+05_statues_decoration - Statues and Decoration
+item_emperor_bust.png
+
+06_legion_shields - Legion and Auxiliary Shields
+item_lightning_scutum.png
+
+07_roman_helmets - Roman Helmets
+item_legionary_helmet.png
+
+08_roman_armor - Roman Armor
+item_segmented_armor.png
+
+09_roman_weapons - Roman Weapons
+item_gladius.png
+
+10_legion_gear - Legion Gear
+item_eagle_standard.png
+
+11_siege_fortifications - Siege and Fortifications
+item_roman_ballista.png
+
+12_gladiator_arena - Gladiator and Arena Gear
+item_arena_trident.png
+
+13_roman_clothing - Roman Clothing
+item_roman_toga.png
+
+14_roman_jewelry - Roman Jewelry and Crowns
+item_roman_laurel_crown.png
+
+15_roman_storage_pottery - Roman Storage Pottery
+item_wine_amphora.png
+
+16_roman_tableware - Roman Tableware
+item_red_glazed_bowl.png
+
+17_roman_food - Roman Food and Drinks
+item_scored_bread.png
+
+18_crops_supplies - Crops and Farming Supplies
+item_roman_wheat.png
+
+19_farm_tools - Roman Farm Tools
+item_roman_plow.png
+
+20_craft_tools - Roman Craft Tools
+item_roman_smith_hammer.png
+
+21_roman_materials - Roman Building and Craft Materials
+item_roman_marble_block.png
+
+22_roman_trade - Roman Trade and Currency
+item_denarius_coin.png
+
+23_road_transport - Roman Road Transport
+item_racing_chariot.png
+
+24_roman_ships - Roman Ships and Harbor Gear
+item_roman_war_galley.png
+
+25_roman_home - Roman Household Objects
+item_roman_storage_chest.png
+
+26_baths_water - Baths and Water Supply
+item_roman_bath_pool.png
+
+27_writing_law - Writing Law and Measurement
+item_roman_wax_tablet.png
+
+28_medicine_travel - Medicine and Travel Supplies
+item_roman_mortar.png
+
+29_ritual_festival - Ritual and Festival Objects
+item_roman_altar.png
+
+30_roman_deity_emblems - Roman Deity Inspired Emblems
+item_jupiter_bolt.png
+
+31_roman_mythic_creatures - Roman Myth Inspired Creatures
+item_she_wolf_statue.png
+
+32_nature_rewards - Nature and Roman Rewards
+item_roman_olive_tree.png
+
+33_roman_characters - Roman Inspired Characters
+item_legionary_character.png
+
+34_ui_core_progression - UI Core Progression
+ui_rebirth.png
+
+35_ui_navigation - UI Navigation
+ui_arrow_up.png
+
+36_ui_actions - UI Actions
+ui_confirm.png
+
+37_ui_military - UI Military and Arena
+ui_attack.png
+
+38_ui_city_building - UI City Building
+ui_build.png
+
+39_ui_inventory - UI Inventory and Crafting
+ui_inventory.png
+
+40_ui_exploration - UI Exploration and Travel
+ui_map.png
+
+41_ui_stats - UI Stats and Supplies
+ui_health.png
+
+42_ui_rewards - UI Progression and Rewards
+ui_daily_reward.png
+
+43_ui_economy - UI Economy and Commerce
+ui_shop.png
+
+44_ui_social - UI Citizens and Social
+ui_friends.png
+
+45_ui_divine_arena - UI Divine and Arena Skills
+ui_divine_power.png
+
+46_ui_settings - UI Settings and Help
+ui_settings.png
+
+Color and grayscale use the same names and categories. Read README.txt for folder views.
