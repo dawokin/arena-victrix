@@ -5787,6 +5787,25 @@ func _run() -> void:
 			_check(peak_drive > 0.35, "the shove punches the board out (drive %.2f)" % peak_drive)
 			_check(settle_drive < 0.06,
 				"and the board comes home on its own (%.3f left)" % settle_drive)
+		# -- 5.6 экран итога называет сложность и её множитель
+		arena46.run.difficulty = "champion"
+		arena46.run.diff = DifficultyData.get_level("champion")
+		var res46: Dictionary = arena46.run.build_result(false)
+		_check(str(res46.get("difficulty_name", "")) != "" \
+				and absf(float(res46.get("reward_mult", 0.0)) - 1.75) < 0.001,
+			"the result carries the tier and its multiplier (%s ×%.2f)" %
+			[str(res46.get("difficulty_name", "")), float(res46.get("reward_mult", 0.0))])
+	App.end_run(false)
+	await _wait(0.7)
+	var over46 = _screen()
+	var over_text := ""
+	if over46 != null:
+		for lab46 in over46.find_children("*", "Label", true, false):
+			over_text += (lab46 as Label).text + "\n"
+	_check(over_text.contains("×175%"),
+		"the summary screen prints the tier's multiplier under the wave")
+	_check(over_text.to_upper().contains(str(res46.get("difficulty_name", "")).to_upper()),
+		"and names the difficulty the run was fought on")
 	DifficultyData.save(saved_diff_before)
 	print("round 46: four tiers, hazard avoidance and the calibrated shield are live")
 
