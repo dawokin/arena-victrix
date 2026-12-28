@@ -1,38 +1,76 @@
-# Credits — сторонние ассеты Arena Victrix
+# Credits & Licenses — Arena Victrix
 
-Игра целиком построена на процедурной геометрии и процедурном звуке: меши,
-материалы и эффекты собираются кодом (`MeshKit`, `CharacterRigBuilder`,
-`WeaponMeshBuilder`, `ColosseumBuilder`), музыка — из `godot/assets/audio`.
-Единственные внешние вещи, кроме шрифта Inter (OFL), — паки, перечисленные
-ниже. Их условия использования смотрите на странице автора: файлы паков в
-репозиторий кладутся как есть, а игра их только читает.
+Ниже приведены сторонние 3D-ассеты и 2D-иконки, добавленные в проект **Arena Victrix** (Godot 4.3), с точным указанием авторов, источников, лицензий, требований к атрибуции и ограничений на распространение.
 
-| Пак | Автор | Ссылка | Что берём |
-|---|---|---|---|
-| **Roman Gladiator 3D Asset Pack** | Obilis | <https://obilis.itch.io/roman-gladiator-3d-asset-pack> | трёхмерные модели гладиаторов: тела, броня, шлемы, оружие |
-| **Roman Gladiator 3D Sample Pack** | ShortSolutions | <https://shortsolutions.itch.io/roman-gladiator-3d-sample-pack> | образцы моделей для сверки масштаба и посадки оружия в кисти |
-| **Free Ancient Rome / Roman Empire Game Icon Pack (46 Icons, Grayscale)** | sownddddd | <https://sownddddd.itch.io/free-ancient-rome-roman-empire-game-icon-pack-46-icons-grayscale> | 46 серых иконок: оружие, щиты, шлемы, удары, защита, монеты, лавры, символы интерфейса |
+---
 
-## Где это видно в игре
+## 1. Roman Gladiator 3D Asset Pack — Obilis
 
-* В лобби, в панели **НАСТРОЙКИ**, есть компактная кнопка **АВТОРЫ**: она
-  открывает то же окно, что и этот файл, только короче — название пака, автор,
-  ссылка (кнопка **ОТКРЫТЬ** отправляет её в браузер) и одна строка о том, что
-  из пака взято.
-* Таблица авторов живёт в одном месте — `godot/scripts/data/Credits.gd`. Её
-  читают окно в лобби, этот файл и контент-аудит (`--audit` и клавиша **F9**):
-  он проверяет, что у каждой строки есть автор, ссылка `https://` и описание.
+- **Автор:** obilis
+- **Источник:** https://obilis.itch.io/roman-gladiator-3d-asset-pack
+- **Архив:** `Roman_Gladiator_3D_Asset_Pack_v1.0.zip`
+- **Папка в проекте:** [`godot/assets/models/obilis_gladiators/`](godot/assets/models/obilis_gladiators/)
+- **Файл лицензии:** [`godot/assets/models/obilis_gladiators/LICENSE.txt`](godot/assets/models/obilis_gladiators/LICENSE.txt)
+- **Лицензия:** Creative Commons Attribution 4.0 International (**CC BY 4.0**) — https://creativecommons.org/licenses/by/4.0/
+- **Требования к атрибуции (обязательно):**
+  > Roman Gladiator 3D Asset Pack (c) 2026 obilis
+  > Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0)
+  > https://creativecommons.org/licenses/by/4.0/
+  > Credit: obilis
+  >
+  > Пример атрибуции из `README.txt`: `"Roman Gladiator 3D Asset Pack by obilis (CC BY 4.0)"`
+- **Ограничения / распространение исходников:**
+  - Разрешено коммерческое и некоммерческое использование, модификация и распространение (в том числе в публичном репозитории) при условии сохранения уведомления об авторских правах, ссылки на лицензию, указания автора и отметки о внесённых изменениях (если файлы изменялись).
+- **Состав (94 файла, ~22 МБ):**
+  - `FBX/` — 31 модель `.fbx` (14 броня и шлемы, 8 оружие и щиты, 4 штандарты и знамёна, 5 пропсы арены и виллы)
+  - `GLB/` — 31 модель `.glb` (те же модели)
+  - `Textures/` — 26 текстур `_albedo.png`
+  - `Animations/` — 4 боевые анимации `.fbx` (`Anim_DualStrike.fbx`, `Anim_ShieldBash.fbx`, `Anim_SlashHeavy.fbx`, `Anim_TridentThrust.fbx`)
+  - `LICENSE.txt`, `README.txt`
 
-## Шрифт
+---
 
-**Inter** — SIL Open Font License 1.1, `godot/assets/fonts/`
-(<https://rsms.me/inter/>).
+## 2. Roman Gladiator 3D Sample Pack — ShortSolutions
 
-## Если добавляете новый пак
+- **Автор:** Short Solutions
+- **Источник:** https://shortsolutions.itch.io/roman-gladiator-3d-sample-pack (из пака [Roman Arena 3D Asset Pack](https://shortsolutions.itch.io/roman-arena-3d-asset-pack))
+- **Архив:** `roman-arena-3d-sample-pack-v1.0.zip`
+- **Папка в проекте:** [`godot/assets/models/shortsolutions_sample/`](godot/assets/models/shortsolutions_sample/)
+- **Файл лицензии:** [`godot/assets/models/shortsolutions_sample/LICENSE.txt`](godot/assets/models/shortsolutions_sample/LICENSE.txt)
+- **Лицензия:** Custom license — `ROMAN ARENA 3D ASSET PACK - LICENSE` (исходное происхождение указано как **CC0 1.0**: тело, риг, текстуры кожи/глаз/волос и базовые анимации от Quaternius — CC0 1.0; броня, оружие, щиты и ретаргетинг — оригинальная работа Short Solutions, CC0 1.0).
+- **Требования к атрибуции:**
+  - Атрибуция **не обязательна**, но приветствуется: `Short Solutions`.
+- **⚠️ Ограничения / распространение исходников:**
+  Из `LICENSE.txt` (`WHAT YOU MAY NOT DO`):
+  > - Resell, share, sublicense or redistribute the raw asset files (the GLBs, textures or this pack) on their own, as a standalone asset pack, or as part of another asset bundle, free or paid.
+  > - Claim the assets as your own original work.
+  > - Use the assets in NFT/crypto asset sales or to train machine-learning models for resale as generated asset packs.
+  - Разрешено поставлять ассеты внутри готового продукта (скомпилированных билдов, экспортированных игр), но **прямо запрещено** распространять/передавать исходные файлы (`.glb`, текстуры или весь пак) отдельно. **Перед публикацией в публичном Git-репозитории требуется решение владельца проекта** (исключить папку через `.gitignore` / хранить в приватном репозитории или уточнить условия у автора, учитывая упомянутый в `PROVENANCE` CC0 1.0).
+- **Состав (5 файлов, ~3.1 МБ):**
+  - `characters/gladiator_champion.glb`
+  - `weapons/gladius.glb`
+  - `weapons/scutum.glb`
+  - `LICENSE.txt`, `README.md`
 
-1. Положите файлы в `godot/assets/…` отдельной папкой с именем пака.
-2. Добавьте строку в `godot/scripts/data/Credits.gd` (`id`, `title`, `author`,
-   `url`, `source`, `note`) — окно и аудит подхватят её сами.
-3. Допишите строку в таблицу выше.
-4. Прогоните `godot --headless --path godot -- --audit` — он проверит ссылку и
-   поля.
+---
+
+## 3. Free Ancient Rome / Roman Empire Game Icon Pack (46 Icons, Grayscale) — sownddddd
+
+- **Автор:** sownddddd
+- **Источник:** https://sownddddd.itch.io/free-ancient-rome-roman-empire-game-icon-pack-46-icons-grayscale
+- **Архив:** `Ancient_Rome_Free_Demo.zip`
+- **Папка в проекте:** [`godot/assets/icons/ancient_rome/`](godot/assets/icons/ancient_rome/)
+- **Файл лицензии:** [`godot/assets/icons/ancient_rome/LICENSE.txt`](godot/assets/icons/ancient_rome/LICENSE.txt) (оригинал также в [`Documentation/LICENSE.txt`](godot/assets/icons/ancient_rome/Documentation/LICENSE.txt))
+- **Лицензия:** Custom license — `GAME ICON ASSET LICENSE`
+- **Требования к атрибуции:**
+  - Атрибуция **не обязательна**, но приветствуется (`sownddddd`).
+- **Ограничения / распространение исходников:**
+  Из `LICENSE.txt` (`You may not:`):
+  > - Resell the original icons as standalone assets.
+  > - Redistribute the original icons as a competing asset pack.
+  > - Repackage and sell the assets as an independent icon collection.
+  > - Claim authorship of the original icons.
+  - Разрешено использование в личных и коммерческих играх/приложениях и модификация. Запрещено перепродавать или распространять оригинальные иконки как отдельный/конкурирующий пак ассетов.
+- **Состав (189 файлов, ~8.3 МБ):**
+  - 46 уникальных иконок (256×256 RGBA PNG) в цветном и ч/б (`Grayscale_Icons/`) вариантах, в двух дублирующих представлениях (`All_Icons/` и `Icons_By_Category/`) — всего 184 PNG-файла.
+  - `LICENSE.txt`, `README.txt` (в корне) и `Documentation/` (`LICENSE.txt`, `README.txt`, `PREVIEW.txt`).
