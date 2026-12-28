@@ -12,6 +12,7 @@ const Art = preload("res://scripts/ui/UiArt.gd")
 const Locations = preload("res://scripts/data/Locations.gd")
 const Upgrades = preload("res://scripts/data/Upgrades.gd")
 const Waves = preload("res://scripts/data/Waves.gd")
+const Credits = preload("res://scripts/data/Credits.gd")
 
 ## The sheet cell of one arena artwork: 303 x 138 px in menu_ui.png.
 const PREVIEW_RATIO := 303.0 / 138.0
@@ -23,6 +24,10 @@ var mode: String = "solo"
 ## Round 38 — панель кооператива. Живёт поверх лобби, поэтому её узлы держим
 ## ссылками: статус, адрес и кнопка «НАЧАТЬ БОЙ» обновляются сигналами сети.
 var coop_root: Control = null
+## Окно «АВТОРЫ» (раунд 44): список сторонних паков из `Credits.LIST`.
+var credits_root: Control = null
+var credits_button: Button = null
+var credits_blob: String = ""
 var coop_status: Label = null
 var coop_host_box: Control = null
 var coop_addr: Label = null
@@ -56,6 +61,11 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton or event is InputEventKey or event is InputEventScreenTouch:
 		Music.unlock_audio()
+	var key := event as InputEventKey
+	if key != null and key.pressed and not key.echo and key.keycode == KEY_ESCAPE \
+			and credits_root != null and is_instance_valid(credits_root):
+		_close_credits()
+		get_viewport().set_input_as_handled()
 
 
 func _build() -> void:
@@ -64,6 +74,8 @@ func _build() -> void:
 		c.queue_free()
 	toggle_buttons.clear()
 	toggle_labels.clear()
+	credits_root = null
+	credits_button = null
 	_build_background()
 	_build_frame()
 
@@ -865,6 +877,12 @@ func _build_settings() -> Control:
 	var head = HBoxContainer.new()
 	head.add_child(Ui.kicker(Loc.t("menu.settings")))
 	head.add_child(Ui.stretch(true, false))
+	# компактная кнопка «АВТОРЫ»: тёмное золото, одна строка рядом с заголовком
+	credits_button = Ui.button(Loc.t("menu.credits"), 10)
+	credits_button.name = "CreditsButton"
+	credits_button.custom_minimum_size = Vector2(0, 24)
+	credits_button.pressed.connect(_open_credits)
+	head.add_child(credits_button)
 	v.add_child(head)
 
 	v.add_child(_volume_row("menu.music_volume", float(Music.music_volume()), true))
@@ -1036,6 +1054,103 @@ func _start() -> void:
 ## Панель коопа: тёмное золото, минимум полей. Хост видит СВОЙ адрес и порт —
 ## иначе напарнику нечего вводить; гость видит статус подключения и причину
 ## отказа словами, а не кодом ошибки.
+
+# -------------------------------------------------------------------- авторы
+
+## Окно «АВТОРЫ»: та же тёмно-золотая панель, что у кооператива, но содержимое
+## берётся из `Credits.LIST`, а не из кода. Ссылку можно открыть в браузере:
+## на вебе это новая вкладка, на десктопе — системный браузер.
+func _open_credits() -> void:
+	if credits_root != null and is_instance_valid(credits_root):
+		credits_root.queue_free()
+	SFXManager.play_ui("ui_economy", -10.0)
+	credits_root = Control.new()
+	credits_root.name = "CreditsPanel"
+	credits_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	credits_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(credits_root)
+
+	var scrim = ColorRect.new()
+	scrim.color = Color(0.03, 0.025, 0.02, 0.72)
+	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scrim.mouse_filter = Control.MOUSE_FILTER_STOP
+	credits_root.add_child(scrim)
+
+	var center = CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	credits_root.add_child(center)
+
+	var panel = PanelContainer.new()
+	panel.name = "CreditsCard"
+	var ps = Ui.sb(Color(0.086, 0.071, 0.051, 0.98), Color(0.55, 0.40, 0.16, 0.85), 2, 6)
+	ps.content_margin_left = 20
+	ps.content_margin_right = 20
+	ps.content_margin_top = 16
+	ps.content_margin_bottom = 16
+	ps.shadow_color = Color(0, 0, 0, 0.65)
+	ps.shadow_size = 10
+	panel.add_theme_stylebox_override("panel", ps)
+	panel.custom_minimum_size = Vector2(620, 0)
+	center.add_child(panel)
+
+	var v = VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	panel.add_child(v)
+	v.add_child(Ui.kicker(Loc.t("credits.title")))
+	v.add_child(Ui.wrapped(Loc.t("credits.subtitle"), 11, Ui.MUTED))
+	v.add_child(Ui.hline(Ui.LINE))
+	credits_blob = ""
+	for row in Credits.LIST:
+		var entry: Dictionary = row
+		v.add_child(_credit_row(entry))
+		credits_blob += "%s — %s — %s\n" % [str(entry["title"]),
+			str(entry["author"]), str(entry["url"])]
+	v.add_child(Ui.hline(Color(0.30, 0.24, 0.15, 1.0)))
+	v.add_child(Ui.wrapped(Loc.t("credits.license"), 10, Ui.MUTED))
+	var close = Ui.button(Loc.t("credits.close"), 13)
+	close.name = "CreditsClose"
+	close.custom_minimum_size = Vector2(0, 34)
+	close.pressed.connect(_close_credits)
+	v.add_child(close)
+	SFXManager.hook_buttons(credits_root, -12.0)
+
+
+## Строка автора: название паком, автор, «ОТКРЫТЬ» и заметка о том, что взято.
+func _credit_row(entry: Dictionary) -> Control:
+	var box = HBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	var text = VBoxContainer.new()
+	text.add_theme_constant_override("separation", 2)
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var title = Ui.label(str(entry["title"]), 13, Ui.GOLD)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.add_child(title)
+	text.add_child(Ui.label(Loc.tf("credits.by", [str(entry["author"])]), 11, Ui.TEXT))
+	text.add_child(Ui.wrapped(Loc.l(entry["note"]), 10, Ui.MUTED))
+	text.add_child(Ui.label(str(entry["url"]), 9, Color("8f8474")))
+	box.add_child(text)
+	var open_btn = Ui.button(Loc.t("credits.open"), 11)
+	open_btn.custom_minimum_size = Vector2(96, 30)
+	open_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var url := str(entry["url"])
+	open_btn.pressed.connect(func() -> void:
+		SFXManager.play_ui("ui_economy", -8.0)
+		OS.shell_open(url))
+	box.add_child(open_btn)
+	return box
+
+
+func _close_credits() -> void:
+	SFXManager.play_ui("ui_economy", -10.0)
+	if credits_root != null and is_instance_valid(credits_root):
+		credits_root.queue_free()
+	credits_root = null
+
+
+func credits_text() -> String:
+	return credits_blob
+
 
 func _open_coop() -> void:
 	if coop_root != null and is_instance_valid(coop_root):

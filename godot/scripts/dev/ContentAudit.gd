@@ -28,6 +28,7 @@ const ArsenalData = preload("res://scripts/data/Arsenal.gd")
 const WavesData = preload("res://scripts/data/Waves.gd")
 const StepsData = preload("res://scripts/game/TutorialSteps.gd")
 const RigData = preload("res://scripts/game/CharacterRigBuilder.gd")
+const CreditsData = preload("res://scripts/data/Credits.gd")
 const LocData = preload("res://scripts/core/Loc.gd")
 
 const SCAN_DIRS := ["res://scripts", "res://tools", "res://scenes"]
@@ -560,6 +561,22 @@ static func _tables(r: Report) -> void:
 		if int(step.get("need", 0)) <= 0:
 			r.error(section, "tutorial.need", "TutorialSteps «%s»" % sid,
 				"need = 0: шаг нельзя закрыть")
+		r.check(section)
+	# --- авторы сторонних ассетов (окно «АВТОРЫ» и CREDITS.md живут по этой таблице)
+	if CreditsData.count() == 0:
+		r.error(section, "credits.empty", "Credits.LIST", "таблица авторов пуста")
+	for row_v in CreditsData.LIST:
+		var cr: Dictionary = row_v
+		var cid := str(cr.get("id", "?"))
+		var where := "Credits «%s»" % cid
+		for field in ["id", "title", "author", "url", "source", "note"]:
+			if not cr.has(field) or str(cr.get(field, "")).strip_edges() == "":
+				r.error(section, "credits.field", where, "нет поля «%s»" % field)
+		var url := str(cr.get("url", ""))
+		if url != "" and not url.begins_with("https://"):
+			r.error(section, "credits.url", where, "ссылка должна быть https://, а не «%s»" % url)
+		if cr.has("note"):
+			audit_inline(r, section, where + " note", cr["note"])
 		r.check(section)
 
 

@@ -46,6 +46,21 @@ const STR := {
 		"No permanent upgrades yet — the laurels await their hour.",
 	],
 	"menu.settings": ["НАСТРОЙКИ", "SETTINGS"],
+	# Round 44 — окно авторов сторонних ассетов (scripts/data/Credits.gd)
+	"menu.credits": ["АВТОРЫ", "CREDITS"],
+	"credits.title": ["АВТОРЫ АССЕТОВ", "ASSET CREDITS"],
+	"credits.subtitle": [
+		"Модели и иконки, которых не было бы без этих людей.",
+		"Models and icons that would not exist without these people.",
+	],
+	"credits.by": ["Автор: %s", "By %s"],
+	"credits.source": ["Источник: %s", "Source: %s"],
+	"credits.open": ["ОТКРЫТЬ", "OPEN"],
+	"credits.license": [
+		"Чужие ассеты остаются собственностью авторов: условия использования смотрите на странице пака перед публикацией сборки.",
+		"Third-party assets stay the property of their authors: read the pack page for the terms before shipping a build.",
+	],
+	"credits.close": ["ЗАКРЫТЬ", "CLOSE"],
 	"menu.volume": ["Громкость", "Volume"],
 	"menu.music_volume": ["Музыка", "Music"],
 	"menu.sfx_volume": ["Звуки", "SFX"],

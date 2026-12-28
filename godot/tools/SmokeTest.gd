@@ -26,6 +26,7 @@ const EnemiesData = preload("res://scripts/data/Enemies.gd")
 const TutorialStepsData = preload("res://scripts/game/TutorialSteps.gd")
 const TutorialDirectorData = preload("res://scripts/game/TutorialDirector.gd")
 const ContentAuditData = preload("res://scripts/dev/ContentAudit.gd")
+const CreditsData = preload("res://scripts/data/Credits.gd")
 
 var failures: Array = []
 var checks: int = 0
@@ -5203,6 +5204,50 @@ func _run() -> void:
 		dev43.toggle_audit()
 		_check(not dev43.panel_open(), "F9 closes the panel again")
 	print("round 43: the audit makes %d checks and finds 0 errors" % int(audit43["checks"]))
+
+	# --- round 44: авторы сторонних ассетов --------------------------------
+	print("phase: round 44 — the authors")
+	_check(CreditsData.count() == 3, "three third-party packs are credited (%d)" % CreditsData.count())
+	var credits_ok44 := true
+	var credits_urls44: Array = []
+	for row44_v in CreditsData.LIST:
+		var row44: Dictionary = row44_v
+		var url44 := str(row44.get("url", ""))
+		credits_urls44.append(url44)
+		if str(row44.get("author", "")) == "" or not url44.begins_with("https://"):
+			credits_ok44 = false
+	_check(credits_ok44, "every credit names an author and an https link")
+	_check(credits_urls44.has("https://obilis.itch.io/roman-gladiator-3d-asset-pack") \
+			and credits_urls44.has("https://shortsolutions.itch.io/roman-gladiator-3d-sample-pack") \
+			and credits_urls44.has("https://sownddddd.itch.io/free-ancient-rome-roman-empire-game-icon-pack-46-icons-grayscale"),
+		"the three pack pages are the ones we link")
+	# окно живёт в лобби
+	App.show_lobby()
+	# экран меняется через затемнение в 0.10 с, так что одного кадра мало
+	await _wait(0.45)
+	var lobby44 = null
+	for ch44 in App.host.get_children():
+		if ch44 is Control and is_instance_valid(ch44):
+			lobby44 = ch44
+	_check(lobby44 != null, "the lobby is up for the credits test")
+	if lobby44 != null:
+		var btn44 = lobby44.get("credits_button")
+		_check(btn44 != null and btn44 is Button, "the settings carry a compact CREDITS button")
+		lobby44._open_credits()
+		await _frames(2)
+		var root44 = lobby44.get("credits_root")
+		_check(root44 != null and is_instance_valid(root44), "the button opens the credits window")
+		var blob44 := str(lobby44.credits_text())
+		_check(blob44.find("Obilis") >= 0 and blob44.find("ShortSolutions") >= 0 \
+				and blob44.find("sownddddd") >= 0,
+			"the window names all three authors")
+		_check(blob44.find("obilis.itch.io") >= 0 and blob44.find("shortsolutions.itch.io") >= 0 \
+				and blob44.find("sownddddd.itch.io") >= 0,
+			"the window carries all three links")
+		lobby44._close_credits()
+		await _frames(1)
+		_check(lobby44.get("credits_root") == null, "the window closes again")
+	print("round 44: %d credits, %d links" % [CreditsData.count(), credits_urls44.size()])
 
 	# --- report
 	print("=== checks: ", checks, " failures: ", failures.size(), " ===")
