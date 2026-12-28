@@ -312,6 +312,41 @@ func _build_arena() -> void:
 	crowd = data.get("crowd", null)
 	flames = data.get("flames", [])
 	lights = data.get("lights", [])
+	_build_hazard_zones()
+
+
+## Round 46 — опасные зоны живут не только в массиве `hazards`, но и в дереве
+## сцены: узлы `HazardZone*` в группе `hazards`. ИИ врага спрашивает именно
+## группу, поэтому один и тот же код работает в соло, у хоста и у гостя, и
+## новая опасность (колья, масло, сети) попадает в избегание без правок ИИ.
+const HAZARD_GROUP := "hazards"
+
+var hazard_zones: Node3D = null
+
+
+func _build_hazard_zones() -> void:
+	if hazard_zones != null and is_instance_valid(hazard_zones):
+		hazard_zones.queue_free()
+	hazard_zones = Node3D.new()
+	hazard_zones.name = "HazardZones"
+	add_child(hazard_zones)
+	var i := 0
+	for h in hazards:
+		if h == null:
+			continue
+		var kind := str(h.get("kind", ""))
+		if kind != "fire" and kind != "solid":
+			continue
+		# «Костры / Жаровни / Колья» — всё, что жжёт или толкает телом. Сеть и
+		# замедляющая зона сюда не входят: в них заходят специально.
+		var zone := Node3D.new()
+		zone.name = "HazardZone" + str(i)
+		zone.position = Vector3(h["pos"].x, 0.0, h["pos"].z)
+		zone.set_meta("kind", kind)
+		zone.set_meta("radius", float(h.get("radius", 1.15)))
+		hazard_zones.add_child(zone)
+		zone.add_to_group(HAZARD_GROUP, true)
+		i += 1
 
 
 func _spawn_player() -> void:
@@ -935,8 +970,10 @@ func spawn_enemy(type_id: String, elite: bool, trait_key: String, side: String) 
 		"seq": _enemy_seq,
 		"type": type_id, "elite": elite, "trait": trait_key, "side": side,
 		"pos": pos, "wave": int(run.wave),
-		"hp_scale": Waves.hp_scale(int(run.wave)) * diff,
-		"dmg_scale": Waves.damage_scale(int(run.wave)) * diff,
+		# Round 46: арена задаёт свой коэффициент, выбранная сложность —
+		# свой; враг получает произведение и не знает, откуда взялось число
+		"hp_scale": Waves.hp_scale(int(run.wave)) * diff * float(run.diff.get("hp", 1.0)),
+		"dmg_scale": Waves.damage_scale(int(run.wave)) * diff * float(run.diff.get("damage", 1.0)),
 	}
 	if NetworkManager.coop_active():
 		# спавнер сам создаст врага локально и разошлёт те же данные гостю

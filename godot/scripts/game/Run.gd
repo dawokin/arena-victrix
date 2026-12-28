@@ -7,6 +7,7 @@ const Arsenal = preload("res://scripts/data/Arsenal.gd")
 const Boons = preload("res://scripts/data/Boons.gd")
 const Contracts = preload("res://scripts/data/Contracts.gd")
 const Talents = preload("res://scripts/data/TalentsData.gd")
+const Difficulty = preload("res://scripts/data/Difficulty.gd")
 
 const BASE_HP := 150.0
 const BASE_SPEED := 6.4
@@ -14,6 +15,10 @@ const BASE_SPEED := 6.4
 var loc_id: String = "colosseum"
 var loc: Dictionary = {}
 var training: bool = false
+## Round 46 — уровень сложности забега. `difficulty` — id, `diff` — строка
+## таблицы `Difficulty.LIST`: темп врагов, их здоровье/урон и множитель наград.
+var difficulty: String = Difficulty.DEFAULT_ID
+var diff: Dictionary = {}
 
 # weapon & abilities
 var weapon_id: String = "gladius"
@@ -72,6 +77,10 @@ func _init(location_id: String, is_training: bool = false) -> void:
 	loc_id = location_id
 	loc = Locations.get_loc(location_id)
 	training = is_training
+	# выбор приходит из сейва; обучение всегда идёт на «Бойце», чтобы шаги
+	# полигона не зависели от того, что игрок поставил в меню
+	difficulty = Difficulty.DEFAULT_ID if training else Difficulty.saved()
+	diff = Difficulty.get_level(difficulty)
 	_apply_barracks()
 	if veteran_arms:
 		weapon_id = "great_falx"
@@ -174,8 +183,15 @@ func add_xp(amount: int) -> bool:
 	return leveled
 
 
+## Множитель наград выбранной сложности (×0.75 / ×1.0 / ×1.35 / ×1.75).
+## Один множитель на весь забег: и денарии за убийства/волны, и лавры, и
+## контракт идут через него, поэтому экран итога не расходится с кошельком.
+func reward_mult() -> float:
+	return float(diff.get("reward", 1.0))
+
+
 func add_denarii(amount: int) -> void:
-	var mult = denarii_mult * float(loc.get("denarii_mult", 1.0))
+	var mult = denarii_mult * float(loc.get("denarii_mult", 1.0)) * reward_mult()
 	denarii += int(round(float(amount) * mult))
 
 
@@ -281,6 +297,7 @@ func laurels_preview() -> int:
 	var base = float(kills) * 1.0 + float(maxi(0, wave - 1)) * 9.0 + float(laurels_bonus)
 	base *= float(loc.get("laurel_mult", 1.0))
 	base *= 1.0 + crowd * 0.5
+	base *= reward_mult()
 	if training:
 		base = 0.0
 	return int(round(base))
@@ -292,7 +309,9 @@ func build_result(conquered: bool) -> Dictionary:
 	var was_record = kills > Save.best_kills
 	if contract_ok and not training:
 		var mult := contract_multiplier()
-		laurels += int(round(float(contract.get("laurels", 0)) * mult))
+		# Round 46: награда контракта — тоже награда забега, значит и множитель
+		# сложности на неё распространяется
+		laurels += int(round(float(contract.get("laurels", 0)) * mult * reward_mult()))
 		if mult > 1.0:
 			# the contract's own purse doubles with it, paid into the run's score
 			add_denarii(int(round(float(contract.get("denarii", 0)) * mult)))
@@ -315,5 +334,8 @@ func build_result(conquered: bool) -> Dictionary:
 		"contract_name": Loc.l(contract.get("name", {})),
 		"conquered": conquered,
 		"training": training,
+		"difficulty": difficulty,
+		"difficulty_name": Loc.l(diff.get("name", {})),
+		"reward_mult": reward_mult(),
 		"new_record": was_record,
 	}

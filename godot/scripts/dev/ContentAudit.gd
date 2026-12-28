@@ -275,7 +275,20 @@ static func audit_inline(r: Report, section: String, where: String, value: Varia
 
 ## Описание таблиц: что обязано быть в каждой строке и что из этого — числа.
 static func _specs() -> Array:
+	var DifficultyData = load("res://scripts/data/Difficulty.gd")
 	return [
+		{
+			# Round 46 — четыре уровня сложности: множители и подписи проверяются
+			# той же табличной машиной, что и враги с талантами
+			"table": "Difficulty.LIST", "id": "id", "rows": DifficultyData.LIST,
+			"required": ["id", "name", "blurb", "reward", "hp", "damage", "speed",
+				"cooldown", "telegraph", "flank", "ability", "accent"],
+			"positive": ["reward", "hp", "damage", "speed", "cooldown", "telegraph",
+				"flank", "ability"],
+			"colors": ["accent"],
+			"bools": ["step_back"],
+			"texts": ["name", "blurb"],
+		},
 		{
 			"table": "Enemies.LIST", "id": "id", "rows": EnemiesData.LIST,
 			"required": ["id", "name", "hp", "damage", "speed", "range", "arc",
@@ -451,6 +464,21 @@ static func _tables(r: Report) -> void:
 				var e: Dictionary = e_v
 				enemy_ids.append(str(e.get("id", "")))
 		audit_rows(r, section, table, rows, spec)
+	# --- сложность: ровно четыре уровня и обещанные множители наград
+	var diff_rows = (load("res://scripts/data/Difficulty.gd")).LIST
+	if diff_rows.size() != 4:
+		r.error(section, "difficulty.count", "Difficulty.LIST",
+			"уровней сложности %d, а меню обещает четыре" % diff_rows.size())
+	r.check(section)
+	var want_rewards: Array = [0.75, 1.0, 1.35, 1.75]
+	var got_rewards: Array = []
+	for dv in diff_rows:
+		got_rewards.append(float((dv as Dictionary).get("reward", 0.0)))
+	if got_rewards != want_rewards:
+		r.error(section, "difficulty.reward", "Difficulty.LIST",
+			"множители наград %s вместо %s" % [str(got_rewards), str(want_rewards)])
+	r.check(section)
+
 	# --- межтабличные ссылки
 	for row_v in EnemiesData.LIST:
 		var e: Dictionary = row_v

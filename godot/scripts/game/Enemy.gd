@@ -4,6 +4,7 @@ extends "res://scripts/game/Fighter.gd"
 
 const Enemies = preload("res://scripts/data/Enemies.gd")
 const Talents = preload("res://scripts/data/TalentsData.gd")
+const Difficulty = preload("res://scripts/data/Difficulty.gd")
 
 var target = null
 var arch_id: String = "pit_fighter"
@@ -31,6 +32,37 @@ var force_parryable: bool = false
 var exec_marker: MeshInstance3D = null
 var _exec_mat: StandardMaterial3D = null
 
+## ---------------------------------------------------------------- Round 46
+## Избегание опасных зон и отход после удара.
+##
+## Правило: враг НИКОГДА сам не заходит в костёр, жаровню или на колья — на
+## любой сложности. Урон от огня он получает только тогда, когда его туда
+## затолкали: толчок `G`, рывок, удар с отбросом или сеть. Поэтому избегание
+## живёт в steering каждого кадра, а не в «умном» решении раз в секунду.
+const HAZARD_GROUP := "hazards"
+## Радиус, на котором включается сила отталкивания (метры от края зоны).
+const HAZARD_AVOID_RADIUS := 2.6
+## Сила отталкивания в долях скорости: 2.4 перебивает любой прямой заход.
+const HAZARD_AVOID_WEIGHT := 2.4
+## Жёсткий зазор: ближе этого к краю зоны враг не идёт ни при каких условиях.
+const HAZARD_HARD_GAP := 0.45
+## Выход из ворот: сколько секунд после спавна враг обходит жаровни по дуге.
+const SPAWN_ROUTE_TIME := 1.4
+## Отход после удара (только «Гладиатор» и выше).
+const STEP_BACK_TIME := 0.45
+const STEP_BACK_DIST := 3.25
+const STEP_BACK_CHANCE := 0.78
+
+## "fight" | "step_back" — режим ИИ. `state` остаётся боевым FSM Fighter'а:
+## отход не трогает ни телеграф, ни хитбоксы, он живёт только в steering.
+var ai_mode: String = "fight"
+var step_back_t: float = 0.0
+var step_back_pending: bool = false
+var step_back_count: int = 0
+var spawn_route_t: float = SPAWN_ROUTE_TIME
+var _zones_cache: Array = []
+var _zones_wait: int = 0
+
 
 func configure(arch: Dictionary, wave: int, loc: Dictionary, side: String, elite_v: bool, trait_key: String, hp_scale: float, dmg_scale: float) -> void:
 	var trait_speed_v = 1.0
@@ -57,19 +89,27 @@ func configure(arch: Dictionary, wave: int, loc: Dictionary, side: String, elite
 		hp *= 0.7
 		dmg *= 0.75
 	var colors = _side_colors(arch, side)
+	# Round 46: темп врага берётся из выбранной сложности — быстрее/медленнее,
+	# короче телеграф, чаще удары. Множители на здоровье и урон приезжают
+	# снаружи (`Arena.spawn_enemy` умножает hp_scale/dmg_scale), поэтому здесь
+	# их нет: один множитель живёт в одном месте.
+	var lvl: Dictionary = _level()
+	var speed_k: float = float(lvl.get("speed", 1.0))
+	var tele_k: float = float(lvl.get("telegraph", 1.0))
+	var cd_k: float = float(lvl.get("cooldown", 1.0))
 	var cfg = {
 		"faction": side,
 		"is_ally": side == "ally",
 		"name": Loc.l(arch["name"]),
 		"hp": maxf(10.0, hp),
 		"damage": maxf(1.0, dmg),
-		"speed": float(arch["speed"]) * trait_speed_v * (0.9 if side == "ally" else 1.0),
+		"speed": float(arch["speed"]) * trait_speed_v * speed_k * (0.9 if side == "ally" else 1.0),
 		"radius": float(arch["radius"]) * scale_v,
 		"range": float(arch["range"]),
 		"arc": float(arch["arc"]),
-		"windup": float(arch["windup"]),
+		"windup": float(arch["windup"]) * tele_k,
 		"recover": float(arch["recover"]),
-		"cooldown": float(arch["cooldown"]),
+		"cooldown": float(arch["cooldown"]) * cd_k,
 		"crit": 0.05,
 		"backstab": 1.5,
 		"ward": 0.1 if bool(arch["shield"]) else 0.0,
@@ -101,6 +141,14 @@ func configure(arch: Dictionary, wave: int, loc: Dictionary, side: String, elite
 	_spawn_t = 0.35
 	model.scale = Vector3.ZERO
 	block_timer = 0.0
+	# выход из ворот: пока идёт разворот, враг обходит жаровни по дуге, а не
+	# режет арену по прямой через огонь
+	spawn_route_t = SPAWN_ROUTE_TIME
+	ai_mode = "fight"
+	step_back_t = 0.0
+	step_back_pending = false
+	step_back_count = 0
+	_zones_wait = 0
 
 
 func _side_colors(arch: Dictionary, side: String) -> Array:
@@ -199,6 +247,28 @@ func _think(delta: float) -> void:
 	to_target.y = 0.0
 	var dist = to_target.length()
 	var dir = to_target.normalized() if dist > 0.001 else Vector3.FORWARD
+
+	# ---- Round 46: отход после удара (STEP_BACK) --------------------------
+	# Выполняется вместо обычного боя: враг пятится, держа игрока в поле зрения,
+	# и выходит из режима по таймеру или набрав дистанцию. Телеграф и хитбоксы
+	# при этом молчат — это шаг, а не атака.
+	if ai_mode == "step_back":
+		step_back_t = maxf(0.0, step_back_t - delta)
+		turn_towards(target.position, delta, 3.0)
+		var away: Vector3 = -dir
+		var step_vel: Vector3 = away * move_speed * 0.9
+		step_vel = _forbid_hazard_entry(step_vel, 1.0) + _hazard_force() * 0.5
+		desired_vel = step_vel
+		if step_back_t <= 0.0 or dist >= step_back_dist():
+			ai_mode = "fight"
+			attack_timer = maxf(attack_timer, 0.18)
+		return
+	if step_back_pending and state == "idle" and dist < step_back_dist() - 0.45:
+		step_back_pending = false
+		ai_mode = "step_back"
+		step_back_t = STEP_BACK_TIME
+		step_back_count += 1
+		return
 	turn_towards(target.position, delta, 8.0)
 
 	var reach = attack_range
@@ -224,13 +294,137 @@ func _think(delta: float) -> void:
 				begin_attack()
 		if dist < 1.2:
 			move += -dir * 0.5
-	if ai_t > 2.4:
+	# ---- Round 46: фланги и уклонение по сложности ------------------------
+	# «Гладиатор» и «Чемпион» быстрее меняют сторону и охотнее уходят вбок, а
+	# на замахе игрока подшагивают с линии удара (`dodge`).
+	var lvl: Dictionary = _level()
+	var flank: float = float(lvl.get("flank", 1.0))
+	if ai_t > 2.4 / maxf(0.3, flank):
 		ai_t = 0.0
-		if randf() < 0.35:
+		if randf() < 0.35 * flank:
 			strafe_dir = -strafe_dir
-	desired_vel = move.normalized() * move_speed if move.length_squared() > 0.01 else Vector3.ZERO
+	if not ranged:
+		var lateral := Vector3(-dir.z, 0.0, dir.x) * strafe_dir
+		move += lateral * 0.35 * maxf(0.0, flank - 1.0)
+	var dodge: float = float(lvl.get("dodge", 0.0))
+	if dodge > 0.0 and target != null and float(target.get("state_t")) < 0.5 \
+			and str(target.get("state")) == "windup" and dist < attack_range + 0.6:
+		move += Vector3(-dir.z, 0.0, dir.x) * strafe_dir * dodge * 1.6
+	if move.length_squared() < 0.0001:
+		desired_vel = Vector3.ZERO
+	else:
+		# ---- Round 46: опасные зоны -------------------------------------
+		# 1) сила отталкивания от каждого костра/кольев,
+		# 2) жёсткий запрет идти внутрь зоны (составляющая гасится, обход
+		#    добавляется по касательной),
+		# 3) на выходе из ворот — повышенный вес и дуга вокруг ближней зоны.
+		if spawn_route_t > 0.0:
+			spawn_route_t = maxf(0.0, spawn_route_t - delta)
+		var route_k: float = 1.6 if spawn_route_t > 0.0 else 1.0
+		move += _hazard_force() * route_k
+		move = _forbid_hazard_entry(move, route_k)
+		if move.length_squared() < 0.0001:
+			desired_vel = Vector3.ZERO
+		else:
+			desired_vel = move.normalized() * move_speed * (0.92 if spawn_route_t > 0.0 else 1.0)
 	if blocking:
 		desired_vel = Vector3.ZERO
+
+
+## ------------------------------------------------------------ Round 46: зоны
+
+## Уровень сложности текущего забега. Вне арены (юнит-тесты, туториал до старта)
+## возвращается «Боец»: ИИ обязан работать и без `run`.
+func _level() -> Dictionary:
+	if arena != null and arena.run != null:
+		var d = arena.run.get("diff")
+		if d is Dictionary and not (d as Dictionary).is_empty():
+			return d as Dictionary
+	return Difficulty.get_level(Difficulty.DEFAULT_ID)
+
+
+## Опасные зоны: узлы группы `hazards` (костры, жаровни, колья). Кэш на 0.4 с,
+## потому что группа читается каждым врагом каждый кадр, а состав зон за волну
+## не меняется.
+func _zones() -> Array:
+	if _zones_wait > 0 and not _zones_cache.is_empty():
+		_zones_wait -= 1
+		return _zones_cache
+	var tree := get_tree()
+	if tree == null:
+		return _zones_cache
+	var fresh: Array = []
+	for z in tree.get_nodes_in_group(HAZARD_GROUP):
+		if z != null and is_instance_valid(z):
+			fresh.append(z)
+	# пустой кэш не должен «залипнуть»: пока зон нет, группа переспрашивается
+	_zones_wait = 24 if not fresh.is_empty() else 1
+	_zones_cache = fresh
+	return _zones_cache
+
+
+## Сила отталкивания от опасных зон: квадратично растёт к центру и работает
+## на любой сложности. Сумма, а не выбор одной зоны: между двумя жаровнями
+## враг уходит по равнодействующей, а не дрожит между двумя «ближайшими».
+func _hazard_force() -> Vector3:
+	var out := Vector3.ZERO
+	var me := Vector2(position.x, position.z)
+	for z in _zones():
+		var zone := z as Node3D
+		if zone == null:
+			continue
+		var rad: float = float(zone.get_meta("radius", 1.15)) + radius + HAZARD_AVOID_RADIUS
+		var d: Vector2 = me - Vector2(zone.position.x, zone.position.z)
+		var dist: float = d.length()
+		if dist >= rad or dist < 0.001:
+			continue
+		var k: float = 1.0 - dist / rad
+		out += Vector3(d.x, 0.0, d.y).normalized() * HAZARD_AVOID_WEIGHT * k * k
+	return out
+
+
+## Жёсткий запрет входа: если враг ближе `radius + тело + HARD_GAP`, любая
+## составляющая движения внутрь зоны гасится, а вместо неё добавляется обход по
+## касательной. Поэтому даже «прямой» заход на игрока за жаровней оборачивается
+## дугой, а не пробежкой сквозь огонь.
+func _forbid_hazard_entry(move: Vector3, weight: float = 1.0) -> Vector3:
+	if move.length_squared() < 0.0001:
+		return move
+	for z in _zones():
+		var zone := z as Node3D
+		if zone == null:
+			continue
+		var need: float = float(zone.get_meta("radius", 1.15)) + radius + HAZARD_HARD_GAP
+		var d: Vector3 = position - zone.position
+		d.y = 0.0
+		if d.length() >= need or d.length() < 0.001:
+			continue
+		var inward: Vector3 = -d.normalized()
+		var along: float = move.dot(inward)
+		if along <= 0.0:
+			continue
+		move -= inward * along
+		# обход: по касательной в ту сторону, куда враг и так смещался (strafe)
+		var tangent := Vector3(-inward.z, 0.0, inward.x) * strafe_dir
+		move += tangent * along * 0.85 * weight
+	return move
+
+
+## Отход разрешён только на «Гладиаторе» и выше и только врагам: союзники
+## держат строй, а «Новобранец»/«Боец» стоят на месте после удара.
+func step_back_allowed() -> bool:
+	if is_ally or not bool(_level().get("step_back", false)):
+		return false
+	return true
+
+
+## Дистанция отхода: 3.0–3.5 м по таблице забега, с поправкой на радиус тела.
+func step_back_dist() -> float:
+	return STEP_BACK_DIST
+
+
+func is_step_back() -> bool:
+	return ai_mode == "step_back"
 
 
 ## Executable = hurt below a quarter or stunned by a parry. The marker is the
@@ -330,6 +524,11 @@ func telegraph_state(next: String) -> void:
 	_set_state(next)
 	if next == "idle":
 		attack_timer = attack_cd
+		# Round 46 — отход после удара. Сложность «Гладиатор» и выше: враг
+		# закончил RECOVERY и вместо того, чтобы стоять вплотную под ответным
+		# ударом, делает короткий отскок. «Новобранец» и «Боец» этого не делают.
+		if step_back_allowed() and randf() < STEP_BACK_CHANCE:
+			step_back_pending = true
 
 
 func telegraph_lock_on(value: bool) -> void:

@@ -22,6 +22,7 @@ extends RefCounted
 
 const Rig = preload("res://scripts/game/CharacterRigBuilder.gd")
 const ArsenalData = preload("res://scripts/data/Arsenal.gd")
+const WeaponMesh = preload("res://scripts/game/WeaponMeshBuilder.gd")
 
 # ---- tuning --------------------------------------------------------------
 const IDLE_BREATH_HZ := 1.8      # chest rise/fall (per-fighter, round 30)
@@ -342,10 +343,15 @@ const CAST_POSES := {
 			"twist": 0.06, "lean": -0.18, "crouch": -0.04, "shift": 0.0, "shield": 0.20},
 	},
 	"shove": {
+		# Round 46: толчок `G` — это удар ЩИТОМ, а не взмах рукой. Доска уходит
+		# вперёд (`shield_drive` 0 → 0.85) и возвращается в стойку тем же
+		# движением, поэтому «зависшего» угла после толчка не остаётся.
 		"wind": {"arm": Vector3(40, -26, 14), "fore": Vector3(-98, -6, 0),
-			"twist": -0.24, "lean": -0.06, "crouch": 0.09, "shift": -0.05, "shield": 0.55},
+			"twist": -0.24, "lean": -0.06, "crouch": 0.09, "shift": -0.05,
+			"shield": 0.55, "drive": 0.0},
 		"hit": {"arm": Vector3(-74, -8, 6), "fore": Vector3(-8, 0, 0),
-			"twist": 0.14, "lean": 0.28, "crouch": 0.04, "shift": 0.11, "shield": 0.85},
+			"twist": 0.14, "lean": 0.28, "crouch": 0.04, "shift": 0.11,
+			"shield": 0.85, "drive": 0.85},
 	},
 	"bash": {
 		"wind": {"arm": Vector3(34, -34, 20), "fore": Vector3(-104, -8, 0),
@@ -482,9 +488,9 @@ const FINISHERS := {
 ## and covers the left half of the body; the sword arm works in the open on the
 ## other side — that is the gap Vegetius complains about, and the stance has to
 ## show it instead of hiding the hand behind the board.
-const SHIELD_ASIDE := 0.09
-const SHIELD_AHEAD_GUARD := 0.27
-const SHIELD_AHEAD_BLOCK := 0.08
+## Round 46: посадка доски переехала в `WeaponMeshBuilder.SHIELD_FRAMES` —
+## вынос, добавка на блоке, сдвиг вбок, доворот, наклон и высота теперь свои
+## у скутума, пармулы и деревянного щита, а не одни на всех.
 
 const SHIELD_COUNTER_ARM := Vector3(28.0, 16.0, -34.0)
 const SHIELD_COUNTER_FORE := Vector3(-104.0, -10.0, 0.0)
@@ -1378,8 +1384,14 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 	# Round 32: the tap block is a SNAP, not a lean. 0.40 s is not long enough to
 	# watch a slow blend, so the board is up in ~0.07 s and comes down slower
 	# (0.14 s), which is what makes the window feel like a punch and not a pose.
-	var block_rate: float = 14.5 if blocking else 7.5
-	_block = move_toward(_block, 1.0 if blocking else 0.0, delta * block_rate)
+	# Round 46 — блок это ПЛАВНЫЙ переход, а не ступенька: доска поднимается
+	# экспоненциально (быстрее, ~0.07 с до 90%) и опускается медленнее, поэтому
+	# кисть не «ломается» на последнем кадре и угол не зависает.
+	var block_target: float = 1.0 if blocking else 0.0
+	var block_rate: float = 20.0 if blocking else 9.0
+	_block = lerpf(_block, block_target, clampf(delta * block_rate, 0.0, 1.0))
+	if absf(_block - block_target) < 0.002:
+		_block = block_target
 	var counter: float = clampf(float(attack.get("shield", 0.0)), 0.0, 1.0)
 	var l_base: Vector3 = Rig.STANCE_LEFT_ARM
 	var lf_base: Vector3 = Rig.STANCE_LEFT_FORE
@@ -1429,6 +1441,15 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 		# and returns home — it is no longer a wall that stands still while the
 		# body throws itself at the enemy.
 		var drive: float = _shield_drive.value
+		# Round 46: посадка доски зависит от стиля щита (скетум / пармула /
+		# деревянный), а не от единых констант на все случаи.
+		var frame: Dictionary = _board_frame()
+		var f_ahead: float = float(frame["ahead"])
+		var f_block: float = float(frame["block"])
+		var f_aside: float = float(frame["aside"])
+		var f_yaw: float = float(frame["yaw"])
+		var f_pitch: float = float(frame["pitch"])
+		var f_height: float = float(frame["height"])
 		# Round 34 — противовес. Сдвиг доски приходит из позы (та же фаза, что у
 		# клинка), но с инерцией: доска догоняет руку за 1–2 кадра, поэтому
 		# читается как масса, а не как пластина, приваренная к груди.
@@ -1437,7 +1458,7 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 		_board_yaw = lerpf(_board_yaw, float(attack.get("board_yaw", 0.0)), lag)
 		_board_pitch = lerpf(_board_pitch, float(attack.get("board_pitch", 0.0)), lag)
 		var follow: float = clampf(float(attack.get("board_follow", 0.0)), 0.0, 1.0)
-		var target_yaw: float = 0.0 if (blocking or drive > 0.15) else -12.0
+		var target_yaw: float = 0.0 if (blocking or drive > 0.15) else f_yaw
 		_shield_yaw = lerpf(_shield_yaw, target_yaw, clampf(delta * 9.0, 0.0, 1.0))
 		var yaw_now: float = _model.global_rotation.y
 		var side: Vector3 = Vector3(cos(yaw_now), 0.0, -sin(yaw_now))   # the fighter's shield side
@@ -1446,7 +1467,7 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 		# The board is bolted to the chest, so a lunge carries it forward and a
 		# lean brings the chest — and with it the shield — closer to the fist
 		# instead of leaving the scutum hanging out in front of the body.
-		var reach: float = SHIELD_AHEAD_GUARD + SHIELD_AHEAD_BLOCK * _block \
+		var reach: float = f_ahead + f_block * _block \
 			+ BASH_REACH * drive \
 			+ _lunge.value * BOARD_LUNGE_FOLLOW \
 			- _lean.value * BOARD_LEAN_FOLLOW \
@@ -1456,10 +1477,10 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 		# его взгляд. Сдвиг фазы прибавляется к готовой постановке, поэтому дуга
 		# щита повторяет дугу клинка, но со своей амплитудой.
 		var centre: Vector3 = _model.global_position \
-			+ Vector3(0.0, 1.10 + 0.05 * _block - crouch_drop * 1.6 + 0.10 * drive
+			+ Vector3(0.0, f_height + 0.05 * _block - crouch_drop * 1.6 + 0.10 * drive
 				+ _breath_val * 0.008, 0.0) \
 			+ ahead * reach \
-			+ side * (SHIELD_ASIDE * (1.0 - _block) + BASH_ASIDE_PUSH * drive)
+			+ side * (f_aside * (1.0 - _block) + BASH_ASIDE_PUSH * drive)
 		# On the punch the board hangs off the fist, not off the chest: the grip
 		# is the mesh origin, so the scutum pivots around the hand that drives
 		# it and can never be photographed floating ahead of its own arm.
@@ -1490,7 +1511,7 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 		# goes POSITIVE — the top rim leads and the bottom trails — because a
 		# board tipped the other way lays its top edge into the shoulder and the
 		# helmet, which is exactly how a shield "merges" with the man holding it.
-		var pitch: float = -3.0 - rad_to_deg(_lean.value) * BOARD_LEAN_PITCH + 20.0 * drive \
+		var pitch: float = f_pitch - rad_to_deg(_lean.value) * BOARD_LEAN_PITCH + 20.0 * drive \
 			+ _board_pitch
 		# ... and on the punch it turns 16° off the flat: a board held dead square
 		# covers the man behind it like a painted-on plate, while a canted one
@@ -1510,6 +1531,17 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 ##             к груди и вверх (баланс скручивания торса).
 ## `wind`/`hit` — сдвиг доски по фазе, `*_yaw`/`*_pitch` — её доворот и наклон,
 ## `*_follow` — насколько доска идёт за кистью.
+## Посадка доски текущего стиля. Стиль живёт на корне доски (`Shield`), а
+## корень пересобирается при смене оружия, поэтому читается каждый кадр —
+## заодно это ловит смену стиля на лету (скетум → пармула с трезубцем).
+func _board_frame() -> Dictionary:
+	var style := "scutum"
+	if _shield != null and _shield.get_child_count() > 0:
+		var board: Node = _shield.get_child(0)
+		style = str(board.get_meta("shield_style", "scutum"))
+	return WeaponMesh.shield_frame(style)
+
+
 func _shield_counter_pose(mirrored: bool) -> Dictionary:
 	if mirrored:
 		return {
@@ -1881,6 +1913,8 @@ func _cast_pose(kind: String, k: float) -> Dictionary:
 	var hf: Vector3 = hit["fore"]
 	var wt: float = float(wind["twist"])
 	var ht: float = float(hit["twist"])
+	var wd: float = float(wind.get("drive", 0.0))
+	var hd: float = float(hit.get("drive", 0.0))
 	if k < 0.34:
 		var e: float = _ease_out_cubic(k / 0.34)
 		out["arm"] = Rig.STANCE_RIGHT_ARM.lerp(wa, e)
@@ -1891,6 +1925,7 @@ func _cast_pose(kind: String, k: float) -> Dictionary:
 		out["crouch"] = float(wind["crouch"]) * e
 		out["shift"] = float(wind["shift"]) * e
 		out["shield"] = float(wind["shield"]) * e
+		out["shield_drive"] = wd * e
 	elif k < 0.62:
 		var e2: float = _ease_out_quint((k - 0.34) / 0.28)
 		out["arm"] = wa.lerp(ha, e2)
@@ -1901,6 +1936,7 @@ func _cast_pose(kind: String, k: float) -> Dictionary:
 		out["crouch"] = lerpf(float(wind["crouch"]), float(hit["crouch"]), e2)
 		out["shift"] = lerpf(float(wind["shift"]), float(hit["shift"]), e2)
 		out["shield"] = lerpf(float(wind["shield"]), float(hit["shield"]), e2)
+		out["shield_drive"] = lerpf(wd, hd, e2)
 	else:
 		var e3: float = _ease_out_cubic((k - 0.62) / 0.38)
 		out["arm"] = ha.lerp(Rig.STANCE_RIGHT_ARM, e3)
@@ -1911,6 +1947,7 @@ func _cast_pose(kind: String, k: float) -> Dictionary:
 		out["crouch"] = float(hit["crouch"]) * (1.0 - e3)
 		out["shift"] = float(hit["shift"]) * (1.0 - e3)
 		out["shield"] = float(hit["shield"]) * (1.0 - e3)
+		out["shield_drive"] = hd * (1.0 - e3)
 	return out
 
 

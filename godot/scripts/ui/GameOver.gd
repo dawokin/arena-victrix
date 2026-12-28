@@ -55,6 +55,13 @@ func _build() -> void:
 	var sub = Ui.label("%s · %s %s" % [str(result.get("loc_name", "")), Loc.t("over.wave"), Waves.roman(int(result.get("wave", 1)))], 13, Ui.MUTED)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)
+	# Round 46 — с какой сложностью шёл забег и что она дала по награде
+	var diff_name := str(result.get("difficulty_name", ""))
+	if diff_name != "":
+		var dline = Ui.label("%s · ×%d%%" % [diff_name.to_upper(),
+			int(round(float(result.get("reward_mult", 1.0)) * 100.0))], 11, Ui.GOLD_DIM)
+		dline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(dline)
 	if training:
 		var tr = Ui.label(Loc.t("training.done"), 12, Ui.GREEN)
 		tr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

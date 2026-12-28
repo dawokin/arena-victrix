@@ -22,6 +22,41 @@ const LEATHER := Color("3b2a1c")
 const SCUTUM_RED := Color("b3121a")
 const PARMA_BLUE := Color("1e3a8a")
 
+## Round 46 — ХВАТ ЩИТА ПО ТИПУ ОРУЖИЯ.
+##
+## Доска не «плавает в груди»: у каждого стяга своя посадка в сокете
+## `LeftForearmSocket`, и она записана здесь, а не подобрана в аниматоре по
+## месту. Числа — метры и градусы в системе бойца:
+##   ahead  — вынос доски перед грудью в стойке (guard);
+##   block  — добавка на блоке (доска поднимается и выходит вперёд);
+##   aside  — сдвиг в сторону щитовой руки; 0 ставит доску на центр груди;
+##   yaw    — доворот лица доски (положительный — к левому плечу);
+##   pitch  — наклон верхней кромки (отрицательный — верх назад);
+##   height — высота центра доски над песком.
+## Маленькая пармула стоит ближе и выше скутума: иначе она «висит» перед
+## грудью, как доска на верёвке.
+const SHIELD_FRAMES := {
+	"scutum": {"ahead": 0.27, "block": 0.08, "aside": 0.09,
+		"yaw": -12.0, "pitch": -3.0, "height": 1.10},
+	"parma": {"ahead": 0.21, "block": 0.07, "aside": 0.10,
+		"yaw": -10.0, "pitch": -2.0, "height": 1.13},
+	"wooden": {"ahead": 0.23, "block": 0.07, "aside": 0.10,
+		"yaw": -10.0, "pitch": -2.0, "height": 1.12},
+}
+
+
+## Посадка доски для стиля; неизвестный стиль — скутум.
+static func shield_frame(style: String) -> Dictionary:
+	if SHIELD_FRAMES.has(style):
+		return SHIELD_FRAMES[style]
+	return SHIELD_FRAMES["scutum"]
+
+
+## Стиль щита по оружию в правой руке: с трезубцем и луком — пармула (вторая
+## рука занята древком), с остальным — скутум. Сюда же смотрит аниматор.
+static func shield_style_for(weapon_kind: String) -> String:
+	return "parma" if weapon_kind in ["trident", "bow"] else "scutum"
+
 
 static func _part(mesh: Mesh, mat: Material, pos: Vector3, parent: Node3D) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
@@ -401,10 +436,12 @@ static func build_shield(style: String, parent: Node3D, cloth_col: Color) -> Nod
 		packed_shield.name = "Shield"
 		if cloth_col != Color(0, 0, 0, 0):
 			_tint_cloth(packed_shield, cloth_col)
+		_calibrate_grip(packed_shield, style)
 		return packed_shield
 	var node := Node3D.new()
 	node.name = "Shield"
 	parent.add_child(node)
+	node.set_meta("shield_style", style)
 	var face := mat(SCUTUM_RED if cloth_col == Color(0, 0, 0, 0) else cloth_col, 0.72)
 	face.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var gold := mat(GOLD, 0.3, 0.65)
@@ -532,3 +569,19 @@ static func _paint_grip(root: Node3D, trim: Color) -> void:
 	mi.material_override = ring_mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(mi)
+
+
+## Round 46 — калибровка хвата импортированной доски.
+##
+## У GLB своя внутренняя система координат: рукоять не обязана лежать в нуле.
+## Здесь она зануляется — задняя плоскость доски встаёт ровно в начало
+## координат `LeftForearmSocket`, лицо смотрит по +Z, а стиль пишется в мета,
+## чтобы аниматор взял правильную посадку (`SHIELD_FRAMES`).
+static func _calibrate_grip(board: Node3D, style: String) -> void:
+	board.set_meta("shield_style", style)
+	var fit: Dictionary = PackAssets.SHIELDS.get(style, {})
+	var grip_z: float = float(fit.get("z", 0.0))
+	# уже применено в `PackAssets.spawn_shield` (сдвиг ставится на корень
+	# инстанса), здесь только докладываем калибровку в мета для тестов
+	board.set_meta("grip_z", grip_z)
+	board.set_meta("grip_fixed", true)

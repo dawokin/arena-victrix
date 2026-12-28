@@ -1035,7 +1035,8 @@ func equip_weapon(cfg: Dictionary) -> void:
 		var has_shield: bool = (shield_capable or is_player) and left_mode == "shield" and not two_hand
 		shield_node.visible = has_shield
 		if has_shield:
-			var style := "parma" if weapon_kind in ["trident", "bow"] else "scutum"
+			# Round 46: стиль щита под оружие правой руки — из одного места
+			var style := WeaponMesh.shield_style_for(weapon_kind)
 			var cloth := Color("b3121a") if is_player else (Color("1e3a8a") if is_ally else Color("00000000"))
 			WeaponMesh.build_shield(style, shield_node, cloth)
 			_register_pack_flash(shield_node)
@@ -1143,7 +1144,7 @@ func _build_body(cfg: Dictionary) -> void:
 	# ---- shield in the left hand (round 35: только если левая рука свободна)
 	var has_shield: bool = (shield_capable or is_player) and left_mode == "shield" and not two_hand
 	if has_shield:
-		var shield_style = "parma" if weapon_kind == "trident" or weapon_kind == "bow" else "scutum"
+		var shield_style = WeaponMesh.shield_style_for(weapon_kind)
 		var cloth = Color("00000000")
 		if is_player:
 			cloth = Color("b3121a")

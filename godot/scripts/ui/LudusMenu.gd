@@ -7,6 +7,7 @@ extends Control
 ## Around them: mode cards with icon medallions, a stat rail (chronicle, barracks
 ## bonuses, settings) and one large call to action.
 
+const Difficulty = preload("res://scripts/data/Difficulty.gd")
 const Ui = preload("res://scripts/ui/Ui.gd")
 const Art = preload("res://scripts/ui/UiArt.gd")
 const Locations = preload("res://scripts/data/Locations.gd")
@@ -923,6 +924,57 @@ func _refresh_toggles() -> void:
 
 # -------------------------------------------------------------------- footer
 
+## Полоса сложности: подпись «СЛОЖНОСТЬ», четыре кнопки и подсказка выбранного
+## уровня. Активная плашка горит своим цветом и несёт множитель награды.
+func _build_difficulty() -> Control:
+	var row = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var cap = Ui.label(Loc.t("menu.difficulty").to_upper(), 10, Ui.MUTED)
+	cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(cap)
+	var current := Difficulty.saved()
+	for row_def in Difficulty.LIST:
+		var def: Dictionary = row_def
+		var id := str(def["id"])
+		var accent := Color(str(def["accent"]))
+		var picked: bool = id == current
+		var btn := Button.new()
+		btn.name = "Difficulty_" + id
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.custom_minimum_size = Vector2(0, 34)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var bg: Color = accent.darkened(0.72) if picked else Color(0.09, 0.075, 0.055, 0.9)
+		var edge: Color = accent if picked else Color(accent.r, accent.g, accent.b, 0.35)
+		btn.add_theme_stylebox_override("normal", Ui.sb(bg, edge, 2 if picked else 1, 4))
+		btn.add_theme_stylebox_override("hover", Ui.sb(bg.lightened(0.08), accent, 2, 4))
+		btn.add_theme_stylebox_override("pressed", Ui.sb(bg, accent, 2, 4))
+		btn.add_theme_stylebox_override("focus", Ui.sb(bg, edge, 1, 4))
+		var cell = VBoxContainer.new()
+		cell.add_theme_constant_override("separation", 0)
+		cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var nm = Ui.label(Loc.l(def["name"]), 11, accent if picked else Ui.TEXT)
+		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cell.add_child(nm)
+		var rw = Ui.label(Difficulty.reward_label(id), 10, Color("f0b64b") if picked else Ui.MUTED)
+		rw.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		rw.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cell.add_child(rw)
+		btn.add_child(cell)
+		btn.tooltip_text = Loc.l(def["blurb"]) + "  " + Difficulty.reward_label(id)
+		btn.pressed.connect(_on_difficulty.bind(id))
+		row.add_child(btn)
+	return row
+
+
+func _on_difficulty(id: String) -> void:
+	if Difficulty.saved() == id:
+		return
+	Difficulty.save(id)
+	SFXManager.play_ui("ui_economy", -8.0)
+	_build()
+
+
 func _build_footer() -> Control:
 	var band = PanelContainer.new()
 	var bs = Ui.sb(Color(0.075, 0.062, 0.046, 0.94), Color(0.45, 0.33, 0.14, 0.55), 1, 4)
@@ -950,8 +1002,18 @@ func _build_footer() -> Control:
 	summary.add_child(Ui.label(Loc.tf("menu.goal", [Waves.roman(int(loc["goal_wave"]))]), 11, Ui.MUTED))
 	summary.add_child(Ui.label("·", 11, Ui.MUTED))
 	summary.add_child(Ui.label(Loc.t("mode." + mode + ".title").to_upper(), 11, Ui.MUTED))
+	# сложность и её множитель — в той же строке, что арена и цель
+	var diff_now: Dictionary = Difficulty.get_level(Difficulty.saved())
+	summary.add_child(Ui.label("·", 11, Ui.MUTED))
+	summary.add_child(Ui.label(Loc.l(diff_now["name"]), 11, Color(str(diff_now["accent"]))))
+	summary.add_child(Ui.label(Difficulty.reward_label(str(diff_now["id"])), 11, Ui.MUTED))
 	summary.add_child(Ui.stretch(true, false))
 	box.add_child(summary)
+
+	# Round 46 — выбор сложности прямо у кнопки старта: четыре тёмно-золотые
+	# плашки, в каждой — название и множитель награды. Выбор пишется в сейв и
+	# читается забегом, поэтому меню и бой всегда согласованы.
+	box.add_child(_build_difficulty())
 
 	var play = Ui.primary_button(Loc.t("menu.play"), 22)
 	play.custom_minimum_size = Vector2(0, 54)

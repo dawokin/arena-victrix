@@ -28,6 +28,8 @@ const TutorialDirectorData = preload("res://scripts/game/TutorialDirector.gd")
 const ContentAuditData = preload("res://scripts/dev/ContentAudit.gd")
 const CreditsData = preload("res://scripts/data/Credits.gd")
 const PackData = preload("res://scripts/game/PackAssets.gd")
+const DifficultyData = preload("res://scripts/data/Difficulty.gd")
+const RunData = preload("res://scripts/game/Run.gd")
 const PackDressData = preload("res://scripts/game/PackDressing.gd")
 const PackIconsData = preload("res://scripts/ui/PackIcons.gd")
 const WeaponMeshData = preload("res://scripts/game/WeaponMeshBuilder.gd")
@@ -5519,6 +5521,245 @@ func _run() -> void:
 			"the Q slot repaints itself with the weapon's special (%s)" % sp_id45)
 	print("round 45: %d decor pieces, %d armour pieces, %d icons in play" %
 		[dress_total45, armour_seen45.size(), used_ids45.size()])
+
+	# --- round 46: сложность, отход, опасные зоны, щит ---------------------
+	print("phase: round 46 — difficulty, step-back, hazards, shield")
+	# 1. четыре уровня и их числа
+	_check(DifficultyData.ids().size() == 4,
+		"four difficulty levels are defined %s" % str(DifficultyData.ids()))
+	_check(is_equal_approx(DifficultyData.reward_of("recruit"), 0.75) \
+			and is_equal_approx(DifficultyData.reward_of("fighter"), 1.0) \
+			and is_equal_approx(DifficultyData.reward_of("gladiator"), 1.35) \
+			and is_equal_approx(DifficultyData.reward_of("champion"), 1.75),
+		"the reward multipliers are 75/100/135/175 %")
+	_check(DifficultyData.reward_label("gladiator") == "×135%",
+		"the menu shows the multiplier as ×135% (%s)" % DifficultyData.reward_label("gladiator"))
+	_check(not bool(DifficultyData.get_level("recruit")["step_back"]) \
+			and not bool(DifficultyData.get_level("fighter")["step_back"]) \
+			and bool(DifficultyData.get_level("gladiator")["step_back"]) \
+			and bool(DifficultyData.get_level("champion")["step_back"]),
+		"step-back is unlocked only from the Gladiator tier up")
+	_check(float(DifficultyData.get_level("recruit")["hp"]) < 1.0 \
+			and float(DifficultyData.get_level("recruit")["speed"]) < 1.0 \
+			and float(DifficultyData.get_level("champion")["hp"]) > 1.2 \
+			and float(DifficultyData.get_level("champion")["telegraph"]) < 0.9,
+		"the recruit is slower and softer, the champion is tougher with fast telegraphs")
+	# 2. сейв: выбор переживает перезапись, мусор падает на «Бойца»
+	var saved_diff_before: String = DifficultyData.saved()
+	DifficultyData.save("champion")
+	_check(str(Save.get_setting("difficulty", "")) == "champion",
+		"the chosen difficulty is written to the save")
+	Save.set_setting("difficulty", "nonsense")
+	_check(DifficultyData.saved() == "fighter",
+		"an unknown difficulty in the save falls back to the Fighter")
+	# 3. множитель наград: денарии и лавры идут через один множитель
+	DifficultyData.save("recruit")
+	var run_rec = RunData.new("colosseum", false)
+	var d_rec: int = run_rec.denarii
+	run_rec.add_denarii(100)
+	var rec_gain: int = int(run_rec.denarii) - d_rec
+	DifficultyData.save("champion")
+	var run_ch = RunData.new("colosseum", false)
+	var d_ch: int = run_ch.denarii
+	run_ch.add_denarii(100)
+	var ch_gain: int = int(run_ch.denarii) - d_ch
+	_check(rec_gain == 75 and ch_gain == 175,
+		"100 denarii pay 75 on the Recruit and 175 on the Champion (%d / %d)" % [rec_gain, ch_gain])
+	# лавры считаются тем же множителем: 10 убийств, 3-я волна, пустая трибуна
+	run_rec.kills = 10
+	run_rec.wave = 3
+	run_rec.crowd = 0.0
+	run_ch.kills = 10
+	run_ch.wave = 3
+	run_ch.crowd = 0.0
+	var lp_rec: int = int(run_rec.laurels_preview())
+	var lp_ch: int = int(run_ch.laurels_preview())
+	_check(lp_rec > 0 and lp_ch > lp_rec,
+		"laurels follow the same multiplier (%d on the Recruit, %d on the Champion)" % [lp_rec, lp_ch])
+	_check(absf(float(lp_ch) / float(lp_rec) - 1.75 / 0.75) < 0.12,
+		"the laurel ratio is the reward ratio (%.2f)" % (float(lp_ch) / float(lp_rec)))
+	# 4. меню: полоса сложности у кнопки старта
+	App.show_lobby()
+	await _wait(0.45)
+	var lobby46 = _screen()
+	var diff_buttons: Array = []
+	if lobby46 != null:
+		diff_buttons = lobby46.find_children("Difficulty_*", "Button", true, false)
+	_check(diff_buttons.size() == 4,
+		"the lobby carries four difficulty buttons (%d)" % diff_buttons.size())
+	if lobby46 != null and diff_buttons.size() == 4:
+		var glad_btn: Button = lobby46.find_child("Difficulty_gladiator", true, false) as Button
+		_check(glad_btn != null, "the Gladiator button is there by name")
+		if glad_btn != null:
+			glad_btn.pressed.emit()
+			await _wait(0.45)
+			_check(DifficultyData.saved() == "gladiator",
+				"pressing it saves the Gladiator (%s)" % DifficultyData.saved())
+	# 5. бой: масштабирование врагов, отход, опасные зоны, щит
+	DifficultyData.save("fighter")
+	App.start_run("colosseum", false)
+	await _wait(0.7)
+	var arena46 = _screen()
+	_check(arena46 != null, "arena for the difficulty phase")
+	if arena46 != null and arena46.run != null:
+		# -- 5.1 спавн: hp/урон/темп берутся из сложности
+		arena46.run.diff = DifficultyData.get_level("fighter")
+		arena46.spawn_enemy("pit_fighter", false, "", "enemy")
+		await _frames(2)
+		var foes46: Array = arena46.hostiles_of(arena46.player)
+		var base_hp := 0.0
+		var base_speed := 0.0
+		var base_windup := 0.0
+		if foes46.size() > 0:
+			var f0 = foes46[foes46.size() - 1]
+			base_hp = float(f0.max_hp)
+			base_speed = float(f0.move_speed)
+			base_windup = float(f0.attack_windup)
+			f0.take_damage(999999.0, f0.position + Vector3(1, 0, 0), arena46.player, {"ignore_block": true})
+			await _frames(2)
+		arena46.run.diff = DifficultyData.get_level("champion")
+		arena46.spawn_enemy("pit_fighter", false, "", "enemy")
+		await _frames(2)
+		var foes46b: Array = arena46.hostiles_of(arena46.player)
+		var champ = foes46b[foes46b.size() - 1] if foes46b.size() > 0 else null
+		if champ != null and base_hp > 0.0:
+			_check(absf(float(champ.max_hp) / base_hp - 1.32) < 0.06,
+				"the champion tier gives +32%% health (%.0f → %.0f)" % [base_hp, float(champ.max_hp)])
+			_check(absf(float(champ.move_speed) / base_speed - 1.10) < 0.05,
+				"and +10%% pace (%.2f → %.2f m/s)" % [base_speed, float(champ.move_speed)])
+			_check(float(champ.attack_windup) < base_windup * 0.92,
+				"and a shorter telegraph (%.2f → %.2f s)" % [base_windup, float(champ.attack_windup)])
+			# -- 5.2 отход разрешён только «Гладиатору» и выше
+			_check(champ.step_back_allowed(),
+				"the champion steps back after a blow")
+			arena46.run.diff = DifficultyData.get_level("fighter")
+			_check(not champ.step_back_allowed(),
+				"the fighter tier stands his ground")
+			arena46.run.diff = DifficultyData.get_level("gladiator")
+			_check(champ.step_back_allowed(), "the gladiator tier steps back")
+			# -- 5.3 STEP_BACK: короткий отскок от игрока
+			arena46.player.position = Vector3(0, 0, 0)
+			champ.position = Vector3(0, 0, 1.9)
+			champ.target = arena46.player
+			var dir_to_player: Vector3 = (arena46.player.position - champ.position)
+			dir_to_player.y = 0.0
+			dir_to_player = dir_to_player.normalized()
+			champ.step_back_pending = true
+			champ.ai_mode = "fight"
+			# спавн-пауза и очередь на удар подавлены: проверяется steering
+			champ._spawn_t = 0.0
+			champ.attack_timer = 999.0
+			champ.stun_t = 0.0
+			champ._think(0.016)
+			_check(champ.is_step_back(), "the blow ends in a step-back on the Gladiator tier")
+			var back_dot: float = champ.desired_vel.dot(dir_to_player)
+			_check(back_dot < -0.5,
+				"and the step takes him away from the player (%.2f m/s along the line)" % back_dot)
+			champ.ai_mode = "fight"
+			champ.step_back_pending = false
+		# -- 5.4 опасные зоны: узлы группы hazards
+		var zones_root := arena46.get_node_or_null("HazardZones")
+		_check(zones_root != null and zones_root.get_child_count() >= 4,
+			"the braziers are published as hazard zones (%d)" %
+			(zones_root.get_child_count() if zones_root != null else 0))
+		var group_zones: Array = get_tree().get_nodes_in_group("hazards")
+		_check(group_zones.size() >= 4, "the hazards group holds every burning zone (%d)" % group_zones.size())
+		if champ != null and group_zones.size() > 0:
+			var zone: Node3D = group_zones[0]
+			var zrad: float = float(zone.get_meta("radius", 1.15))
+			# враг у самой жаровни, игрок — за ней: прямой путь идёт через огонь
+			champ.position = zone.position + Vector3(0, 0, zrad + float(champ.radius) + 0.05)
+			arena46.player.position = zone.position - Vector3(0, 0, 2.6)
+			champ.target = arena46.player
+			champ._think(0.016)
+			var away_from_fire: Vector3 = (champ.position - zone.position)
+			away_from_fire.y = 0.0
+			away_from_fire = away_from_fire.normalized()
+			var hazard_dot: float = champ.desired_vel.dot(away_from_fire)
+			_check(hazard_dot > 0.2,
+				"an enemy at the fire steers away from it (%.2f m/s outward)" % hazard_dot)
+			# и внутрь зоны не идёт даже вплотную
+			champ.position = zone.position + Vector3(0, 0, zrad * 0.5)
+			arena46.player.position = zone.position - Vector3(0, 0, 2.0)
+			champ.target = arena46.player
+			champ._think(0.016)
+			var inward: Vector3 = -away_from_fire
+			_check(champ.desired_vel.dot(inward) <= 0.05,
+				"and never pushes further in (%.2f m/s inward)" % champ.desired_vel.dot(inward))
+			# избегание не зависит от сложности
+			arena46.run.diff = DifficultyData.get_level("recruit")
+			champ._think(0.016)
+			_check(champ.desired_vel.dot(inward) <= 0.05,
+				"hazard avoidance works on the Recruit tier too")
+		# -- 5.5 щит: калибровка хвата, посадка по оружию, блок и толчок
+		var board_node: Node3D = arena46.player.find_child("Shield", true, false) as Node3D
+		_check(board_node != null and bool(board_node.get_meta("grip_fixed", false)),
+			"the imported board is grip-calibrated against LeftForearmSocket")
+		if board_node != null:
+			_check(absf(float(board_node.get_meta("grip_z", 0.0)) - 0.089) < 0.0001,
+				"the scutum rear face sits on the socket origin (%.3f m)" %
+				float(board_node.get_meta("grip_z", 0.0)))
+		var f_scutum: Dictionary = WeaponMeshData.shield_frame("scutum")
+		var f_parma: Dictionary = WeaponMeshData.shield_frame("parma")
+		_check(float(f_parma["ahead"]) < float(f_scutum["ahead"]),
+			"the small parmula sits closer than the scutum (%.2f < %.2f m)" %
+			[float(f_parma["ahead"]), float(f_scutum["ahead"])])
+		var anim46 = arena46.player.animator
+		var model46: Node3D = arena46.player.model
+		var board46: Node3D = arena46.player.shield_node
+		if anim46 != null and model46 != null and board46 != null:
+			var st46 := {"state": "idle", "state_t": 0.0, "yaw": 0.0, "vel": Vector3.ZERO,
+				"max_speed": 6.4, "windup": 0.6, "recover": 0.7, "blocking": false,
+				"cast": "", "cast_time": 0.30, "hp_frac": 1.0, "look": 0.0, "micro_look": false}
+			anim46.update(0.016, st46)
+			var fwd46: Vector3 = model46.global_transform.basis.z.normalized()
+			var guard_ahead: float = (board46.global_position - model46.global_position).dot(fwd46)
+			_check(guard_ahead > 0.24 and guard_ahead < 0.42,
+				"in the guard the board is pressed to the forearm, not in the chest (%.2f m)" % guard_ahead)
+			# блок: плавный подъём, а не ступенька
+			var step46 := 0
+			var mid_block := 0.0
+			st46["blocking"] = true
+			while step46 < 4:
+				anim46.update(0.016, st46)
+				step46 += 1
+			mid_block = float(anim46._block)
+			_check(mid_block > 0.25 and mid_block < 0.95,
+				"the block blend is a transition, not a snap (%.2f after 64 ms)" % mid_block)
+			step46 = 0
+			while step46 < 20:
+				anim46.update(0.016, st46)
+				step46 += 1
+			_check(float(anim46._block) > 0.98,
+				"and it settles into the guard in front of the chest (%.2f)" % float(anim46._block))
+			var block_ahead: float = (board46.global_position - model46.global_position).dot(fwd46)
+			_check(block_ahead > guard_ahead + 0.03,
+				"the block throws the board out (%.2f → %.2f m)" % [guard_ahead, block_ahead])
+			# толчок G: доска уходит вперёд и возвращается сама
+			st46["blocking"] = false
+			anim46.update(0.016, st46)
+			var t46 := 0.0
+			var peak_drive := 0.0
+			while t46 < 0.30:
+				st46["state"] = "cast"
+				st46["cast"] = "shove"
+				st46["state_t"] = t46
+				anim46.update(0.016, st46)
+				peak_drive = maxf(peak_drive, float(anim46._shield_drive.value))
+				t46 += 0.016
+			st46["state"] = "idle"
+			st46["state_t"] = 0.0
+			st46["cast"] = ""
+			t46 = 0.0
+			while t46 < 0.5:
+				anim46.update(0.016, st46)
+				t46 += 0.016
+			var settle_drive: float = absf(float(anim46._shield_drive.value))
+			_check(peak_drive > 0.35, "the shove punches the board out (drive %.2f)" % peak_drive)
+			_check(settle_drive < 0.06,
+				"and the board comes home on its own (%.3f left)" % settle_drive)
+	DifficultyData.save(saved_diff_before)
+	print("round 46: four tiers, hazard avoidance and the calibrated shield are live")
 
 	# --- report
 	print("=== checks: ", checks, " failures: ", failures.size(), " ===")
