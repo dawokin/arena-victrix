@@ -1,14 +1,4 @@
   FAIL banners hang on the inner wall face, not sunk into it (20/23)
-  FAIL the HUD draws an icon on every bound ability slot (0)
-  FAIL the gladius in the fist is the pack model
-  FAIL the scutum in the left hand is the pack board
-  FAIL every pack prop brings its baked texture, so nothing renders pink (0/1)
-  FAIL the armour racks show 6 of 14 pieces of the pack
-=== checks: 948 failures: 6 ===
+=== checks: 949 failures: 1 ===
 FAILED: banners hang on the inner wall face, not sunk into it (20/23)
-FAILED: the HUD draws an icon on every bound ability slot (0)
-FAILED: the gladius in the fist is the pack model
-FAILED: the scutum in the left hand is the pack board
-FAILED: every pack prop brings its baked texture, so nothing renders pink (0/1)
-FAILED: the armour racks show 6 of 14 pieces of the pack
 SMOKE TEST FAILED
