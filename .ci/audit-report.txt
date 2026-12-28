@@ -1,5 +1,11 @@
 Godot Engine v4.4.stable.official.4c311cbee - https://godotengine.org
 
+SCRIPT ERROR: Parse Error: Identifier "res46" not declared in the current scope.
+          at: GDScript::reload (res://tools/SmokeTest.gd:5807)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/core/Boot.gd:0)
+ERROR: Failed to load script "res://scripts/core/Boot.gd" with error "Compilation failed".
+   at: load (modules/gdscript/gdscript.cpp:3022)
 [SFX] mapping: json -> 19 weapons, 12 specials
 [SFX] apply_volume: slider 80% -> -1.94 dB
 [SFX] library 13/13 streams, missing=[]
@@ -8,15 +14,16 @@ Godot Engine v4.4.stable.official.4c311cbee - https://godotengine.org
 [SFX] apply_volume: slider 80% -> -1.94 dB
 [MUSIC] library states=["BOSS=5", "COMBAT=6", "DEFEAT=1", "INTERMISSION=2", "LUDUS=1", "MENU=2", "SHOP=2", "VICTORY=1"] stingers=1 source=disk
 [MUSIC] bus 'Music' -3.10 dB, bed -7.0 dB, fade 1.25 s, state= track=
+SCRIPT ERROR: Invalid call. Nonexistent function 'model_paths' in base 'GDScript'.
+          at: _packs (res://scripts/dev/ContentAudit.gd:758)
 --- content audit ---
-АУДИТ КОНТЕНТА: чисто — 2345 проверок, 0 ошибок, 0 замечаний
-  ok   packs    139 проверок, без замечаний
+АУДИТ КОНТЕНТА: чисто — 2206 проверок, 0 ошибок, 0 замечаний
   ok   project  10 проверок, без замечаний
   ok   source   724 проверок, без замечаний
   ok   tables   436 проверок, без замечаний
   ok   text     287 проверок, без замечаний
   ok   waves    749 проверок, без замечаний
-=== audit: 2345 checks, 0 errors, 0 warnings, 58 ms ===
+=== audit: 2206 checks, 0 errors, 0 warnings, 20 ms ===
 AUDIT PASSED
 [MUSIC] state=MENU track=Arena Victrix Prelude.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 [SFX] apply_volume: slider 80% -> -1.94 dB
