@@ -5592,6 +5592,10 @@ func _run() -> void:
 	_check(diff_buttons.size() == 4,
 		"the lobby carries four difficulty buttons (%d)" % diff_buttons.size())
 	if lobby46 != null and diff_buttons.size() == 4:
+		var champ_btn: Button = lobby46.find_child("Difficulty_champion", true, false) as Button
+		_check(champ_btn != null and champ_btn.text.contains("175%") \
+				and champ_btn.custom_minimum_size.y >= 44.0 and champ_btn.text.contains("\n"),
+			"each card shows its name and multiplier on two centred lines, tall enough not to clip")
 		var glad_btn: Button = lobby46.find_child("Difficulty_gladiator", true, false) as Button
 		_check(glad_btn != null, "the Gladiator button is there by name")
 		if glad_btn != null:

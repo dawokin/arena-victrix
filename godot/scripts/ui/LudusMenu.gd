@@ -927,10 +927,14 @@ func _refresh_toggles() -> void:
 ## Полоса сложности: подпись «СЛОЖНОСТЬ», четыре кнопки и подсказка выбранного
 ## уровня. Активная плашка горит своим цветом и несёт множитель награды.
 func _build_difficulty() -> Control:
+	# Round 46 — четыре тёмно-золотые плашки одна ширины: в каждой название
+	# уровня и множитель наград. Текст живёт в самой кнопке двумя строками:
+	# вложенный контейнер кнопка не раскладывает, и он вылезал за верхний край.
 	var row = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	var cap = Ui.label(Loc.t("menu.difficulty").to_upper(), 10, Ui.MUTED)
 	cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cap.custom_minimum_size = Vector2(84, 0)
 	row.add_child(cap)
 	var current := Difficulty.saved()
 	for row_def in Difficulty.LIST:
@@ -941,26 +945,20 @@ func _build_difficulty() -> Control:
 		var btn := Button.new()
 		btn.name = "Difficulty_" + id
 		btn.focus_mode = Control.FOCUS_NONE
-		btn.custom_minimum_size = Vector2(0, 34)
+		btn.custom_minimum_size = Vector2(0, 46)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		btn.text = Loc.l(def["name"]).to_upper() + "\n" + Difficulty.reward_label(id)
+		btn.add_theme_font_size_override("font_size", 13)
+		btn.add_theme_color_override("font_color", accent if picked else Ui.TEXT)
+		btn.add_theme_color_override("font_hover_color", Color("f6e4bd"))
+		btn.add_theme_color_override("font_pressed_color", Color("f6e4bd"))
 		var bg: Color = accent.darkened(0.72) if picked else Color(0.09, 0.075, 0.055, 0.9)
 		var edge: Color = accent if picked else Color(accent.r, accent.g, accent.b, 0.35)
 		btn.add_theme_stylebox_override("normal", Ui.sb(bg, edge, 2 if picked else 1, 4))
 		btn.add_theme_stylebox_override("hover", Ui.sb(bg.lightened(0.08), accent, 2, 4))
 		btn.add_theme_stylebox_override("pressed", Ui.sb(bg, accent, 2, 4))
 		btn.add_theme_stylebox_override("focus", Ui.sb(bg, edge, 1, 4))
-		var cell = VBoxContainer.new()
-		cell.add_theme_constant_override("separation", 0)
-		cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var nm = Ui.label(Loc.l(def["name"]), 11, accent if picked else Ui.TEXT)
-		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cell.add_child(nm)
-		var rw = Ui.label(Difficulty.reward_label(id), 10, Color("f0b64b") if picked else Ui.MUTED)
-		rw.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		rw.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cell.add_child(rw)
-		btn.add_child(cell)
 		btn.tooltip_text = Loc.l(def["blurb"]) + "  " + Difficulty.reward_label(id)
 		btn.pressed.connect(_on_difficulty.bind(id))
 		row.add_child(btn)
