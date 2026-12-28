@@ -1,2 +1,10 @@
-=== checks: 914 failures: 0 ===
-SMOKE TEST PASSED
+  FAIL the blade has a diamond section (thin in Z) with guard and point
+  FAIL the hilt has 0 leather wraps, a turned pommel and a blade fuller
+  FAIL mesh (0,0,0) is the middle of the grip (spans -0.018 .. 0.018 m)
+  FAIL the hilt closes evenly round the fist: guard +0.000, pommel 0.000 m
+=== checks: 923 failures: 4 ===
+FAILED: the blade has a diamond section (thin in Z) with guard and point
+FAILED: the hilt has 0 leather wraps, a turned pommel and a blade fuller
+FAILED: mesh (0,0,0) is the middle of the grip (spans -0.018 .. 0.018 m)
+FAILED: the hilt closes evenly round the fist: guard +0.000, pommel 0.000 m
+SMOKE TEST FAILED
