@@ -67,10 +67,18 @@ func total_time() -> float:
 	return windup_duration + active_duration + recovery_duration
 
 
+## Round 47 — замах делится на две фазы, которые видит игрок:
+##   WINDUP        — приглушённый телеграф, «готовься»;
+##   PARRY_WINDOW  — последние PARRY_GRACE секунды, «жми ПКМ сейчас».
+## Начало окна считается здесь, чтобы индикатор, звук и правило парирования
+## не разъехались ни на кадр.
+func parry_window_start() -> float:
+	return maxf(0.0, windup_duration - PARRY_GRACE)
+
+
 ## True while the attack can be parried: the active window plus PARRY_GRACE.
 func parry_window_open(elapsed: float) -> bool:
-	var start := maxf(0.0, windup_duration - PARRY_GRACE)
-	return elapsed >= start and elapsed <= windup_duration + active_duration
+	return elapsed >= parry_window_start() and elapsed <= windup_duration + active_duration
 
 
 func duplicate_for(damage_mult: float) -> AttackData:

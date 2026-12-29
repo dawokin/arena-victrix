@@ -841,7 +841,10 @@ func _hit_enemy(e, base_dmg: float, knock: float, stun_time: float,
 	var res: Dictionary = e.take_damage(dmg, position, self, opts)
 	var dealt = float(res.get("damage", 0.0))
 	if dealt > 0.0:
+		# Round 47: полигону важно, попал ли удар в спину ПО ОГЛУШЁННОМУ
+		# парированием врагу — поэтому в событие едет остаток стана
 		_tutorial_emit("hit", {"target": e, "back": back, "crit": crit,
+			"stunned": float(e.get("stun_t")) > 0.0,
 			"blocked": bool(res.get("blocked", false))})
 	if empowered and dealt > 0.0:
 		counter_charge = 1.0
@@ -2258,6 +2261,8 @@ func _try_berserk() -> void:
 		return
 	fury = 0.0
 	berserk_t = 6.0 + run.berserk_bonus
+	# Round 47: ярость — это тоже статус, и её визуал живёт ровно свой таймер
+	set_status_vfx("berserk", berserk_t)
 	_cast("berserk", 0.50)
 	arena.fx_ring(position, 3.0, Color("e0553f"))
 	arena.fx_shake(0.5)
@@ -2515,6 +2520,7 @@ func die(hit_dir: Vector3 = Vector3.ZERO, hit_force: float = 0.0) -> void:
 		arena.fx_shake(0.8)
 		if talent_revive:
 			berserk_t = maxf(berserk_t, _talent_value("phoenix_revive", "berserk", 5.0))
+			set_status_vfx("berserk", berserk_t)
 			arena.fx_ring(position, 3.4, Color("e0553f"))
 			arena.fx_tag(position + Vector3(0.0, 3.4, 0.0), Loc.t("talents.proc.mars"), Color("ffd166"))
 			SFXManager.play_front("berserk_dash", -2.0)

@@ -12,6 +12,12 @@ var life: float = 2.4
 var hit_radius: float = 0.5
 var tint: Color = Color.WHITE
 var reflected: bool = false
+## Round 47 — кто выпустил снаряд. Парирование возвращает его ТОЧНО в стрелка
+## (по его текущей позиции), а не «примерно назад»; если стрелок уже мёртв —
+## снаряд летит обратно по исходной линии.
+var attacker_ref = null
+## Насколько отражённый снаряд быстрее исходного (бриф: +25–35 %).
+const REFLECT_SPEED_MULT := 1.30
 ## «Солнечный диск»: a reflected missile flies half again as fast and sets the
 ## target alight on impact.
 var ignites: bool = false
@@ -21,6 +27,7 @@ var _mat: StandardMaterial3D = null
 func setup(arena_ref, source_ref, origin: Vector3, direction: Vector3, dmg: float, color: Color, proj_speed: float = 24.0) -> void:
 	arena = arena_ref
 	source = source_ref
+	attacker_ref = source_ref
 	position = origin
 	dir = direction.normalized()
 	damage = dmg
@@ -49,10 +56,20 @@ func setup(arena_ref, source_ref, origin: Vector3, direction: Vector3, dmg: floa
 
 ## A perfect parry sends the missile home: new owner, reversed flight, double
 ## the damage and an emerald trail so the return is unmistakable.
+##
+## Round 47 — «домой» означает «точно в стрелка»: вектор считается по его
+## ТЕКУЩЕЙ позиции (он мог сдвинуться, пока снаряд летел), скорость растёт на
+## 30 %, а владелец меняется так, чтобы снаряд бил врагов. Если стрелок к
+## моменту парирования мёртв, снаряд честно летит назад по исходной линии.
 func reflect(new_source) -> void:
+	var aim := _attacker_aim()
 	source = new_source
-	dir = -dir
 	damage *= 2.0
+	speed *= REFLECT_SPEED_MULT
+	if aim == Vector3.INF:
+		dir = -dir
+	elif (aim - position).length_squared() > 0.0001:
+		dir = (aim - position).normalized()
 	reflected = true
 	life = maxf(life, 1.8)
 	# «Солнечный диск»: the sun disc talent turns the comeback into a fast,
@@ -72,31 +89,71 @@ func reflect(new_source) -> void:
 	look_at(position + dir, Vector3.UP)
 
 
+## Текущая точка прицеливания — грудь стрелка; `Vector3.INF`, если его нет.
+func _attacker_aim() -> Vector3:
+	if attacker_ref == null or not is_instance_valid(attacker_ref):
+		return Vector3.INF
+	if attacker_ref.has_method("is_alive") and not bool(attacker_ref.is_alive()):
+		return Vector3.INF
+	return (attacker_ref as Node3D).position + Vector3(0.0, 1.05, 0.0)
+
+
+## Первое тело на отрезке пути. Отражённый снаряд летит быстрее (до 60 м/с),
+## поэтому проверка идёт по ОТРЕЗКУ кадра, а не по точке: иначе на скорости он
+## проскакивал бы сквозь бойца, вставшего на линии.
+func _first_target(from: Vector3, to: Vector3):
+	if arena == null:
+		return null
+	var best = null
+	var best_k := 1.0001
+	var a := Vector2(from.x, from.z)
+	var b := Vector2(to.x, to.z)
+	var ab := b - a
+	var seg2 := ab.length_squared()
+	for t in arena.hostiles_of(source):
+		if t == null or not is_instance_valid(t):
+			continue
+		var c := Vector2(t.position.x, t.position.z)
+		var k := 0.0
+		if seg2 > 0.000001:
+			k = clampf((c - a).dot(ab) / seg2, 0.0, 1.0)
+		var closest := a + ab * k
+		if closest.distance_to(c) <= hit_radius + float(t.radius) and k <= best_k:
+			best_k = k
+			best = t
+	return best
+
+
 func _process(delta: float) -> void:
 	if arena == null:
 		queue_free()
 		return
+	var from: Vector3 = position
 	position += dir * speed * delta
 	life -= delta
 	if life <= 0.0:
 		queue_free()
 		return
-	var targets: Array = arena.hostiles_of(source)
-	for t in targets:
-		if t == null or not is_instance_valid(t):
-			continue
-		var flat = Vector2(t.position.x - position.x, t.position.z - position.z).length()
-		if flat < hit_radius + float(t.radius):
-			# Round 42: у снаряда нет FSM удара, поэтому парирование стрелы не
-			# подчиняется правилу «только WINDUP/STRIKE»
-			t.take_damage(damage, position, source, {"knock": 3.0, "projectile": true})
-			if ignites and t.has_method("apply_bleed") and bool(t.get("alive")):
-				var def: Dictionary = Talents.get_talent("reflect_fire")
-				var lv: int = Save.get_talent_level("reflect_fire")
-				t.apply_bleed(Talents.value_at(def, "burn_dps", lv, 9.0), Talents.value_at(def, "burn_time", lv, 3.0))
-				arena.fx_brazier_embers(position)
-			arena.fx_blood(position, dir)
-			queue_free()
+	var victim = _first_target(from, position)
+	if victim != null:
+		# Round 42: у снаряда нет FSM удара, поэтому парирование стрелы не
+		# подчиняется правилу «только WINDUP/STRIKE»
+		var res: Dictionary = victim.take_damage(damage, position, source,
+			{"knock": 3.0, "projectile": true})
+		if bool(res.get("parried", false)):
+			# Round 47 — щит принял снаряд на окно парирования: тот уходит
+			# обратно в стрелка, а любой враг на линии честно ловит его первым
+			reflect(victim)
+			if arena != null:
+				arena.fx_sparks(position, dir, tint)
 			return
+		if ignites and victim.has_method("apply_burn") and bool(victim.get("alive")):
+			var def: Dictionary = Talents.get_talent("reflect_fire")
+			var lv: int = Save.get_talent_level("reflect_fire")
+			victim.apply_burn(Talents.value_at(def, "burn_dps", lv, 9.0), Talents.value_at(def, "burn_time", lv, 3.0))
+			arena.fx_brazier_embers(position)
+		arena.fx_blood(position, dir)
+		queue_free()
+		return
 	if Vector2(position.x, position.z).length() > arena.arena_radius() + 3.0:
 		queue_free()

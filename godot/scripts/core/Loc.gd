@@ -321,15 +321,16 @@ const STR := {
 		"Держи ПКМ, подними щит и встреть ЗЕЛЁНЫЙ удар в замахе — нужно два парирования.",
 		"Hold RMB, raise the shield and meet the GREEN strike mid-swing — two parries needed.",
 	],
-	"tutorial.step.4.title": ["Толчок щитом и спина", "Shield bash and backstab"],
+	"tutorial.step.4.title": ["Парирование и удар в спину", "Parry and backstab"],
 	"tutorial.step.4.hint": [
-		"Он держит глухой блок. Пробей его тараном G, обойди и ударь в спину ЛКМ.",
-		"He holds a locked guard. Break it with the G bash, circle behind and strike his back.",
+		"ПКМ — щит. Отбей ЗЕЛЁНЫЙ удар: враг оглушён на пару секунд. Пока он стоит, обойди сзади и бей ЛКМ в спину.",
+		"RMB raises the shield. Parry the GREEN strike: the enemy is stunned for a couple of seconds. While he stands, circle behind and strike the back with LMB.",
 	],
 	"tutorial.step.4.after": [
-		"Блок сломан. Обойди его сзади и бей ЛКМ в спину.",
-		"The guard is broken. Get behind him and strike the back with LMB.",
+		"Враг оглушён и стоит. Обойди его сзади и бей ЛКМ в спину.",
+		"He is stunned and standing. Get behind him and strike the back with LMB.",
 	],
+	"tutorial.stun_tag": ["ОГЛУШЁН", "STUNNED"],
 	"tutorial.step.5.title": ["Уклонение от красного", "Dodging the red"],
 	"tutorial.step.5.hint": [
 		"КРАСНЫЙ телеграф не парируется. Уйди из него рывком Shift, не получив урона.",

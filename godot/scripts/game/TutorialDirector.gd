@@ -34,7 +34,7 @@ var events: Array = []
 var marker: Node3D = null
 var marker_passed: bool = false
 var dashed: bool = false
-var bash_done: bool = false
+var parry_done: bool = false
 var backstab_done: bool = false
 var ability_used: bool = false
 var kills: int = 0
@@ -66,7 +66,7 @@ func begin() -> void:
 
 # ------------------------------------------------------------------ события
 
-## Единственный вход событий. `kind`: dash | hit | parry | bash | ability |
+## Единственный вход событий. `kind`: dash | hit | parry | ability |
 ## dodge | move_marker | kill. Всё, что не относится к текущему шагу, просто
 ## пишется в журнал — шаг нельзя закрыть «чужим» действием.
 func notify(kind: String, info: Dictionary = {}) -> void:
@@ -88,12 +88,18 @@ func notify(kind: String, info: Dictionary = {}) -> void:
 		"parry":
 			if kind == "parry":
 				_bump()
-		"bash":
-			if kind == "bash" and not bash_done:
-				bash_done = true
-				_drop_guard()
+		"parry_backstab":
+			# Round 47 — шаг закрывает только связка целиком: сначала парирование
+			# (враг оглушён на 2.2 с), затем удар В СПИНУ по этому же оглушённому.
+			# Фронтальный удар или удар по неоглушённому не считаются.
+			if kind == "parry":
+				if not parry_done:
+					parry_done = true
+					if arena != null:
+						arena.fx_tag(_player_pos() + Vector3(0, 2.9, 0),
+							Loc.t("tutorial.stun_tag"), Color("1cff85"))
 				_paint()
-			elif kind == "hit" and bash_done and bool(info.get("back", false)):
+			elif kind == "hit" and parry_done and bool(info.get("back", false)) 					and bool(info.get("stunned", false)):
 				backstab_done = true
 				if arena != null:
 					arena.fx_tag(_player_pos() + Vector3(0, 2.6, 0), "BACKSTAB!",
@@ -137,7 +143,7 @@ func _advance() -> void:
 	progress = 0
 	marker_passed = false
 	dashed = false
-	bash_done = false
+	parry_done = false
 	backstab_done = false
 	ability_used = false
 	kills = 0
@@ -356,10 +362,10 @@ func _keep_dummies() -> void:
 		if bool(st.get("red", false)):
 			e.parryable = false
 			e.force_parryable = false
-		if bool(st.get("guard", false)) and not bash_done:
+		if bool(st.get("guard", false)) and not parry_done:
 			e.blocking = true
 			e.block_timer = 999.0
-		if step_id() == "parry" or step_id() == "dodge":
+		if step_id() == "parry" or step_id() == "dodge" or step_id() == "parry_backstab":
 			# предсказуемый ритм: удар не реже, чем раз в 1.6 с
 			if e.attack_timer > 1.6 and e.state == "idle":
 				e.attack_timer = 1.6
@@ -385,7 +391,7 @@ func _paint() -> void:
 		return
 	var st: Dictionary = current_step()
 	var hint := Loc.t(Steps.hint_key(index))
-	if step_id() == "bash" and bash_done and not backstab_done:
+	if step_id() == "parry_backstab" and parry_done and not backstab_done:
 		hint = Loc.t("tutorial.step.4.after")
 	if step_id() == "ability" and ability_used and kills <= 0:
 		hint = Loc.t("tutorial.step.6.after")

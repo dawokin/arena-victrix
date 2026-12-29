@@ -16,6 +16,9 @@ signal attack_locked(attack: AttackData)
 signal attack_executed(attack: AttackData)
 signal attack_recovered(attack: AttackData)
 signal parried(attack: AttackData)
+## Round 47 — открылось окно парирования (последние PARRY_GRACE секунды замаха
+## зелёной атаки). На двух нижних уровнях сложности это ещё и вспышка-подсказка.
+signal parry_window_opened(attack: AttackData)
 
 enum State { IDLE, WINDUP, LOCKED_ON, ACTIVE, RECOVERY, STAGGERED }
 
@@ -42,6 +45,13 @@ const FxLib := preload("res://scripts/game/Fx.gd")
 var _locked_emitted: bool = false
 var _executed_emitted: bool = false
 var _pulse: float = 0.0
+## Round 47 — две фазы зелёного замаха. `parry_window` истинно только внутри
+## окна, `parry_hint` включает вспышку-подсказку (нижние уровни сложности).
+var parry_window: bool = false
+var parry_hint: bool = true
+var _parry_window_emitted: bool = false
+var _hint_t: float = 0.0
+const HINT_TIME := 0.34
 
 
 func _ready() -> void:
@@ -109,6 +119,9 @@ func begin(data: AttackData) -> bool:
 	elapsed = 0.0
 	_locked_emitted = false
 	_executed_emitted = false
+	_parry_window_emitted = false
+	parry_window = false
+	_hint_t = 0.0
 	state = State.WINDUP
 	set_process(true)
 	telegraph.configure(data)
@@ -143,6 +156,8 @@ func interrupt() -> void:
 func _enter_staggered() -> void:
 	state = State.STAGGERED
 	elapsed = 0.0
+	parry_window = false
+	_hint_t = 0.0
 	if telegraph != null:
 		telegraph.hide_zone()
 	_glint_visible(false)
@@ -161,6 +176,9 @@ func shutdown() -> void:
 	attack = null
 	_locked_emitted = false
 	_executed_emitted = false
+	_parry_window_emitted = false
+	parry_window = false
+	_hint_t = 0.0
 	if telegraph != null:
 		telegraph.hide_zone()
 	if glint != null:
@@ -186,6 +204,9 @@ func cancel() -> void:
 	state = State.IDLE
 	elapsed = 0.0
 	attack = null
+	_parry_window_emitted = false
+	parry_window = false
+	_hint_t = 0.0
 	if telegraph != null:
 		telegraph.hide_zone()
 	_glint_visible(false)
@@ -208,6 +229,9 @@ func _process(delta: float) -> void:
 	_sync_glint()
 	elapsed += delta
 	_pulse += delta * 6.0
+	if _hint_t > 0.0:
+		_hint_t = maxf(0.0, _hint_t - delta)
+	_update_parry_window()
 	match state:
 		State.WINDUP:
 			var p: float = clampf(elapsed / maxf(0.01, attack.windup_duration), 0.0, 1.0)
@@ -235,6 +259,38 @@ func _process(delta: float) -> void:
 				set_process(false)
 		_:
 			set_process(false)
+
+
+## Round 47 — фаза PARRY_WINDOW. Событие отдаётся один раз на замах; на нижних
+## уровнях сложности вместе с ним приходит вспышка настила, свечение оружия и
+## короткий металлический акцент, чтобы новичок считывал момент, а не «весь замах».
+func _update_parry_window() -> void:
+	if attack == null:
+		parry_window = false
+		return
+	var open_now: bool = attack.is_parryable() and attack.parry_window_open(elapsed)
+	parry_window = open_now
+	if not open_now or _parry_window_emitted:
+		return
+	_parry_window_emitted = true
+	parry_window_opened.emit(attack)
+	if not parry_hint:
+		return
+	_hint_t = HINT_TIME
+	if telegraph != null:
+		telegraph.flash_hint(1.0)
+	if caster != null and is_instance_valid(caster):
+		SFXManager.play_at("shield_block", caster.position + Vector3(0.0, 1.3, 0.0), -13.0, 1.28)
+
+
+## Включает или выключает вспышку-подсказку (по уровню сложности).
+func set_parry_hint(value: bool) -> void:
+	parry_hint = value
+
+
+## Открыто ли окно парирования прямо сейчас.
+func in_parry_window() -> bool:
+	return parry_window
 
 
 func _go_active() -> void:
@@ -299,10 +355,13 @@ func _glint_pulse(t: float) -> void:
 		return
 	var k: float = clampf(t, 0.0, 1.0)
 	var wobble: float = 0.75 + 0.25 * sin(_pulse * 1.6)
+	# вспышка окна парирования: клинок на миг вспыхивает крупнее и светлее
+	var hint_k: float = clampf(_hint_t / HINT_TIME, 0.0, 1.0)
 	var c: Color = attack.color()
-	c.a = clampf(0.25 + k * 0.6 * wobble, 0.0, 1.0)
+	c.a = clampf(0.25 + k * 0.6 * wobble + hint_k * 0.7, 0.0, 1.0)
+	c = c.lerp(Color(1.0, 1.0, 1.0), hint_k * 0.55)
 	_glint_mat.albedo_color = c
-	glint.scale = Vector3.ONE * (0.7 + k * 0.5 * wobble)
+	glint.scale = Vector3.ONE * (0.7 + k * 0.5 * wobble + hint_k * 0.9)
 
 
 # ------------------------------------------------------------------- caster

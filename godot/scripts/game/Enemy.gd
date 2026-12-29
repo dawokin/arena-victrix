@@ -497,6 +497,9 @@ func _setup_combat_components() -> void:
 	telegraph = EnemyTelegraphComponent.new()
 	telegraph.name = "Telegraph"
 	add_child(telegraph)
+	# Round 47 — вспышка окна парирования только на двух нижних уровнях:
+	# «Новобранец» и «Боец» получают подсказку, «Гладиатор» и «Чемпион» — нет.
+	telegraph.set_parry_hint(bool(_level().get("parry_hint", true)))
 	heat = ArmorHeatComponent.new()
 	heat.name = "ArmorHeat"
 	add_child(heat)
@@ -536,12 +539,22 @@ func telegraph_lock_on(value: bool) -> void:
 
 
 ## A parry landed: the attack is cancelled and the fighter reels.
+## Round 47 — парирование оглушает. В учебном полигоне стан длиннее (2.2 с),
+## потому что шаг «Парирование → Удар в спину» требует обойти врага сзади,
+## пока он стоит: в кампании хватает 1.1 с, там награда — контр-удар.
+func parry_stun_time() -> float:
+	if arena != null and arena.run != null and bool(arena.run.get("training")):
+		return 2.2
+	return 1.1
+
+
 func on_parried(_data = null) -> void:
 	if telegraph != null:
 		telegraph.interrupt()
 	telegraph_locked = false
 	blocking = false
-	stun_t = maxf(stun_t, 1.1)
+	stun_t = maxf(stun_t, parry_stun_time())
+	set_status_vfx("stun", parry_stun_time())
 	_set_state("stagger")
 	if telegraph != null and telegraph.attack != null:
 		attack_timer = maxf(attack_timer, telegraph.attack.recovery_duration)

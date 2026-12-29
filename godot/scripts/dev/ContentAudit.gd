@@ -282,11 +282,11 @@ static func _specs() -> Array:
 			# той же табличной машиной, что и враги с талантами
 			"table": "Difficulty.LIST", "id": "id", "rows": DifficultyData.LIST,
 			"required": ["id", "name", "blurb", "reward", "hp", "damage", "speed",
-				"cooldown", "telegraph", "flank", "ability", "accent"],
+				"cooldown", "telegraph", "flank", "ability", "accent", "parry_hint"],
 			"positive": ["reward", "hp", "damage", "speed", "cooldown", "telegraph",
 				"flank", "ability"],
 			"colors": ["accent"],
-			"bools": ["step_back"],
+			"bools": ["step_back", "parry_hint"],
 			"texts": ["name", "blurb"],
 		},
 		{
@@ -477,6 +477,15 @@ static func _tables(r: Report) -> void:
 	if got_rewards != want_rewards:
 		r.error(section, "difficulty.reward", "Difficulty.LIST",
 			"множители наград %s вместо %s" % [str(got_rewards), str(want_rewards)])
+	r.check(section)
+	# Round 47: подсказка окна парирования — только на двух нижних уровнях
+	var want_hints: Array = [true, true, false, false]
+	var got_hints: Array = []
+	for dv2 in diff_rows:
+		got_hints.append(bool((dv2 as Dictionary).get("parry_hint", false)))
+	if got_hints != want_hints:
+		r.error(section, "difficulty.parry_hint", "Difficulty.LIST",
+			"подсказка парирования %s вместо %s" % [str(got_hints), str(want_hints)])
 	r.check(section)
 
 	# --- межтабличные ссылки

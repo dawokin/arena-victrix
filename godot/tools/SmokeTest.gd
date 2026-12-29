@@ -30,6 +30,8 @@ const CreditsData = preload("res://scripts/data/Credits.gd")
 const PackData = preload("res://scripts/game/PackAssets.gd")
 const DifficultyData = preload("res://scripts/data/Difficulty.gd")
 const RunData = preload("res://scripts/game/Run.gd")
+const ProjectileData = preload("res://scripts/game/Projectile.gd")
+const AttackPresetsData = preload("res://scripts/combat/AttackPresets.gd")
 const PackDressData = preload("res://scripts/game/PackDressing.gd")
 const PackIconsData = preload("res://scripts/ui/PackIcons.gd")
 const WeaponMeshData = preload("res://scripts/game/WeaponMeshBuilder.gd")
@@ -5124,8 +5126,8 @@ func _run() -> void:
 		var ids42: Array = []
 		for i42 in TutorialStepsData.count():
 			ids42.append(TutorialStepsData.id_of(i42))
-		_check(ids42 == ["move", "combo", "parry", "bash", "dodge", "ability", "duel"],
-			"the ladder is move, chain, parry, bash, dodge, Q, duel: %s" % str(ids42))
+		_check(ids42 == ["move", "combo", "parry", "parry_backstab", "dodge", "ability", "duel"],
+			"the ladder is move, chain, parry, parry+backstab, dodge, Q, duel: %s" % str(ids42))
 		var texts42 := true
 		for i43 in TutorialStepsData.count():
 			if Loc.t(TutorialStepsData.title_key(i43)) == TutorialStepsData.title_key(i43):
@@ -5173,18 +5175,31 @@ func _run() -> void:
 			t42.tutorial_notify("parry", {})
 			_check(tut.index == 2 and tut.progress == 1, "one parry leaves the step at 1 / 2")
 			t42.tutorial_notify("parry", {})
-			_check(tut.index == 3 and tut.step_id() == "bash", "the second parry opens the bash step")
+			_check(tut.index == 3 and tut.step_id() == "parry_backstab",
+				"the second parry opens the parry + backstab step")
 			await _frames(2)
-			var guard42 = tut._spawned[0] if tut._spawned.size() > 0 else null
-			_check(guard42 != null and bool(guard42.blocking) and float(guard42.block_timer) > 100.0,
-				"the bash dummy holds a locked guard")
-			t42.tutorial_notify("bash", {})
-			_check(tut.index == 3 and tut.bash_done, "the bash breaks the guard but does not close the step")
-			_check(guard42 != null and not bool(guard42.blocking), "the guard is down after the ram")
-			t42.tutorial_notify("hit", {"back": false})
-			_check(tut.index == 3, "a frontal hit after the bash is not a backstab")
-			t42.tutorial_notify("hit", {"back": true})
-			_check(tut.index == 4 and tut.step_id() == "dodge", "the backstab opens the dodge step")
+			var stun_dummy42 = tut._spawned[0] if tut._spawned.size() > 0 else null
+			_check(stun_dummy42 != null and bool(stun_dummy42.force_parryable),
+				"the backstab dummy swings green, so it can be parried")
+			_check(stun_dummy42 != null and stun_dummy42.parry_stun_time() >= 2.0 \
+					and stun_dummy42.parry_stun_time() <= 2.5,
+				"a parry in the training ground stuns for 2.0-2.5 s (%.1f)" %
+				(stun_dummy42.parry_stun_time() if stun_dummy42 != null else 0.0))
+			# удар в спину ДО парирования не считается
+			t42.tutorial_notify("hit", {"back": true, "stunned": true})
+			_check(tut.index == 3 and not tut.backstab_done,
+				"a backstab without the parry first does not close the step")
+			t42.tutorial_notify("parry", {})
+			_check(tut.index == 3 and tut.parry_done, "the parry is registered but does not close the step")
+			# фронтальный удар по оглушённому — тоже не в спину
+			t42.tutorial_notify("hit", {"back": false, "stunned": true})
+			_check(tut.index == 3, "a frontal hit on the stunned enemy is not a backstab")
+			# удар в спину по НЕоглушённому (стан уже вышел) не считается
+			t42.tutorial_notify("hit", {"back": true, "stunned": false})
+			_check(tut.index == 3, "a backstab into a standing enemy does not count either")
+			t42.tutorial_notify("hit", {"back": true, "stunned": true})
+			_check(tut.index == 4 and tut.step_id() == "dodge",
+				"parry -> stun -> backstab closes the step and opens the dodge")
 			t42.tutorial_notify("hit", {"back": false})
 			_check(tut.index == 4, "a hit taken does not count as a dodge")
 			t42.tutorial_notify("dodge", {})
@@ -5809,6 +5824,258 @@ func _run() -> void:
 			"and names the difficulty the run was fought on")
 	DifficultyData.save(saved_diff_before)
 	print("round 46: four tiers, hazard avoidance and the calibrated shield are live")
+
+	# --- round 47: статус-VFX, полигон, окно парирования, отражение ----------
+	print("phase: round 47 — status vfx, parry window, tutorial parry+backstab, reflection")
+	DifficultyData.save("fighter")
+	App.start_run("colosseum", false)
+	await _wait(0.8)
+	var arena47 = _screen()
+	_check(arena47 != null and arena47.player != null, "arena for the round 47 phase")
+	if arena47 == null or arena47.player == null:
+		DifficultyData.save(saved_diff_before)
+		_check(false, "round 47 phase has no arena")
+	else:
+		# волны выключены: сцена должна быть предсказуемой, а не «что спавнилось»
+		if arena47.director != null:
+			arena47.director.state = "off"
+		await _frames(2)
+		# волна 1 могла успеть насыпать врагов: сцена проверок — только игрок
+		for stray47 in arena47.fighters.duplicate():
+			if stray47 != null and is_instance_valid(stray47) and stray47 != arena47.player:
+				stray47.queue_free()
+		await _frames(3)
+		var ply47 = arena47.player
+		# ---------- 1) статус-VFX живёт ровно свой таймер ----------
+		var body47: Array = ply47._status_body_meshes()
+		_check(body47.size() >= 4,
+			"the body publishes its meshes for status overlays (%d)" % body47.size())
+		var base_mat47: StandardMaterial3D = null
+		if body47.size() > 0:
+			base_mat47 = (body47[0] as MeshInstance3D).material_override as StandardMaterial3D
+		var base_col47: Color = base_mat47.albedo_color if base_mat47 != null else Color.WHITE
+		if body47.size() > 0:
+			ply47.set_status_vfx("burn", 0.35)
+			_check(ply47.has_status_vfx("burn") and ply47.status_vfx_seconds("burn") > 0.2,
+				"burn starts with its own countdown (%.2f s)" % ply47.status_vfx_seconds("burn"))
+			_check(ply47._status_mat != null and (body47[0] as MeshInstance3D).material_overlay == ply47._status_mat,
+				"the body wears an individual overlay, not a repainted shared material")
+			_check(ply47._status_mat.albedo_color.a >= 0.14 and ply47._status_mat.albedo_color.a <= 0.26,
+				"the orange overlay flickers inside 15-25 %% (%.2f)" % ply47._status_mat.albedo_color.a)
+			var flames47 = ply47.get_node_or_null("StatusFX_burn")
+			_check(flames47 is GPUParticles3D and (flames47 as GPUParticles3D).emitting,
+				"a flame emitter burns while the status runs")
+			_check(base_mat47.albedo_color.is_equal_approx(base_col47),
+				"and the base material colour is untouched while it burns")
+			await _frames(40)
+			_check(not ply47.has_status_vfx("burn"), "the burn ends on its own clock")
+			_check(ply47._status_mat == null and (body47[0] as MeshInstance3D).material_overlay == null,
+				"the overlay is removed outright (null) when it ends")
+			_check(ply47.get_node_or_null("StatusFX_burn") == null,
+				"and the flames are gone with it")
+			_check(base_mat47.albedo_color.is_equal_approx(base_col47),
+				"the fighter is back to his own colours (%.2f %.2f %.2f)" %
+				[base_mat47.albedo_color.r, base_mat47.albedo_color.g, base_mat47.albedo_color.b])
+			# два эффекта сразу: побеждает старший, снятие старшего возвращает младший
+			ply47.set_status_vfx("frost", 6.0)
+			ply47.set_status_vfx("bleed", 6.0)
+			var frost_top: bool = ply47._status_mat != null \
+				and ply47._status_mat.albedo_color.b > ply47._status_mat.albedo_color.r
+			_check(frost_top, "with frost and bleeding stacked, frost holds the overlay")
+			ply47.clear_status_vfx("frost")
+			var bleed_top: bool = ply47.has_status_vfx("bleed") and not ply47.has_status_vfx("frost") \
+				and ply47._status_mat != null and ply47._status_mat.albedo_color.r > ply47._status_mat.albedo_color.b
+			_check(bleed_top, "clearing the frost hands the overlay back to the bleeding")
+			ply47.clear_all_status_vfx()
+			_check(ply47.status_vfx_ids().is_empty() and ply47._status_mat == null,
+				"clear_all_status_vfx leaves no timer and no overlay")
+		# смерть и очистка волны гасят всё принудительно
+		arena47.spawn_enemy("pit_fighter", false, "", "enemy")
+		await _frames(2)
+		var doomed47: Array = arena47.hostiles_of(ply47)
+		var foe47 = doomed47[doomed47.size() - 1] if doomed47.size() > 0 else null
+		if foe47 != null:
+			foe47.set_status_vfx("burn", 30.0)
+			foe47.set_status_vfx("stun", 30.0)
+			_check(foe47.has_status_vfx("burn") and foe47._status_mat != null,
+				"an enemy can burn and be stunned at the same time")
+			foe47.take_damage(999999.0, foe47.position + Vector3(1, 0, 0), ply47, {"ignore_block": true})
+			await _frames(3)
+			_check(foe47.status_vfx_ids().is_empty() and foe47._status_mat == null,
+				"death wipes every status visual at once")
+		arena47.spawn_enemy("pit_fighter", false, "", "enemy")
+		await _frames(2)
+		var wave47: Array = arena47.hostiles_of(ply47)
+		var wave_foe = wave47[wave47.size() - 1] if wave47.size() > 0 else null
+		if wave_foe != null:
+			wave_foe.set_status_vfx("stun", 30.0)
+			arena47.on_wave_cleared(1)
+			_check(not wave_foe.has_status_vfx("stun") and wave_foe._status_mat == null,
+				"a cleared wave leaves no burning or glowing bodies behind")
+		# ---------- 2) окно парирования ----------
+		var light47 = AttackPresetsData.light(0.6, 10.0)
+		_check(is_equal_approx(light47.parry_window_start(), 0.45),
+			"the parry window opens 0.15 s before the blow (%.2f s)" % light47.parry_window_start())
+		_check(not light47.parry_window_open(0.20) and light47.parry_window_open(0.50),
+			"and the dull part of the wind-up is not the window")
+		_check(DifficultyData.parry_hint_of("recruit") and DifficultyData.parry_hint_of("fighter"),
+			"Recruit and Fighter get the parry-window hint")
+		_check(not DifficultyData.parry_hint_of("gladiator") \
+				and not DifficultyData.parry_hint_of("champion"),
+			"Gladiator and Champion read the telegraph unaided")
+		# подсказка включается по сложности у настоящего врага
+		arena47.run.diff = DifficultyData.get_level("recruit")
+		arena47.spawn_enemy("pit_fighter", false, "", "enemy")
+		await _frames(2)
+		var hint_foes: Array = arena47.hostiles_of(ply47)
+		var hint_foe = hint_foes[hint_foes.size() - 1] if hint_foes.size() > 0 else null
+		_check(hint_foe != null and hint_foe.telegraph != null and bool(hint_foe.telegraph.parry_hint),
+			"on the Recruit the enemy telegraph carries the hint")
+		arena47.run.diff = DifficultyData.get_level("champion")
+		arena47.spawn_enemy("pit_fighter", false, "", "enemy")
+		await _frames(2)
+		var calm_foes: Array = arena47.hostiles_of(ply47)
+		var calm_foe = calm_foes[calm_foes.size() - 1] if calm_foes.size() > 0 else null
+		_check(calm_foe != null and calm_foe.telegraph != null and not bool(calm_foe.telegraph.parry_hint),
+			"on the Champion the same telegraph keeps quiet")
+		# токены атаки на время проверки расширяются: в кадре может замахиваться
+		# сразу несколько врагов, и `begin()` иначе честно откажет
+		var tokens47 = get_node_or_null("/root/Tokens")
+		var tokens_before47: int = int(tokens47.max_tokens) if tokens47 != null else 0
+		if tokens47 != null:
+			tokens47.max_tokens = maxi(tokens_before47, 8)
+		if hint_foe != null and hint_foe.telegraph != null:
+			var tele47 = hint_foe.telegraph
+			var opened47 := [0]
+			tele47.parry_window_opened.connect(func(_a) -> void: opened47[0] += 1)
+			tele47.set_parry_hint(true)
+			tele47.shutdown()
+			var began47: bool = tele47.begin(AttackPresetsData.light(0.6, 10.0))
+			tele47.set_process(false)
+			_check(began47, "the telegraph starts on the hint dummy")
+			if began47:
+				var t47 := 0.0
+				while t47 < 0.40:
+					tele47._process(0.02)
+					t47 += 0.02
+				_check(opened47[0] == 0 and not tele47.parry_window,
+					"during WINDUP there is no window and no flash")
+				while t47 < 0.56:
+					tele47._process(0.02)
+					t47 += 0.02
+				_check(opened47[0] == 1 and tele47.parry_window,
+					"PARRY_WINDOW opens exactly once, 0.15 s before the blow")
+				_check(tele47.telegraph.hint > 0.2,
+					"and the floor flashes hot at that instant (%.2f)" % tele47.telegraph.hint)
+			tele47.shutdown()
+		if calm_foe != null and calm_foe.telegraph != null:
+			var tele48 = calm_foe.telegraph
+			calm_foe.telegraph.set_parry_hint(false)
+			tele48.shutdown()
+			var began48: bool = tele48.begin(AttackPresetsData.light(0.6, 10.0))
+			tele48.set_process(false)
+			if began48:
+				var t48 := 0.0
+				while t48 < 0.62:
+					tele48._process(0.02)
+					t48 += 0.02
+				_check(tele48.parry_window and tele48.telegraph.hint <= 0.0,
+					"without the hint the window opens but the floor stays calm")
+				tele48.shutdown()
+		if tokens47 != null:
+			tokens47.max_tokens = tokens_before47
+		# ---------- 3) отражённый снаряд ----------
+		DifficultyData.save("fighter")
+		for f47 in arena47.fighters.duplicate():
+			if f47 != null and is_instance_valid(f47) and f47 != ply47:
+				f47.queue_free()
+		await _frames(3)
+		ply47.position = Vector3(0, 0, 0)
+		ply47.face_towards(Vector3(0, 0, 8))
+		ply47.clear_all_status_vfx()
+		arena47.spawn_enemy("pit_fighter", false, "", "enemy")
+		arena47.spawn_enemy("pit_fighter", false, "", "enemy")
+		await _frames(3)
+		var arc47: Array = arena47.hostiles_of(ply47)
+		var shooter47 = arc47[0] if arc47.size() > 0 else null
+		var blocker47 = arc47[1] if arc47.size() > 1 else null
+		if shooter47 != null and blocker47 != null:
+			shooter47.position = Vector3(0, 0, 7.5)
+			blocker47.position = Vector3(0, 0, 4.0)
+			shooter47.max_hp = 400.0
+			shooter47.hp = 400.0
+			blocker47.max_hp = 400.0
+			blocker47.hp = 400.0
+			for fv in [shooter47, blocker47]:
+				fv.spawn_invuln = 0.0
+				fv.spawn_grace = 0.0
+			var hp_shooter47: float = shooter47.hp
+			var hp_blocker47: float = blocker47.hp
+			var p47 = ProjectileData.new()
+			arena47.add_child(p47)
+			p47.setup(arena47, shooter47, Vector3(0, 0, 2.0), Vector3(0, 0, -1), 10.0,
+				Color("1cff85"), 26.0)
+			p47.reflect(ply47)
+			_check(p47.reflected and p47.source == ply47,
+				"a parried throw changes owner, so it can only hurt enemies now")
+			_check(p47.dir.z > 0.9,
+				"and turns exactly onto the thrower (dir.z %.2f)" % p47.dir.z)
+			_check(absf(p47.speed - 26.0 * 1.30) < 0.05,
+				"a third faster than it came (%.1f m/s)" % p47.speed)
+			var steps47 := 0
+			while steps47 < 40 and is_instance_valid(p47) and not p47.is_queued_for_deletion():
+				p47._process(0.02)
+				steps47 += 1
+			_check(blocker47.hp < hp_blocker47 - 0.5,
+				"the enemy standing on the line catches it first (%.0f → %.0f)" %
+				[hp_blocker47, blocker47.hp])
+			_check(is_equal_approx(shooter47.hp, hp_shooter47),
+				"and the thrower behind him has not been touched yet")
+			# стрелок умер до отражения — снаряд идёт назад по исходной линии
+			shooter47.take_damage(999999.0, shooter47.position + Vector3(1, 0, 0), ply47,
+				{"ignore_block": true})
+			await _frames(2)
+			var p47b = ProjectileData.new()
+			arena47.add_child(p47b)
+			p47b.setup(arena47, shooter47, Vector3(0, 0, 3.0), Vector3(0, 0, -1), 8.0,
+				Color("1cff85"), 24.0)
+			p47b.reflect(ply47)
+			_check(not shooter47.is_alive() and p47b.dir.z > 0.9,
+				"a dead thrower sends the throw back down the old line (dir.z %.2f)" % p47b.dir.z)
+			p47b.queue_free()
+			# живое парирование щитом: снаряд разворачивается сам и достаёт стрелка
+			blocker47.position = Vector3(0, 0, 6.0)
+			blocker47.stun_t = 0.0
+			blocker47._set_state("idle")
+			ply47.position = Vector3(0, 0, 0)
+			ply47.face_towards(Vector3(0, 0, 6))
+			if ply47.shield != null:
+				ply47.shield.start_block()
+			ply47.set_blocking(true)
+			var hp_live47: float = blocker47.hp
+			var hp_ply47: float = ply47.hp
+			var p47c = ProjectileData.new()
+			arena47.add_child(p47c)
+			p47c.setup(arena47, blocker47, Vector3(0, 0, 2.2), Vector3(0, 0, -1), 9.0,
+				Color("1cff85"), 20.0)
+			var steps_c := 0
+			while steps_c < 30 and not p47c.reflected:
+				p47c._process(0.02)
+				steps_c += 1
+			_check(p47c.reflected and p47c.source == ply47,
+				"the raised shield parries the throw and turns it around")
+			_check(is_equal_approx(ply47.hp, hp_ply47),
+				"the player takes nothing from a parried throw")
+			steps_c = 0
+			while steps_c < 40 and is_instance_valid(p47c) and not p47c.is_queued_for_deletion():
+				p47c._process(0.02)
+				steps_c += 1
+			_check(blocker47.hp < hp_live47 - 0.5,
+				"and the counter-throw lands on the shooter (%.0f → %.0f)" %
+				[hp_live47, blocker47.hp])
+			ply47.set_blocking(false)
+		DifficultyData.save(saved_diff_before)
+	print("round 47: status vfx expire, parry window flashes, parry+backstab teaches, throws come home")
 
 	# --- report
 	print("=== checks: ", checks, " failures: ", failures.size(), " ===")

@@ -23,6 +23,10 @@ extends Node3D
 ## because a player reads it in a split second and a groove must never hide it.
 const GROUND_Y := 0.055
 const RENDER_PRIORITY := 40
+## Во сколько раз вспышка поднимает яркость настила: 1.0 = обычный телеграф.
+const HINT_GAIN := 1.7
+## Скорость затухания вспышки (полный накал гаснет за ~0.4 с).
+const HINT_DECAY := 2.6
 ## Alpha of the flat fill and of the rim band, straight into the vertex colours.
 const FILL_ALPHA := 0.20
 const RIM_ALPHA := 0.85
@@ -50,6 +54,9 @@ var vertex_count: int = 0
 
 var _mat: StandardMaterial3D = null
 var _tween: Tween = null
+## Round 47 — вспышка окна парирования. `hint` гаснет сам за ~0.38 с, поэтому
+## подсказка читается как удар света, а не как постоянная яркость.
+var hint: float = 0.0
 ## The node that owns the facing. `Fighter` keeps its yaw on the root and bakes
 ## it into `model.rotation.y`, so a tell parked under the root would stay glued
 ## to world +Z no matter where the fighter turned. Found on the first frame.
@@ -61,8 +68,11 @@ func _ready() -> void:
 	_sync_facing()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_sync_facing()
+	if hint > 0.0:
+		hint = maxf(0.0, hint - delta * HINT_DECAY)
+		set_progress(progress)
 
 
 ## Turns the fan with the fighter: the tell has to sit where the blow will land.
@@ -192,7 +202,9 @@ func set_progress(value: float) -> void:
 	if _mat == null:
 		return
 	var gain: float = lerpf(0.45, 1.0, progress)
-	_mat.albedo_color = Color(1.0, 1.0, 1.0, gain)
+	# вспышка поднимает и цвет (emission-подобный пересвет), и плотность настила
+	var hot: float = 1.0 + hint * HINT_GAIN
+	_mat.albedo_color = Color(hot, hot, hot, clampf(gain + hint * 0.25, 0.0, 1.0))
 
 
 ## The blow has landed: one hot frame, then a quick fade.
@@ -201,6 +213,8 @@ func strike() -> void:
 	_kill_tween()
 	active = true
 	zone.visible = true
+	# вспышка подсказки не имеет права спорить с горячим кадром удара
+	hint = 0.0
 	_mat.albedo_color = Color(1.35, 1.35, 1.35, 1.0)
 	fade_out(FADE_TIME)
 
@@ -222,10 +236,17 @@ func fade_out(duration: float = FADE_TIME) -> void:
 	)
 
 
+## Round 47 — окно парирования открылось: один горячий кадр на настиле.
+func flash_hint(strength: float = 1.0) -> void:
+	hint = clampf(strength, 0.0, 1.0)
+	set_progress(progress)
+
+
 ## Instant hide (stagger, cancel, death).
 func hide_zone() -> void:
 	_ensure()
 	_kill_tween()
+	hint = 0.0
 	zone.visible = false
 	active = false
 	set_progress(0.0)

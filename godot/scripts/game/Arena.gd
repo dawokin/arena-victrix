@@ -631,6 +631,10 @@ func _update_hazards(delta: float) -> void:
 					d3.y = 0.0
 					if d3.length() < rad + float(f.radius):
 						f.take_damage(float(hz.get("dps", 20.0)) * 0.5, center, null, {"ignore_block": true, "brazier": true})
+						# Round 47: пока боец стоит в огне, он и выглядит горящим;
+						# шаг из зоны — и через секунду огонь сходит сам
+						if f.is_alive():
+							f.set_status_vfx("burn", 1.2)
 						SFXManager.play_at("brazier_burn", center, -5.0, 1.04)
 				if randf() < 0.5:
 					fx.dust(center + Vector3(randf_range(-0.5, 0.5), 1.0, randf_range(-0.5, 0.5)))
@@ -1117,7 +1121,8 @@ func explode(center: Vector3, radius_v: float, dmg: float, source, burn: float) 
 		var d: Vector3 = f.position - center
 		d.y = 0.0
 		if d.length() <= radius_v + float(f.radius) and burn > 0.0:
-			f.apply_bleed(burn, 3.0)
+			# Round 47: взрыв способности — это огонь, а не порез
+			f.apply_burn(burn, 3.0)
 	if fx != null:
 		fx.boom(center, radius_v, Color("ff7a2a"))
 	shake(0.7)
@@ -1141,7 +1146,8 @@ func brazier_explosion(center: Vector3, radius_v: float, dmg: float, victim, bur
 		# the sparks are not a brazier: they wound and ignite, they do not chain
 		f.take_damage(dmg, center, null, {"ignore_block": true, "knock": 7.0})
 		if burn_dps > 0.0 and f.is_alive():
-			f.apply_bleed(burn_dps, burn_time)
+			# Round 47: поджог — это огонь, а не «кровотечение»: свой визуал
+			f.apply_burn(burn_dps, burn_time)
 		if fx != null:
 			fx.embers(f.position + Vector3(0.0, 1.0, 0.0))
 		caught += 1
@@ -1202,6 +1208,10 @@ func on_wave_started(wave: int) -> void:
 
 
 func on_wave_cleared(cleared: int) -> void:
+	# Round 47: волна кончилась — ни один статусный визуал не переживает её
+	for f in fighters:
+		if f != null and is_instance_valid(f):
+			f.clear_all_status_vfx()
 	if crowd != null:
 		crowd.set_excite(1.0)
 	SFXManager.play_at("crowd_cheer", Vector3.ZERO, -4.0, 1.0)

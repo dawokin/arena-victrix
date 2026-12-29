@@ -7,6 +7,11 @@ extends RefCounted
 ## опасностей. Костёр жжёт врага только тогда, когда его туда затолкал игрок —
 ## на любом уровне, включая «Новобранца».
 ##
+## `parry_hint` (round 47) — подсказка окна парирования: на двух нижних уровнях
+## зелёный телеграф ярко вспыхивает ровно в тот момент, когда ПКМ засчитается
+## парированием. На «Гладиаторе» и «Чемпионе» подсказки нет: там окно читается
+## по самому телеграфу, как и задумано.
+##
 ## `reward` — множитель ВСЕХ наград забега: денарии за убийства и волны,
 ## лавры за забег и контракт. Он применяется один раз, в `Run`, поэтому
 ## карточки, контракты и итог экрана не могут разойтись.
@@ -25,6 +30,7 @@ const LIST := [
 		"cooldown": 1.20, "telegraph": 1.15,
 		"flank": 0.30, "ability": 0.60,
 		"step_back": false, "dodge": 0.0,
+		"parry_hint": true,
 		"accent": "9c8a63",
 	},
 	{
@@ -40,6 +46,7 @@ const LIST := [
 		"cooldown": 1.00, "telegraph": 1.00,
 		"flank": 1.00, "ability": 1.00,
 		"step_back": false, "dodge": 0.10,
+		"parry_hint": true,
 		"accent": "e6c15c",
 	},
 	{
@@ -55,6 +62,7 @@ const LIST := [
 		"cooldown": 0.88, "telegraph": 0.92,
 		"flank": 1.45, "ability": 1.35,
 		"step_back": true, "dodge": 0.28,
+		"parry_hint": false,
 		"accent": "e2864a",
 	},
 	{
@@ -70,6 +78,7 @@ const LIST := [
 		"cooldown": 0.78, "telegraph": 0.82,
 		"flank": 1.85, "ability": 1.70,
 		"step_back": true, "dodge": 0.45,
+		"parry_hint": false,
 		"accent": "d94a3d",
 	},
 ]
@@ -100,6 +109,11 @@ static func has(id: String) -> bool:
 ## Множитель наград: 0.75 / 1.0 / 1.35 / 1.75.
 static func reward_of(id: String) -> float:
 	return float(get_level(id)["reward"])
+
+
+## Нужна ли вспышка-подсказка окна парирования на этом уровне.
+static func parry_hint_of(id: String) -> bool:
+	return bool(get_level(id).get("parry_hint", false))
 
 
 ## Подпись для меню: «×135%».

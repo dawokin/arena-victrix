@@ -109,6 +109,33 @@ var bar_width: float = 1.25
 var ring_node: Node3D
 var flash_mats: Array = []
 var flash_t: float = 0.0
+# ---- Round 47: статус-VFX ------------------------------------------------
+# Правило, которое нельзя ломать: эффект (поджог, лёд, яд, кровотечение, стан,
+# берсерк) виден РОВНО столько, сколько тикает его таймер. Базовый материал
+# тела не перекрашивается: поверх мешей ставится один общий на бойца
+# `material_overlay`, а огонь и искры — дочерние частицы. `clear_status_vfx()`
+# снимает оверлей в `null` и гасит частицы, поэтому «вечной» перекраски нет.
+const STATUS_VFX := {
+	"burn": {"color": "ff7a24", "energy": 2.4, "particles": "flame"},
+	"stun": {"color": "ffe89a", "energy": 1.9, "particles": "motes"},
+	"berserk": {"color": "ff3b2e", "energy": 2.0, "particles": "motes"},
+	"frost": {"color": "7fd0ff", "energy": 1.6, "particles": "motes"},
+	"poison": {"color": "8ce05a", "energy": 1.4, "particles": "motes"},
+	"bleed": {"color": "d63a2e", "energy": 1.0, "particles": "drops"},
+	"root": {"color": "c9c2a8", "energy": 0.9, "particles": "motes"},
+}
+## Когда эффектов несколько, оверлей получает самый «громкий»; остальные видны
+## своими частицами. Порядок — приоритет.
+const STATUS_PRIORITY := ["burn", "stun", "berserk", "frost", "poison", "bleed", "root"]
+## Мигание оверлея: те самые 15–25 % яркости из брифа.
+const STATUS_FLICKER_MIN := 0.15
+const STATUS_FLICKER_MAX := 0.25
+const STATUS_FLICKER_HZ := 6.5
+var status_vfx: Dictionary = {}
+var _status_mat: StandardMaterial3D = null
+var _status_meshes: Array = []
+var _status_particles: Dictionary = {}
+var _status_clock: float = 0.0
 ## Seconds of hazard immunity after a spawn: a fighter that materialises next to
 ## a brazier keeps a full pool, but a deliberate blow still lands.
 var spawn_grace: float = 0.0
@@ -251,6 +278,7 @@ func _tick_timers(delta: float) -> void:
 		_apply_bleed(delta)
 	if berserk_t > 0.0:
 		berserk_t = maxf(0.0, berserk_t - delta)
+	_tick_status_vfx(delta)
 	if spawn_grace > 0.0:
 		spawn_grace = maxf(0.0, spawn_grace - delta)
 	if spawn_invuln > 0.0:
@@ -772,6 +800,7 @@ func stun(seconds: float) -> void:
 	if seconds <= 0.0 or is_dead:
 		return
 	stun_t = maxf(stun_t, seconds)
+	set_status_vfx("stun", seconds)
 	blocking = false
 	_set_state("stagger")
 	state_t = 0.0
@@ -784,6 +813,7 @@ func root(seconds: float) -> void:
 	if is_dead:
 		return
 	root_t = maxf(root_t, seconds)
+	set_status_vfx("root", seconds)
 
 
 func slow(seconds: float, factor: float) -> void:
@@ -791,6 +821,7 @@ func slow(seconds: float, factor: float) -> void:
 		return
 	slow_t = maxf(slow_t, seconds)
 	slow_factor = minf(slow_factor, clamped_factor(factor))
+	set_status_vfx("frost", seconds)
 
 
 func clamped_factor(value: float) -> float:
@@ -800,6 +831,14 @@ func clamped_factor(value: float) -> float:
 func apply_bleed(dps: float, seconds: float) -> void:
 	bleed_dps = maxf(bleed_dps, dps)
 	bleed_t = maxf(bleed_t, seconds)
+	set_status_vfx("bleed", seconds)
+
+
+## Round 47 — поджог: урон идёт кровотечением, а визуал — огнём. Отдельный вход,
+## чтобы костёр, взрыв жаровни и «Солнечный диск» жгли одинаково.
+func apply_burn(dps: float, seconds: float) -> void:
+	apply_bleed(dps, seconds)
+	set_status_vfx("burn", seconds)
 
 
 func heal(amount: float) -> void:
@@ -894,6 +933,7 @@ func _combat_shutdown() -> void:
 	hop_vel = 0.0
 	state = "dead"
 	state_t = 0.0
+	clear_all_status_vfx()
 	_set_weapon_glow(Color("000000"), 0.0)
 	_disable_hitboxes()
 	_on_dead_combat_shutdown()
@@ -1114,6 +1154,7 @@ func _build_body(cfg: Dictionary) -> void:
 	shield_node = rig["shield_node"]
 	flash_mats = rig["materials"]
 	_base_colors = rig["base_colors"]
+	_status_meshes.clear()
 	_palette = rig.get("palette", {})
 	# The corpse rebuilds the shield from the palette, so the fighter's own board
 	# colour has to travel with it: a dead ally keeps a blue scutum, a dead enemy
@@ -1133,6 +1174,7 @@ func _build_body(cfg: Dictionary) -> void:
 	weapon_mat.emission_energy_multiplier = 0.0
 	flash_mats.append(weapon_mat)
 	_base_colors.append(Color("b9c6d8"))
+	_status_meshes.clear()
 	# Round 45 — учебный полигон: болванчики бьют деревянным рудисом из пака,
 	# игрок остаётся при своём оружии (иначе рушились бы проверки клинка)
 	var mesh_kind: String = weapon_kind
@@ -1323,3 +1365,177 @@ func _clear_flash() -> void:
 
 func flash() -> void:
 	hit_flash(Color(1.0, 0.82, 0.72))
+
+
+# ------------------------------------------------- Round 47: статус-VFX ------
+
+## id активных эффектов (для теста и для отладки).
+func status_vfx_ids() -> Array:
+	return status_vfx.keys()
+
+
+func has_status_vfx(id: String) -> bool:
+	return status_vfx.has(id)
+
+
+## Сколько секунд эффекту осталось; 0 — эффекта нет.
+func status_vfx_seconds(id: String) -> float:
+	if not status_vfx.has(id):
+		return 0.0
+	return float((status_vfx[id] as Dictionary).get("t", 0.0))
+
+
+## Включает эффект или продлевает уже идущий. Один вход для всех статусов.
+func set_status_vfx(id: String, seconds: float) -> void:
+	if is_dead or seconds <= 0.0 or not STATUS_VFX.has(id):
+		return
+	if status_vfx.has(id):
+		var rec: Dictionary = status_vfx[id]
+		rec["t"] = maxf(float(rec.get("t", 0.0)), seconds)
+	else:
+		status_vfx[id] = {"t": seconds}
+		_status_particles[id] = _make_status_particles(id)
+	_refresh_status_overlay()
+
+
+## Снимает ОДИН эффект: частицы гаснут и освобождаются, оверлей пересобирается
+## из оставшихся (или уходит в `null`, если не осталось ни одного).
+func clear_status_vfx(id: String) -> void:
+	if not status_vfx.has(id):
+		return
+	status_vfx.erase(id)
+	var node = _status_particles.get(id, null)
+	_status_particles.erase(id)
+	if node != null and is_instance_valid(node):
+		if node is GPUParticles3D:
+			(node as GPUParticles3D).emitting = false
+		node.queue_free()
+	_refresh_status_overlay()
+
+
+## Смерть, очистка волны, конец забега — всё проходит здесь.
+func clear_all_status_vfx() -> void:
+	for id_v in status_vfx.keys():
+		clear_status_vfx(str(id_v))
+	status_vfx.clear()
+	_status_particles.clear()
+	_refresh_status_overlay()
+
+
+func _top_status() -> String:
+	for id in STATUS_PRIORITY:
+		if status_vfx.has(id):
+			return id
+	return ""
+
+
+func _status_body_meshes() -> Array:
+	if not _status_meshes.is_empty():
+		return _status_meshes
+	if model == null:
+		return _status_meshes
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi == null or not is_instance_valid(mi):
+			continue
+		# только тело, оружие и щит: их материалы лежат в `flash_mats`, поэтому
+		# блики, следы и полоски под оверлей не попадают
+		if mi.material_override != null and flash_mats.has(mi.material_override):
+			_status_meshes.append(mi)
+	return _status_meshes
+
+
+## Ставит (или полностью снимает) оверлей тела. Материал тела не меняется.
+func _refresh_status_overlay() -> void:
+	var top := _top_status()
+	if top == "":
+		if _status_mat != null:
+			for mi_v in _status_meshes:
+				var mi_old := mi_v as MeshInstance3D
+				if mi_old != null and is_instance_valid(mi_old) and mi_old.material_overlay == _status_mat:
+					mi_old.material_overlay = null
+			_status_mat = null
+		return
+	var def: Dictionary = STATUS_VFX[top]
+	var col := Color(str(def["color"]))
+	if _status_mat == null:
+		_status_mat = StandardMaterial3D.new()
+		_status_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_status_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_status_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_status_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_status_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		_status_mat.disable_receive_shadows = true
+		_status_mat.emission_enabled = true
+	var flicker: float = 0.5 + 0.5 * sin(_status_clock * TAU * STATUS_FLICKER_HZ)
+	_status_mat.albedo_color = Color(col.r, col.g, col.b,
+		lerpf(STATUS_FLICKER_MIN, STATUS_FLICKER_MAX, flicker))
+	_status_mat.emission = col
+	_status_mat.emission_energy_multiplier = float(def["energy"])
+	for mi_v in _status_body_meshes():
+		var mi := mi_v as MeshInstance3D
+		if mi != null and is_instance_valid(mi):
+			mi.material_overlay = _status_mat
+
+
+func _tick_status_vfx(delta: float) -> void:
+	if status_vfx.is_empty():
+		return
+	_status_clock += delta
+	for id_v in status_vfx.keys():
+		var rec: Dictionary = status_vfx[id_v]
+		rec["t"] = float(rec.get("t", 0.0)) - delta
+		if float(rec["t"]) <= 0.0:
+			clear_status_vfx(str(id_v))
+	if _status_mat == null:
+		return
+	var def: Dictionary = STATUS_VFX.get(_top_status(), {})
+	if def.is_empty():
+		_refresh_status_overlay()
+		return
+	# «лёгкое мигание» из брифа: 15–25 % прозрачности поверх тела
+	var col := Color(str(def["color"]))
+	var flicker: float = 0.5 + 0.5 * sin(_status_clock * TAU * STATUS_FLICKER_HZ)
+	_status_mat.albedo_color = Color(col.r, col.g, col.b,
+		lerpf(STATUS_FLICKER_MIN, STATUS_FLICKER_MAX, flicker))
+
+
+## Дочерние частицы одного эффекта: пламя поджога, искры стана, капли крови.
+func _make_status_particles(id: String) -> GPUParticles3D:
+	var def: Dictionary = STATUS_VFX[id]
+	var kind := str(def.get("particles", "motes"))
+	var col := Color(str(def["color"]))
+	var p := GPUParticles3D.new()
+	p.name = "StatusFX_" + id
+	p.amount = 14 if kind == "flame" else 8
+	p.lifetime = 0.55 if kind == "flame" else 0.8
+	p.local_coords = true
+	p.position = Vector3(0.0, 1.05, 0.0)
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.visibility_aabb = AABB(Vector3(-1.5, -1.5, -1.5), Vector3(3.0, 3.0, 3.0))
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3.UP
+	pm.spread = 20.0 if kind == "flame" else 62.0
+	pm.initial_velocity_min = 0.4
+	pm.initial_velocity_max = 1.3 if kind == "flame" else 0.6
+	pm.gravity = Vector3(0, 1.6, 0) if kind == "flame" else Vector3(0, -1.4, 0)
+	pm.scale_min = 0.6
+	pm.scale_max = 1.4
+	pm.color = col
+	p.process_material = pm
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.18, 0.18) if kind == "flame" else Vector2(0.085, 0.085)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.vertex_color_use_as_albedo = true
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	mat.albedo_texture = FxScript.soft_dot()
+	mat.albedo_color = col
+	quad.material = mat
+	p.draw_pass_1 = quad
+	add_child(p)
+	p.emitting = true
+	return p
