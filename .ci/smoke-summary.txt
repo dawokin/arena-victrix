@@ -1,12 +1,8 @@
   FAIL compiles: res://scripts/dev/DebugOverlay.gd
   FAIL all 69 scripts compile
-  FAIL every slot carries its hot-key badge (7/8)
   FAIL a debug build carries the F3 debug layer
-  FAIL ability badges refresh under the device without changing names
-=== checks: 1061 failures: 5 ===
+=== checks: 1061 failures: 3 ===
 FAILED: script failed to compile: res://scripts/dev/DebugOverlay.gd
 FAILED: all 69 scripts compile
-FAILED: every slot carries its hot-key badge (7/8)
 FAILED: a debug build carries the F3 debug layer
-FAILED: ability badges refresh under the device without changing names
 SMOKE TEST FAILED
