@@ -1,6 +1,2 @@
-  FAIL the sword hand rests at the right hip (0.76 up, -0.15 outboard, -0.14 ahead)
-  FAIL and the sword hand is thrown back behind the hip (-0.10 → -0.15 m)
-=== checks: 1029 failures: 2 ===
-FAILED: the sword hand rests at the right hip (0.76 up, -0.15 outboard, -0.14 ahead)
-FAILED: and the sword hand is thrown back behind the hip (-0.10 → -0.15 m)
-SMOKE TEST FAILED
+=== checks: 1030 failures: 0 ===
+SMOKE TEST PASSED
