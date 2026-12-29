@@ -74,8 +74,12 @@ static func pad_label(upper: String) -> String:
 	return text.replace(" Button", "").strip_edges()
 
 
-## Клавиатурная подпись с поправкой на физическую раскладку.
+## Клавиатурная подпись с поправкой на физическую раскладку. Переписываются
+## только одиночные символы: «SHIFT», «ESC», «LMB» — это имена плашек, а не
+## клавиши, и они обязаны остаться прежними.
 static func keyboard_label(token: String) -> String:
+	if token.strip_edges().length() != 1:
+		return token
 	var h = helper()
 	var code := OS.find_keycode_from_string(token)
 	if code != KEY_NONE and h != null:
