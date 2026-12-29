@@ -74,3 +74,16 @@
 - **Состав (189 файлов, ~8.3 МБ):**
   - 46 уникальных иконок (256×256 RGBA PNG) в цветном и ч/б (`Grayscale_Icons/`) вариантах, в двух дублирующих представлениях (`All_Icons/` и `Icons_By_Category/`) — всего 184 PNG-файла.
   - `LICENSE.txt`, `README.txt` (в корне) и `Documentation/` (`LICENSE.txt`, `README.txt`, `PREVIEW.txt`).
+
+---
+
+## 4. Плагины Godot 4 (`godot/addons/`)
+
+| Плагин | Версия | Автор | Репозиторий | Папка в проекте | Лицензия |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Phantom Camera** | `v0.9.3.1` | Marcus Skov | https://github.com/ramokz/phantom-camera | [`godot/addons/phantom_camera/`](godot/addons/phantom_camera/) | **MIT** ([`LICENSE`](godot/addons/phantom_camera/LICENSE)) |
+| **Debug Draw 3D** | `1.4.5` | Dmitriy Salnikov | https://github.com/DmitriySalnikov/godot_debug_draw_3d | [`godot/addons/debug_draw_3d/`](godot/addons/debug_draw_3d/) | **MIT** ([`LICENSE`](godot/addons/debug_draw_3d/LICENSE)) |
+| **Input Helper** | `v4.4.1` | Nathan Hoad | https://github.com/nathanhoad/godot_input_helper | [`godot/addons/input_helper/`](godot/addons/input_helper/) | **MIT** ([`LICENSE`](godot/addons/input_helper/LICENSE)) |
+
+- **`godot/scripts/vfx/WeaponTrail3D.gd`** — собственный процедурный скрипт шлейфа оружия для проекта **Arena Victrix** (без внешних зависимостей).
+- Руководство по интеграции всех перечисленных инструментов находится в [`INTEGRATION_GUIDE.md`](INTEGRATION_GUIDE.md).

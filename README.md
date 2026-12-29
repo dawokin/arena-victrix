@@ -104,3 +104,5 @@ Current multiplayer uses PeerJS's default signaling configuration. Do not promis
 Подробная информация о сторонних 3D-моделях, текстурах, анимациях и 2D-иконках, их авторах, лицензиях и ограничениях на распространение приведена в файле [CREDITS.md](CREDITS.md).
 
 > Примечание: пак **Roman Gladiator 3D Sample Pack** (Short Solutions) исключён из Git через `godot/.gitignore` (`assets/models/shortsolutions_sample/`), так как его `LICENSE.txt` запрещает распространение исходных `.glb`/текстур.
+
+Техническое руководство по интеграции установленных Godot-плагинов, шлейфов оружия и боевых анимаций для разработчиков и AI-агентов см. в [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md).

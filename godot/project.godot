@@ -23,6 +23,12 @@ Music="*res://scripts/core/MusicManager.gd"
 Tokens="*res://scripts/combat/AttackTokenManager.gd"
 App="*res://scripts/core/App.gd"
 NetworkManager="*res://scripts/autoload/NetworkManager.gd"
+PhantomCameraManager="*res://addons/phantom_camera/scripts/managers/phantom_camera_manager.gd"
+InputHelper="*res://addons/input_helper/input_helper.gd"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/phantom_camera/plugin.cfg", "res://addons/input_helper/plugin.cfg")
 
 [display]
 
