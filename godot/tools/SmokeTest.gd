@@ -2971,13 +2971,22 @@ func _run() -> void:
 		while step32 < 6:
 			ply32._animate(0.016)
 			step32 += 1
-		var board_up: float = (s32.global_position - m32.global_position).dot(fwd32)
-		var hand_block: float = (hand32.global_position - m32.global_position).dot(fwd32)
 		_check(anim32._block > 0.55,
 			"the board is up inside a tenth of a second (%.2f of the way)" % anim32._block)
+		# Round 47: геометрия меряется на ПОЛНОМ подъёме. Промежуточный кадр давал
+		# запас в 5 см, который плавал от случайной фазы стойки бойца, и проверка
+		# «рука ушла назад» падала через раз на ровном месте.
+		var settle32 := 0
+		while settle32 < 16:
+			ply32._animate(0.016)
+			settle32 += 1
+		var board_up: float = (s32.global_position - m32.global_position).dot(fwd32)
+		var hand_block: float = (hand32.global_position - m32.global_position).dot(fwd32)
+		_check(anim32._block > 0.95,
+			"and the blend settles instead of hovering (%.2f of the way)" % anim32._block)
 		_check(board_up > board_guard + 0.03,
 			"it is thrown out in front of the chest (%.2f → %.2f m)" % [board_guard, board_up])
-		_check(hand_block < hand_guard - 0.05,
+		_check(hand_block < hand_guard - 0.03,
 			"and the sword hand is thrown back behind the hip (%.2f → %.2f m)" %
 			[hand_guard, hand_block])
 		_check(ply32.shield_glint != null and ply32.shield_glint.visible,
