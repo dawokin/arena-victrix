@@ -108,7 +108,7 @@ func _draw_hazards() -> void:
 		var pos: Vector3 = z[0]
 		var rad: float = z[1]
 		DebugDraw3D.draw_cylinder(Transform3D(Basis.IDENTITY, pos + Vector3.UP * 0.02),
-			rad, 0.2, COLOR_ZONE)
+			rad, COLOR_ZONE)
 		drawn += 1
 
 
@@ -122,7 +122,7 @@ func _draw_tokens() -> void:
 		if e.has_method("is_alive") and not bool(e.is_alive()):
 			continue
 		var has_token: bool = _tokens != null and _tokens.has_method("has_token") \
-			and bool(_tokens.has_token(e))
+			and bool(_tokens.call("has_token", e))
 		var head := e.global_position + Vector3.UP * 2.2
 		DebugDraw3D.draw_sphere(head, 0.2, COLOR_TOKEN if has_token else COLOR_NO_TOKEN)
 		drawn += 1
@@ -163,7 +163,7 @@ func _draw_backstab() -> void:
 
 
 func _draw_hitbox() -> void:
-	var p := arena.get("player")
+	var p: Variant = arena.get("player")
 	if p == null or not is_instance_valid(p):
 		return
 	var reach_v: Variant = p.get("attack_range")

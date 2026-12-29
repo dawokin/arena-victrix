@@ -326,14 +326,16 @@ func _setup_debug_overlay() -> void:
 	if not ClassDB.class_exists("DebugDraw3D"):
 		return
 	var script: Variant = load("res://scripts/dev/DebugOverlay.gd")
-	if script == null or not script.available():
+	if script == null or not script.can_instantiate():
+		return
+	if not script.available():
 		return
 	debug_overlay = script.new()
 	add_child(debug_overlay)
-	debug_overlay.bind(self)
+	debug_overlay.call("bind", self)
 	if App.dev != null and App.dev.has_signal("debug_draw_toggled"):
-		App.dev.debug_draw_toggled.connect(debug_overlay.set_enabled)
-		debug_overlay.set_enabled(App.dev.debug_draw_enabled)
+		App.dev.debug_draw_toggled.connect(Callable(debug_overlay, "set_enabled"))
+		debug_overlay.call("set_enabled", App.dev.debug_draw_enabled)
 
 
 ## Включён ли отладочный слой (для автотеста); false, если слой не создан.
@@ -362,13 +364,18 @@ func _setup_phantom_camera() -> void:
 	pcam = pcam_script.new()
 	pcam.name = "ArenaPCam"
 	pcam.top_level = true
-	add_child(pcam)
 	pcam.rotation_degrees = Vector3(-CAMERA_ANGLE_DEG, 0.0, 0.0)
 	pcam.set("priority", 10)
 	pcam.set("host_layers", 1)
 	# эмиттер шума смотрит на этот слой: крит и парирование «толкают» камеру
 	pcam.set("noise_emitter_layer", 1)
 	pcam.set("look_at_mode", pcam_script.LookAtMode.NONE)
+	# без вступительного твина: камера обязана стоять на кадре с первого тика,
+	# а не приезжать к нему за полсекунды. Ставится ДО входа в дерево: хост
+	# читает tween_skip уже в `_enter_tree`
+	pcam.set("tween_on_load", false)
+	pcam.set("tween_duration", 0.0)
+	add_child(pcam)
 	_pcam_bind_solo(null)
 	if ResourceLoader.exists(PCAM_EMITTER_SCRIPT) and ResourceLoader.exists(PCAM_NOISE_SCRIPT):
 		var noise_script: Variant = load(PCAM_NOISE_SCRIPT)

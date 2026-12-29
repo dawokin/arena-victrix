@@ -472,6 +472,11 @@ func _build_trail() -> void:
 	trail.max_points = 26
 	trail.min_sample_distance = 0.035
 	add_child(trail)
+	# Round 48 — плагин растит ленту как аддитивную альфу: на песке такие слои
+	# не пишут глубину (правило проекта, иначе лента мерцает о собственные точки)
+	var tmat := trail.material_override as StandardMaterial3D
+	if tmat != null:
+		tmat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	_bind_trail_points()
 
 

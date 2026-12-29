@@ -29,6 +29,19 @@ static func helper() -> Node:
 	return tree.root.get_node_or_null("InputHelper")
 
 
+## Чем играют сейчас: значение, которое Input Helper держит у себя.
+static func device() -> String:
+	var h = helper()
+	if h == null:
+		return "keyboard"
+	return str(h.get("device"))
+
+
+## Геймпад/джойстик сейчас в руках?
+static func is_pad() -> bool:
+	return device() != "keyboard"
+
+
 static func label(token: String) -> String:
 	var key := token.strip_edges()
 	if key.is_empty():
@@ -45,7 +58,7 @@ static func label(token: String) -> String:
 
 ## Кнопка геймпада для действия, если привязка есть; иначе пустая строка.
 static func pad_label(upper: String) -> String:
-	var h := helper()
+	var h = helper()
 	if h == null:
 		return ""
 	if not ACTION_OF.has(upper):
@@ -63,7 +76,7 @@ static func pad_label(upper: String) -> String:
 
 ## Клавиатурная подпись с поправкой на физическую раскладку.
 static func keyboard_label(token: String) -> String:
-	var h := helper()
+	var h = helper()
 	var code := OS.find_keycode_from_string(token)
 	if code != KEY_NONE and h != null:
 		var ev := InputEventKey.new()

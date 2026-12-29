@@ -2082,8 +2082,11 @@ func _run() -> void:
 		ply.clear_trail()
 		ply._set_state("idle")
 		var gold: Color = ply.trail_color()
-		_check(gold.is_equal_approx(WeaponTrail3D.COLOR_NORMAL),
-			"a plain swing trails the gold preset")
+		_check(gold.r > 0.85 and gold.g > 0.6 and gold.b > 0.2,
+			"a plain swing trails warm gold (%s)" % gold.to_html(false))
+		if not ply.weapon_profile.has("trail"):
+			_check(gold.is_equal_approx(WeaponTrail3D.COLOR_NORMAL),
+				"and it is the plugin's own gold preset, not a copy")
 		ply.trail_tint = Color("7dffa8")
 		var em: Color = ply.trail_color()
 		_check(em.g > 0.9 and em.r < 0.6, "the empowered counter trails emerald")

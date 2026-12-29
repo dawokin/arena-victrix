@@ -495,7 +495,7 @@ func tutorial_hide() -> void:
 ## HUD только перерисовывает плашки и бейдж.
 func _watch_input_device() -> void:
 	device = InputLabels.device()
-	var helper := InputLabels.helper()
+	var helper = InputLabels.helper()
 	if helper != null and helper.has_signal("device_changed") \
 			and not helper.device_changed.is_connected(_on_device_changed):
 		helper.device_changed.connect(_on_device_changed)
@@ -506,7 +506,7 @@ func _on_device_changed(next_device: String, _index: int) -> void:
 	device = next_device
 	if device_badge != null:
 		# ключи перевода берутся здесь, а не в статическом хелпере: аудит
-		# ищет именно `Loc.t("...")` в коде
+		# ищет именно прямой вызов Loc.t в коде
 		device_badge.text = Loc.t("hud.device.pad") if InputLabels.is_pad() \
 			else Loc.t("hud.device.keyboard")
 		device_badge.modulate = Color("b98cff") if InputLabels.is_pad() else Color("9a8f7d")
