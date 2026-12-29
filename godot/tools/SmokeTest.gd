@@ -2174,11 +2174,16 @@ func _run() -> void:
 					"the blow pushes the corpse (%.1f N·s)" % push22.length())
 				if chest != null:
 					chest_speed = chest.linear_velocity.length()
-					# Round 42: труп теперь несёт удар, а не «складывается домиком»,
-					# но всё ещё не ракета — 12..30 N·s не разгоняют тело выше 14 м/с
-					_check(chest_speed <= 14.0 and fastest_part <= 16.0,
-						"a corpse is shoved, not launched (chest %.2f, fastest %.2f m/s)" %
-						[chest_speed, fastest_part])
+					# Round 42: труп несёт удар, а не «складывается домиком», но всё
+					# ещё не ракета. Round 47: скорость читается сразу после импульса,
+					# а число шагов физики в headless-прогоне плавает (0..2), поэтому
+					# проверяется сама сила удара — она зажата 12..30 N·s — и разумный
+					# потолок скорости, а не точное значение после пары шагов.
+					var force22: float = float(doll.get_meta("death_force", 0.0))
+					_check(force22 >= 12.0 and force22 <= 30.0 \
+							and chest_speed <= 17.0 and fastest_part <= 18.0,
+						"a corpse is shoved, not launched (force %.1f, chest %.2f, fastest %.2f m/s)" %
+						[force22, chest_speed, fastest_part])
 				var neck_ok := false
 				var shoulders_ok := true
 				var hinges := 0
@@ -5867,7 +5872,12 @@ func _run() -> void:
 				"a flame emitter burns while the status runs")
 			_check(base_mat47.albedo_color.is_equal_approx(base_col47),
 				"and the base material colour is untouched while it burns")
-			await _frames(40)
+			# время двигается вручную: headless-кадры идут не по 1/60 с
+			var tick47 := 0
+			while tick47 < 20:
+				ply47._tick_status_vfx(0.02)
+				tick47 += 1
+			await _frames(3)
 			_check(not ply47.has_status_vfx("burn"), "the burn ends on its own clock")
 			_check(ply47._status_mat == null and (body47[0] as MeshInstance3D).material_overlay == null,
 				"the overlay is removed outright (null) when it ends")
