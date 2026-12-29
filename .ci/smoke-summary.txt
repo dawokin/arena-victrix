@@ -1,8 +1,4 @@
-  FAIL compiles: res://scripts/dev/DebugOverlay.gd
-  FAIL all 69 scripts compile
-  FAIL a debug build carries the F3 debug layer
-=== checks: 1061 failures: 3 ===
-FAILED: script failed to compile: res://scripts/dev/DebugOverlay.gd
-FAILED: all 69 scripts compile
-FAILED: a debug build carries the F3 debug layer
+  FAIL the sword hand rests at the right hip (0.77 up, -0.15 outboard, -0.14 ahead)
+=== checks: 1065 failures: 1 ===
+FAILED: the sword hand rests at the right hip (0.77 up, -0.15 outboard, -0.14 ahead)
 SMOKE TEST FAILED

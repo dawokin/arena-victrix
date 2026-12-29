@@ -16,8 +16,12 @@ Godot Engine v4.4.stable.official.4c311cbee - https://godotengine.org
   ok   tables   437 проверок, без замечаний
   ok   text     290 проверок, без замечаний
   ok   waves    749 проверок, без замечаний
-=== audit: 2370 checks, 0 errors, 0 warnings, 39 ms ===
+=== audit: 2370 checks, 0 errors, 0 warnings, 63 ms ===
 AUDIT PASSED
 [MUSIC] state=MENU track=Arena Victrix Prelude.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 [SFX] apply_volume: slider 80% -> -1.94 dB
 [MUSIC] play_state MENU: already playing Arena Victrix Prelude.ogg
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
