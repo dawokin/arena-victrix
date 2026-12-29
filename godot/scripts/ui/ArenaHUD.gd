@@ -10,6 +10,8 @@ const Waves = preload("res://scripts/data/Waves.gd")
 ## Round 34: слот панели способностей — отдельная сцена, а не код в HUD.
 const AbilitySlotScene = preload("res://scenes/ui/AbilitySlot.tscn")
 const Slot = preload("res://scripts/ui/AbilitySlot.gd")
+## Round 48 — плашки управления под текущее устройство (плагин Input Helper).
+const InputLabels = preload("res://scripts/ui/InputLabels.gd")
 
 var arena = null
 var root: Control
@@ -39,6 +41,11 @@ var banner_label: Label
 var hint_label: Label
 var flash: ColorRect
 var end_label: Label
+## Round 48 — Input Helper: чем играют сейчас, и перерисовка подсказок при
+## смене устройства (клавиатура ↔ геймпад).
+var device_badge: Label = null
+var device: String = "keyboard"
+var _tutorial_tokens: Array = []
 ## Round 42 — панель учебного полигона: шаг, подсказка и подсвеченные клавиши.
 var tutorial_box: PanelContainer
 var tutorial_kicker: Label
@@ -62,6 +69,7 @@ func _ready() -> void:
 	_build_banner()
 	_build_tutorial()
 	_setup_contract()
+	_watch_input_device()
 
 
 func _build_vignette() -> void:
@@ -229,6 +237,8 @@ func _build_right_panel() -> PanelContainer:
 
 	var head = Ui.hbox(8)
 	head.add_child(Ui.kicker(Loc.t("hud.controls")))
+	device_badge = Ui.label(Loc.t("hud.device.keyboard"), 10, Color("9a8f7d"))
+	head.add_child(device_badge)
 	head.add_child(Ui.stretch(true, false))
 	var pause_btn = Ui.button("II", 12)
 	pause_btn.custom_minimum_size = Vector2(34, 28)
@@ -471,17 +481,50 @@ func tutorial_show(index: int, total: int, title: String, hint: String,
 		tutorial_hint.text = hint
 	if tutorial_progress != null:
 		tutorial_progress.text = str(progress)
+	_tutorial_tokens = keys.duplicate()
 	if tutorial_keys != null:
-		for child in tutorial_keys.get_children():
-			tutorial_keys.remove_child(child)
-			child.queue_free()
-		for k in keys:
-			tutorial_keys.add_child(_key_chip(str(k)))
+		_refresh_tutorial_keys()
 
 
 func tutorial_hide() -> void:
 	if tutorial_box != null:
 		tutorial_box.visible = false
+
+
+## Round 48 — подписки на смену устройства: Input Helper сообщает её сам,
+## HUD только перерисовывает плашки и бейдж.
+func _watch_input_device() -> void:
+	device = InputLabels.device()
+	var helper := InputLabels.helper()
+	if helper != null and helper.has_signal("device_changed") \
+			and not helper.device_changed.is_connected(_on_device_changed):
+		helper.device_changed.connect(_on_device_changed)
+	_on_device_changed(device, 0)
+
+
+func _on_device_changed(next_device: String, _index: int) -> void:
+	device = next_device
+	if device_badge != null:
+		# ключи перевода берутся здесь, а не в статическом хелпере: аудит
+		# ищет именно `Loc.t("...")` в коде
+		device_badge.text = Loc.t("hud.device.pad") if InputLabels.is_pad() \
+			else Loc.t("hud.device.keyboard")
+		device_badge.modulate = Color("b98cff") if InputLabels.is_pad() else Color("9a8f7d")
+	_refresh_tutorial_keys()
+	for s in slot_labels:
+		var slot = s.get("cl", null)
+		if slot != null and slot.has_method("refresh_prompt"):
+			slot.refresh_prompt()
+
+
+func _refresh_tutorial_keys() -> void:
+	if tutorial_keys == null:
+		return
+	for child in tutorial_keys.get_children():
+		tutorial_keys.remove_child(child)
+		child.queue_free()
+	for k in _tutorial_tokens:
+		tutorial_keys.add_child(_key_chip(str(k)))
 
 
 ## Клавиша-плашка: тёмная подложка, золотая кромка, жирный золотой символ.
@@ -495,7 +538,7 @@ func _key_chip(key: String) -> Control:
 	st.content_margin_bottom = 3
 	p.add_theme_stylebox_override("panel", st)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var l = Ui.label(key, 13, Ui.GOLD)
+	var l = Ui.label(InputLabels.label(key), 13, Ui.GOLD)
 	if Ui.font_bold() != null:
 		l.add_theme_font_override("font", Ui.font_bold())
 	p.add_child(l)

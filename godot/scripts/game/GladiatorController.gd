@@ -212,8 +212,10 @@ func _ensure_camera() -> void:
 	cam.fov = 42.0
 	cam.near = 0.3
 	cam.far = 240.0
-	# активна ровно одна камера в мире: у локального игрока
-	cam.current = is_multiplayer_authority()
+	# Round 48 — кадр в коопе держит сценовая `Camera3D` арены: её рамку
+	# Phantom Camera считает сразу для обоих игроков (`FollowMode.GROUP`).
+	# Личная камера остаётся запасной точкой монтирования и не забирает кадр.
+	cam.current = false
 	add_child(cam)
 
 
@@ -833,8 +835,14 @@ func _hit_enemy(e, base_dmg: float, knock: float, stun_time: float,
 		dmg *= backstab_mult
 		run.backstabs += 1
 		arena.fx_tag(e.position + Vector3(0, 2.5, 0), Loc.t("combat.backstab"), Color("f472b6"))
+		# Round 48 — цвет шлейфа читает удар: розовый клинок в спину
+		flash_trail(Color("f472b6"), 0.22)
+		arena.camera_kick(0.55)
 	elif crit:
 		arena.fx_tag(e.position + Vector3(0, 2.5, 0), Loc.t("combat.crit"), Color("fbbf24"))
+		# Round 48 — крит красит ленту в оранжевый пресет WeaponTrail3D
+		flash_trail(WeaponTrail3D.COLOR_CRIT, 0.24)
+		arena.camera_kick(0.7)
 	var opts: Dictionary = {"knock": knock, "stun": stun_time, "crit": crit, "backstab": back}
 	for k in extra:
 		opts[k] = extra[k]
@@ -2389,6 +2397,10 @@ func _check_parry(attacker, opts: Dictionary = {}) -> bool:
 		return false
 	run.parries += 1
 	_tutorial_emit("parry", {"target": attacker})
+	# Round 48 — парирование подсвечивает клинок зелёным пресетом ленты
+	flash_trail(WeaponTrail3D.COLOR_PARRY, 0.30)
+	if arena != null:
+		arena.camera_kick(1.0)
 	if attacker != null and attacker.has_method("take_damage"):
 		var counter = float(run.weapon()["damage"]) * run.dmg_mult * 0.8
 		attacker.take_damage(counter, position, self, {"ignore_block": true, "stun": 1.2})

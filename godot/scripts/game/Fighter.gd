@@ -193,16 +193,19 @@ var _death_dir: Vector3 = Vector3.ZERO
 var shield_glint: MeshInstance3D = null
 var glint_mat: StandardMaterial3D = null
 var _glint_t: float = 0.0
-var trail_mi: MeshInstance3D = null
-var _trail: Array = []
-const TRAIL_POINTS := 10
+## Round 48 — шлейф клинка стал узлом `WeaponTrail3D` (`scripts/vfx/`):
+## геометрию, выборку точек и затухание считает он, боец решает только когда
+## лента горит и каким цветом.
+var trail: WeaponTrail3D = null
+var _trail_flash: Color = Color(0, 0, 0, 0)
+var _trail_flash_t: float = 0.0
 ## Colour the ribbon is painted with: warm gold-white for a plain swing, emerald
 ## for the empowered counter, crimson in berserk. Transparent = faction default.
 var trail_tint: Color = Color(0, 0, 0, 0)
-## How long the blade keeps leaving a smear, and how long a smear lives.
+## How long the blade keeps leaving a smear, and how long a crit/parry colour
+## sticks to the next swings.
 const TRAIL_SWING := 0.16
-const TRAIL_LIFE := 0.16
-const TRAIL_ALPHA := 0.34
+const TRAIL_FLASH_HOLD := 0.28
 
 
 func setup(cfg: Dictionary) -> void:
@@ -455,108 +458,134 @@ func _update_shield_glint(delta: float) -> void:
 		glint_mat.albedo_color = Color(1.0, 0.80 + 0.12 * pulse, 0.28 + 0.22 * pulse, pulse)
 
 
-## A thin smear that follows the blade through the swing: it appears as the arm
-## comes down, lives for a fraction of a second and fades point by point.
-func _update_trail(delta: float) -> void:
-	if trail_mi == null:
-		_build_trail()
-	if trail_mi == null or weapon_node == null:
+## Шлейф клинка. Саму ленту ведёт `WeaponTrail3D` (`res://scripts/vfx/`): он
+## сэмплирует маркеры оружия `TrailBase`/`TrailTip`, старит точки и строит
+## треугольную полосу. Боец отвечает только за две вещи: КОГДА лента горит
+## (строго окно удара) и КАКИМ цветом (золото / оранжевый крит / зелёный
+## парируемый удар). Стан, смерть и парирование гасят её сразу.
+func _build_trail() -> void:
+	if trail != null and is_instance_valid(trail):
 		return
-	# only the blow itself leaves a smear: during the wind-up the blade is held
-	# still, and a trail there read as a solid pink wedge hanging off the sword
-	var swinging := (state == "strike" and state_t < TRAIL_SWING)
+	trail = WeaponTrail3D.new()
+	trail.name = "WeaponTrail"
+	trail.lifetime = 0.20
+	trail.max_points = 26
+	trail.min_sample_distance = 0.035
+	add_child(trail)
+	_bind_trail_points()
+
+
+## Точки привязки живут в меше оружия и пересобираются вместе с ним (смена
+## оружия), поэтому ссылки берутся заново по именам маркеров.
+func _bind_trail_points() -> void:
+	if trail == null or weapon_node == null:
+		return
+	var base := weapon_node.find_child("TrailBase", true, false) as Node3D
+	var tip := weapon_node.find_child("TrailTip", true, false) as Node3D
+	if base != null and tip != null:
+		trail.base_point = base
+		trail.tip_point = tip
+
+
+func _update_trail(delta: float) -> void:
+	if trail == null or not is_instance_valid(trail):
+		_build_trail()
+	if trail == null:
+		return
+	if trail.base_point == null or not is_instance_valid(trail.base_point):
+		_bind_trail_points()
+	_trail_flash_t = maxf(0.0, _trail_flash_t - delta)
+	if not is_alive() or stun_t > 0.0:
+		# удар прерван: лента обрывается сразу, а не доигрывает за мёртвым
+		trail.emitting = false
+		trail.clear_trail()
+		return
+	_apply_trail_preset()
+	trail.emitting = _trail_window()
+
+
+## Окно удара: сам взмах (не замах и не откат). У спецудара — его собственная
+## раскадровка, поэтому лента идёт ровно там, где идёт лезвие.
+func _trail_window() -> bool:
+	if state == "strike" and state_t < TRAIL_SWING:
+		return true
 	if state == "special" and special_kind != "net":
-		# Round 35: лента идёт ровно там, где идёт лезвие — от начала удара
-		# спецудара до его конца, а не «пока стоит сцена special».
 		var tl: Dictionary = ArsenalData.special_timeline(special_kind)
 		var from_t: float = float(tl["charge"])
 		var to_t: float = from_t + float(tl["strike"])
-		swinging = state_t >= from_t and state_t <= to_t
-	var i = 0
-	while i < _trail.size():
-		var pt: Array = _trail[i]
-		pt[2] = float(pt[2]) + delta
-		# keep at least four samples while the blade is moving: on a slow frame
-		# a single 0.16 s window would otherwise leave a one-pixel sliver
-		if float(pt[2]) > TRAIL_LIFE and (not swinging or _trail.size() > 4):
-			_trail.remove_at(i)
-		else:
-			i += 1
-	if swinging:
-		var xf: Transform3D = weapon_node.global_transform
-		# Round 37: лента идёт по ФАКТИЧЕСКОЙ длине оружия — у копья след
-		# длиннее меча, и после смены оружия он не остаётся мечевым
-		var blade: float = clampf(weapon_len, 0.5, 2.6)
-		_trail.append([xf * Vector3(0.0, blade * 0.25, 0.0), xf * Vector3(0.0, blade, 0.0), 0.0])
-		while _trail.size() > TRAIL_POINTS:
-			_trail.remove_at(0)
-	_rebuild_trail()
-	trail_mi.visible = _trail.size() >= 2
+		return state_t >= from_t and state_t <= to_t
+	return false
 
 
-## The ribbon's colour: the gladiator's own tint wins, otherwise the faction
-## palette (warm gold for the player, ember for enemies, steel-blue for allies).
+## Пресет ленты на этот кадр. Порядок старшинства: свежая вспышка (крит или
+## парирование), затем парируемый удар противника, затем цвет школы.
+func _apply_trail_preset() -> void:
+	if trail == null:
+		return
+	if _trail_flash_t > 0.0 and _trail_flash.a > 0.01:
+		trail.trail_color = _trail_flash
+	elif state == "strike" and _is_parryable():
+		trail.set_preset_parry()
+	elif trail_tint.a > 0.01:
+		trail.trail_color = trail_tint
+	else:
+		trail.trail_color = trail_color()
+
+
+## Короткая вспышка цвета: крит — оранжевый, парирование — зелёный. Держится
+## `hold` секунд, чтобы попасть в сам взмах, а не только в кадр удара.
+func flash_trail(color: Color, hold: float = TRAIL_FLASH_HOLD) -> void:
+	_trail_flash = color
+	_trail_flash_t = maxf(0.0, hold)
+	if trail == null:
+		_build_trail()
+	if trail != null:
+		trail.trail_color = color
+
+
+## Гасит ленту немедленно (стан, смерть, парирование, смена оружия).
+func clear_trail() -> void:
+	if trail != null and is_instance_valid(trail):
+		trail.emitting = false
+		trail.clear_trail()
+	_trail_flash_t = 0.0
+
+
+func trail_emitting() -> bool:
+	return trail != null and is_instance_valid(trail) and trail.emitting
+
+
+func trail_point_count() -> int:
+	if trail == null or not is_instance_valid(trail):
+		return 0
+	return trail._samples.size()
+
+
+## Ручной тик ленты: в игре её крутит собственный `_process` узла, а тесты и
+## скриншот-инструмент двигают кадр сами.
+func trail_step(delta: float) -> void:
+	if trail != null and is_instance_valid(trail):
+		trail._process(delta)
+
+
+## The ribbon's colour: the gladiator's own tint wins, otherwise the weapon
+## school (falcata crimson, trident ice, labrys ember-gold), then the faction
+## palette — gold preset for the player, ember for enemies, steel for allies.
 func trail_color() -> Color:
 	if trail_tint.a > 0.01:
 		return trail_tint
 	if state == "special":
 		# round 32: the whirl paints a gold ring around the waist
-		return Color("ffd27a")
+		return WeaponTrail3D.COLOR_NORMAL
 	if is_player:
-		# Round 35: у каждого ствола свой след — фальката багровая, трезубец
-		# ледяной, лабрис багряно-золотой.
 		if weapon_profile.has("trail"):
 			var trd: Variant = weapon_profile["trail"]
 			if typeof(trd) == TYPE_DICTIONARY and (trd as Dictionary).has("color"):
 				return Color(str((trd as Dictionary)["color"]))
-		return Color("fff3c4")
+		return WeaponTrail3D.COLOR_NORMAL
 	if is_ally:
 		return Color("9fd8ff")
 	return Color("ffb08a")
-
-
-func _build_trail() -> void:
-	trail_mi = MeshInstance3D.new()
-	trail_mi.name = "SwordTrail"
-	trail_mi.top_level = true
-	trail_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	trail_mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	trail_mi.mesh = ImmediateMesh.new()
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.vertex_color_use_as_albedo = true
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.albedo_color = Color(1, 1, 1, 1)
-	# Round 37: след клинка — плоская альфа-лента, глубину не пишет: тест
-	# глубины оставляет за ней правильное перекрытие, но она не мерцает сама
-	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	trail_mi.material_override = mat
-	trail_mi.visible = false
-	add_child(trail_mi)
-
-
-func _rebuild_trail() -> void:
-	if trail_mi == null:
-		return
-	var im: ImmediateMesh = trail_mi.mesh
-	im.clear_surfaces()
-	if _trail.size() < 2:
-		return
-	var base_col: Color = trail_color()
-	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	var i = 0
-	while i < _trail.size():
-		var pt: Array = _trail[i]
-		var fade: float = clampf(1.0 - float(pt[2]) / TRAIL_LIFE, 0.0, 1.0)
-		# a soft haze, not a painted triangle: transparent at the hilt, faint at
-		# the blade, and gone within a tenth of a second
-		im.surface_set_color(Color(base_col.r, base_col.g, base_col.b, 0.0))
-		im.surface_add_vertex(pt[0])
-		im.surface_set_color(Color(base_col.r, base_col.g, base_col.b, TRAIL_ALPHA * fade))
-		im.surface_add_vertex(pt[1])
-		i += 1
-	im.surface_end()
 
 
 func notify_hit_reaction(blocked: bool, strength: float = 1.0) -> void:
@@ -801,6 +830,8 @@ func stun(seconds: float) -> void:
 		return
 	stun_t = maxf(stun_t, seconds)
 	set_status_vfx("stun", seconds)
+	# Round 48 — прерванный удар не дорисовывает ленту
+	clear_trail()
 	blocking = false
 	_set_state("stagger")
 	state_t = 0.0
@@ -873,6 +904,8 @@ func die(hit_dir: Vector3 = Vector3.ZERO, hit_force: float = 0.0) -> void:
 	if not alive:
 		return
 	alive = false
+	# Round 48 — мёртвый клинок не оставляет следа
+	clear_trail()
 	# Round 42 — СНАЧАЛА бой выключается целиком (одна точка правды), и только
 	# потом тело уходит в физику: иначе отложенный удар телеграфа успевал
 	# долететь до игрока уже после смерти.
@@ -1068,6 +1101,9 @@ func equip_weapon(cfg: Dictionary) -> void:
 	_clear_socket(weapon_node, "")
 	WeaponMesh.build_weapon(weapon_kind, weapon_len, weapon_node, weapon_mat, trim_color)
 	_register_pack_flash(weapon_node)
+	# Round 48 — новый меш принёс новые маркеры шлейфа: лента берёт их заново
+	clear_trail()
+	_bind_trail_points()
 	# ---- 3. левая рука
 	if shield_node != null:
 		# блик по кромке щита — отдельный узел, он переживает пересборку доски
@@ -1091,9 +1127,7 @@ func equip_weapon(cfg: Dictionary) -> void:
 	animator = null
 	# старый след не имеет права дожить до нового оружия: он принадлежал
 	# прежней ленте и прежнему цвету
-	_trail.clear()
-	if trail_mi != null:
-		trail_mi.visible = false
+	clear_trail()
 	attack_index = 1
 	_set_state("idle")
 	state_t = 0.0
@@ -1182,6 +1216,7 @@ func _build_body(cfg: Dictionary) -> void:
 		mesh_kind = "rudis"
 	WeaponMesh.build_weapon(mesh_kind, weapon_len, weapon_node, weapon_mat, trim)
 	_register_pack_flash(weapon_node)
+	_bind_trail_points()
 
 	# ---- shield in the left hand (round 35: только если левая рука свободна)
 	var has_shield: bool = (shield_capable or is_player) and left_mode == "shield" and not two_hand

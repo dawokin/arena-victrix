@@ -17,6 +17,8 @@ extends Control
 ## не ломается от правки разметки, и его можно создать из теста с нуля.
 
 const Ui = preload("res://scripts/ui/Ui.gd")
+## Round 48 — подписи клавиш под текущее устройство (Input Helper).
+const InputLabels = preload("res://scripts/ui/InputLabels.gd")
 
 ## Фиксированный размер слота: 68 px — влезает и диск, и бейдж, и «10.5».
 const SLOT_SIZE := 68.0
@@ -222,13 +224,21 @@ func setup(key: String, label_text: String, icon: Texture2D, accent_color: Color
 	accent = accent_color
 	icon_tint = tint
 	_bind_layers()
-	if _badge_label != null:
-		_badge_label.text = key
+	refresh_prompt()
 	if _icon != null:
 		_icon.texture = icon
 		_icon.modulate = icon_tint
 	tooltip_text = tip if tip != "" else "%s — %s" % [key, label_text]
 	_apply_styles()
+
+
+## Round 48 — переписать плашку под текущее устройство ввода. На клавиатуре
+## текст остаётся прежним, с геймпадом — кнопкой его действия (если привязка
+## есть в `InputMap`).
+func refresh_prompt() -> void:
+	if _badge_label == null or key_text == "":
+		return
+	_badge_label.text = InputLabels.label(key_text)
 
 
 ## Основной вызов из HUD: остаток отката и его полная длительность.

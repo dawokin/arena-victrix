@@ -187,6 +187,9 @@ func _run() -> void:
 		var step := 0
 		while step < 8:
 			ply._update_trail(0.006)
+			# WeaponTrail3D сэмплирует сам в `_process`: в headless кадры редкие,
+			# поэтому ленту двигаем вручную — иначе веер соберётся из одной точки
+			ply.trail_step(0.006)
 			if ply.weapon_node != null:
 				ply.weapon_node.rotate_y(deg_to_rad(-10.0))
 			step += 1
@@ -194,13 +197,13 @@ func _run() -> void:
 		print("telegraph shot: parry arc verts=", mine.vertex_count,
 			" progress=", mine.progress,
 			" wedge verts=", thrust.vertex_count, " kind=", thrust.kind,
-			" trail points=", ply._trail.size())
+			" trail points=", ply.trail_point_count())
 		await _shot("08-telegraph")
 		mine.hide_zone()
 		thrust.queue_free()
 		if ply.weapon_node != null:
 			ply.weapon_node.basis = arm_basis
-		ply._trail.clear()
+		ply.clear_trail()
 		ply._set_state("idle")
 		ply.trail_tint = Color(0, 0, 0, 0)
 

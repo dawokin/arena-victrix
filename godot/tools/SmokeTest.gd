@@ -1644,8 +1644,8 @@ func _run() -> void:
 
 		# --- player stands out, health bars are honest
 		_check(ta.player.get_node_or_null("PlayerRing") != null, "player has a gold ground ring")
-		_check(ta.player.get_node_or_null("SwordTrail") != null,
-			"the blade carries a world-space smear")
+		_check(ta.player.get_node_or_null("WeaponTrail") != null,
+			"the blade carries a WeaponTrail3D smear")
 		if ta.fx != null and ta.fx.has_method("blood_decal"):
 			var before: int = ta.fx.decals.size()
 			ta.fx_blood(ta.player.position + Vector3(0.6, 0.0, 0.4), Vector3.RIGHT)
@@ -2061,12 +2061,29 @@ func _run() -> void:
 		ply._set_state("strike")
 		ply.state_t = 0.01
 		ply._update_trail(0.016)
+		ply.trail_step(0.016)
+		ply.trail_step(0.016)
+		_check(ply.trail_emitting(),
+			"the blade ribbon burns strictly in the strike window")
+		_check(ply.trail != null and ply.trail.base_point != null and ply.trail.tip_point != null,
+			"the ribbon rides the weapon's TrailBase/TrailTip markers")
+		_check(ply.trail_point_count() >= 1,
+			"WeaponTrail3D samples the sweep (%d points)" % ply.trail_point_count())
+		ply._set_state("idle")
 		ply._update_trail(0.016)
-		_check(ply.trail_mi != null and ply.trail_mi.visible,
-			"the blade leaves a ribbon during the strike phase")
+		_check(not ply.trail_emitting(), "and it goes out the moment the swing ends")
+		# крит красит ленту оранжевым пресетом плагина
+		ply.flash_trail(WeaponTrail3D.COLOR_CRIT, 0.3)
+		ply._set_state("strike")
+		ply.state_t = 0.0
+		ply._update_trail(0.016)
+		_check(ply.trail != null and ply.trail.trail_color.is_equal_approx(WeaponTrail3D.COLOR_CRIT),
+			"a crit paints the ribbon the orange preset")
+		ply.clear_trail()
+		ply._set_state("idle")
 		var gold: Color = ply.trail_color()
-		_check(gold.r > 0.9 and gold.g > 0.85 and gold.b > 0.6,
-			"a plain swing trails warm gold-white")
+		_check(gold.is_equal_approx(WeaponTrail3D.COLOR_NORMAL),
+			"a plain swing trails the gold preset")
 		ply.trail_tint = Color("7dffa8")
 		var em: Color = ply.trail_color()
 		_check(em.g > 0.9 and em.r < 0.6, "the empowered counter trails emerald")
@@ -2074,7 +2091,6 @@ func _run() -> void:
 		var crimson: Color = ply.trail_color()
 		_check(crimson.r > 0.7 and crimson.g < 0.4, "berserk paints the ribbon crimson")
 		ply.trail_tint = Color(0, 0, 0, 0)
-		ply._set_state("idle")
 
 		# --- every spawn path lands at full health, clear of hazards
 		var before_count: int = c21.fighters.size()
@@ -6095,6 +6111,134 @@ func _run() -> void:
 			ply47.set_blocking(false)
 		DifficultyData.save(saved_diff_before)
 	print("round 47: status vfx expire, parry window flashes, parry+backstab teaches, throws come home")
+
+	# --- round 48: плагины — Phantom Camera, WeaponTrail3D, Debug Draw, Input Helper
+	print("phase: round 48 — phantom camera, weapon trail, debug draw, input helper")
+	App.start_run("colosseum", false)
+	await _wait(0.8)
+	var arena48 = _screen()
+	_check(arena48 != null and arena48.player != null, "arena for the round 48 phase")
+	if arena48 == null or arena48.player == null:
+		_check(false, "round 48 phase has no arena")
+	else:
+		if arena48.director != null:
+			arena48.director.state = "off"
+		await _frames(2)
+		for stray48 in arena48.fighters.duplicate():
+			if stray48 != null and is_instance_valid(stray48) and stray48 != arena48.player:
+				stray48.queue_free()
+		await _frames(3)
+		var ply48 = arena48.player
+		var PCam = load("res://addons/phantom_camera/scripts/phantom_camera/phantom_camera_3d.gd")
+		# ---------- 1) Phantom Camera: соло-кадр на плагине ----------
+		_check(arena48.phantom_camera_active() and arena48.pcam != null,
+			"the arena camera runs on Phantom Camera (%s)" % str(arena48.pcam))
+		_check(arena48.camera.get_node_or_null("PhantomCameraHost") != null,
+			"and the Camera3D carries a PhantomCameraHost child")
+		await _frames(2)
+		_check(int(arena48.pcam.get("follow_mode")) == int(PCam.FollowMode.SIMPLE),
+			"solo follows the gladiator in FollowMode.SIMPLE")
+		_check(arena48.pcam.get("follow_target") == ply48,
+			"the follow target is the player node itself")
+		var off48: Vector3 = arena48.pcam.get("follow_offset")
+		var live48: Vector3 = arena48.camera.position - ply48.global_position
+		_check(off48.distance_to(live48) < 0.6,
+			"the framing offset Arena solved lands on the PCam (%.2f m apart)" % off48.distance_to(live48))
+		_check(arena48.camera.global_position.distance_to(ply48.global_position + off48) < 0.6,
+			"and the host seats the camera on target + offset")
+		# ---------- 2) кооп: FollowMode.GROUP с подгонкой дистанции ----------
+		arena48._pcam_bind_group([ply48, ply48])
+		_check(int(arena48.pcam.get("follow_mode")) == int(PCam.FollowMode.GROUP),
+			"two players switch the rig to FollowMode.GROUP")
+		_check(bool(arena48.pcam.get("auto_follow_distance")),
+			"the group frame auto-fits the distance between the players")
+		_check(is_equal_approx(float(arena48.pcam.get("auto_follow_distance_min")), 12.0) \
+				and is_equal_approx(float(arena48.pcam.get("auto_follow_distance_max")), 26.0) \
+				and is_equal_approx(float(arena48.pcam.get("auto_follow_distance_divisor")), 12.0),
+			"the 12–26 m band with divisor 12 comes straight from the guide")
+		arena48._pcam_bind_solo(ply48)
+		_check(int(arena48.pcam.get("follow_mode")) == int(PCam.FollowMode.SIMPLE) \
+				and arena48.pcam.get("follow_target") == ply48,
+			"one living player drops the rig back to SIMPLE")
+		# ---------- 3) WeaponTrail3D: зелёный пресет и обрыв на стане ----------
+		arena48.spawn_enemy("pit_fighter", false, "", "enemy")
+		await _frames(2)
+		var foes48: Array = arena48.hostiles_of(ply48)
+		var foe48 = foes48[0] if foes48.size() > 0 else null
+		_check(foe48 != null and foe48.get_node_or_null("WeaponTrail") != null,
+			"every fighter carries a WeaponTrail3D node")
+		if foe48 != null:
+			foe48.trail_tint = Color(0, 0, 0, 0)
+			foe48.parryable = true
+			foe48.stun_t = 0.0
+			foe48._set_state("strike")
+			foe48.state_t = 0.0
+			foe48._update_trail(0.016)
+			_check(foe48.trail != null
+					and foe48.trail.trail_color.is_equal_approx(WeaponTrail3D.COLOR_PARRY),
+				"a parryable enemy swing trails the green preset")
+			foe48.trail_step(0.016)
+			foe48.trail_step(0.016)
+			_check(foe48.trail_emitting() and foe48.trail_point_count() >= 1,
+				"and the plugin samples the blade (%d points)" % foe48.trail_point_count())
+			foe48.stun(0.4)
+			_check(not foe48.trail_emitting() and foe48.trail_point_count() == 0,
+				"a stun cuts the ribbon and clears every sample")
+			foe48._set_state("idle")
+		# ---------- 4) Debug Draw 3D: GDExtension и F3 ----------
+		_check(ClassDB.class_exists("DebugDraw3D"),
+			"the debug_draw_3d GDExtension registers its class")
+		_check(arena48.debug_overlay != null, "a debug build carries the F3 debug layer")
+		_check(not arena48.debug_draw_on(), "and it starts switched off")
+		if arena48.debug_overlay != null and App.dev != null:
+			var f3_on := InputEventKey.new()
+			f3_on.keycode = KEY_F3
+			f3_on.pressed = true
+			App.dev._input(f3_on)
+			_check(arena48.debug_draw_on(), "F3 switches the debug layer on")
+			var frames_before48: int = int(arena48.debug_overlay.get("frames"))
+			await _frames(3)
+			_check(int(arena48.debug_overlay.get("frames")) > frames_before48,
+				"the layer keeps running its draw pass")
+			var drawn48: int = int(arena48.debug_overlay.get("drawn"))
+			_check(drawn48 >= 1, "hazards, tokens and hitboxes reach DebugDraw3D (%d shapes)" % drawn48)
+			App.dev._input(f3_on)
+			_check(not arena48.debug_draw_on(), "F3 again clears the layer")
+		# ---------- 5) Input Helper: подписи под устройство ----------
+		var InputLabels = load("res://scripts/ui/InputLabels.gd")
+		var helper48 = get_node_or_null("/root/InputHelper")
+		_check(helper48 != null, "the InputHelper autoload is up")
+		_check(str(InputLabels.label("LMB")) == "LMB",
+			"mouse badges keep the short in-game name")
+		_check(str(InputLabels.label("W")).to_upper() == "W",
+			"letter badges are written through the physical layout lookup")
+		var hud48 = arena48.hud
+		_check(hud48 != null and hud48.device_badge != null,
+			"the controls panel shows the active device")
+		if hud48 != null and hud48.device_badge != null and helper48 != null:
+			_check(str(hud48.device_badge.text) == Loc.t("hud.device.keyboard"),
+				"keyboard badge while the keyboard is in use")
+			var device_before48: String = str(InputHelper.device)
+			InputHelper.device = InputHelper.DEVICE_XBOX_CONTROLLER
+			InputHelper.device_changed.emit(InputHelper.DEVICE_XBOX_CONTROLLER, 0)
+			_check(str(hud48.device_badge.text) == Loc.t("hud.device.pad"),
+				"a pad flips the badge to GAMEPAD through device_changed")
+			_check(str(InputLabels.label("LMB")) == "LMB",
+				"with no pad binding the prompt stays honest instead of lying")
+			InputHelper.device = device_before48
+			InputHelper.device_changed.emit(device_before48, 0)
+			_check(str(hud48.device_badge.text) == Loc.t("hud.device.keyboard"),
+				"and the keyboard takes the badge back")
+		var slot_badge48_ok := true
+		for entry48 in arena48.hud.slot_labels:
+			var slot48 = entry48.get("cl", null)
+			if slot48 != null and str(slot48.key_text) != "" \
+					and (slot48.get_node_or_null("Badge/Key") as Label) != null:
+				slot48.refresh_prompt()
+				if str((slot48.get_node_or_null("Badge/Key") as Label).text) != str(slot48.key_text):
+					slot_badge48_ok = false
+		_check(slot_badge48_ok, "ability badges refresh under the device without changing names")
+	print("round 48: phantom camera, weapon trails, F3 debug layer and device-aware prompts are live")
 
 	# --- report
 	print("=== checks: ", checks, " failures: ", failures.size(), " ===")

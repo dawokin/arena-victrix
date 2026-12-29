@@ -35,6 +35,18 @@ var ink = null
 var hud = null
 var director = null
 var camera: Camera3D = null
+## Round 48 — отладочный слой (F3, Debug Draw 3D). Живёт только в debug-сборке
+## и только если GDExtension зарегистрирован.
+var debug_overlay: Node = null
+## Round 48 — камера на Phantom Camera (`v0.9.3.1`): `PhantomCameraHost` висит на
+## самой `Camera3D`, `ArenaPCam` отдаёт хосту трансформ, а кадр по-прежнему
+## решает `_update_camera` — плагин получает готовое смещение `follow_offset`.
+## Кооп переключает PCam на `FollowMode.GROUP` с подгонкой дистанции 12–26 м.
+var pcam: Node3D = null
+var pcam_host: Node = null
+var camera_noise: Node3D = null
+var _pcam_mode: String = "solo"
+var _pcam_targets: Array = []
 ## Round 38 — кооп. Контейнеры и спавнеры существуют ТОЛЬКО в кооперативе, чтобы
 ## одиночная арена осталась ровно той же, что была.
 var players_root: Node3D = null
@@ -55,6 +67,14 @@ var radius_limit: float = 18.5
 const CAMERA_ANGLE_DEG := 54.0
 const CAMERA_HEIGHT := 16.5
 const CAMERA_FOV := 42.0
+## Phantom Camera: пути скриптов плагина и рамки кооп-зума из INTEGRATION_GUIDE §2.1
+const PCAM_SCRIPT := "res://addons/phantom_camera/scripts/phantom_camera/phantom_camera_3d.gd"
+const PCAM_HOST_SCRIPT := "res://addons/phantom_camera/scripts/phantom_camera_host/phantom_camera_host.gd"
+const PCAM_EMITTER_SCRIPT := "res://addons/phantom_camera/scripts/phantom_camera/phantom_camera_noise_emitter_3d.gd"
+const PCAM_NOISE_SCRIPT := "res://addons/phantom_camera/scripts/resources/phantom_camera_noise_3d.gd"
+const COOP_ZOOM_MIN := 12.0
+const COOP_ZOOM_MAX := 26.0
+const COOP_ZOOM_DIVISOR := 12.0
 const CAMERA_TAN := 1.3763878139587426   # tan(54°)
 ## Horizontal pull-back derived from the angle so the tilt never drifts:
 ## distance = height / tan(angle)  →  24 / tan(54°) ≈ 17.44 m.
@@ -286,11 +306,185 @@ func _build_world() -> void:
 	# fixed orientation: -75° pitch, no yaw. Never touched again, so the view
 	# can not swing or roll while the fight moves around
 	camera.rotation_degrees = Vector3(-CAMERA_ANGLE_DEG, 0.0, 0.0)
-	# в коопе у каждого своя камера-ребёнок; сценовая остаётся запасной и
-	# выключается, иначе два Camera3D дерутся за кадр
-	camera.current = not NetworkManager.coop_active()
+	# Round 48 — сценовая камера ведёт кадр и в соло, и в коопе (в коопе её
+	# рамку держит Phantom Camera в `FollowMode.GROUP`); камера-ребёнок игрока
+	# из `GladiatorController` больше не борется за кадр
+	camera.current = true
 	_cam_base = CAMERA_OFFSET
 	_apply_dof(camera)
+	_setup_debug_overlay()
+	_setup_phantom_camera()
+
+
+## Round 48 — отладочный слой по F3. Скрипт грузится **динамически** и только
+## если GDExtension `debug_draw_3d` зарегистрирован: на платформе без библиотеки
+## арена просто живёт без слоя, а не падает на неизвестном классе.
+func _setup_debug_overlay() -> void:
+	if not OS.is_debug_build():
+		return
+	# без GDExtension скрипт слоя даже не грузим: он называет `DebugDraw3D`
+	if not ClassDB.class_exists("DebugDraw3D"):
+		return
+	var script: Variant = load("res://scripts/dev/DebugOverlay.gd")
+	if script == null or not script.available():
+		return
+	debug_overlay = script.new()
+	add_child(debug_overlay)
+	debug_overlay.bind(self)
+	if App.dev != null and App.dev.has_signal("debug_draw_toggled"):
+		App.dev.debug_draw_toggled.connect(debug_overlay.set_enabled)
+		debug_overlay.set_enabled(App.dev.debug_draw_enabled)
+
+
+## Включён ли отладочный слой (для автотеста); false, если слой не создан.
+func debug_draw_on() -> bool:
+	return debug_overlay != null and bool(debug_overlay.get("enabled"))
+
+
+## ------------------------------------------------------- Phantom Camera
+## Хост-узел ставится на собственную `Camera3D` арены, PCam — рядом с ареной
+## (`top_level`, чтобы её базис не зависел от трансформа сцены). Если плагина
+## нет (вырезан экспортом, другая платформа) — арена продолжает жить на прямых
+## записях в `camera.position`, как раньше: интеграция не становится условием
+## запуска.
+func _setup_phantom_camera() -> void:
+	if camera == null:
+		return
+	if not ResourceLoader.exists(PCAM_HOST_SCRIPT) or not ResourceLoader.exists(PCAM_SCRIPT):
+		return
+	var host_script: Variant = load(PCAM_HOST_SCRIPT)
+	var pcam_script: Variant = load(PCAM_SCRIPT)
+	if host_script == null or pcam_script == null:
+		return
+	pcam_host = host_script.new()
+	pcam_host.name = "PhantomCameraHost"
+	camera.add_child(pcam_host)
+	pcam = pcam_script.new()
+	pcam.name = "ArenaPCam"
+	pcam.top_level = true
+	add_child(pcam)
+	pcam.rotation_degrees = Vector3(-CAMERA_ANGLE_DEG, 0.0, 0.0)
+	pcam.set("priority", 10)
+	pcam.set("host_layers", 1)
+	# эмиттер шума смотрит на этот слой: крит и парирование «толкают» камеру
+	pcam.set("noise_emitter_layer", 1)
+	pcam.set("look_at_mode", pcam_script.LookAtMode.NONE)
+	_pcam_bind_solo(null)
+	if ResourceLoader.exists(PCAM_EMITTER_SCRIPT) and ResourceLoader.exists(PCAM_NOISE_SCRIPT):
+		var noise_script: Variant = load(PCAM_NOISE_SCRIPT)
+		var noise_res: Resource = noise_script.new() if noise_script != null else null
+		if noise_res != null:
+			noise_res.set("amplitude", 0.9)
+			noise_res.set("frequency", 0.6)
+			noise_res.set("rotational_noise", true)
+			noise_res.set("positional_noise", false)
+			var emitter_script: Variant = load(PCAM_EMITTER_SCRIPT)
+			if emitter_script != null:
+				camera_noise = emitter_script.new()
+				camera_noise.name = "CameraNoise"
+				camera_noise.set("noise", noise_res)
+				camera_noise.set("duration", 0.16)
+				camera_noise.set("decay_time", 0.1)
+				camera_noise.set("noise_emitter_layer", 1)
+				add_child(camera_noise)
+
+
+## Соло: `FollowMode.SIMPLE` — камера садится ровно в `цель + follow_offset`, а
+## смещение считает `_update_camera` (в нём живут safe zone, параллакс и шейк).
+func _pcam_bind_solo(target: Node3D) -> void:
+	if pcam == null:
+		return
+	var pcam_script: Variant = load(PCAM_SCRIPT)
+	_pcam_mode = "solo"
+	_pcam_targets = [] if target == null else [target]
+	pcam.set("follow_mode", pcam_script.FollowMode.SIMPLE)
+	pcam.set("follow_damping", false)
+	var none: Array[Node3D] = []
+	pcam.set("follow_targets", none)
+	pcam.set("follow_target", target)
+	pcam.set("follow_offset", CAMERA_OFFSET)
+
+
+## Кооп: `FollowMode.GROUP` — камера держит обоих игроков в кадре и сама
+## отодвигается по их разбросу (12–26 м, делитель 12). Смещение подобрано так,
+## чтобы при минимальной дистанции кадр совпал с соло.
+func _pcam_bind_group(targets: Array) -> void:
+	if pcam == null:
+		return
+	var pcam_script: Variant = load(PCAM_SCRIPT)
+	_pcam_mode = "group"
+	_pcam_targets = targets.duplicate()
+	pcam.set("follow_target", null)
+	var list: Array[Node3D] = []
+	for t in targets:
+		if t is Node3D:
+			list.append(t)
+	pcam.set("follow_targets", list)
+	pcam.set("follow_mode", pcam_script.FollowMode.GROUP)
+	pcam.set("follow_damping", false)
+	pcam.set("auto_follow_distance", true)
+	pcam.set("auto_follow_distance_min", COOP_ZOOM_MIN)
+	pcam.set("auto_follow_distance_max", COOP_ZOOM_MAX)
+	pcam.set("auto_follow_distance_divisor", COOP_ZOOM_DIVISOR)
+	var tilt := Basis.from_euler(Vector3(deg_to_rad(-CAMERA_ANGLE_DEG), 0.0, 0.0))
+	pcam.set("follow_offset", CAMERA_OFFSET - tilt.z * COOP_ZOOM_MIN)
+
+
+## Какая рамка нужна прямо сейчас: соло-игрок или группа живых игроков коопа.
+## Переключение происходит только при смене состава — не каждый кадр.
+func _refresh_pcam_mode() -> void:
+	if pcam == null:
+		return
+	var targets: Array = []
+	if NetworkManager.coop_active():
+		for f in fighters:
+			if f == null or not is_instance_valid(f):
+				continue
+			if str(f.faction) != "player":
+				continue
+			if f.has_method("is_alive") and not bool(f.is_alive()):
+				continue
+			targets.append(f)
+	if targets.size() >= 2:
+		if _pcam_mode == "group" and _pcam_targets.size() == targets.size():
+			return
+		# кооп-кадр ведёт сценовая камера: у игрока она единственная, кто
+		# действительно стоит в кадре, а не в нулевой точке мира
+		camera.current = true
+		_pcam_bind_group(targets)
+		return
+	var solo_target: Node3D = null
+	if targets.size() == 1:
+		solo_target = targets[0] as Node3D
+	elif player != null and is_instance_valid(player):
+		solo_target = player as Node3D
+	var stale: bool = _pcam_mode != "solo" or _pcam_targets.size() > 1 \
+		or (_pcam_targets.is_empty() and solo_target != null) \
+		or (not _pcam_targets.is_empty() and _pcam_targets[0] != solo_target)
+	if stale:
+		if _pcam_mode == "group" and camera != null:
+			# возвращаемся с группового кадра: соло-лерп стартует с того места,
+			# где камера стоит сейчас, а не с последней соло-точки
+			_cam_base = camera.global_position
+			camera.current = not NetworkManager.coop_active()
+		_pcam_bind_solo(solo_target)
+
+
+## Толчок камеры на крите, парировании и добивании: короткий `emit()` эмиттера
+## шума плагина. Уважает настройку «тряска камеры», как и аналитический шейк.
+func camera_kick(strength: float = 1.0) -> void:
+	if camera_noise == null or not is_instance_valid(camera_noise):
+		return
+	if not bool(Save.get_setting("shake", true)):
+		return
+	var k := clampf(strength, 0.0, 1.0)
+	camera_noise.set("duration", 0.12 + 0.06 * k)
+	camera_noise.call("emit")
+
+
+## Стоит ли камера на Phantom Camera (для автотеста).
+func phantom_camera_active() -> bool:
+	return pcam != null and is_instance_valid(pcam)
 
 
 ## Depth of field: the fighting floor stays crisp, the far stands and the near
@@ -644,6 +838,14 @@ func _update_hazards(delta: float) -> void:
 func _update_camera(delta: float) -> void:
 	if camera == null:
 		return
+	_refresh_pcam_mode()
+	if _pcam_mode == "group":
+		# кооп-кадр целиком на Phantom Camera: она сама держит обоих игроков
+		# и подбирает дистанцию, поэтому соло-математика здесь не работает
+		_cam_fov = lerpf(_cam_fov, CAMERA_FOV, clampf(delta * 4.0, 0.0, 1.0))
+		if not phantom_camera_active():
+			camera.fov = _cam_fov
+		return
 	var focus := Vector3.ZERO
 	var rush := Vector3.ZERO
 	if player != null and is_instance_valid(player):
@@ -681,6 +883,15 @@ func _update_camera(delta: float) -> void:
 	var shake := Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0)) * shake_amount * 0.35
 	shake_amount = maxf(0.0, shake_amount - delta * 2.4)
 	camera.position = _cam_base + shake
+	# Round 48 — то же смещение уезжает в Phantom Camera: `FollowMode.SIMPLE`
+	# сажает её в `цель + follow_offset`, хост кладёт трансформ на `Camera3D`
+	if pcam != null and is_instance_valid(pcam):
+		var anchor: Vector3 = Vector3.ZERO
+		if player != null and is_instance_valid(player):
+			anchor = player.global_position
+		pcam.set("follow_offset", _cam_base + shake - anchor)
+		if player == null or not is_instance_valid(player):
+			pcam.global_position = _cam_base + shake
 	# a small lens push on the dash adds speed without moving the horizon
 	var target_fov: float = CAMERA_FOV + clampf(rush.length() / 11.0, 0.0, 1.0) * 2.5
 	if player != null and is_instance_valid(player) and player.berserk_t > 0.0:

@@ -17,6 +17,13 @@ const PANEL_LAYER := 96
 const PANEL_WIDTH := 660.0
 const PANEL_HEIGHT := 470.0
 
+## Round 48 — отладочный слой арены (Debug Draw 3D) по **F3**. Флаг живёт здесь,
+## потому что DevTools — единственный узел, который видит ввод всегда, а рисует
+## уже сама арена своим `DebugOverlay`.
+signal debug_draw_toggled(on: bool)
+
+var debug_draw_enabled: bool = false
+
 var last_report: Dictionary = {}
 var panel: PanelContainer = null
 var body: RichTextLabel = null
@@ -35,10 +42,26 @@ func _input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
+	if key.keycode == KEY_F3:
+		# F3 — только в сборке разработчика: релиз не получает отладочную
+		# геометрию даже по нажатию
+		if not OS.is_debug_build():
+			return
+		toggle_debug_draw()
+		get_viewport().set_input_as_handled()
+		return
 	if key.keycode != KEY_F9:
 		return
 	toggle_audit()
 	get_viewport().set_input_as_handled()
+
+
+## Переключить отладочный слой. Возвращает новое состояние — на нём стоит
+## автотест.
+func toggle_debug_draw() -> bool:
+	debug_draw_enabled = not debug_draw_enabled
+	debug_draw_toggled.emit(debug_draw_enabled)
+	return debug_draw_enabled
 
 
 ## Прогнать аудит и показать (или спрятать) панель. Возвращает отчёт — на нём

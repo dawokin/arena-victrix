@@ -266,6 +266,7 @@ static func build_weapon(kind: String, length_v: float, parent: Node3D, steel: S
 		# пак-модель приходит со своим металлом: чужой `steel` не навязываем,
 		# но рукоять школы всё равно читается цветом накладки
 		_paint_grip(packed_weapon, trim)
+		add_trail_markers(packed_weapon, length_v)
 		return packed_weapon
 	var node := Node3D.new()
 	node.name = "Weapon"
@@ -420,7 +421,34 @@ static func build_weapon(kind: String, length_v: float, parent: Node3D, steel: S
 			var m: StandardMaterial3D = mi.material_override
 			if m.albedo_color.is_equal_approx(STEEL):
 				mi.material_override = steel
+	add_trail_markers(node, length_v)
 	return node
+
+
+## Round 48 — точки привязки шлейфа (`WeaponTrail3D`).
+##
+## Меч, копьё, лабрис и молот растут вдоль **+Y** от хвата; клинок идёт от
+## четверти длины до острия. Те же 0.25 / 1.0 длины, что рисовала прежняя
+## рукописная лента, поэтому след встаёт на место один в один — но теперь его
+## считает `WeaponTrail3D`, а не сам боец.
+##
+## Маркеры живут внутри меша оружия: при смене оружия старый узел удаляется
+## вместе с ними, а `Fighter` заново берёт их по именам.
+static func add_trail_markers(weapon: Node3D, length_v: float) -> void:
+	if weapon == null:
+		return
+	var blade := clampf(length_v, 0.5, 2.6)
+	var base := Marker3D.new()
+	base.name = "TrailBase"
+	base.position = Vector3(0.0, blade * 0.25, 0.0)
+	weapon.add_child(base)
+	var tip := Marker3D.new()
+	tip.name = "TrailTip"
+	tip.position = Vector3(0.0, blade, 0.0)
+	weapon.add_child(tip)
+	# метаданные — на случай, если узел ищут не по имени, а по рукояти
+	weapon.set_meta("trail_base", base)
+	weapon.set_meta("trail_tip", tip)
 
 
 ## Shields are curved sheets, not boards: `scutum` is a cylinder segment that
