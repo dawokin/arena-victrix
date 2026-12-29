@@ -1,2 +1,28 @@
-=== checks: 1030 failures: 0 ===
-SMOKE TEST PASSED
+  FAIL compiles: res://scripts/dev/DebugOverlay.gd
+  FAIL compiles: res://scripts/ui/ArenaHUD.gd
+  FAIL compiles: res://scripts/ui/InputLabels.gd
+  FAIL all 69 scripts compile
+  FAIL the combat bed is playing
+  FAIL camera tilts into the sand at ~54° (26.9°)
+  FAIL hud exists (colosseum)
+  FAIL every flat alpha layer on the sand skips the depth buffer (colosseum, 63 layers) ["WeaponTrail", "WeaponTrail", "WeaponTrail", "WeaponTrail", "WeaponTrail"]
+  FAIL camera tilts into the sand at ~54° (26.9°)
+  FAIL hud exists (carthage)
+  FAIL every flat alpha layer on the sand skips the depth buffer (carthage, 49 layers) ["WeaponTrail", "WeaponTrail", "WeaponTrail", "WeaponTrail", "WeaponTrail"]
+  FAIL camera tilts into the sand at ~54° (27.1°)
+  FAIL hud exists (germania)
+  FAIL every flat alpha layer on the sand skips the depth buffer (germania, 38 layers) ["WeaponTrail", "WeaponTrail", "WeaponTrail", "WeaponTrail", "WeaponTrail"]
+  FAIL camera never rotates (static view)
+  FAIL camera only drifts slightly
+  FAIL training runs on the step director, waves are off
+  FAIL the HUD draws an icon on every bound ability slot (0)
+  FAIL a plain swing trails the gold preset
+  FAIL the training ground runs on a step director
+  FAIL the wave loop stays out of the training ground
+  FAIL the content audit is clean (1 errors, 0 warnings) res://scripts/ui/ArenaHUD.gd: нет перевода для «...»
+  FAIL the one-line headline says the content is clean
+  FAIL [loc.unknown_key] source res://scripts/ui/ArenaHUD.gd: нет перевода для «...»
+  FAIL F9 runs the same audit (2372 checks)
+  FAIL the framing offset Arena solved lands on the PCam (5.84 m apart)
+  FAIL and the host seats the camera on target + offset
+  FAIL a debug build carries the F3 debug layer
