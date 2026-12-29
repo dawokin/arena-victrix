@@ -116,8 +116,12 @@ func _draw_hazards() -> void:
 
 func _draw_tokens() -> void:
 	for f in arena.get("fighters"):
+		# мёртвый боец может быть уже освобождён: проверка ДО приведения типа,
+		# иначе `as Node3D` бросает «trying to cast a freed object»
+		if f == null or not is_instance_valid(f):
+			continue
 		var e := f as Node3D
-		if e == null or not is_instance_valid(e):
+		if e == null:
 			continue
 		if str(e.get("faction")) != "enemy":
 			continue
@@ -143,8 +147,10 @@ func _draw_tokens() -> void:
 func _draw_backstab() -> void:
 	var half := acos(clampf(-BACKSTAB_DOT, -1.0, 1.0))
 	for f in arena.get("fighters"):
+		if f == null or not is_instance_valid(f):
+			continue
 		var e := f as Node3D
-		if e == null or not is_instance_valid(e):
+		if e == null:
 			continue
 		if str(e.get("faction")) != "enemy":
 			continue
