@@ -1,12 +1,2 @@
-  FAIL a corpse is shoved, not launched (chest 15.68, fastest 15.68 m/s)
-  FAIL the burn ends on its own clock
-  FAIL the overlay is removed outright (null) when it ends
-  FAIL and the flames are gone with it
-  FAIL with frost and bleeding stacked, frost holds the overlay
-=== checks: 1029 failures: 5 ===
-FAILED: a corpse is shoved, not launched (chest 15.68, fastest 15.68 m/s)
-FAILED: the burn ends on its own clock
-FAILED: the overlay is removed outright (null) when it ends
-FAILED: and the flames are gone with it
-FAILED: with frost and bleeding stacked, frost holds the overlay
-SMOKE TEST FAILED
+=== checks: 1029 failures: 0 ===
+SMOKE TEST PASSED
