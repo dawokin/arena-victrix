@@ -109,7 +109,7 @@ func _draw_hazards() -> void:
 		var rad: float = z[1]
 		# цилиндр плагина в 1.4.5 ждёт свой набор аргументов, а «пятно» зоны на
 		# песке рисуется тем же способом, что и в README плагина: плоский бокс
-		DebugDraw3D.draw_box(pos + Vector3.UP * 0.03,
+		DebugDraw3D.draw_box(pos + Vector3.UP * 0.03, Quaternion.IDENTITY,
 			Vector3(rad * 2.0, 0.06, rad * 2.0), COLOR_ZONE)
 		drawn += 1
 
@@ -127,7 +127,7 @@ func _draw_tokens() -> void:
 			and bool(_tokens.call("has_token", e))
 		var head := e.global_position + Vector3.UP * 2.2
 		# слот атаки: кубик над головой — красный, если токен есть
-		DebugDraw3D.draw_box(head, Vector3(0.24, 0.24, 0.24),
+		DebugDraw3D.draw_box(head, Quaternion.IDENTITY, Vector3(0.24, 0.24, 0.24),
 			COLOR_TOKEN if has_token else COLOR_NO_TOKEN)
 		drawn += 1
 		var target := e.get("target") as Node3D
@@ -173,6 +173,6 @@ func _draw_hitbox() -> void:
 	var reach_v: Variant = p.get("attack_range")
 	var reach: float = 2.0 if reach_v == null else float(reach_v)
 	var mid: Vector3 = (p as Node3D).global_position + Vector3.UP * 1.1
-	DebugDraw3D.draw_box(mid, Vector3(maxf(reach, 0.4) * 2.0, 0.9, maxf(reach, 0.4) * 2.0),
-		COLOR_HITBOX)
+	DebugDraw3D.draw_box(mid, Quaternion.IDENTITY,
+		Vector3(maxf(reach, 0.4) * 2.0, 0.9, maxf(reach, 0.4) * 2.0), COLOR_HITBOX)
 	drawn += 1
