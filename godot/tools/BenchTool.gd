@@ -444,6 +444,14 @@ func _run() -> void:
 	}, "  ")
 	_write_text(report_json, json_text)
 	if _headless and fails.is_empty() and _baseline_totals().is_empty():
-		_write_text(BASELINE_JSON, json_text)
+		# в базе обязана быть версия формата: без неё следующий прогон решит,
+		# что базу никто не мерил, и перезапишет её снова
+		var base_text := JSON.stringify({
+			"version": BASELINE_VERSION,
+			"note": "База производительности (headless, гейт). Пишется первым зелёным прогоном --bench; время сравнивается с поправкой на калибровку машины.",
+			"totals": totals,
+			"arenas": slices,
+		}, "  ")
+		_write_text(BASELINE_JSON, base_text)
 		print("bench: база записана в ", BASELINE_JSON, " — закоммитьте её")
 	get_tree().quit(0 if fails.is_empty() else 1)
