@@ -6349,21 +6349,19 @@ func _run() -> void:
 					var swept49: float = (rest49["arm_r"] as Quaternion).angle_to(peak49["arm_r"])
 					_check(swept49 > 0.5,
 						"the strike sweeps the sword arm by %.2f rad" % swept49)
-				# живой боец: клип подмешивается в окне удара
+				# у врага замах принадлежит телеграфу: клип в него не лезет
+				var swing_len49: float = clips49.duration("swing_1")
 				foe49.stun_t = 0.0
 				foe49.attack_index = 1
 				foe49._set_state("windup")
 				foe49.state_t = 0.10
 				foe49._animate(0.05)
-				_check(foe49.clip_name == "swing_1" and foe49.clip_weight > 0.0,
-					"the wind-up blends swing_1 in (weight %.2f)" % foe49.clip_weight)
-				foe49._set_state("strike")
-				foe49.state_t = 0.04
-				foe49._animate(0.05)
-				_check(foe49.clip_moved >= 6,
-					"the clip drives %d rig joints" % foe49.clip_moved)
-				# длинный замах не должен уезжать в хвост клипа
-				var swing_len49: float = clips49.duration("swing_1")
+				_check(foe49.telegraph_driven and foe49.clip_state().is_empty()
+						and foe49.clip_weight == 0.0,
+					"a telegraphed wind-up keeps its warning pose (clip weight %.2f)"
+					% foe49.clip_weight)
+				# длинный замах без телеграфа (так бьёт игрок) не уезжает в хвост
+				foe49.telegraph_driven = false
 				foe49.attack_windup = 0.6
 				foe49._set_state("windup")
 				foe49.state_t = 0.5
@@ -6371,21 +6369,22 @@ func _run() -> void:
 				_check(not long49.is_empty() and float(long49["time"]) <= swing_len49 * 0.34,
 					"a 0.6 s wind-up stays on the raised pose (%.2f s of %.2f s)"
 					% [float(long49.get("time", 0.0)), swing_len49])
-				# телеграф владеет замахом: клип его не перебивает
-				foe49.telegraph_driven = true
-				foe49._set_state("windup")
-				foe49.state_t = 0.1
-				_check(foe49.clip_state().is_empty(),
-					"a telegraphed wind-up is left to the warning pose")
-				foe49.telegraph_driven = false
-				# взмах доходит до своей доли клипа, а не до конца
+				# взмах: клип входит и ведёт руку, удар попадает в свою долю клипа
 				foe49._set_state("strike")
+				foe49.state_t = 0.0
+				foe49._animate(0.05)
+				_check(foe49.clip_name == "swing_1" and foe49.clip_weight > 0.0,
+					"the strike blends swing_1 in (weight %.2f)" % foe49.clip_weight)
+				foe49._animate(0.05)
+				_check(foe49.clip_moved >= 6,
+					"the clip drives %d rig joints" % foe49.clip_moved)
 				foe49.state_t = foe49.anim_strike()
 				var strike49: Dictionary = foe49.clip_state()
 				_check(not strike49.is_empty()
 						and absf(float(strike49["time"]) - swing_len49 * CombatClips.STRIKE_PHASE) < 0.02,
 					"the strike lands on the swing's own beat (%.2f s)"
 					% float(strike49.get("time", 0.0)))
+				foe49.telegraph_driven = true
 				# смерть: клип доводит тело до позы трупа, физика забирает его оттуда
 				var torso49_before: Quaternion = (foe49.rig["torso"] as Node3D).quaternion
 				foe49.die(Vector3(1, 0, 0), 12.0)
