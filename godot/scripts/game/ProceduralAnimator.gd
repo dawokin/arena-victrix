@@ -502,6 +502,12 @@ const SHIELD_COUNTER_FORE := Vector3(-104.0, -10.0, 0.0)
 ## кистью, чтобы она никогда не отрывалась от предплечья.
 ## Инерция доски: доля хода за кадр (1/сек), применяется к сдвигу и доворотам.
 const BOARD_LAG_RATE := 24.0
+## Скорость, с которой щитовая рука догоняет цель позы. Удар — почти сразу,
+## стойка и блок — мягко, чтобы кисть не «ломалась» на смене состояния.
+const ARM_L_BLEND_RATE := 14.0
+const ARM_L_SNAP_RATE := 26.0
+## Предел поворота доски за кадр, градусы: скачок лица щита виден как рывок.
+const BOARD_YAW_STEP := 18.0
 
 ## Round 27 — the shield charge has a body. The scutum is the weapon here, so it
 ## gets three beats of its own: load into the shoulder, punch out along the
@@ -668,6 +674,12 @@ var _spin: float = 0.0        # round 32: the whirl's extra yaw (rad), 0 when id
 var _board_off: Vector3 = Vector3.ZERO
 var _board_yaw: float = 0.0
 var _board_pitch: float = 0.0
+## Round 51 — сглаженная поза щитовой руки. Между IDLE, BLOCK, STRIKE и Q поза
+## приходила ступенькой: цель считалась по состоянию кадра, поэтому угол кисти
+## скакал за один кадр. Теперь рука едет к цели экспонентой.
+var _arm_l_smooth: Vector3 = Vector3.ZERO
+var _fore_l_smooth: Vector3 = Vector3.ZERO
+var _arm_l_primed: bool = false
 var _block: float = 0.0
 var _shield_yaw: float = 35.0
 var _cape: Array = []
@@ -1421,10 +1433,22 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 	if dash_k > 0.01:
 		la = la.lerp(DASH_ARM_L, dash_k)
 		lf = lf.lerp(DASH_FORE_L, dash_k)
+	# Round 51 — ПЛАВНОСТЬ. Цель позы считается заново каждый кадр, и раньше она
+	# сразу писалась в кость: на смене состояния (стража → блок → удар → Q)
+	# кисть перескакивала за один кадр. Удар по-прежнему быстрый (26/с), всё
+	# остальное едет мягче (14/с), поэтому угол не «ломается».
+	if not _arm_l_primed:
+		_arm_l_primed = true
+		_arm_l_smooth = la
+		_fore_l_smooth = lf
+	var arm_rate: float = ARM_L_SNAP_RATE if attack.has("arm_l") else ARM_L_BLEND_RATE
+	var arm_k: float = clampf(delta * arm_rate, 0.0, 1.0)
+	_arm_l_smooth = _arm_l_smooth.lerp(la, arm_k)
+	_fore_l_smooth = _fore_l_smooth.lerp(lf, arm_k)
 	if _arm_l != null:
-		_arm_l.rotation_degrees = la + Vector3(0.0, 0.0, -_twist.value * 10.0)
+		_arm_l.rotation_degrees = _arm_l_smooth + Vector3(0.0, 0.0, -_twist.value * 10.0)
 	if _fore_l != null:
-		_fore_l.rotation_degrees = lf
+		_fore_l.rotation_degrees = _fore_l_smooth
 
 	# Shield board. Its parent stays the LeftForearm (so the rig is still a rig),
 	# but the board is anchored in the CHEST frame: the scutum is a wall in front
@@ -1459,7 +1483,11 @@ func _arms(delta: float, state: String, attack: Dictionary, blocking: bool, br: 
 		_board_pitch = lerpf(_board_pitch, float(attack.get("board_pitch", 0.0)), lag)
 		var follow: float = clampf(float(attack.get("board_follow", 0.0)), 0.0, 1.0)
 		var target_yaw: float = 0.0 if (blocking or drive > 0.15) else f_yaw
-		_shield_yaw = lerpf(_shield_yaw, target_yaw, clampf(delta * 9.0, 0.0, 1.0))
+		var yaw_want: float = lerpf(_shield_yaw, target_yaw, clampf(delta * 9.0, 0.0, 1.0))
+		# Round 51: даже на смене состояния доска поворачивается не больше чем
+		# на BOARD_YAW_STEP за кадр — рывок лица щита читается как баг, а не как
+		# движение руки
+		_shield_yaw = clampf(yaw_want, _shield_yaw - BOARD_YAW_STEP, _shield_yaw + BOARD_YAW_STEP)
 		var yaw_now: float = _model.global_rotation.y
 		var side: Vector3 = Vector3(cos(yaw_now), 0.0, -sin(yaw_now))   # the fighter's shield side
 		var ahead: Vector3 = Vector3(sin(yaw_now), 0.0, cos(yaw_now))

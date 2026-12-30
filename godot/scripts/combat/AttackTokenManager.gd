@@ -11,7 +11,12 @@ signal token_granted(enemy: Node)
 signal token_released(enemy: Node)
 signal pool_changed(used: int, total: int)
 
-@export var max_tokens: int = 3
+## Round 51: ближний бой читается, когда на игрока идут не больше двух. Три
+## одновременных замаха превращали стойку в стену телеграфов, из которой
+## невозможно выбрать, от чего уходить; двое оставляют место для парирования и
+## обхода. Это же число читает смоук-тест под именем `max_active_attackers`.
+const MAX_ACTIVE_ATTACKERS := 2
+@export var max_tokens: int = MAX_ACTIVE_ATTACKERS
 
 var _held: Array[Node] = []
 

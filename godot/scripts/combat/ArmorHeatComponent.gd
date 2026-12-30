@@ -26,6 +26,10 @@ var overload_stagger: float = 2.2
 var owner_fighter: Node3D = null
 var _materials: Array[StandardMaterial3D] = []
 var _base_colors: Array[Color] = []
+## Round 51 — пары «меш → его собственная копия материала». Копия обязана быть
+## у каждого бойца своя: общий ресурс красит всех сразу, и тогда один горящий
+## враг делает оранжевыми всю арену.
+var _meshes: Array[MeshInstance3D] = []
 var _ring: MeshInstance3D = null
 var _ring_mat: StandardMaterial3D = null
 var _t: float = 0.0
@@ -37,14 +41,38 @@ func _ready() -> void:
 	set_process(true)
 
 
+## Привязка материалов тела «как есть»: используется, когда вызывающий уже
+## держит собственные копии (пак-модели копируют материалы на инстанс).
 func bind_materials(materials: Array) -> void:
 	_materials.clear()
 	_base_colors.clear()
+	_meshes.clear()
 	for m in materials:
 		if m is StandardMaterial3D:
 			var mat: StandardMaterial3D = m
 			_materials.append(mat)
 			_base_colors.append(mat.albedo_color)
+
+
+## Round 51 — привязка по МЕШАМ: каждый материал тела копируется и вешается на
+## свой меш. Без копии нагрев пишет в общий ресурс, и один горящий боец красит
+## оранжевым всех — включая тех, кто огня не касался.
+func bind_meshes(meshes: Array) -> void:
+	_materials.clear()
+	_base_colors.clear()
+	_meshes.clear()
+	for m_v in meshes:
+		var mi: MeshInstance3D = m_v as MeshInstance3D
+		if mi == null or not is_instance_valid(mi):
+			continue
+		var src = mi.material_override
+		if not (src is StandardMaterial3D):
+			continue
+		var mine: StandardMaterial3D = (src as StandardMaterial3D).duplicate()
+		mi.material_override = mine
+		_meshes.append(mi)
+		_materials.append(mine)
+		_base_colors.append(mine.albedo_color)
 
 
 func _build_ring() -> void:
@@ -70,9 +98,20 @@ func _build_ring() -> void:
 	add_child(_ring)
 
 
+## Round 51 — остывание больше не выключается перегревом. Раньше при
+## `is_overheated` нагрев замирал на 100 и тело светилось оранжевым до конца
+## боя: враг, толкнутый в жаровню, оставался «горящим» навсегда. Перегретый
+## доспех остывает медленнее (иначе пропадает смысл взрыва от щита), но
+## остывает — и свечение гаснет само.
+const OVERHEAT_COOL_FACTOR := 0.35
+
+
 func _process(delta: float) -> void:
-	if current_heat > 0.0 and not is_overheated:
-		add_heat(-cooling_rate * delta)
+	if owner_fighter != null and not is_instance_valid(owner_fighter):
+		owner_fighter = null
+	if current_heat > 0.0:
+		var rate: float = cooling_rate * (OVERHEAT_COOL_FACTOR if is_overheated else 1.0)
+		add_heat(-rate * delta)
 	_t += delta
 	if is_overheated and _ring != null and _ring.visible:
 		var s: float = 1.0 + sin(_t * 7.0) * 0.08
@@ -95,6 +134,16 @@ func add_heat(amount: float) -> void:
 		overheated_changed.emit(is_overheated)
 		if _ring != null:
 			_ring.visible = is_overheated
+
+
+## Тело умерло (или сцена уходит): свечение доспеха снимается сразу, иначе
+## рэгдолл остаётся оранжевым, а материал — с эмиссией.
+func reset_heat() -> void:
+	current_heat = 0.0
+	is_overheated = false
+	_apply_visual()
+	if _ring != null:
+		_ring.visible = false
 
 
 func apply_damage_heat(damage: float) -> void:
@@ -126,7 +175,14 @@ func _apply_visual() -> void:
 		var mat: StandardMaterial3D = _materials[i]
 		var base: Color = _base_colors[i] if i < _base_colors.size() else Color.WHITE
 		var hot := Color(1.0, 0.42, 0.08)
+		if k <= 0.005:
+			# ноль — это НОЛЬ: исходный альбедо и выключенная эмиссия, а не
+			# «почти погасло». Иначе оранжевый остаётся навсегда.
+			mat.albedo_color = base
+			mat.emission_enabled = false
+			mat.emission_energy_multiplier = 0.0
+			continue
 		mat.albedo_color = base.lerp(hot, k * 0.75)
-		mat.emission_enabled = k > 0.02
+		mat.emission_enabled = true
 		mat.emission = hot
 		mat.emission_energy_multiplier = 1.6 * k * k

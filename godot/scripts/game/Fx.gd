@@ -268,28 +268,55 @@ func _tick_decals(delta: float) -> void:
 		i -= 1
 
 
-## One-shot GPU sparks at the point of contact: bronze on bronze, with a hot
-## gold core. Freed as soon as the last particle dies.
-func sparks(pos: Vector3, dir: Vector3, color: Color = Color("ffd27a")) -> void:
-	if not enabled:
-		return
-	var p = GPUParticles3D.new()
+## Round 51 — ПУЛ ИСКР. «Стена копий» бьёт шесть раз за полсекунды по всему
+## конусу, и каждое попадание создавало новый `GPUParticles3D` с материалом,
+## мешем и сигналом: полсотни систем за один такт вешали кадр на секунды.
+## Теперь искры — ограниченный пул, который перезапускается на месте.
+const SPARK_POOL := 24
+var _sparks: Array = []
+
+
+## Свободная искра из пула (или новая, пока пул не полон).
+func _take_spark() -> GPUParticles3D:
+	var now: int = Time.get_ticks_msec()
+	for p_v in _sparks:
+		var p: GPUParticles3D = p_v
+		if is_instance_valid(p) and int(p.get_meta("busy_until", 0)) <= now:
+			return p
+	if _sparks.size() < SPARK_POOL:
+		var fresh := _build_spark()
+		_sparks.append(fresh)
+		return fresh
+	# пул полон и все заняты: забираем самый старый, а не создаём новый
+	var oldest: GPUParticles3D = null
+	var oldest_t := 0x7FFFFFFF
+	for p_v in _sparks:
+		var p: GPUParticles3D = p_v
+		if not is_instance_valid(p):
+			continue
+		var until: int = int(p.get_meta("busy_until", 0))
+		if until < oldest_t:
+			oldest_t = until
+			oldest = p
+	return oldest if oldest != null else _build_spark()
+
+
+func _build_spark() -> GPUParticles3D:
+	var p := GPUParticles3D.new()
 	p.name = "Sparks"
 	p.one_shot = true
 	p.amount = 16
 	p.lifetime = 0.34
 	p.explosiveness = 1.0
-	p.position = pos
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.emitting = false
 	var pm = ParticleProcessMaterial.new()
-	pm.direction = dir.normalized() if dir.length_squared() > 0.001 else Vector3.UP
 	pm.spread = 78.0
 	pm.initial_velocity_min = 3.2
 	pm.initial_velocity_max = 8.0
 	pm.gravity = Vector3(0, -11.0, 0)
 	pm.scale_min = 0.4
 	pm.scale_max = 1.05
-	pm.color = color
 	pm.damping_min = 1.0
 	pm.damping_max = 3.0
 	p.process_material = pm
@@ -305,11 +332,31 @@ func sparks(pos: Vector3, dir: Vector3, color: Color = Color("ffd27a")) -> void:
 	mat.albedo_texture = soft_dot()
 	quad.material = mat
 	p.draw_pass_1 = quad
+	p.set_meta("mat", mat)
+	p.set_meta("busy_until", 0)
 	add_child(p)
+	return p
+
+
+## One-shot GPU sparks at the point of contact: bronze on bronze, with a hot
+## gold core. The node is reused, never rebuilt.
+func sparks(pos: Vector3, dir: Vector3, color: Color = Color("ffd27a")) -> void:
+	if not enabled:
+		return
+	var p: GPUParticles3D = _take_spark()
+	if p == null or not is_instance_valid(p):
+		return
+	var pm := p.process_material as ParticleProcessMaterial
+	if pm != null:
+		pm.direction = dir.normalized() if dir.length_squared() > 0.001 else Vector3.UP
+		pm.color = color
+	var mat_v = p.get_meta("mat", null)
+	if mat_v is StandardMaterial3D:
+		(mat_v as StandardMaterial3D).albedo_color = color
+	p.global_position = pos
+	p.set_meta("busy_until", Time.get_ticks_msec() + int((p.lifetime + 0.05) * 1000.0))
+	p.restart()
 	p.emitting = true
-	p.finished.connect(func() -> void:
-		if is_instance_valid(p):
-			p.queue_free())
 
 
 ## A short spray of blood droplets in the direction of the blow.

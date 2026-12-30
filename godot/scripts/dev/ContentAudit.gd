@@ -33,7 +33,10 @@ const LocData = preload("res://scripts/core/Loc.gd")
 
 const SCAN_DIRS := ["res://scripts", "res://tools", "res://scenes"]
 const HAZARD_KINDS := ["fire", "slow", "solid"]
-const BOON_KINDS := ["stat", "weapon", "ability", "special"]
+## Round 51: пул наград переехал с процентных статов на механики. `stat`
+## остался в списке только для совместимости со старыми сохранениями —
+## карточек такого вида в `Boons.LIST` больше нет.
+const BOON_KINDS := ["stat", "weapon", "ability", "special", "modifier"]
 ## Сколько находок показывает панель F9 (в консоль и в CI идут все).
 const PANEL_LIMIT := 12
 ## Ключи, которым положено совпадать в двух языках: название игры и пример

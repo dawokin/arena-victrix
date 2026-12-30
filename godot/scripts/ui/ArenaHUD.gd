@@ -367,11 +367,11 @@ func _ability_square(spec: Array) -> AbilitySlot:
 	var slot: AbilitySlot = AbilitySlotScene.instantiate()
 	var icon: Texture2D = null
 	var tint: Color = Color.WHITE
-	if slot_id != "":
-		icon = PackIcons.texture(slot_id)
-		if icon != null:
-			tint = PackIcons.tint(slot_id)
-	if icon == null and icon_name != "":
+	# Round 51 — ОТКАТ ИКОНОК. Слоты способностей больше не берут картинки из
+	# пака `ancient_rome`: вернулся прежний атлас 4×4 (`ability_icons.png`),
+	# который рисовался под игру и читается в цвете. Пак остаётся только там,
+	# где он к месту — казармы, карточки, магазин.
+	if icon_name != "":
 		var prepared: TextureRect = Art.icon_picture(icon_name, SLOT_SIDE - SLOT_INSET * 2)
 		if prepared != null:
 			icon = prepared.texture
@@ -754,16 +754,10 @@ func _update_slots(run, player, _director) -> void:
 					q_tex = q_prep.texture
 					q_prep.free()
 				var q_accent := Color(str(q_special.get("ring", "ffb066")))
-				# Round 45: серый пак знает спецудары по имени, и это главный
-				# путь; атлас остаётся фолбэком
-				var q_pack: Texture2D = PackIcons.special_texture(sp_id)
-				var q_tint: Color = PackIcons.special_tint(sp_id)
-				if q_pack != null:
-					q_tex = q_pack
-				else:
-					q_tint = Color.WHITE
+				# Round 51: Q снова на прежнем атласе — иконка спецудара
+				# выбирается по его id (`SPECIAL_ICONS`), а не из пака.
 				slot.setup(key, title, q_tex, q_accent,
-					_slot_tip(key, title, "", q_special), q_tint)
+					_slot_tip(key, title, "", q_special), Color.WHITE)
 				s["icon_name"] = q_icon
 				s["special_id"] = sp_id
 		if key == "E" and run.abilities.size() > 0:

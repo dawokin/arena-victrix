@@ -503,8 +503,25 @@ func _setup_combat_components() -> void:
 	heat = ArmorHeatComponent.new()
 	heat.name = "ArmorHeat"
 	add_child(heat)
-	heat.bind_materials(flash_mats)
+	# Round 51: нагрев доспеха работает на КОПИЯХ материалов своего тела.
+	# Раньше сюда шли общие материалы, и оранжевое свечение от огня оставалось
+	# на всех бойцах сразу и навсегда.
+	heat.bind_meshes(_body_meshes())
 	telegraph_driven = true
+
+
+## Меши тела, чьи материалы принадлежат этому бойцу (вспышка урона их знает).
+func _body_meshes() -> Array:
+	var out: Array = []
+	if model == null:
+		return out
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi == null or not is_instance_valid(mi):
+			continue
+		if mi.material_override != null and flash_mats.has(mi.material_override):
+			out.append(mi)
+	return out
 
 
 # ---- hooks the telegraph component calls back into

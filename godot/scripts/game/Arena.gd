@@ -831,7 +831,16 @@ func _update_hazards(delta: float) -> void:
 					var d3: Vector3 = f.position - center
 					d3.y = 0.0
 					if d3.length() < rad + float(f.radius):
+						# Round 51 — «Взрыв жаровни»: враг, которого ВНЕСЛО в огонь
+						# толчком (knock_vel ещё не погас), поджигает соседей.
+						# Стоящий в зоне сам по себе просто горит, как раньше.
+						var shoved_in: bool = f.knock_vel.length_squared() > 6.0 \
+							and run != null and run.has_method("has_boon") \
+							and run.has_boon("brazier_burst") \
+							and str(f.faction) == "enemy"
 						f.take_damage(float(hz.get("dps", 20.0)) * 0.5, center, null, {"ignore_block": true, "brazier": true})
+						if shoved_in and f.is_alive():
+							brazier_explosion(center, 2.4, float(hz.get("dps", 20.0)) * 1.6, f, 8.0, 3.0)
 						# Round 47: пока боец стоит в огне, он и выглядит горящим;
 						# шаг из зоны — и через секунду огонь сходит сам
 						if f.is_alive():
@@ -1319,10 +1328,34 @@ func summon_allies(count: int, duration: float, power: float) -> void:
 		i += 1
 
 
-func spawn_projectile(origin: Vector3, dir: Vector3, dmg: float, source, color: Color) -> void:
+func spawn_projectile(origin: Vector3, dir: Vector3, dmg: float, source, color: Color,
+		opts: Dictionary = {}) -> void:
 	var p = ProjectileScript.new()
 	add_child(p)
 	p.setup(self, source, origin, dir, dmg, color, 26.0)
+	# Round 51 — «рикошет» и «пилум с огнём»: снаряд несёт своё поведение с
+	# собой, а не спрашивает пул наград на каждом кадре.
+	p.bounces = int(opts.get("bounces", 0))
+	p.ignite = opts.get("burn", {})
+	# «Рикошет» — награда игрока: чужие снаряды отскакивать не начинают
+	if p.bounces <= 0 and source != null and is_instance_valid(source) and source == player \
+			and run != null and run.has_method("has_boon") and run.has_boon("ricochet"):
+		p.bounces = 1
+
+
+## Поджог по площади: «огненный вихрь» и «долгий греческий огонь» бьют не
+## только уроном, но и статусом. Огонь вешается только живым.
+func apply_burn_area(center: Vector3, radius_v: float, dps: float, sec: float, source) -> int:
+	var caught := 0
+	for f in hostiles_of(source):
+		if f == null or not is_instance_valid(f) or not f.is_alive():
+			continue
+		var d: Vector3 = f.position - center
+		d.y = 0.0
+		if d.length() <= radius_v + float(f.radius):
+			f.apply_burn(dps, sec)
+			caught += 1
+	return caught
 
 
 func damage_area(center: Vector3, radius_v: float, dmg: float, source, knock: float, stun_time: float) -> void:

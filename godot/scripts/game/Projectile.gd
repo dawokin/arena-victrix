@@ -21,6 +21,12 @@ const REFLECT_SPEED_MULT := 1.30
 ## «Солнечный диск»: a reflected missile flies half again as fast and sets the
 ## target alight on impact.
 var ignites: bool = false
+## Round 51 — «рикошет»: сколько раз снаряд может отскочить в следующую цель.
+var bounces: int = 0
+## «Пилум с огнём»: поджог цели на попадании ({} — не поджигает).
+var ignite = {}
+## Кого снаряд уже задел: рикошет не бьёт одну и ту же цель дважды.
+var _hit_ids: Array = []
 var _mat: StandardMaterial3D = null
 
 
@@ -124,6 +130,37 @@ func _first_target(from: Vector3, to: Vector3):
 	return best
 
 
+## Ищет следующую цель рядом и разворачивает снаряд в неё. Возвращает false,
+## если рядом никого нет — тогда снаряд гаснет как обычно.
+func _bounce_off(prev) -> bool:
+	if arena == null or prev == null or not is_instance_valid(prev):
+		return false
+	var best = null
+	var best_d := 7.0
+	for t in arena.hostiles_of(source):
+		if t == null or not is_instance_valid(t) or not t.is_alive():
+			continue
+		if _hit_ids.has(int(t.get_instance_id())):
+			continue
+		var d: float = position.distance_to(t.position)
+		if d < best_d:
+			best_d = d
+			best = t
+	if best == null:
+		return false
+	var to: Vector3 = best.position - position
+	to.y = 0.0
+	if to.length_squared() < 0.0004:
+		return false
+	bounces -= 1
+	dir = to.normalized()
+	position += dir * 0.25
+	life = maxf(life, 1.4)
+	if arena != null:
+		arena.fx_sparks(position, dir, tint)
+	return true
+
+
 func _process(delta: float) -> void:
 	if arena == null:
 		queue_free()
@@ -152,7 +189,15 @@ func _process(delta: float) -> void:
 			var lv: int = Save.get_talent_level("reflect_fire")
 			victim.apply_burn(Talents.value_at(def, "burn_dps", lv, 9.0), Talents.value_at(def, "burn_time", lv, 3.0))
 			arena.fx_brazier_embers(position)
+		if ignite.size() > 0 and victim.has_method("apply_burn") and bool(victim.get("alive")):
+			victim.apply_burn(float(ignite.get("dps", 5.0)), float(ignite.get("sec", 2.5)))
 		arena.fx_blood(position, dir)
+		_hit_ids.append(int(victim.get_instance_id()))
+		# Round 51 — РИКОШЕТ: копьё не гаснет на первом теле, а уходит в
+		# следующего врага рядом. Тот же снаряд, та же скорость — только новая
+		# цель, поэтому «второй пилум» не требует второй системы частиц.
+		if bounces > 0 and _bounce_off(victim):
+			return
 		queue_free()
 		return
 	if Vector2(position.x, position.z).length() > arena.arena_radius() + 3.0:

@@ -1,86 +1,117 @@
 extends RefCounted
 ## In-run level-up boons. Three are offered each level; the player picks one.
 
+## Round 51 — ПУЛ НАГРАД ПЕРЕПИСАН.
+##
+## Что ушло: карточки вида «+12% урона», «+6% скорости», «+20% денариев». Они
+## не меняли, КАК игрок дерётся, — только длину полосок, и потому драфт читался
+## как бухгалтерия. Осталось три вида наград, каждая меняет бой:
+##
+##   weapon   — другое оружие: другой хват, другая дальность, другой Q;
+##   ability  — способность в свободный слот (E, затем F). Если оба слота
+##              заняты, эти карточки в пул НЕ попадают (см. `eligible`);
+##   modifier — улучшение уже выбранной способности: шире радиус, лишний
+##              снаряд, огонь, короче откат;
+##   special  — механика, которая работает сама: ударная волна от парирования,
+##              кровь с удара в спину, рикошет.
 const LIST := [
+	# ---- механики: меняют правила боя, а не цифры ----------------------
 	{
-		"id": "might", "kind": "stat", "max": 5, "accent": "fb7185",
-		"title": {"ru": "Мощь", "en": "Might"},
-		"desc": {"ru": "+12% урона до конца забега", "en": "+12% damage until the run ends"},
+		"id": "parry_wave", "kind": "special", "max": 1, "accent": "7dd3fc",
+		"title": {"ru": "Ударная волна", "en": "Shockwave Parry"},
+		"desc": {
+			"ru": "Идеальное парирование бьёт волной: всех врагов в 2,6 м отбрасывает и ранит.",
+			"en": "A perfect parry detonates a wave: every foe within 2.6 m is thrown back and hurt.",
+		},
 	},
 	{
-		"id": "vigor", "kind": "stat", "max": 5, "accent": "4ade80",
-		"title": {"ru": "Живучесть", "en": "Vigor"},
-		"desc": {"ru": "+20 к максимуму HP и лечение на 20", "en": "+20 max HP and heal for 20"},
+		"id": "backstab_bleed", "kind": "special", "max": 1, "accent": "f472b6",
+		"title": {"ru": "Кровавый след", "en": "Blood Trail"},
+		"desc": {
+			"ru": "Удар в спину оставляет кровотечение: 6 урона в секунду ещё 4 с.",
+			"en": "A backstab opens a bleed: 6 damage a second for another 4 s.",
+		},
 	},
 	{
-		"id": "swift", "kind": "stat", "max": 4, "accent": "38bdf8",
-		"title": {"ru": "Проворство", "en": "Swiftness"},
-		"desc": {"ru": "+6% скорости движения", "en": "+6% move speed"},
+		"id": "ricochet", "kind": "special", "max": 1, "accent": "fde047",
+		"title": {"ru": "Рикошет", "en": "Ricochet"},
+		"desc": {
+			"ru": "Пилум не гаснет на первой цели: он отскакивает в следующего врага рядом.",
+			"en": "A pilum does not die on the first body: it caroms into the next foe nearby.",
+		},
 	},
 	{
-		"id": "ferocity", "kind": "stat", "max": 4, "accent": "f97316",
-		"title": {"ru": "Свирепость", "en": "Ferocity"},
-		"desc": {"ru": "+8% скорости атаки", "en": "+8% attack speed"},
+		"id": "brazier_burst", "kind": "special", "max": 1, "accent": "ff7a24",
+		"title": {"ru": "Взрыв жаровни", "en": "Brazier Burst"},
+		"desc": {
+			"ru": "Враг, влетевший в жаровню от толчка, взрывается и поджигает соседей.",
+			"en": "A foe shoved into a brazier bursts and sets its neighbours alight.",
+		},
 	},
 	{
-		"id": "precision", "kind": "stat", "max": 4, "accent": "fbbf24",
-		"title": {"ru": "Точность", "en": "Precision"},
-		"desc": {"ru": "+6% шанса критического удара", "en": "+6% critical chance"},
-	},
-	{
-		"id": "leech", "kind": "stat", "max": 3, "accent": "a855f7",
-		"title": {"ru": "Кровопийца", "en": "Bloodletter"},
-		"desc": {"ru": "+4% вампиризма", "en": "+4% lifesteal"},
-	},
-	{
-		"id": "rage", "kind": "stat", "max": 3, "accent": "ef4444",
-		"title": {"ru": "Иступление", "en": "Frenzy"},
-		"desc": {"ru": "+20% набора ярости", "en": "+20% fury gain"},
-	},
-	{
-		"id": "focus", "kind": "stat", "max": 3, "accent": "a78bfa",
-		"title": {"ru": "Сосредоточение", "en": "Focus"},
-		"desc": {"ru": "−6% ко всем перезарядкам", "en": "−6% to all cooldowns"},
-	},
-	{
-		"id": "ward", "kind": "stat", "max": 4, "accent": "60a5fa",
-		"title": {"ru": "Оберег", "en": "Ward"},
-		"desc": {"ru": "−6% получаемого урона", "en": "−6% damage taken"},
-	},
-	{
-		"id": "greed", "kind": "stat", "max": 3, "accent": "fde047",
-		"title": {"ru": "Алчность", "en": "Greed"},
-		"desc": {"ru": "+20% денариев", "en": "+20% denarii"},
-	},
-	{
-		"id": "growth", "kind": "stat", "max": 3, "accent": "a3e635",
-		"title": {"ru": "Рост", "en": "Growth"},
-		"desc": {"ru": "+15% опыта славы", "en": "+15% glory XP"},
-	},
-	{
-		"id": "trickster", "kind": "stat", "max": 3, "accent": "f472b6",
-		"title": {"ru": "Сикарий", "en": "Sicarius"},
-		"desc": {"ru": "Множитель удара в спину +0.2x", "en": "Backstab multiplier +0.2x"},
-	},
-	{
-		"id": "bulwark", "kind": "stat", "max": 2, "accent": "94a3b8",
-		"title": {"ru": "Скутум", "en": "Scutum"},
-		"desc": {"ru": "Блок поглощает ещё 10% урона", "en": "Block absorbs 10% more damage"},
-	},
-	{
-		"id": "berserk_plus", "kind": "stat", "max": 3, "accent": "fb923c",
+		"id": "berserk_plus", "kind": "special", "max": 3, "accent": "fb923c",
 		"title": {"ru": "Бешенство", "en": "Rampage"},
-		"desc": {"ru": "Берсерк длится на 2 с дольше", "en": "Berserk lasts 2s longer"},
+		"desc": {"ru": "Берсерк длится на 2 с дольше", "en": "Berserk lasts 2 s longer"},
 	},
 	{
 		"id": "phoenix", "kind": "special", "max": 1, "accent": "f8fafc",
 		"title": {"ru": "Феникс", "en": "Phoenix"},
 		"desc": {"ru": "Одно воскрешение за забег на 40% HP", "en": "One revive per run at 40% HP"},
 	},
+	# ---- модификаторы способностей: только для выбранных слотов --------
+	{
+		"id": "mod_whirl_radius", "kind": "modifier", "ability": "whirlwind", "max": 2, "accent": "f0b64b",
+		"title": {"ru": "Широкий вихрь", "en": "Wide Whirl"},
+		"desc": {"ru": "Вихрь клинков: радиус шире на 35%", "en": "Whirlwind: 35% wider radius"},
+		"mechanics": {"radius_mult": 0.35},
+	},
+	{
+		"id": "mod_whirl_fire", "kind": "modifier", "ability": "whirlwind", "max": 1, "accent": "ff6b1a",
+		"title": {"ru": "Огненный вихрь", "en": "Fire Whirl"},
+		"desc": {"ru": "Вихрь клинков поджигает всех, кого задел", "en": "Whirlwind sets everyone it touches alight"},
+		"mechanics": {"burn": {"dps": 7.0, "sec": 3.0}},
+	},
+	{
+		"id": "mod_pilum_count", "kind": "modifier", "ability": "pilum_volley", "max": 2, "accent": "c9b28c",
+		"title": {"ru": "Второй пилум", "en": "Second Pilum"},
+		"desc": {"ru": "Залп пилумов: ещё одно копьё в веере", "en": "Pilum volley: one more javelin in the fan"},
+		"mechanics": {"count_bonus": 1},
+	},
+	{
+		"id": "mod_pilum_burn", "kind": "modifier", "ability": "pilum_volley", "max": 1, "accent": "ff6b1a",
+		"title": {"ru": "Пилум с огнём", "en": "Fire Pilum"},
+		"desc": {"ru": "Залп пилумов: копья рикошетят и поджигают", "en": "Pilum volley: javelins ricochet and set alight"},
+		"mechanics": {"ricochet": 1, "burn": {"dps": 5.0, "sec": 2.5}},
+	},
+	{
+		"id": "mod_slam_wave", "kind": "modifier", "ability": "seismic_slam", "max": 1, "accent": "fb923c",
+		"title": {"ru": "Ударная волна прыжка", "en": "Slam Shockwave"},
+		"desc": {"ru": "Сейсмический удар: радиус шире на 40% и сильно отбрасывает", "en": "Seismic slam: 40% wider and throws hard"},
+		"mechanics": {"radius_mult": 0.40, "knock_mult": 0.6},
+	},
+	{
+		"id": "mod_fire_burn", "kind": "modifier", "ability": "greek_fire", "max": 2, "accent": "ff6b1a",
+		"title": {"ru": "Долгий греческий огонь", "en": "Long Greek Fire"},
+		"desc": {"ru": "Греческий огонь: горит дольше и жжёт сильнее", "en": "Greek fire: burns longer and hotter"},
+		"mechanics": {"burn_mult": 0.5},
+	},
+	{
+		"id": "mod_sand_reach", "kind": "modifier", "ability": "sand_blast", "max": 1, "accent": "d6c08a",
+		"title": {"ru": "Широкая горсть", "en": "Wide Fistful"},
+		"desc": {"ru": "Горсть песка: конус шире на 30%, оглушение дольше", "en": "Fistful of sand: 30% wider cone, longer stun"},
+		"mechanics": {"radius_mult": 0.30, "stun_bonus": 0.4},
+	},
+	{
+		"id": "mod_testudo_thorns", "kind": "modifier", "ability": "testudo", "max": 1, "accent": "60a5fa",
+		"title": {"ru": "Строй-ёж", "en": "Hedgehog Testudo"},
+		"desc": {"ru": "Строй «Черепаха»: длится дольше и вдвое снижает получаемый урон", "en": "Testudo: lasts longer and halves incoming damage"},
+		"mechanics": {"radius_mult": 0.20, "guard_bonus": 0.15},
+	},
+	# ---- оружие: другой стиль боя --------------------------------------
 	{
 		"id": "weapon_hasta", "kind": "weapon", "weapon": "hasta", "max": 1, "accent": "c9b28c",
 		"title": {"ru": "Копьё-хаста", "en": "Hasta Spear"},
-		"desc": {"ru": "Длинное копьё: дальность 4,1 м, пробивающий рывок", "en": "Long spear: 4.1m reach, piercing dash"},
+		"desc": {"ru": "Длинное копьё: дальность 4,1 м, пробивающий рывок", "en": "Long spear: 4.1 m reach, piercing dash"},
 	},
 	{
 		"id": "weapon_twin", "kind": "weapon", "weapon": "twin_blades", "max": 1, "accent": "e2c9ff",
@@ -105,7 +136,7 @@ const LIST := [
 	{
 		"id": "weapon_trident", "kind": "weapon", "weapon": "trident", "max": 1, "accent": "cfe0ff",
 		"title": {"ru": "Трезубец", "en": "Trident"},
-		"desc": {"ru": "Двуручный хват, три зубца и сеть, что приковывает на 2 с", "en": "Two-handed, three prongs and a net that pins for 2s"},
+		"desc": {"ru": "Двуручный хват, три зубца и сеть, что приковывает на 2 с", "en": "Two-handed, three prongs and a net that pins for 2 s"},
 	},
 	{
 		"id": "weapon_labrys", "kind": "weapon", "weapon": "labrys", "max": 1, "accent": "d96a4a",
@@ -115,13 +146,14 @@ const LIST := [
 	{
 		"id": "weapon_mace", "kind": "weapon", "weapon": "mace", "max": 1, "accent": "b7a05a",
 		"title": {"ru": "Булава", "en": "Mace"},
-		"desc": {"ru": "Тяжёлый хват у пятки: удар о песок оглушает всех в 3 м", "en": "A heavy end-grip: the sand-slam stuns everyone within 3m"},
+		"desc": {"ru": "Тяжёлый хват у пятки: удар о песок оглушает всех в 3 м", "en": "A heavy end-grip: the sand-slam stuns everyone within 3 m"},
 	},
 	{
 		"id": "weapon_cestus", "kind": "weapon", "weapon": "cestus", "max": 1, "accent": "ffd2b0",
 		"title": {"ru": "Цестус", "en": "Cestus"},
 		"desc": {"ru": "Кулачный бой: самый быстрый темп и апперкот, что подбрасывает", "en": "Fist fighting: the fastest tempo and an uppercut that launches"},
 	},
+	# ---- способности: только в свободный слот --------------------------
 	{
 		"id": "ability_whirlwind", "kind": "ability", "ability": "whirlwind", "max": 3, "accent": "f0b64b",
 		"title": {"ru": "Вихрь клинков", "en": "Whirlwind"},
@@ -130,7 +162,7 @@ const LIST := [
 	{
 		"id": "ability_war_cry", "kind": "ability", "ability": "war_cry", "max": 3, "accent": "ef4444",
 		"title": {"ru": "Боевой клич", "en": "War Cry"},
-		"desc": {"ru": "Способность [E]: +30% урона на 6 с", "en": "Ability [E]: +30% damage for 6s"},
+		"desc": {"ru": "Способность [E]: +30% урона на 6 с", "en": "Ability [E]: +30% damage for 6 s"},
 	},
 	{
 		"id": "ability_slam", "kind": "ability", "ability": "seismic_slam", "max": 3, "accent": "fb923c",
@@ -145,7 +177,7 @@ const LIST := [
 	{
 		"id": "ability_testudo", "kind": "ability", "ability": "testudo", "max": 3, "accent": "60a5fa",
 		"title": {"ru": "Строй «Черепаха»", "en": "Testudo"},
-		"desc": {"ru": "Способность [E]: −60% урона на 3,5 с", "en": "Ability [E]: −60% damage for 3.5s"},
+		"desc": {"ru": "Способность [E]: −60% урона на 3,5 с", "en": "Ability [E]: −60% damage for 3.5 s"},
 	},
 	{
 		"id": "ability_blood", "kind": "ability", "ability": "bloodthirst", "max": 3, "accent": "e0553f",
@@ -170,6 +202,15 @@ const LIST := [
 ]
 
 
+## Сколько слотов способностей занято: E — первый, F — второй.
+const ABILITY_SLOTS := 2
+
+
+## Есть ли в массиве способностей свободный слот.
+static func has_free_slot(abilities: Array) -> bool:
+	return abilities.size() < ABILITY_SLOTS
+
+
 static func get_boon(id: String) -> Dictionary:
 	for b in LIST:
 		if str(b["id"]) == id:
@@ -179,13 +220,31 @@ static func get_boon(id: String) -> Dictionary:
 
 static func eligible(counts: Dictionary, weapon_id: String, abilities: Array) -> Array:
 	var out: Array = []
+	var slots_free: bool = has_free_slot(abilities)
 	for b in LIST:
 		var id = str(b["id"])
 		var stacks = int(counts.get(id, 0))
 		if stacks >= int(b["max"]):
 			continue
-		if str(b["kind"]) == "weapon" and str(b["weapon"]) == weapon_id:
+		var kind := str(b["kind"])
+		if kind == "weapon" and str(b["weapon"]) == weapon_id:
 			continue
+		# Round 51 — СЛОТЫ E И F НЕ МЕНЯЮТСЯ. Пока есть свободный слот, в пуле
+		# лежат способности; как только оба заняты — новые способности исчезают
+		# из драфта совсем (замены больше нет), а вместо них приходят
+		# модификаторы уже выбранных.
+		if kind == "ability":
+			var owned_ability := str(b.get("ability", ""))
+			if not abilities.has(owned_ability):
+				# новая способность — только в свободный слот; если и E, и F
+				# заняты, карточка не появляется и ничего не «заменяет»
+				if not slots_free:
+					continue
+			# уже взятая способность может упасть снова: это ранг, а не замена
+		if kind == "modifier":
+			var owned := str(b.get("ability", ""))
+			if owned == "" or not abilities.has(owned):
+				continue
 		out.append(b)
 	return out
 

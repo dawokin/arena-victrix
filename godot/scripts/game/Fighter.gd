@@ -397,13 +397,42 @@ func _apply_bleed(delta: float) -> void:
 		pass
 
 
+## Round 51 — РАЗДЕЛЕНИЕ. Раньше враги ехали в одну точку и складывались в
+## одну модель: толпа шла как один боец. Теперь каждый отталкивается от соседей
+## в радиусе 2.5 м, и волна приходит дугой, а не монолитом.
+const SEPARATION_RADIUS := 2.5
+const SEPARATION_PUSH := 3.4
+const SEPARATION_FALLOFF := 0.6
+
+
+## Сила расталкивания от соседей того же боя (в м/с). Игрока не толкают: он и
+## так центр схватки, а «уезжающий» под ногами пол — худшее из ощущений.
+func _separation_vel() -> Vector3:
+	if is_player or arena == null or knock_vel.length_squared() > 4.0:
+		return Vector3.ZERO
+	var push := Vector3.ZERO
+	for other in arena.fighters:
+		if other == null or other == self or not is_instance_valid(other):
+			continue
+		if not other.has_method("is_alive") or not other.is_alive():
+			continue
+		var d: Vector3 = position - other.position
+		d.y = 0.0
+		var dist: float = d.length()
+		if dist >= SEPARATION_RADIUS or dist < 0.0001:
+			continue
+		var k: float = 1.0 - dist / SEPARATION_RADIUS
+		push += d.normalized() * (SEPARATION_PUSH * k + SEPARATION_FALLOFF)
+	return push
+
+
 func _move(delta: float) -> void:
 	if stun_t > 0.0 or root_t > 0.0:
 		desired_vel = Vector3.ZERO
 	var speed_mul = slow_factor
 	if berserk_t > 0.0:
 		speed_mul *= 1.22
-	var walk = desired_vel * speed_mul
+	var walk = desired_vel * speed_mul + _separation_vel()
 	var total = walk + knock_vel
 	position += total * delta
 	position.y = 0.0
@@ -1013,6 +1042,9 @@ func die(hit_dir: Vector3 = Vector3.ZERO, hit_force: float = 0.0) -> void:
 	alive = false
 	# Round 48 — мёртвый клинок не оставляет следа
 	clear_trail()
+	# Round 51 — и мёртвый доспех не светится: свечение от огня и перегрева
+	# гасится вместе с телом, а не уезжает в рэгдолл оранжевым.
+	_clear_heat_glow()
 	# Round 42 — СНАЧАЛА бой выключается целиком (одна точка правды), и только
 	# потом тело уходит в физику: иначе отложенный удар телеграфа успевал
 	# долететь до игрока уже после смерти.
@@ -1499,6 +1531,14 @@ func _apply_flash() -> void:
 
 ## White-hot or orange-red hit flash with a smooth fade. `take_damage` picks the
 ## colour; anything else (parry, execute) can call it directly.
+## Снять нагрев доспеха и статусные оверлеи (огонь, стан, кровь) с тела.
+func _clear_heat_glow() -> void:
+	var heat_node = get_node_or_null("ArmorHeat")
+	if heat_node != null and heat_node.has_method("reset_heat"):
+		heat_node.reset_heat()
+	clear_all_status_vfx()
+
+
 func hit_flash(color: Color, duration: float = FLASH_TIME) -> void:
 	flash_color = color
 	_flash_dur = maxf(0.02, duration)

@@ -24,6 +24,9 @@ var diff: Dictionary = {}
 var weapon_id: String = "gladius"
 var abilities: Array[String] = []
 var boons: Dictionary = {}
+## Round 51 — модификаторы взятых способностей: id способности → слитые
+## `mechanics` всех её модификаторов (радиус, лишний снаряд, огонь…).
+var ability_mods: Dictionary = {}
 ## Round 24: drafted abilities can be taken again at the level-up draft and grow
 ## to rank III — the level-up is a build, not just a stack of stat cards.
 const ABILITY_RANK_MAX := 3
@@ -219,38 +222,22 @@ func apply_boon(id: String) -> void:
 	var stacks = int(boons.get(id, 0))
 	if stacks >= int(def["max"]):
 		return
+	# Round 51: модификатор имеет смысл только для уже взятой способности,
+	# иначе карточка не должна ни применяться, ни считаться стаком.
+	if str(def.get("kind", "")) == "modifier":
+		var needs := str(def.get("ability", ""))
+		if needs == "" or not abilities.has(needs):
+			return
 	boons[id] = stacks + 1
 	match id:
-		"might":
-			dmg_mult += 0.12
-		"vigor":
-			hp_bonus += 20.0
-		"swift":
-			speed_mult += 0.06
-		"ferocity":
-			attack_speed_mult += 0.08
-		"precision":
-			crit_bonus += 0.06
-		"leech":
-			lifesteal += 0.04
-		"rage":
-			rage_mult += 0.20
-		"focus":
-			cd_mult = maxf(0.4, cd_mult - 0.06)
-		"ward":
-			ward = clampf(ward + 0.06, 0.0, 0.7)
-		"greed":
-			denarii_mult += 0.20
-		"growth":
-			xp_mult += 0.15
-		"trickster":
-			backstab_mult += 0.2
-		"bulwark":
-			block_bonus += 0.10
 		"berserk_plus":
 			berserk_bonus += 2.0
 		"phoenix":
 			phoenix = true
+		"parry_wave", "backstab_bleed", "ricochet", "brazier_burst":
+			# Round 51: механики читаются через `has_boon()`; строка держит
+			# их в явном списке, чтобы опечатка в id не прошла молча
+			pass
 		_:
 			# Round 35: любая карта оружия просто подменяет id — десять
 			# стволов арсенала больше не требуют правки этого match.
@@ -259,6 +246,12 @@ func apply_boon(id: String) -> void:
 				if wid != "" and wid != weapon_id:
 					weapon_id = wid
 				return
+			if str(def.get("kind", "")) == "modifier":
+				var mod_for := str(def.get("ability", ""))
+				if mod_for == "" or not abilities.has(mod_for):
+					return
+				_merge_ability_mod(mod_for, def.get("mechanics", {}))
+				return
 			if str(def.get("kind", "")) == "ability":
 				var aid = str(def.get("ability", ""))
 				if aid == "":
@@ -266,11 +259,56 @@ func apply_boon(id: String) -> void:
 				if abilities.has(aid):
 					# the same card again = a rank: more damage, wider area, faster
 					ability_rank[aid] = mini(int(ability_rank.get(aid, 1)) + 1, ABILITY_RANK_MAX)
-				else:
-					if abilities.size() >= 2:
-						abilities.remove_at(0)
+				elif abilities.size() < 2:
+					# Round 51 — СЛОТЫ НЕ МЕНЯЮТСЯ. Раньше третья способность выкидывала
+					# первую (`abilities.remove_at(0)`); теперь E и F постоянны, а карточка
+					# новой способности не попадает в пул, пока оба слота заняты
+					# (`Boons.eligible`).
 					abilities.append(aid)
 					ability_rank[aid] = 1
+## Механика из пула куплена (ударная волна, рикошет, кровь с удара в спину).
+func has_boon(id: String) -> bool:
+	return int(boons.get(id, 0)) > 0
+
+
+## Слияние модификатора способности: числа складываются, вложенные словари
+## сливаются, флаги перезаписываются.
+func _merge_ability_mod(ability_id: String, mech: Dictionary) -> void:
+	var cur: Dictionary = ability_mods.get(ability_id, {})
+	for k in mech:
+		var v = mech[k]
+		if v is Dictionary:
+			cur[k] = (cur.get(k, {}) as Dictionary).merged(v as Dictionary, true)
+		elif typeof(v) == TYPE_FLOAT or typeof(v) == TYPE_INT:
+			cur[k] = float(cur.get(k, 0.0)) + float(v)
+		else:
+			cur[k] = v
+	ability_mods[ability_id] = cur
+
+
+## Множитель радиуса способности от модификаторов (1.0 — без них).
+func ability_mod_radius(ability_id: String) -> float:
+	var cur: Dictionary = ability_mods.get(ability_id, {})
+	return 1.0 + float(cur.get("radius_mult", 0.0))
+
+
+## Добавка к количеству снарядов (0 — без модификаторов).
+func ability_mod_count(ability_id: String) -> int:
+	var cur: Dictionary = ability_mods.get(ability_id, {})
+	return int(cur.get("count_bonus", 0))
+
+
+## Числовое значение модификатора (0.0 если нет).
+func ability_mod_value(ability_id: String, key: String) -> float:
+	var cur: Dictionary = ability_mods.get(ability_id, {})
+	return float(cur.get(key, 0.0))
+
+
+## Вложенная механика способности по ключу (`{}` если нет).
+func ability_mod(ability_id: String, key: String) -> Dictionary:
+	var cur: Dictionary = ability_mods.get(ability_id, {})
+	var v = cur.get(key, {})
+	return v as Dictionary if v is Dictionary else {}
 
 
 func contract_progress() -> int:

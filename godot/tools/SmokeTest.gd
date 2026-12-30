@@ -34,6 +34,9 @@ const ProjectileData = preload("res://scripts/game/Projectile.gd")
 const AttackPresetsData = preload("res://scripts/combat/AttackPresets.gd")
 const PackDressData = preload("res://scripts/game/PackDressing.gd")
 const PackIconsData = preload("res://scripts/ui/PackIcons.gd")
+## Round 51: проверки разделения толпы и числа одновременных замахов.
+const FighterData = preload("res://scripts/game/Fighter.gd")
+const AttackTokenManagerData = preload("res://scripts/combat/AttackTokenManager.gd")
 const WeaponMeshData = preload("res://scripts/game/WeaponMeshBuilder.gd")
 
 var failures: Array = []
@@ -1343,9 +1346,12 @@ func _run() -> void:
 		_check(arena.ally_count() >= 1, "rally summons allies (" + str(loc_id) + ")")
 
 		# boons + level up
-		var dmg_before: float = arena.run.dmg_mult
-		arena.run.apply_boon("might")
-		_check(arena.run.dmg_mult > dmg_before, "boons change stats (" + str(loc_id) + ")")
+		# Round 51: процентные карточки убраны из пула, поэтому проверяется
+		# механика — «Кровавый след» обязан стать частью забега.
+		var bleed_before: bool = arena.run.has_boon("backstab_bleed")
+		arena.run.apply_boon("backstab_bleed")
+		_check(not bleed_before and arena.run.has_boon("backstab_bleed"),
+			"boons install mechanics, not percentages (" + str(loc_id) + ")")
 		var lvl_before := int(arena.run.level)
 		arena.run.add_xp(500)
 		_check(int(arena.run.level) > lvl_before, "xp levels the gladiator (" + str(loc_id) + ")")
@@ -1483,10 +1489,12 @@ func _run() -> void:
 		for d in dummies:
 			if tokens.request_token(d):
 				granted += 1
-		_check(tokens.max_tokens == 3 and granted == 3, "token pool caps concurrent wind-ups at 3")
-		_check(not tokens.request_token(dummies[3]), "a fourth attack is refused")
+		# Round 51: двое атакующих одновременно, а не трое — ближний бой читается
+		_check(tokens.max_tokens == 2 and granted == 2,
+			"token pool caps concurrent wind-ups at 2 (max_active_attackers)")
+		_check(not tokens.request_token(dummies[2]), "a third attack is refused")
 		tokens.release_token(dummies[0])
-		_check(tokens.request_token(dummies[3]), "released token can be taken again")
+		_check(tokens.request_token(dummies[2]), "released token can be taken again")
 		for d in dummies:
 			tokens.release_token(d)
 		for d in dummies:
@@ -4482,6 +4490,83 @@ func _run() -> void:
 		if boon_kind38 == "weapon" and boon_cat38 != "weapon":
 			stat_bad38.append(str((boon38 as Dictionary).get("id", "?")))
 	_check(stat_bad38.is_empty(), "every draft card lands on a known frame %s" % str(stat_bad38))
+
+	# ---- Round 51: пул наград, слоты E/F и механики ------------------
+	var kinds51: Dictionary = {}
+	var stat_cards51: Array = []
+	for b51 in BoonsData.LIST:
+		var kind51 := str((b51 as Dictionary).get("kind", "stat"))
+		kinds51[kind51] = int(kinds51.get(kind51, 0)) + 1
+		if kind51 == "stat":
+			stat_cards51.append(str((b51 as Dictionary).get("id", "?")))
+	_check(stat_cards51.is_empty(),
+		"no bare percentage cards left in the draft pool %s" % str(stat_cards51))
+	_check(int(kinds51.get("special", 0)) >= 3 and int(kinds51.get("modifier", 0)) >= 4,
+		"the pool sells mechanics (%d) and ability modifiers (%d)"
+		% [int(kinds51.get("special", 0)), int(kinds51.get("modifier", 0))])
+	# E и F: пока слоты пусты — способности в пуле есть
+	var free_pool51: Array = BoonsData.eligible({}, "gladius", [])
+	var free_abilities51 := 0
+	for b51 in free_pool51:
+		if str((b51 as Dictionary).get("kind", "")) == "ability":
+			free_abilities51 += 1
+	_check(free_abilities51 > 0, "with empty slots the draft offers abilities (%d)" % free_abilities51)
+	# оба слота заняты: новых способностей в пуле нет, зато есть модификаторы
+	var full_pool51: Array = BoonsData.eligible({}, "gladius", ["whirlwind", "pilum_volley"])
+	var new_abilities51: Array = []
+	var mods51 := 0
+	for b51 in full_pool51:
+		var kind51 := str((b51 as Dictionary).get("kind", ""))
+		var owned51 := str((b51 as Dictionary).get("ability", ""))
+		if kind51 == "ability" and not ["whirlwind", "pilum_volley"].has(owned51):
+			new_abilities51.append(str((b51 as Dictionary).get("id", "?")))
+		if kind51 == "modifier":
+			mods51 += 1
+	_check(new_abilities51.is_empty(),
+		"a filled E/F slot is never offered a replacement %s" % str(new_abilities51))
+	_check(mods51 >= 2, "filled slots get modifiers instead (%d)" % mods51)
+	# замена через Apply тоже запрещена: третья способность не снимает первую
+	var run51: RunData = RunData.new()
+	run51.abilities.clear()
+	run51.abilities.append("whirlwind")
+	run51.abilities.append("pilum_volley")
+	run51.apply_boon("ability_slam")
+	_check(run51.abilities.size() == 2 and run51.abilities[0] == "whirlwind"
+			and run51.abilities[1] == "pilum_volley",
+		"applying a third ability card keeps both slots: " + str(run51.abilities))
+	run51.apply_boon("mod_pilum_count")
+	_check(int(run51.ability_mod_count("pilum_volley")) == 1,
+		"a modifier card lands on its own ability (count %d)" % run51.ability_mod_count("pilum_volley"))
+	run51.apply_boon("parry_wave")
+	_check(run51.has_boon("parry_wave"), "a mechanic card is readable through has_boon")
+
+	# ---- Round 51: пул искр, остывание доспеха, разделение ------------
+	_check(FxData.SPARK_POOL >= 8, "spark effects come from a pool of %d" % FxData.SPARK_POOL)
+	var fx_probe51: Node3D = FxData.new()
+	add_child(fx_probe51)
+	for i51 in 40:
+		fx_probe51.sparks(Vector3(float(i51) * 0.1, 1.0, 0.0), Vector3.FORWARD, Color("ffd27a"))
+	var born51: int = (fx_probe51._sparks as Array).size()
+	_check(born51 <= FxData.SPARK_POOL,
+		"forty bursts reuse %d particle systems, they do not spawn forty" % born51)
+	fx_probe51.queue_free()
+	var heat51 = load("res://scripts/combat/ArmorHeatComponent.gd").new()
+	add_child(heat51)
+	heat51.add_heat(100.0)
+	var hot51: float = heat51.current_heat
+	heat51._process(1.0)
+	_check(heat51.current_heat < hot51,
+		"an overheated body still cools down (%.1f -> %.1f)" % [hot51, heat51.current_heat])
+	heat51.add_heat(-200.0)
+	_check(heat51.current_heat <= 0.001 and not heat51.is_overheated,
+		"cooling to zero switches the glow off entirely")
+	heat51.queue_free()
+	_check(is_equal_approx(FighterData.SEPARATION_RADIUS, 2.5)
+			and is_equal_approx(FighterData.SEPARATION_PUSH, 3.4),
+		"enemies keep 2.5 m apart: radius %.1f, push %.1f"
+		% [FighterData.SEPARATION_RADIUS, FighterData.SEPARATION_PUSH])
+	_check(AttackTokenManagerData.MAX_ACTIVE_ATTACKERS == 2,
+		"at most two enemies may wind up at once")
 	var built38: Dictionary = FramesData.card("weapon", 10)
 	var frame38: PanelContainer = built38["frame"]
 	var box38 := frame38.get_theme_stylebox("panel") as StyleBoxFlat
@@ -5563,26 +5648,34 @@ func _run() -> void:
 			and PackIconsData.tint("special").is_equal_approx(Color("e6c15c")) \
 			and PackIconsData.tint("shove").is_equal_approx(Color("6b655a")),
 		"the palette holds: steel-teal defence, ruby attack, gold weapon, muted cooldown")
-	# HUD живого боя: слоты и Q-иконка текущего спецудара
+	# HUD живого боя: слоты и Q-иконка текущего спецудара.
+	# Round 51 — ОТКАТ: слоты способностей берут прежний атлас, а не пак.
 	var hud45 = train_scr45.get("hud") if train_scr45 != null else null
 	if hud45 != null:
 		var slots45 := 0
+		var pack_slots45 := 0
 		var q_icon45: Texture2D = null
 		for s45_v in hud45.slot_labels:
 			var s45: Dictionary = s45_v
-			if str(s45.get("icon_slot", "")) != "":
+			if str(s45.get("icon_name", "")) != "":
 				slots45 += 1
+			if str(s45.get("icon_slot", "")) != "":
+				pack_slots45 += 1
 			if str(s45.get("key", "")) == "Q":
 				var layers45: Dictionary = (s45["slot"] as Node).debug_layers()
 				var pic45 = layers45.get("icon")
 				if pic45 != null and is_instance_valid(pic45):
 					q_icon45 = (pic45 as TextureRect).texture
-		_check(slots45 >= 8, "all eight HUD slots ask the pack for their icon (%d)" % slots45)
+		_check(slots45 >= 8 and pack_slots45 == 0,
+			"every HUD slot draws the built-in atlas icon, none the pack (%d atlas, %d pack)"
+			% [slots45, pack_slots45])
 		var sp_id45 := ""
 		if train_scr45.get("run") != null:
 			sp_id45 = str(train_scr45.run.special().get("id", ""))
-		var want45: Texture2D = PackIconsData.special_texture(sp_id45)
-		_check(want45 != null and q_icon45 == want45,
+		var hud_script = train_scr45.get_script()
+		var spec_icons45: Dictionary = hud_script.SPECIAL_ICONS if hud_script != null else {}
+		var want45: Texture2D = Art.icon(str(spec_icons45.get(sp_id45, "special")))
+		_check(q_icon45 != null and want45 != null and q_icon45 == want45,
 			"the Q slot repaints itself with the weapon's special (%s)" % sp_id45)
 	print("round 45: %d decor pieces, %d armour pieces, %d icons in play" %
 		[dress_total45, armour_seen45.size(), used_ids45.size()])

@@ -77,6 +77,9 @@ static func category_of_boon(boon: Dictionary) -> String:
 		return "weapon"
 	if kind == "ability":
 		return "utility"
+	# Round 51: модификатор способности — тоже утилита, но с золотым акцентом
+	if kind == "modifier":
+		return "utility"
 	if kind == "special":
 		return "legend"
 	var id := str(boon.get("id", ""))

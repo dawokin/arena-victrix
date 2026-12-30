@@ -834,6 +834,11 @@ func _hit_enemy(e, base_dmg: float, knock: float, stun_time: float,
 	if back:
 		dmg *= backstab_mult
 		run.backstabs += 1
+		# Round 51 — «Кровавый след»: удар в спину открывает кровь, а не только
+		# умножает цифру. Ставится ПОСЛЕ расчёта урона и только живой цели.
+		if run != null and run.has_method("has_boon") and run.has_boon("backstab_bleed") \
+				and e.has_method("apply_bleed") and e.is_alive():
+			e.apply_bleed(6.0, 4.0)
 		arena.fx_tag(e.position + Vector3(0, 2.5, 0), Loc.t("combat.backstab"), Color("f472b6"))
 		# Round 48 — цвет шлейфа читает удар: розовый клинок в спину
 		flash_trail(Color("f472b6"), 0.22)
@@ -847,6 +852,10 @@ func _hit_enemy(e, base_dmg: float, knock: float, stun_time: float,
 	for k in extra:
 		opts[k] = extra[k]
 	var res: Dictionary = e.take_damage(dmg, position, self, opts)
+	# Round 51: удар мог стать смертельным, а тело — уйти из дерева в том же
+	# кадре. Всё, что ниже, читает позицию, оглушение и материалы цели.
+	if not is_instance_valid(e):
+		return
 	var dealt = float(res.get("damage", 0.0))
 	if dealt > 0.0:
 		# Round 47: полигону важно, попал ли удар в спину ПО ОГЛУШЁННОМУ
@@ -1480,6 +1489,13 @@ func _spin_tick() -> void:
 ## Серия заканчивается сама: `_special_fired` не даёт сработать одиночному
 ## удару в середине, иначе последний тик бил бы дважды.
 func _wall_tick() -> void:
+	# Round 51: серия живёт несколько кадров, а арена и цели — обычные узлы,
+	# которые могут умереть раньше серии. Проверка стоит до обращения к полям,
+	# иначе первый же тик после конца волны бьёт по освобождённому объекту.
+	if arena == null or not is_instance_valid(arena):
+		_special_fired = true
+		_set_state("idle")
+		return
 	if _wall_beats.is_empty():
 		_wall_beats = Arsenal.wall_beats(_special)
 	if _wall_fwd.length_squared() < 0.01:
@@ -1500,16 +1516,28 @@ func _wall_tick() -> void:
 
 ## Один выпад серии. Трассер летит от наконечника копья в конус, урон ставится
 ## в тот же кадр — картинка и цифры не расходятся.
+## Сколько целей за один выпад получают полный набор искр и кольцо. Шесть
+## выпадов по всему конусу — это до полусотни эффектов за такт; рисуем первые
+## попадания, остальным хватает урона и хитстана.
+const WALL_VFX_TARGETS := 2
+
+
 func _wall_thrust(index: int) -> void:
-	if arena == null:
+	if arena == null or not is_instance_valid(arena):
 		return
 	var fwd: Vector3 = _aim_flat()
 	_wall_fwd = fwd
 	var caught: int = 0
 	var side: float = 1.0 if index % 2 == 0 else -1.0
 	var origin: Vector3 = position + fwd * 0.85 + Vector3(side * 0.12, 1.15, 0.0)
-	for e in arena.hostiles_of(self):
+	# Round 51: снимок списка. Урон может убить цель прямо в цикле (и она сама
+	# снимается из `fighters`), поэтому итерируем копию и проверяем каждую цель
+	# перед каждым обращением — это и есть защита от `freed instance`.
+	var targets: Array = arena.hostiles_of(self).duplicate()
+	for e in targets:
 		if e == null or not is_instance_valid(e):
+			continue
+		if not e.is_alive():
 			continue
 		if not _in_special_arc(e, fwd, _special_arc, _special_reach):
 			continue
@@ -1519,8 +1547,14 @@ func _wall_thrust(index: int) -> void:
 			e.root(_special_stun)
 		_special_hit(e, 1.0, 0.05)
 		caught += 1
-		arena.fx_sparks(e.position + Vector3(0.0, 1.3, 0.0), fwd, Color("fff0b8"))
-		arena.fx_ring(e.position, 0.85, Color("ffd98a"))
+		if caught <= WALL_VFX_TARGETS:
+			# цель могла умереть от этого же укола: позицию читаем только у живых
+			if is_instance_valid(e) and e.is_alive():
+				arena.fx_sparks(e.position + Vector3(0.0, 1.3, 0.0), fwd, Color("fff0b8"))
+				arena.fx_ring(e.position, 0.85, Color("ffd98a"))
+			else:
+				arena.fx_sparks(position + fwd * 1.6 + Vector3(0.0, 1.2, 0.0), fwd,
+					Color("fff0b8"))
 	var tip: Vector3 = position + fwd * _special_reach + Vector3(0.0, 1.15, 0.0)
 	arena.fx_beam(origin, tip, Color(str(_special.get("trail", "fff0b8"))), 0.16, 0.075)
 	# пучок трассеров: второй, более тонкий луч идёт с другим наклоном
@@ -1537,8 +1571,10 @@ func _special_sweep(first: bool) -> void:
 		return
 	var fwd: Vector3 = _aim_flat()
 	var caught: int = 0
-	for e in arena.hostiles_of(self):
-		if e == null or not is_instance_valid(e):
+	# Round 51: копия списка и живая проверка перед каждым обращением — тело,
+	# убитое проходом лезвия, в том же цикле больше не трогается.
+	for e in arena.hostiles_of(self).duplicate():
+		if e == null or not is_instance_valid(e) or not e.is_alive():
 			continue
 		if not _in_special_arc(e, fwd, 360.0, _special_reach):
 			continue
@@ -2146,6 +2182,11 @@ func _try_ability(slot: int) -> void:
 		rank = int(run.ability_rank_of(id))
 		rank_dmg = float(run.ability_rank_mult(id))
 		rank_area = float(run.ability_rank_area(id))
+	# Round 51 — модификаторы из пула наград («широкий вихрь», «ударная волна
+	# прыжка») расширяют ТУ ЖЕ способность: ранг и модификатор перемножаются,
+	# поэтому карточка «+35% радиуса» работает и на прокачанном вихре.
+	if run.has_method("ability_mod_radius"):
+		rank_area *= float(run.ability_mod_radius(id))
 	var cd = float(ab["cooldown"]) * run.cd_mult
 	if run.has_method("ability_rank_cd"):
 		cd *= float(run.ability_rank_cd(id))
@@ -2155,6 +2196,11 @@ func _try_ability(slot: int) -> void:
 	match kind:
 		"burst":
 			arena.damage_area(position, (float(ab["radius"]) * rank_area), dmg, self, float(ab["knock"]), 0.0)
+			# «Огненный вихрь»: поджигает всех, кого задел, тем же радиусом
+			var burn_burst: Dictionary = run.ability_mod(id, "burn") if run.has_method("ability_mod") else {}
+			if not burn_burst.is_empty():
+				arena.apply_burn_area(position, float(ab["radius"]) * rank_area,
+					float(burn_burst.get("dps", 6.0)), float(burn_burst.get("sec", 3.0)), self)
 			_cast("burst")
 			arena.fx_ring(position, float(ab["radius"]), Color("ffd98a"))
 			# Round 36: пыльный конус вперёд и гаснущий след на песке (3 с)
@@ -2191,6 +2237,14 @@ func _try_ability(slot: int) -> void:
 			SFXManager.play_front("hit_blunt", -2.0, 0.9)
 		"proj":
 			var count = int(ab["count"])
+			if run.has_method("ability_mod_count"):
+				count += int(run.ability_mod_count(id))
+			var proj_opts: Dictionary = {}
+			if run.has_method("ability_mod"):
+				proj_opts["bounces"] = int(run.ability_mod_value(id, "ricochet"))
+				var proj_burn: Dictionary = run.ability_mod(id, "burn")
+				if not proj_burn.is_empty():
+					proj_opts["burn"] = proj_burn
 			var to = aim_point - position
 			to.y = 0.0
 			var base_dir = to.normalized()
@@ -2198,7 +2252,8 @@ func _try_ability(slot: int) -> void:
 			while i < count:
 				var spread = (float(i) - float(count - 1) * 0.5) * 0.16
 				var dir = base_dir.rotated(Vector3.UP, spread)
-				arena.spawn_projectile(position + Vector3(0, 1.2, 0), dir, dmg, self, Color("d8c9a8"))
+				arena.spawn_projectile(position + Vector3(0, 1.2, 0), dir, dmg, self,
+					Color("d8c9a8"), proj_opts)
 				i += 1
 			_cast("proj")
 			SFXManager.play_front("hit_pierce", -4.0, 0.95)
@@ -2227,8 +2282,11 @@ func _try_ability(slot: int) -> void:
 				Color("c8a468"))
 			SFXManager.play_front("net_grapple", -2.0, 1.0)
 		"bomb":
+			var burn_mult: float = run.ability_mod_value(id, "burn_mult") \
+				if run.has_method("ability_mod_value") else 0.0
 			_cast("bomb")
-			arena.explode(aim_point, float(ab["radius"]), dmg, self, float(ab["burn"]))
+			arena.explode(aim_point, float(ab["radius"]) * rank_area, dmg, self,
+				float(ab["burn"]) * (1.0 + burn_mult))
 			SFXManager.play_at("brazier_burn", aim_point, -2.0, 0.95)
 		"summon":
 			_cast("summon", 0.44)
@@ -2425,6 +2483,15 @@ func _check_parry(attacker, opts: Dictionary = {}) -> bool:
 	# answer, not the greeting.
 	arena.hitstop(0.07)
 	arena.fov_punch(2.5)
+	# Round 51 — «Ударная волна» из пула наград: та же механика, что у таланта,
+	# поэтому код один. Радиус 2.6 м, урон 8 — парирование становится ответом,
+	# а не только открытой дверью для контратаки.
+	if run != null and run.has_method("has_boon") and run.has_boon("parry_wave"):
+		var caught_boon: int = arena.parry_shockwave(position, 2.6, self, 0.5,
+			8.0 * float(run.dmg_mult))
+		if caught_boon > 0:
+			arena.fx_tag(position + Vector3(0, 3.1, 0), Loc.t("combat.counter_ready"),
+				Color("7dd3fc"))
 	if Save.has_talent("parry_shockwave"):
 		var radius_v := _talent_value("parry_shockwave", "radius", PARRY_RADIUS)
 		var stun_s := _talent_value("parry_shockwave", "stun", 1.2)
