@@ -1,0 +1,15 @@
+{
+  "note": "База производительности. Пустые totals (нули) означают «ещё не измеряли»: первый прогон --bench запишет сюда настоящие числа и закоммитит их. Сравнение идёт по totals, допуск +35 % (см. godot/tools/BenchTool.gd).",
+  "totals": {
+    "process_p95": 0.0,
+    "physics_p95": 0.0,
+    "nodes": 0,
+    "objects": 0,
+    "draw_calls": 0,
+    "primitives": 0,
+    "video_mem_mb": 0.0,
+    "memory_mb": 0.0,
+    "load_ms": 0.0
+  },
+  "arenas": []
+}

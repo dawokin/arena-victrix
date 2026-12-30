@@ -82,6 +82,12 @@ func _screen() -> Node:
 	return App.host.get_child(0)
 
 
+## Экран боя, а не лобби/казармы: у арены есть `hostiles_of`, у меню — нет.
+## Без этой проверки `arena.player` падал на `LudusMenu` в первом же кадре.
+func _is_arena(node: Node) -> bool:
+	return node != null and node.has_method("hostiles_of")
+
+
 func _mon(key: int) -> float:
 	return float(Performance.get_monitor(key))
 
@@ -103,7 +109,7 @@ func _await_arena(timeout: float = 8.0) -> float:
 	var started := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - started < int(timeout * 1000.0):
 		var arena = _screen()
-		if arena != null and arena.player != null:
+		if _is_arena(arena) and arena.player != null:
 			return float(Time.get_ticks_msec() - started)
 		await get_tree().process_frame
 	return -1.0
@@ -116,7 +122,7 @@ func _bench_arena(loc_id: String, idle_nodes: int, idle_objects: int) -> Diction
 	App.start_run(loc_id, false)
 	load_ms = await _await_arena()
 	var arena = _screen()
-	if arena == null:
+	if not _is_arena(arena):
 		print("  %-10s НЕ ЗАПУСТИЛАСЬ" % loc_id)
 		return {}
 	if arena.director != null:
@@ -233,11 +239,26 @@ func _check_budgets(totals: Dictionary) -> Array:
 	return fails
 
 
+## База считается пустой, пока в ней нет настоящих чисел: файл лежит в
+## репозитории с нулями (иначе аудит справедливо ругается на путь `res://`,
+## которого нет), а заполняет его первый прогон `--bench`.
+func _baseline_totals() -> Dictionary:
+	if not FileAccess.file_exists(BASELINE_JSON):
+		return {}
+	var parsed: Dictionary = _read_json(BASELINE_JSON)
+	if parsed.is_empty():
+		return {}
+	var totals = parsed.get("totals", {})
+	if typeof(totals) != TYPE_DICTIONARY:
+		return {}
+	if float((totals as Dictionary).get("process_p95", 0.0)) <= 0.0:
+		return {}
+	return totals
+
+
 func _check_regressions(totals: Dictionary) -> Array:
 	var fails: Array = []
-	if not FileAccess.file_exists(BASELINE_JSON):
-		return fails
-	var base: Dictionary = _read_json(BASELINE_JSON)
+	var base: Dictionary = _baseline_totals()
 	if base.is_empty():
 		return fails
 	for key in ["process_p95", "physics_p95", "nodes", "objects", "draw_calls",
@@ -327,10 +348,10 @@ func _run() -> void:
 	lines.append("budgets: process %.0f ms, physics %.0f ms, nodes %d, objects %d, draws %d, mem %.0f MB, load %.0f ms"
 		% [BUDGET_PROCESS_P95, BUDGET_PHYSICS_P95, BUDGET_NODES, BUDGET_OBJECTS,
 			BUDGET_DRAW_CALLS, BUDGET_MEMORY_MB, BUDGET_LOAD_MS])
-	if FileAccess.file_exists(BASELINE_JSON):
-		lines.append("baseline: %s (±%.0f %%)" % [BASELINE_JSON, REGRESSION_PCT])
+	if _baseline_totals().is_empty():
+		lines.append("baseline: ещё не измеряли — этот прогон записывает базу, сравнение со следующего")
 	else:
-		lines.append("baseline: нет — первый прогон записывает базу, сравнение со следующего")
+		lines.append("baseline: %s (±%.0f %%)" % [BASELINE_JSON, REGRESSION_PCT])
 	for f in fails:
 		lines.append("FAIL: " + str(f))
 	lines.append("BENCH PASSED" if fails.is_empty() else "BENCH FAILED")
@@ -349,7 +370,7 @@ func _run() -> void:
 		},
 	}, "  ")
 	_write_text(REPORT_JSON, json_text)
-	if fails.is_empty() and not FileAccess.file_exists(BASELINE_JSON):
+	if fails.is_empty() and _baseline_totals().is_empty():
 		_write_text(BASELINE_JSON, json_text)
 		print("bench: база записана в ", BASELINE_JSON, " — закоммитьте её")
 	get_tree().quit(0 if fails.is_empty() else 1)
