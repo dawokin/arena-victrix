@@ -166,7 +166,9 @@ jobs:
               echo "pushed on attempt $i"; break
             fi
             git fetch -q origin "${branch}" >>/tmp/gitpush.log 2>&1
-            git rebase -q "origin/${branch}" >>/tmp/gitpush.log 2>&1 || git rebase --abort >>/tmp/gitpush.log 2>&1 || true
+            # прогон игры правит godot/project.godot (окно/аудио/настройки),
+            # поэтому rebase без --autostash просто отказывается работать
+            git rebase -q --autostash "origin/${branch}" >>/tmp/gitpush.log 2>&1 || git rebase --abort >>/tmp/gitpush.log 2>&1 || true
             sleep $((i * 3))
           done
           { echo "== git =="; git log --oneline -2; git ls-remote origin "refs/heads/${branch}"; tail -10 /tmp/gitpush.log; } > /tmp/gitstate.txt 2>&1
@@ -269,7 +271,9 @@ jobs:
           for i in 1 2 3; do
             if git push origin "HEAD:${branch}"; then echo pushed; break; fi
             git fetch -q origin "${branch}"
-            git rebase -q "origin/${branch}" || git rebase --abort || true
+            # прогон игры правит godot/project.godot (окно/аудио/настройки),
+            # поэтому rebase без --autostash просто отказывается работать
+            git rebase -q --autostash "origin/${branch}" || git rebase --abort || true
             sleep 4
           done
 
@@ -374,7 +378,9 @@ jobs:
               pushed=1; echo "pushed on attempt $i"; break
             fi
             git fetch -q origin "${branch}" >>/tmp/gitpush.log 2>&1
-            git rebase -q "origin/${branch}" >>/tmp/gitpush.log 2>&1 || git rebase --abort >>/tmp/gitpush.log 2>&1 || true
+            # прогон игры правит godot/project.godot (окно/аудио/настройки),
+            # поэтому rebase без --autostash просто отказывается работать
+            git rebase -q --autostash "origin/${branch}" >>/tmp/gitpush.log 2>&1 || git rebase --abort >>/tmp/gitpush.log 2>&1 || true
             sleep $((i * 3))
           done
           head_sha=$(git rev-parse HEAD)
