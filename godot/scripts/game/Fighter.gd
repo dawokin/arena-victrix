@@ -460,25 +460,36 @@ func _animate(delta: float) -> void:
 func clip_state() -> Dictionary:
 	if combat_clips == null:
 		return {}
-	var name: String = ""
-	var t: float = 0.0
-	match state:
-		"windup":
-			name = CombatClips.attack_clip(weapon_kind, attack_index)
-			t = state_t
-		"strike":
-			name = CombatClips.attack_clip(weapon_kind, attack_index)
-			t = attack_windup + state_t
-		"recover", "recovery_hold", "combo_window", "return_idle":
-			# Хвост клипа держится до конца цепочки: пока идёт окно комбо,
-			# рука остаётся в конечной позе удара, а не прыгает назад.
-			name = CombatClips.attack_clip(weapon_kind, attack_index)
-			t = attack_windup + anim_strike() + state_t
-		_:
-			return {}
+	if not (state in ["windup", "strike", "recover", "recovery_hold",
+			"combo_window", "return_idle"]):
+		return {}
+	# Телеграф владеет замахом и сам рисует позу-предупреждение: клип в этом
+	# окне с ним не спорит, иначе игрок теряет подсказку, когда бить.
+	if state == "windup" and telegraph_driven:
+		return {}
+	var name: String = CombatClips.attack_clip(weapon_kind, attack_index)
 	if name == "" or not combat_clips.has(name):
 		return {}
-	return {"name": name, "time": t}
+	return {"name": name, "time": _clip_time_in_phase(combat_clips.duration(name))}
+
+
+## Фаза FSM → момент внутри клипа. Замах, взмах и восстановление растягиваются
+## на свою долю клипа, поэтому клип идёт в ногу с боем при любой длине замаха,
+## а его хвост держится, пока идёт окно комбо.
+func _clip_time_in_phase(length: float) -> float:
+	if length <= 0.0:
+		return 0.0
+	var windup_end: float = length * CombatClips.WINDUP_PHASE
+	var strike_end: float = length * CombatClips.STRIKE_PHASE
+	match state:
+		"windup":
+			return clampf(state_t / maxf(attack_windup, 0.01), 0.0, 1.0) * windup_end
+		"strike":
+			return lerpf(windup_end, strike_end,
+				clampf(state_t / maxf(anim_strike(), 0.01), 0.0, 1.0))
+		_:
+			return lerpf(strike_end, length,
+				clampf(state_t / maxf(attack_recover, 0.01), 0.0, 1.0))
 
 
 ## Клип подмешивается поверх аниматора: вес 0 — чистый аниматор, 1 — чистый
