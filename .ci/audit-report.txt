@@ -9,16 +9,15 @@ Godot Engine v4.4.stable.official.4c311cbee - https://godotengine.org
 [MUSIC] library states=["BOSS=5", "COMBAT=6", "DEFEAT=1", "INTERMISSION=2", "LUDUS=1", "MENU=2", "SHOP=2", "VICTORY=1"] stingers=1 source=disk
 [MUSIC] bus 'Music' -3.10 dB, bed -7.0 dB, fade 1.25 s, state= track=
 --- content audit ---
-АУДИТ КОНТЕНТА: 1 ошибок, 0 замечаний (2373 проверок)
+АУДИТ КОНТЕНТА: чисто — 2372 проверок, 0 ошибок, 0 замечаний
   ok   packs    139 проверок, без замечаний
   ok   project  10 проверок, без замечаний
-  ..   source   748 проверок, 1 ошибок, 0 замечаний
+  ok   source   747 проверок, без замечаний
   ok   tables   437 проверок, без замечаний
   ok   text     290 проверок, без замечаний
   ok   waves    749 проверок, без замечаний
-  FAIL [asset.missing] source res://tools/BenchTool.gd: путь «res://docs/perf/baseline.json» никуда не ведёт
-=== audit: 2373 checks, 1 errors, 0 warnings, 57 ms ===
-AUDIT FAILED
+=== audit: 2372 checks, 0 errors, 0 warnings, 62 ms ===
+AUDIT PASSED
 [MUSIC] state=MENU track=Arena Victrix Prelude.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 [SFX] apply_volume: slider 80% -> -1.94 dB
 [MUSIC] play_state MENU: already playing Arena Victrix Prelude.ogg

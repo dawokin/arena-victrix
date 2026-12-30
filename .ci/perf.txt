@@ -1,32 +1,10 @@
-Godot Engine v4.4.stable.official.4c311cbee - https://godotengine.org
-
-[SFX] mapping: json -> 19 weapons, 12 specials
-[SFX] apply_volume: slider 80% -> -1.94 dB
-[SFX] library 13/13 streams, missing=[]
-[SFX] bus 'SFX' -> Master, -1.94 dB (slider 80%), muted=false
-[SFX] pool: 6 ui + 4 front + 6 world, unit_size=18.0, max_distance=120.0
-[SFX] apply_volume: slider 80% -> -1.94 dB
-[MUSIC] library states=["BOSS=5", "COMBAT=6", "DEFEAT=1", "INTERMISSION=2", "LUDUS=1", "MENU=2", "SHOP=2", "VICTORY=1"] stingers=1 source=disk
-[MUSIC] bus 'Music' -3.10 dB, bed -7.0 dB, fade 1.25 s, state= track=
-=== Arena Victrix bench === headless, 3 арены, 6 врагов, 6 с боя
-[MUSIC] state=MENU track=Arena Victrix Prelude.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
-[SFX] apply_volume: slider 80% -> -1.94 dB
-[MUSIC] play_state MENU: already playing Arena Victrix Prelude.ogg
-  покой (лобби): узлов 332, объектов 2437, память 61.9 МБ
-SCRIPT ERROR: Invalid access to property or key 'player' on a base object of type 'Control (LudusMenu.gd)'.
-          at: _await_arena (res://tools/BenchTool.gd:106)
-SCRIPT ERROR: Invalid access to property or key 'director' on a base object of type 'Control (LudusMenu.gd)'.
-          at: _bench_arena (res://tools/BenchTool.gd:122)
-SCRIPT ERROR: Invalid access to property or key 'player' on a base object of type 'Control (LudusMenu.gd)'.
-          at: _await_arena (res://tools/BenchTool.gd:106)
-SCRIPT ERROR: Invalid access to property or key 'director' on a base object of type 'Control (LudusMenu.gd)'.
-          at: _bench_arena (res://tools/BenchTool.gd:122)
-SCRIPT ERROR: Invalid access to property or key 'player' on a base object of type 'Control (LudusMenu.gd)'.
-          at: _await_arena (res://tools/BenchTool.gd:106)
-SCRIPT ERROR: Invalid access to property or key 'director' on a base object of type 'Control (LudusMenu.gd)'.
-          at: _bench_arena (res://tools/BenchTool.gd:122)
-BENCH FAILED: ни одна арена не поднялась
-WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
-     at: cleanup (core/object/object.cpp:2378)
-ERROR: 2 resources still in use at exit (run with --verbose for details).
-   at: clear (core/io/resource.cpp:614)
+=== perf: 3 арены, 6 бойцов, 6 с боя на арену ===
+godot 4.4-stable (official), headless
+colosseum  load  811.0 ms | process p95 64.61 (64.61 max) | physics p95  0.15 | nodes   2304 | objects   7776 | draws     0 | prims       0 | video    0.0 MB | mem  131.7 MB | fps 145.0
+carthage   load 1039.0 ms | process p95 16.99 (63.41 max) | physics p95  0.23 | nodes   2048 | objects   7302 | draws     0 | prims       0 | video    0.0 MB | mem  162.1 MB | fps 144.0
+germania   load  360.0 ms | process p95 12.56 (256.31 max) | physics p95  0.16 | nodes   2402 | objects   8403 | draws     0 | prims       0 | video    0.0 MB | mem  175.2 MB | fps 145.0
+worst: process p95 64.61 ms, physics p95 0.23 ms, nodes 2402, objects 8403, draws 0, mem 175.2 MB, load 1039 ms
+budgets: process 12 ms, physics 10 ms, nodes 45000, objects 60000, draws 4000, mem 900 MB, load 6000 ms
+baseline: ещё не измеряли — этот прогон записывает базу, сравнение со следующего
+FAIL: process p95 64.6 мс > 12.0
+BENCH FAILED

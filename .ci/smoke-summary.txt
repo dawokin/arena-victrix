@@ -1,9 +1,2 @@
-  FAIL the content audit is clean (1 errors, 0 warnings) res://tools/BenchTool.gd: путь «res://docs/perf/baseline.json» никуда не ведёт
-  FAIL the one-line headline says the content is clean
-  FAIL [asset.missing] source res://tools/BenchTool.gd: путь «res://docs/perf/baseline.json» никуда не ведёт
-  FAIL F9 runs the same audit (2373 checks)
-=== checks: 1115 failures: 3 ===
-FAILED: the content audit is clean (1 errors, 0 warnings) res://tools/BenchTool.gd: путь «res://docs/perf/baseline.json» никуда не ведёт
-FAILED: the one-line headline says the content is clean
-FAILED: F9 runs the same audit (2373 checks)
-SMOKE TEST FAILED
+=== checks: 1115 failures: 0 ===
+SMOKE TEST PASSED
