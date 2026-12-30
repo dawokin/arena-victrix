@@ -5687,8 +5687,12 @@ func _run() -> void:
 		var sp_id45 := ""
 		if train_scr45.get("run") != null:
 			sp_id45 = str(train_scr45.run.special().get("id", ""))
-		var hud_script = train_scr45.get_script()
-		var spec_icons45: Dictionary = hud_script.SPECIAL_ICONS if hud_script != null else {}
+		# константу скрипта нельзя прочитать как поле — берём карту констант
+		var spec_icons45: Dictionary = {}
+		if hud45 != null:
+			var consts45: Dictionary = (hud45.get_script() as GDScript).get_script_constant_map()
+			if consts45.has("SPECIAL_ICONS"):
+				spec_icons45 = consts45["SPECIAL_ICONS"]
 		var want45: Texture2D = Art.icon(str(spec_icons45.get(sp_id45, "special")))
 		_check(q_icon45 != null and want45 != null and q_icon45 == want45,
 			"the Q slot repaints itself with the weapon's special (%s)" % sp_id45)
