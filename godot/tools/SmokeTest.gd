@@ -4507,8 +4507,8 @@ func _run() -> void:
 	# E и F: пока слоты пусты — способности в пуле есть
 	var free_pool51: Array = BoonsData.eligible({}, "gladius", [])
 	var free_abilities51 := 0
-	for b51 in free_pool51:
-		if str((b51 as Dictionary).get("kind", "")) == "ability":
+	for b51free in free_pool51:
+		if str((b51free as Dictionary).get("kind", "")) == "ability":
 			free_abilities51 += 1
 	_check(free_abilities51 > 0, "with empty slots the draft offers abilities (%d)" % free_abilities51)
 	# оба слота заняты: новых способностей в пуле нет, зато есть модификаторы
@@ -4516,17 +4516,17 @@ func _run() -> void:
 	var new_abilities51: Array = []
 	var mods51 := 0
 	for b51 in full_pool51:
-		var kind51 := str((b51 as Dictionary).get("kind", ""))
+		var kind51b := str((b51 as Dictionary).get("kind", ""))
 		var owned51 := str((b51 as Dictionary).get("ability", ""))
-		if kind51 == "ability" and not ["whirlwind", "pilum_volley"].has(owned51):
+		if kind51b == "ability" and not ["whirlwind", "pilum_volley"].has(owned51):
 			new_abilities51.append(str((b51 as Dictionary).get("id", "?")))
-		if kind51 == "modifier":
+		if kind51b == "modifier":
 			mods51 += 1
 	_check(new_abilities51.is_empty(),
 		"a filled E/F slot is never offered a replacement %s" % str(new_abilities51))
 	_check(mods51 >= 2, "filled slots get modifiers instead (%d)" % mods51)
 	# замена через Apply тоже запрещена: третья способность не снимает первую
-	var run51: RunData = RunData.new()
+	var run51: RunData = RunData.new("colosseum", true)
 	run51.abilities.clear()
 	run51.abilities.append("whirlwind")
 	run51.abilities.append("pilum_volley")
