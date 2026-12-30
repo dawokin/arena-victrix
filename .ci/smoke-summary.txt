@@ -1,3 +1,1 @@
-  FAIL the shield arm swings back as a counterweight (6°)
-  FAIL the charge punches the board out (0.25 → 0.43 m)
-  FAIL every HUD slot draws the built-in atlas icon, none the pack (6 atlas, 8 pack)
+no summary lines
