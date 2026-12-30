@@ -1,11 +1,5 @@
 Godot Engine v4.4.stable.official.4c311cbee - https://godotengine.org
 
-SCRIPT ERROR: Parse Error: Could not preload resource script "res://tools/SmokeTest.gd".
-          at: GDScript::reload (res://scripts/core/Boot.gd:8)
-SCRIPT ERROR: Parse Error: Could not resolve script "res://tools/SmokeTest.gd".
-          at: GDScript::reload (res://scripts/core/Boot.gd:8)
-ERROR: Failed to load script "res://scripts/core/Boot.gd" with error "Parse error".
-   at: load (modules/gdscript/gdscript.cpp:3022)
 [SFX] mapping: json -> 19 weapons, 12 specials
 [SFX] apply_volume: slider 80% -> -1.94 dB
 [SFX] library 13/13 streams, missing=[]
@@ -14,4 +8,20 @@ ERROR: Failed to load script "res://scripts/core/Boot.gd" with error "Parse erro
 [SFX] apply_volume: slider 80% -> -1.94 dB
 [MUSIC] library states=["BOSS=5", "COMBAT=6", "DEFEAT=1", "INTERMISSION=2", "LUDUS=1", "MENU=2", "SHOP=2", "VICTORY=1"] stingers=1 source=disk
 [MUSIC] bus 'Music' -3.10 dB, bed -7.0 dB, fade 1.25 s, state= track=
+--- content audit ---
+АУДИТ КОНТЕНТА: чисто — 2373 проверок, 0 ошибок, 0 замечаний
+  ok   packs    139 проверок, без замечаний
+  ok   project  10 проверок, без замечаний
+  ok   source   751 проверок, без замечаний
+  ok   tables   434 проверок, без замечаний
+  ok   text     290 проверок, без замечаний
+  ok   waves    749 проверок, без замечаний
+=== audit: 2373 checks, 0 errors, 0 warnings, 65 ms ===
+AUDIT PASSED
 [MUSIC] state=MENU track=Arena Victrix Prelude.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[SFX] apply_volume: slider 80% -> -1.94 dB
+[MUSIC] play_state MENU: already playing Arena Victrix Prelude.ogg
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
