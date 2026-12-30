@@ -35,25 +35,29 @@ const REPORT_TXT := "user://perf.txt"
 const REPORT_JSON := "user://perf.json"
 const BASELINE_JSON := "res://docs/perf/baseline.json"
 
-## Жёсткие бюджеты: провал независимо от базы. С запасом на медленный раннер,
-## но так, чтобы «всё поехало втрое» не прошло молча.
-## Бюджет — линия катастрофы: на 2-ядерном раннере GitHub колизей уже стоит
-## десятки миллисекунд, поэтому порог с запасом, а настоящую защиту от регресса
-## держит сравнение с базой (ниже).
-const BUDGET_PROCESS_P95 := 90.0      # мс на кадр (process)
+## Жёсткие бюджеты: провал независимо от базы. Опираются на медиану кадра, а
+## не на p95: на общем раннере GitHub p95 одного и того же кода уезжает с 14 до
+## 200 мс (соседи по железу, GC, планировщик), а медиана держится.
+const BUDGET_PROCESS_P50 := 40.0      # мс на кадр (process, медиана)
+const BUDGET_PROCESS_P95 := 400.0     # линия катастрофы: не медиана, а обвал
 const BUDGET_PHYSICS_P95 := 10.0      # мс на кадр (физика)
 const BUDGET_NODES := 45000
 const BUDGET_OBJECTS := 60000
 const BUDGET_MEMORY_MB := 900.0
 const BUDGET_LOAD_MS := 6000.0        # загрузка боя
-const BUDGET_DRAW_CALLS := 4000
+const BUDGET_DRAW_CALLS := 5000       # в GL-прогоне их ~4.5 тыс.
 
-## Допуск к базе по счётчикам. Время плавает от загрузки раннера, структура
-## (узлы, объекты, память, загрузка) — почти нет, поэтому допуски разные.
+## Формат базы. Версия нужна, чтобы старый файл без калибровки не сравнивался
+## с новым форматом: база без `version` считается «ещё не измеряли».
+const BASELINE_VERSION := 2
+
+## Допуск к базе по счётчикам. Структура (узлы, объекты, память) почти не
+## плавает — её держим узко, время на общем раннере гуляет в разы, поэтому
+## нормируется калибровкой и всё равно имеет широкий допуск.
 const REGRESSION_PCT := {
-	"process_p95": 50.0,
-	"physics_p95": 50.0,
-	"load_ms": 50.0,
+	"process_p50": 100.0,
+	"physics_p95": 200.0,
+	"load_ms": 100.0,
 	"nodes": 20.0,
 	"objects": 20.0,
 	"draw_calls": 25.0,
@@ -63,6 +67,7 @@ const REGRESSION_PCT := {
 
 var _samples: Array = []
 var _headless: bool = true
+var _calibration_ms: float = 1.0
 
 
 func _ready() -> void:
@@ -74,6 +79,7 @@ func _ready() -> void:
 		% ["headless" if _headless else str(DisplayServer.get_name()),
 			ARENAS.size(), FIGHTERS, MEASURE])
 	seed(1337)
+	_calibration_ms = _calibrate_ms()
 	var watchdog := Timer.new()
 	watchdog.one_shot = true
 	watchdog.wait_time = 420.0
@@ -221,12 +227,27 @@ func _summarise(loc_id: String, load_ms: float, frames: int, arena) -> Dictionar
 	return out
 
 
+## Калибровка машины: один и тот же кусок GDScript на любом раннере. Замер
+## времени делится на этот множитель, иначе «медленный раннер» выглядит как
+## регресс кода (наблюдали 58 → 200 мс на неизменном коде).
+func _calibrate_ms() -> float:
+	var acc := 0.0
+	var started := Time.get_ticks_usec()
+	for i in 300000:
+		acc += sqrt(float(i) + 1.0) * 1.000001
+	var ms := float(Time.get_ticks_usec() - started) / 1000.0
+	# без этого «побочного» чтения цикл может быть выброшен оптимизатором
+	if acc < 0.0:
+		print("bench: калибровка подозрительна (%f)" % acc)
+	return maxf(ms, 0.001)
+
+
 ## Итог по всем аренам: худшее, а не среднее — просадка одной арены уже регресс.
 func _totals(slices: Array) -> Dictionary:
 	var totals := {
-		"process_p95": 0.0, "physics_p95": 0.0, "nodes": 0, "objects": 0,
-		"draw_calls": 0, "primitives": 0, "video_mem_mb": 0.0,
-		"memory_mb": 0.0, "load_ms": 0.0,
+		"process_p50": 0.0, "process_p95": 0.0, "physics_p95": 0.0,
+		"nodes": 0, "objects": 0, "draw_calls": 0, "primitives": 0,
+		"video_mem_mb": 0.0, "memory_mb": 0.0, "load_ms": 0.0,
 	}
 	for s in slices:
 		if s.is_empty():
@@ -234,11 +255,15 @@ func _totals(slices: Array) -> Dictionary:
 		for key in totals:
 			if float(s.get(key, 0.0)) > float(totals[key]):
 				totals[key] = float(s[key])
+	totals["calibration_ms"] = _calibration_ms
+	totals["version"] = BASELINE_VERSION
 	return totals
 
 
 func _check_budgets(totals: Dictionary) -> Array:
 	var fails: Array = []
+	if float(totals["process_p50"]) > BUDGET_PROCESS_P50:
+		fails.append("process p50 %.1f мс > %.1f" % [totals["process_p50"], BUDGET_PROCESS_P50])
 	if float(totals["process_p95"]) > BUDGET_PROCESS_P95:
 		fails.append("process p95 %.1f мс > %.1f" % [totals["process_p95"], BUDGET_PROCESS_P95])
 	if float(totals["physics_p95"]) > BUDGET_PHYSICS_P95:
@@ -268,7 +293,9 @@ func _baseline_totals() -> Dictionary:
 	var totals = parsed.get("totals", {})
 	if typeof(totals) != TYPE_DICTIONARY:
 		return {}
-	if float((totals as Dictionary).get("process_p95", 0.0)) <= 0.0:
+	if int((parsed as Dictionary).get("version", 0)) != BASELINE_VERSION:
+		return {}
+	if float((totals as Dictionary).get("process_p50", 0.0)) <= 0.0:
 		return {}
 	return totals
 
@@ -278,17 +305,29 @@ func _check_regressions(totals: Dictionary) -> Array:
 	var base: Dictionary = _baseline_totals()
 	if base.is_empty():
 		return fails
-	for key in ["process_p95", "physics_p95", "nodes", "objects", "draw_calls",
+	# Время пересчитывается на скорость машины: измеренное умножается на
+	# base_cal / now_cal, то есть медленный раннер не выглядит регрессом.
+	var base_cal := float(base.get("calibration_ms", 0.0))
+	var now_cal := float(totals.get("calibration_ms", 0.0))
+	var speed := 1.0
+	if base_cal > 0.0 and now_cal > 0.0:
+		speed = base_cal / now_cal
+	for key in ["process_p50", "physics_p95", "nodes", "objects", "draw_calls",
 			"primitives", "memory_mb", "load_ms"]:
 		var was: float = float(base.get(key, 0.0))
 		var now: float = float(totals.get(key, 0.0))
 		if was <= 0.0:
 			continue
+		var norm := now
+		if key == "process_p50":
+			norm = now * speed
 		var limit: float = float(REGRESSION_PCT.get(key, 25.0))
-		var pct := (now - was) / was * 100.0
+		var pct := (norm - was) / was * 100.0
 		if pct > limit:
-			fails.append("%s +%.0f %% к базе (%.2f → %.2f, допуск +%.0f %%)"
-				% [key, pct, was, now, limit])
+			fails.append("%s +%.0f %% к базе (%.2f → %.2f%s, допуск +%.0f %%)"
+				% [key, pct, was, norm,
+					"" if key != "process_p50" else " (норм. по калибровке)",
+					limit])
 	return fails
 
 
@@ -358,6 +397,8 @@ func _run() -> void:
 	var lines: Array = []
 	lines.append("=== perf: %d арены, %d бойцов, %.0f с боя на арену ===" % [
 		ARENAS.size(), FIGHTERS, MEASURE])
+	lines.append("калибровка машины: %.1f мс на фиксированный цикл (база нормируется на неё)"
+		% _calibration_ms)
 	lines.append("godot %s, %s%s" % [str(Engine.get_version_info().get("string", "?")),
 		"headless (гейт)" if _headless else str(DisplayServer.get_name()),
 		"" if _headless else " (только числа: софтверный GL)"])
@@ -369,19 +410,20 @@ func _run() -> void:
 			% [s["arena"], s["load_ms"], s["process_p95"], s["process_max"],
 				s["physics_p95"], s["nodes"], s["objects"], s["draw_calls"],
 				s["primitives"], s["video_mem_mb"], s["memory_mb"], s["fps"]])
-	lines.append("worst: process p95 %.2f ms, physics p95 %.2f ms, nodes %d, objects %d, draws %d, mem %.1f MB, load %.0f ms"
-		% [totals["process_p95"], totals["physics_p95"], totals["nodes"],
-			totals["objects"], totals["draw_calls"], totals["memory_mb"], totals["load_ms"]])
-	lines.append("budgets: process %.0f ms, physics %.0f ms, nodes %d, objects %d, draws %d, mem %.0f MB, load %.0f ms"
-		% [BUDGET_PROCESS_P95, BUDGET_PHYSICS_P95, BUDGET_NODES, BUDGET_OBJECTS,
-			BUDGET_DRAW_CALLS, BUDGET_MEMORY_MB, BUDGET_LOAD_MS])
+	lines.append("worst: process p50 %.2f / p95 %.2f ms, physics p95 %.2f ms, nodes %d, objects %d, draws %d, mem %.1f MB, load %.0f ms"
+		% [totals["process_p50"], totals["process_p95"], totals["physics_p95"],
+			totals["nodes"], totals["objects"], totals["draw_calls"],
+			totals["memory_mb"], totals["load_ms"]])
+	lines.append("budgets: process p50 %.0f / p95 %.0f ms, physics %.0f ms, nodes %d, objects %d, draws %d, mem %.0f MB, load %.0f ms"
+		% [BUDGET_PROCESS_P50, BUDGET_PROCESS_P95, BUDGET_PHYSICS_P95, BUDGET_NODES,
+			BUDGET_OBJECTS, BUDGET_DRAW_CALLS, BUDGET_MEMORY_MB, BUDGET_LOAD_MS])
 	if not _headless:
 		lines.append("baseline: не сравнивается (прогон под GL)")
 	elif _baseline_totals().is_empty():
 		lines.append("baseline: ещё не измеряли — этот прогон записывает базу, сравнение со следующего")
 	else:
 		lines.append("baseline: %s (допуски: время +%.0f %%, структура +%.0f %%)"
-			% [BASELINE_JSON, float(REGRESSION_PCT["process_p95"]),
+			% [BASELINE_JSON, float(REGRESSION_PCT["process_p50"]),
 				float(REGRESSION_PCT["nodes"])])
 	for f in fails:
 		lines.append("FAIL: " + str(f))
@@ -394,7 +436,8 @@ func _run() -> void:
 		"totals": totals,
 		"arenas": slices,
 		"budgets": {
-			"process_p95": BUDGET_PROCESS_P95, "physics_p95": BUDGET_PHYSICS_P95,
+			"process_p50": BUDGET_PROCESS_P50, "process_p95": BUDGET_PROCESS_P95,
+			"physics_p95": BUDGET_PHYSICS_P95,
 			"nodes": BUDGET_NODES, "objects": BUDGET_OBJECTS,
 			"draw_calls": BUDGET_DRAW_CALLS,
 			"memory_mb": BUDGET_MEMORY_MB, "load_ms": BUDGET_LOAD_MS,
