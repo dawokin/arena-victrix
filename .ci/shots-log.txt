@@ -285,3 +285,7 @@ REPORT run wave=1 training=false loc={ "id": "colosseum", "order": 0, "name": { 
   shot user://shots/05-overhead.png 1600x900 err=0
 [SFX] play_at shield_block @ (-2.7, 1.3, -10.8) -13.0 dB (world voice playing=true)
 === shots: 13 === fps=2.0
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
