@@ -3,6 +3,13 @@ extends Node
 ## writes them to user://shots/. Run it with:
 ##   xvfb-run godot --path godot --rendering-driver opengl3 -- --shots
 ## Used by CI so the agent can look at the actual UI.
+##
+## Round 50 — кадры стали сравниваемыми: в начале пасса ставится фиксированное
+## зерно ГПСЧ, а CI гоняет этот режим с `--fixed-fps 30`, чтобы шаг времени не
+## зависел от скорости софтверного GL. Без этого два прогона одного и того же
+## кода давали разные фазы анимации толпы, и любой пиксельный диф шумел.
+## Эталон и пороги — `tools/shot_diff.py`, кадры — `.ci/shots`.
+const RNG_SEED := 424242
 
 const SHOT_DIR := "user://shots"
 
@@ -11,11 +18,16 @@ var shots: int = 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	print("=== Arena Victrix screenshot pass ===")
+	# детерминизм: толпа, частицы и мелкие «случайности» кадра должны совпадать
+	# между прогонами, иначе визуальный диф ловит не регресс, а бросок кубика
+	seed(RNG_SEED)
+	print("=== Arena Victrix screenshot pass === seed=", RNG_SEED)
 	DirAccess.make_dir_recursive_absolute(SHOT_DIR)
 	var watchdog := Timer.new()
 	watchdog.one_shot = true
-	watchdog.wait_time = 180.0
+	# под `--fixed-fps 30` кадр на llvmpipe стоит дороже реального времени,
+	# поэтому запас таймаута больше: пасс не должен падать от медленного рендера
+	watchdog.wait_time = 600.0
 	watchdog.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(watchdog)
 	watchdog.timeout.connect(_on_watchdog)
@@ -477,5 +489,5 @@ func _run() -> void:
 		arena.camera.make_current()
 		await _wait(0.2)
 
-	print("=== shots: ", shots, " ===")
+	print("=== shots: ", shots, " === fps=", Engine.get_frames_per_second())
 	get_tree().quit(0)

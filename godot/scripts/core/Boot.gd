@@ -2,11 +2,13 @@ extends Node
 ## Entry point. Loads the save file, then hands control to the App router.
 ## `--smoke` (after `--`) runs the headless integration test instead of waiting
 ## for a human to press buttons; `--audit` runs the content audit (round 43) and
-## exits with code 1 if the tables are inconsistent.
+## exits with code 1 if the tables are inconsistent; `--bench` (round 50) меряет
+## производительность, память и загрузку и падает на выходе за бюджеты.
 
 const SmokeTest = preload("res://tools/SmokeTest.gd")
 const ShotTool = preload("res://tools/ShotTool.gd")
 const AuditTool = preload("res://tools/AuditTool.gd")
+const BenchTool = preload("res://tools/BenchTool.gd")
 
 
 func _ready() -> void:
@@ -24,3 +26,6 @@ func _ready() -> void:
 	elif args.has("--audit") or OS.get_cmdline_args().has("--audit"):
 		var auditor: Node = AuditTool.new()
 		App.add_child(auditor)
+	elif args.has("--bench") or OS.get_cmdline_args().has("--bench"):
+		var bencher: Node = BenchTool.new()
+		App.add_child(bencher)

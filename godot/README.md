@@ -27,6 +27,23 @@ godot --path godot
 godot --headless --path godot -- --smoke   # SMOKE TEST PASSED, exit 0
 ```
 
+Рядом с ним три инструмента, которые в CI идут отдельными шагами:
+
+```bash
+godot --headless --path godot -- --audit   # смысл таблиц, переводов и путей
+godot --headless --path godot -- --bench   # perf: кадр, физика, узлы, память, загрузка
+
+# визуальная регрессия: сравнить свежие кадры с эталоном
+xvfb-run godot --path godot --rendering-driver opengl3 --fixed-fps 30 -- --shots
+python3 godot/tools/shot_diff.py --baseline godot/docs/shots/baseline \
+    --current ~/.local/share/godot/app_userdata/"Arena Victrix"/shots
+```
+
+`--bench` пишет `user://perf.txt` (в CI — `.ci/perf.txt`) и сравнивает итог с
+`godot/docs/perf/baseline.json`; базу пишет первый прогон. `shot_diff.py`
+сравнивает кадры с `godot/docs/shots/baseline/`, а `--update` обновляет эталон
+после осознанной правки.
+
 Тест поднимает настоящую игру: компилирует все скрипты, проверяет шрифт (латиница +
 кириллица), проходит лобби, казармы (покупка/возврат), все три арены, спавн/убийство
 врагов, деплой волны, геометрию арены, все 9 способностей, буны, опыт, огонь на арене,

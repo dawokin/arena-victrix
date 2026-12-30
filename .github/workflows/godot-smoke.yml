@@ -117,6 +117,24 @@ jobs:
           echo "Content audit failed: the tables, the translations or the assets disagree."
           exit 1
 
+      # Раунд 50: замер производительности, памяти и загрузки. Пишет .ci/perf.txt
+      # (+ .ci/perf.json) и на первом прогоне создаёт базу
+      # godot/docs/perf/baseline.json; дальше сравнивает с ней и валит job при
+      # регрессе сверх порога или выходе за бюджеты.
+      - name: Performance and memory bench
+        if: always()
+        run: |
+          set +e
+          mkdir -p .ci
+          timeout 420 /tmp/godot-bin --headless --path godot -- --bench 2>&1 | tee /tmp/bench.log
+          code=${PIPESTATUS[0]}
+          user_dir="$HOME/.local/share/godot/app_userdata/Arena Victrix"
+          cp "$user_dir/perf.txt" .ci/perf.txt 2>/dev/null || cp /tmp/bench.log .ci/perf.txt
+          cp "$user_dir/perf.json" .ci/perf.json 2>/dev/null || true
+          echo "--- perf report ---"
+          cat .ci/perf.txt
+          exit $code
+
       - name: Keep a readable summary of the smoke run in .ci/
         if: always()
         run: |
@@ -133,6 +151,9 @@ jobs:
           git config user.name "ci-bot"
           git config user.email "ci-bot@users.noreply.github.com"
           git add -f .ci
+          # первая база производительности рождается в самом прогоне — её тоже
+          # надо закоммитить, иначе следующее сравнение будет не с чем
+          if [ -f godot/docs/perf/baseline.json ]; then git add -f godot/docs/perf/baseline.json; fi
           if git diff --cached --quiet; then
             echo "summary unchanged, nothing to publish"
             exit 0
@@ -264,7 +285,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             xvfb libgl1-mesa-dri libglx-mesa0 libasound2 libpulse0 libxcursor1 \
             libxinerama1 libxrandr2 libxi6 libgl1 libfontconfig1 libxkbcommon0 \
-            unzip curl || true
+            python3-pil unzip curl || true
 
       - name: Fetch the Godot 4 editor
         run: |
@@ -282,11 +303,27 @@ jobs:
           /tmp/godot-bin --headless --path godot --import 2>&1 | tail -3
           # Round 45: с моделями пака кадр на software GL подорожал (текстуры
           # 31 GLB + трибуны), и проход перестал укладываться в 5 минут.
-          timeout 900 xvfb-run -a -s "-screen 0 1600x900x24" \
-            /tmp/godot-bin --path godot --rendering-driver opengl3 --resolution 1600x900 -- --shots \
+          # Round 50: `--fixed-fps 30` отвязывает шаг времени от скорости
+          # llvmpipe, поэтому фазы анимации совпадают между прогонами и кадры
+          # можно сравнивать с эталоном (tools/shot_diff.py).
+          timeout 1200 xvfb-run -a -s "-screen 0 1600x900x24" \
+            /tmp/godot-bin --path godot --rendering-driver opengl3 --resolution 1600x900 --fixed-fps 30 -- --shots \
             2>&1 | tee /tmp/shots.log
           echo "--- captured ---"
           ls -la "$HOME/.local/share/godot/app_userdata/Arena Victrix/shots" || true
+
+      # Round 50: визуальная регрессия. Свежие кадры сравниваются с эталоном
+      # godot/docs/shots/baseline; на первом прогоне эталона нет — он
+      # записывается здесь же и коммитится ниже, сравнение начнётся со второго.
+      - name: Compare the frames with the baselines
+        run: |
+          set -o pipefail
+          python3 godot/tools/shot_diff.py \
+            --baseline godot/docs/shots/baseline \
+            --current "$HOME/.local/share/godot/app_userdata/Arena Victrix/shots" \
+            --report .ci/shot-diff.txt \
+            --out .ci/shot-diff \
+            --bootstrap-if-empty 2>&1 | tee /tmp/shot-diff.log
 
       - name: Store screenshots in .ci/shots
         if: always()
@@ -299,6 +336,8 @@ jobs:
           git config user.name "ci-bot"
           git config user.email "ci-bot@users.noreply.github.com"
           git add -f .ci
+          # эталон визуальной регрессии появляется в первом прогоне — коммитим
+          if [ -d godot/docs/shots/baseline ]; then git add -f godot/docs/shots/baseline; fi
           if git diff --cached --quiet; then
             echo "no screenshot changes"
             exit 0
