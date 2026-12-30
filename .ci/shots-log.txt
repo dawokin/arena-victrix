@@ -263,11 +263,11 @@ REPORT run wave=1 training=false loc={ "id": "colosseum", "order": 0, "name": { 
    biggest Cornice vol=1155 gpos=(0.0, 3.32, 0.0) local_aabb=(41.84, 0.66, 41.84) gscale=(1.0, 1.0, 1.0)
    biggest Sand vol=960 gpos=(0.0, -0.3, 0.0) local_aabb=(40.0, 0.6, 40.0) gscale=(1.0, 1.0, 1.0)
    biggest @MeshInstance3D@1168 vol=905 gpos=(0.0, 3.21, 0.0) local_aabb=(41.72, 0.52, 41.72) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1471 vol=66 gpos=(-31.90368, 2.5, -3.873808) local_aabb=(3.9647, 5.04, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1470 vol=66 gpos=(-32.162, 2.5, -0.0) local_aabb=(3.9647, 5.04, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1469 vol=66 gpos=(-31.90368, 2.5, 3.873808) local_aabb=(3.9647, 5.04, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1466 vol=66 gpos=(-30.04955, 2.5, 11.39629) local_aabb=(3.9647, 5.04, 3.32) gscale=(1.0, 1.0, 1.0)
-   biggest @MeshInstance3D@1465 vol=66 gpos=(-28.47804, 2.5, 14.94643) local_aabb=(3.9647, 5.04, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1459 vol=66 gpos=(-14.93527, 2.5, 28.45679) local_aabb=(3.9647, 5.04, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1457 vol=66 gpos=(-7.691127, 2.5, 31.20413) local_aabb=(3.9647, 5.04, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1456 vol=66 gpos=(-3.876701, 2.5, 31.9275) local_aabb=(3.9647, 5.04, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1455 vol=66 gpos=(-0.0, 2.5, 32.138) local_aabb=(3.9647, 5.04, 3.32) gscale=(1.0, 1.0, 1.0)
+   biggest @MeshInstance3D@1453 vol=66 gpos=(3.876701, 2.5, 31.9275) local_aabb=(3.9647, 5.04, 3.32) gscale=(1.0, 1.0, 1.0)
   shot user://shots/04-pause.png 1600x900 err=0
   shot user://shots/06-rig.png 1600x900 err=0
   shot user://shots/10-stance.png 1600x900 err=0
@@ -292,3 +292,7 @@ REPORT run wave=1 training=false loc={ "id": "colosseum", "order": 0, "name": { 
 [SFX] play_at swing_light @ (-1.3, 0.0, -11.7) -10.0 dB (world voice playing=true)
   shot user://shots/05-overhead.png 1600x900 err=0
 === shots: 13 === fps=1.0
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
