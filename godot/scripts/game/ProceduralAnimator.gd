@@ -521,7 +521,10 @@ const BOARD_YAW_STEP := 18.0
 const BASH_TIME_ANIM := 0.28       # must match GladiatorController.BASH_TIME
 const BASH_LOAD := 0.34            # share of the charge spent loading the shoulder
 const BASH_PUNCH := 0.64           # ... and of the punch itself
-const BASH_REACH := 0.30           # metres the board adds over the guard
+# Round 51: рука теперь едет через сглаживание, а не прыгает в позу, поэтому
+# пик выпада недобирал 1–2 см. Ход доски чуть больше, чтобы удар всё равно
+# читался как удар: 0.30 → 0.34 м над стражей.
+const BASH_REACH := 0.34           # metres the board adds over the guard
 const BASH_PULL := -0.30           # ... and how far it is pulled in first
 const BASH_ASIDE_PUSH := -0.04     # ... and stays off the sternum, so the cuirass reads
 ## The board is bolted to the chest: when the body lunges, leans or dashes it has

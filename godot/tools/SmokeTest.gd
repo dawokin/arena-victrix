@@ -2315,12 +2315,17 @@ func _run() -> void:
 			# shield counterweight
 			anim._arms(0.016, "strike", {"shield": 0.0}, false, 0.0)
 			var la_guard: Vector3 = (ply22.rig["arm_l"] as Node3D).rotation_degrees
-			anim._arms(0.016, "strike",
-				{"shield": 1.0, "arm": Vector3(2, 44, -18), "fore": Vector3(-24, 8, 0)}, false, 0.0)
+			# Round 51: рука едет через сглаживание, поэтому один кадр ничего не
+			# докажет — прокручиваем треть секунды и смотрим, куда она приехала
+			var pose_counter := {"shield": 1.0, "arm": Vector3(2, 44, -18), "fore": Vector3(-24, 8, 0)}
+			var k_cw := 0
+			while k_cw < 20:
+				anim._arms(0.016, "strike", pose_counter, false, 0.0)
+				k_cw += 1
 			var la_counter: Vector3 = (ply22.rig["arm_l"] as Node3D).rotation_degrees
 			counter_gap = la_guard.distance_to(la_counter)
 			_check(counter_gap > 12.0,
-				"the shield arm swings back as a counterweight (%.0f°)" % counter_gap)
+				"the shield arm swings back as a counterweight (%.0f° in 0.3 s)" % counter_gap)
 			# a whole wind-up through the real animator: hips sink, chest turns
 			var st22 := {"state": "windup", "state_t": 0.0, "yaw": 0.0, "vel": Vector3.ZERO,
 				"max_speed": 5.0, "windup": 0.14, "recover": 0.18, "combo": 1, "blocking": false}
@@ -5652,23 +5657,33 @@ func _run() -> void:
 	# Round 51 — ОТКАТ: слоты способностей берут прежний атлас, а не пак.
 	var hud45 = train_scr45.get("hud") if train_scr45 != null else null
 	if hud45 != null:
+		# Round 51: смотрим на настоящую текстуру слота, а не на роль слота
+		# (`icon_slot` — это «attack»/«block»/…, она была в HUD и до отката).
 		var slots45 := 0
+		var atlas_slots45 := 0
 		var pack_slots45 := 0
 		var q_icon45: Texture2D = null
 		for s45_v in hud45.slot_labels:
 			var s45: Dictionary = s45_v
-			if str(s45.get("icon_name", "")) != "":
-				slots45 += 1
-			if str(s45.get("icon_slot", "")) != "":
-				pack_slots45 += 1
+			var layers45: Dictionary = (s45["slot"] as Node).debug_layers()
+			var pic45 = layers45.get("icon")
+			var tex45: Texture2D = null
+			if pic45 != null and is_instance_valid(pic45):
+				tex45 = (pic45 as TextureRect).texture
 			if str(s45.get("key", "")) == "Q":
-				var layers45: Dictionary = (s45["slot"] as Node).debug_layers()
-				var pic45 = layers45.get("icon")
-				if pic45 != null and is_instance_valid(pic45):
-					q_icon45 = (pic45 as TextureRect).texture
-		_check(slots45 >= 8 and pack_slots45 == 0,
+				q_icon45 = tex45
+			if tex45 == null:
+				continue
+			slots45 += 1
+			if str(tex45.resource_path).begins_with("res://assets/icons/ancient_rome/"):
+				pack_slots45 += 1
+			else:
+				atlas_slots45 += 1
+		# слотов с картинкой шесть (LMB/RMB/SHIFT/Q/F/G): E и R до награды пустые
+		_check(slots45 >= 6 and atlas_slots45 == slots45 and pack_slots45 == 0 \
+				and q_icon45 != null,
 			"every HUD slot draws the built-in atlas icon, none the pack (%d atlas, %d pack)"
-			% [slots45, pack_slots45])
+			% [atlas_slots45, pack_slots45])
 		var sp_id45 := ""
 		if train_scr45.get("run") != null:
 			sp_id45 = str(train_scr45.run.special().get("id", ""))
