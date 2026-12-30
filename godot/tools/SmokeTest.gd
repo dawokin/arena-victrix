@@ -5665,17 +5665,17 @@ func _run() -> void:
 		var q_icon45: Texture2D = null
 		for s45_v in hud45.slot_labels:
 			var s45: Dictionary = s45_v
-			var layers45: Dictionary = (s45["slot"] as Node).debug_layers()
-			var pic45 = layers45.get("icon")
-			var tex45: Texture2D = null
-			if pic45 != null and is_instance_valid(pic45):
-				tex45 = (pic45 as TextureRect).texture
+			var layers_hud45: Dictionary = (s45["slot"] as Node).debug_layers()
+			var pic_hud45 = layers_hud45.get("icon")
+			var tex_hud45: Texture2D = null
+			if pic_hud45 != null and is_instance_valid(pic_hud45):
+				tex_hud45 = (pic_hud45 as TextureRect).texture
 			if str(s45.get("key", "")) == "Q":
-				q_icon45 = tex45
-			if tex45 == null:
+				q_icon45 = tex_hud45
+			if tex_hud45 == null:
 				continue
 			slots45 += 1
-			if str(tex45.resource_path).begins_with("res://assets/icons/ancient_rome/"):
+			if str(tex_hud45.resource_path).begins_with("res://assets/icons/ancient_rome/"):
 				pack_slots45 += 1
 			else:
 				atlas_slots45 += 1
