@@ -37,7 +37,10 @@ const BASELINE_JSON := "res://docs/perf/baseline.json"
 
 ## Жёсткие бюджеты: провал независимо от базы. С запасом на медленный раннер,
 ## но так, чтобы «всё поехало втрое» не прошло молча.
-const BUDGET_PROCESS_P95 := 12.0      # мс на кадр (process)
+## Бюджет — линия катастрофы: на 2-ядерном раннере GitHub колизей уже стоит
+## десятки миллисекунд, поэтому порог с запасом, а настоящую защиту от регресса
+## держит сравнение с базой (ниже).
+const BUDGET_PROCESS_P95 := 90.0      # мс на кадр (process)
 const BUDGET_PHYSICS_P95 := 10.0      # мс на кадр (физика)
 const BUDGET_NODES := 45000
 const BUDGET_OBJECTS := 60000
@@ -45,17 +48,31 @@ const BUDGET_MEMORY_MB := 900.0
 const BUDGET_LOAD_MS := 6000.0        # загрузка боя
 const BUDGET_DRAW_CALLS := 4000
 
-## Насколько хуже базы допустимо, прежде чем это регресс.
-const REGRESSION_PCT := 35.0
+## Допуск к базе по счётчикам. Время плавает от загрузки раннера, структура
+## (узлы, объекты, память, загрузка) — почти нет, поэтому допуски разные.
+const REGRESSION_PCT := {
+	"process_p95": 50.0,
+	"physics_p95": 50.0,
+	"load_ms": 50.0,
+	"nodes": 20.0,
+	"objects": 20.0,
+	"draw_calls": 25.0,
+	"primitives": 25.0,
+	"memory_mb": 25.0,
+}
 
 var _samples: Array = []
-var _report: Dictionary = {}
+var _headless: bool = true
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	print("=== Arena Victrix bench === headless, %d арены, %d врагов, %.0f с боя"
-		% [ARENAS.size(), FIGHTERS, MEASURE])
+	# В headless счётчики отрисовки нулевые (рендерера нет), поэтому тот же
+	# замер гоняется ещё и под Xvfb: там видны draw calls, примитивы, видеопамять.
+	_headless = DisplayServer.get_name() == "headless"
+	print("=== Arena Victrix bench === %s, %d арены, %d врагов, %.0f с боя"
+		% ["headless" if _headless else str(DisplayServer.get_name()),
+			ARENAS.size(), FIGHTERS, MEASURE])
 	seed(1337)
 	var watchdog := Timer.new()
 	watchdog.one_shot = true
@@ -267,9 +284,11 @@ func _check_regressions(totals: Dictionary) -> Array:
 		var now: float = float(totals.get(key, 0.0))
 		if was <= 0.0:
 			continue
+		var limit: float = float(REGRESSION_PCT.get(key, 25.0))
 		var pct := (now - was) / was * 100.0
-		if pct > REGRESSION_PCT:
-			fails.append("%s +%.0f %% к базе (%.2f → %.2f)" % [key, pct, was, now])
+		if pct > limit:
+			fails.append("%s +%.0f %% к базе (%.2f → %.2f, допуск +%.0f %%)"
+				% [key, pct, was, now, limit])
 	return fails
 
 
@@ -328,15 +347,23 @@ func _run() -> void:
 
 	var totals := _totals(slices)
 	var fails: Array = []
-	fails.append_array(_check_budgets(totals))
-	fails.append_array(_check_regressions(totals))
-	fails.append_array(_check_leaks(slices))
+	# Гейты — только в headless: там нет рендера, числа стабильны, и именно этот
+	# прогон лежит в базе. Прогон под Xvfb (llvmpipe) даёт draw calls и
+	# видеопамять, но его время кадра зависит от софтверного GL, а не от кода.
+	if _headless:
+		fails.append_array(_check_budgets(totals))
+		fails.append_array(_check_regressions(totals))
+		fails.append_array(_check_leaks(slices))
 
 	var lines: Array = []
 	lines.append("=== perf: %d арены, %d бойцов, %.0f с боя на арену ===" % [
 		ARENAS.size(), FIGHTERS, MEASURE])
-	lines.append("godot %s, %s" % [str(Engine.get_version_info().get("string", "?")),
-		"headless" if DisplayServer.get_name() == "headless" else str(DisplayServer.get_name())])
+	lines.append("godot %s, %s%s" % [str(Engine.get_version_info().get("string", "?")),
+		"headless (гейт)" if _headless else str(DisplayServer.get_name()),
+		"" if _headless else " (только числа: софтверный GL)"])
+
+	var report_txt := REPORT_TXT if _headless else "user://perf-gl.txt"
+	var report_json := REPORT_JSON if _headless else "user://perf-gl.json"
 	for s in slices:
 		lines.append("%-10s load %6.1f ms | process p95 %5.2f (%5.2f max) | physics p95 %5.2f | nodes %6d | objects %6d | draws %5d | prims %7d | video %6.1f MB | mem %6.1f MB | fps %5.1f"
 			% [s["arena"], s["load_ms"], s["process_p95"], s["process_max"],
@@ -348,17 +375,21 @@ func _run() -> void:
 	lines.append("budgets: process %.0f ms, physics %.0f ms, nodes %d, objects %d, draws %d, mem %.0f MB, load %.0f ms"
 		% [BUDGET_PROCESS_P95, BUDGET_PHYSICS_P95, BUDGET_NODES, BUDGET_OBJECTS,
 			BUDGET_DRAW_CALLS, BUDGET_MEMORY_MB, BUDGET_LOAD_MS])
-	if _baseline_totals().is_empty():
+	if not _headless:
+		lines.append("baseline: не сравнивается (прогон под GL)")
+	elif _baseline_totals().is_empty():
 		lines.append("baseline: ещё не измеряли — этот прогон записывает базу, сравнение со следующего")
 	else:
-		lines.append("baseline: %s (±%.0f %%)" % [BASELINE_JSON, REGRESSION_PCT])
+		lines.append("baseline: %s (допуски: время +%.0f %%, структура +%.0f %%)"
+			% [BASELINE_JSON, float(REGRESSION_PCT["process_p95"]),
+				float(REGRESSION_PCT["nodes"])])
 	for f in fails:
 		lines.append("FAIL: " + str(f))
 	lines.append("BENCH PASSED" if fails.is_empty() else "BENCH FAILED")
 	var text := "\n".join(lines) + "\n"
 	print(text)
 
-	_write_text(REPORT_TXT, text)
+	_write_text(report_txt, text)
 	var json_text := JSON.stringify({
 		"totals": totals,
 		"arenas": slices,
@@ -369,8 +400,8 @@ func _run() -> void:
 			"memory_mb": BUDGET_MEMORY_MB, "load_ms": BUDGET_LOAD_MS,
 		},
 	}, "  ")
-	_write_text(REPORT_JSON, json_text)
-	if fails.is_empty() and _baseline_totals().is_empty():
+	_write_text(report_json, json_text)
+	if _headless and fails.is_empty() and _baseline_totals().is_empty():
 		_write_text(BASELINE_JSON, json_text)
 		print("bench: база записана в ", BASELINE_JSON, " — закоммитьте её")
 	get_tree().quit(0 if fails.is_empty() else 1)

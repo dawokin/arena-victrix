@@ -325,6 +325,22 @@ jobs:
             --out .ci/shot-diff \
             --bootstrap-if-empty 2>&1 | tee /tmp/shot-diff.log
 
+      # Round 50: тот же замер, но на настоящем GL-контексте — только здесь
+      # видны draw calls, примитивы и видеопамять. Гейтов нет: время кадра под
+      # llvmpipe зависит от софтверного рендера, а не от кода игры.
+      - name: Draw-call bench on a real GL context
+        if: always()
+        run: |
+          set +e
+          mkdir -p .ci
+          timeout 420 xvfb-run -a -s "-screen 0 1600x900x24" \
+            /tmp/godot-bin --path godot --rendering-driver opengl3 --resolution 1600x900 -- --bench \
+            2>&1 | tee /tmp/bench-gl.log
+          user_dir="$HOME/.local/share/godot/app_userdata/Arena Victrix"
+          cp "$user_dir/perf-gl.txt" .ci/perf-gl.txt 2>/dev/null || cp /tmp/bench-gl.log .ci/perf-gl.txt
+          echo "--- gl perf report ---"
+          cat .ci/perf-gl.txt
+
       - name: Store screenshots in .ci/shots
         if: always()
         run: |
