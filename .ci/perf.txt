@@ -1,9 +1,12 @@
 === perf: 3 арены, 6 бойцов, 6 с боя на арену ===
 godot 4.4-stable (official), headless (гейт)
-colosseum  load  686.0 ms | process p95 14.68 (581.32 max) | physics p95  0.18 | nodes   2312 | objects   7798 | draws     0 | prims       0 | video    0.0 MB | mem  132.0 MB | fps 145.0
-carthage   load  819.0 ms | process p95 51.53 (51.53 max) | physics p95  0.14 | nodes   2046 | objects   7288 | draws     0 | prims       0 | video    0.0 MB | mem  160.8 MB | fps 145.0
-germania   load  306.0 ms | process p95 53.68 (53.68 max) | physics p95  0.21 | nodes   2402 | objects   8397 | draws     0 | prims       0 | video    0.0 MB | mem  174.1 MB | fps 145.0
-worst: process p95 53.68 ms, physics p95 0.21 ms, nodes 2402, objects 8397, draws 0, mem 174.1 MB, load 819 ms
+colosseum  load  689.0 ms | process p95 14.09 (583.50 max) | physics p95  0.12 | nodes   2304 | objects   7767 | draws     0 | prims       0 | video    0.0 MB | mem  131.7 MB | fps 145.0
+carthage   load  834.0 ms | process p95 69.81 (69.81 max) | physics p95  0.15 | nodes   2050 | objects   7307 | draws     0 | prims       0 | video    0.0 MB | mem  162.0 MB | fps 145.0
+germania   load  305.0 ms | process p95 199.94 (199.94 max) | physics p95  0.32 | nodes   2394 | objects   8373 | draws     0 | prims       0 | video    0.0 MB | mem  174.9 MB | fps 145.0
+worst: process p95 199.94 ms, physics p95 0.32 ms, nodes 2394, objects 8373, draws 0, mem 174.9 MB, load 834 ms
 budgets: process 90 ms, physics 10 ms, nodes 45000, objects 60000, draws 4000, mem 900 MB, load 6000 ms
 baseline: res://docs/perf/baseline.json (допуски: время +50 %, структура +20 %)
-BENCH PASSED
+FAIL: process p95 199.9 мс > 90.0
+FAIL: process_p95 +242 % к базе (58.38 → 199.94, допуск +50 %)
+FAIL: physics_p95 +92 % к базе (0.17 → 0.32, допуск +50 %)
+BENCH FAILED
