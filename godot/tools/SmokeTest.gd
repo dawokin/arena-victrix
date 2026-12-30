@@ -198,6 +198,17 @@ func _rig_weapon_in_board(rig: Dictionary) -> int:
 	return hits
 
 
+## Round 49: первый узел нужного класса под корнем импортированной glTF-сцены.
+func _child_of_class(node: Node, cls: String) -> Node:
+	if node.is_class(cls):
+		return node
+	for child in node.get_children():
+		var found: Node = _child_of_class(child, cls)
+		if found != null:
+			return found
+	return null
+
+
 func _check(condition: bool, message: String) -> void:
 	checks += 1
 	if condition:
@@ -6244,6 +6255,123 @@ func _run() -> void:
 					slot_badge48_ok = false
 		_check(slot_badge48_ok, "ability badges refresh under the device without changing names")
 	print("round 48: phantom camera, weapon trails, F3 debug layer and device-aware prompts are live")
+
+	# --- round 49: боевые клипы из .glb — скелет, скин, ретаргет, смерть→рэгдолл
+	print("phase: round 49 — combat clips from glb")
+	var clips49_common := "res://assets/animations/combat/common/humanoid_combat.glb"
+	var clips49_files: Dictionary = {
+		clips49_common: ["idle_combat", "walk_combat", "hit_react", "parry", "death", "victory"],
+		"res://assets/animations/combat/sword_shield/gladius_combat.glb":
+			["swing_1", "swing_2", "swing_3"],
+		"res://assets/animations/combat/spear/hasta_combat.glb":
+			["thrust_1", "thrust_2", "sweep"],
+		"res://assets/animations/combat/heavy/labrys_combat.glb":
+			["overhead", "slam", "cleave"],
+	}
+	for path49 in clips49_files:
+		var packed49: Resource = ResourceLoader.load(str(path49))
+		_check(packed49 != null and packed49 is PackedScene,
+			"the clip file imports as a scene: %s" % str(path49).get_file())
+		if packed49 == null or not (packed49 is PackedScene):
+			continue
+		var root49: Node = (packed49 as PackedScene).instantiate()
+		_check(root49 != null, "%s instantiates" % str(path49).get_file())
+		if root49 == null:
+			continue
+		var skel49: Skeleton3D = _child_of_class(root49, "Skeleton3D") as Skeleton3D
+		var player49: AnimationPlayer = _child_of_class(root49, "AnimationPlayer") as AnimationPlayer
+		_check(skel49 != null and skel49.get_bone_count() == 22,
+			"the glb carries a 22-bone humanoid skeleton (%s)" % str(path49).get_file())
+		if skel49 != null:
+			_check(skel49.find_bone("Hips") >= 0 and skel49.find_bone("RightUpperArm") >= 0
+					and skel49.find_bone("LeftLowerLeg") >= 0,
+				"bones are named by SkeletonProfileHumanoid")
+			var skinned49 := 0
+			var meshes49: Array = []
+			_meshes_in(root49, meshes49)
+			for mi49 in meshes49:
+				if (mi49 as MeshInstance3D).skin != null:
+					skinned49 += 1
+			_check(skinned49 >= 1, "the mesh is skinned to the skeleton")
+		_check(player49 != null, "the glb carries an AnimationPlayer")
+		if player49 != null:
+			var wanted49: Array = clips49_files[path49]
+			var missing49: Array = []
+			for clip49 in wanted49:
+				if not player49.has_animation(str(clip49)):
+					missing49.append(str(clip49))
+				elif player49.get_animation(str(clip49)).length <= 0.1:
+					missing49.append(str(clip49) + " (empty)")
+			_check(missing49.is_empty(), "%s holds %s" % [str(path49).get_file(),
+				str(wanted49).replace("[", "").replace("]", "")])
+		root49.free()
+
+	var arena49 = _screen()
+	_check(arena49 != null and arena49.player != null, "arena for the clip phase")
+	if arena49 != null and arena49.player != null:
+		if arena49.director != null:
+			arena49.director.state = "off"
+		for stray49 in arena49.fighters.duplicate():
+			if stray49 != null and is_instance_valid(stray49) and stray49 != arena49.player:
+				stray49.queue_free()
+		await _frames(2)
+		arena49.spawn_enemy("pit_fighter", false, "", "enemy")
+		await _frames(3)
+		var foes49: Array = arena49.hostiles_of(arena49.player)
+		var foe49 = foes49[0] if foes49.size() > 0 else null
+		_check(foe49 != null, "a foe for the clip phase")
+		if foe49 != null:
+			# клип-набор создаётся в первом же кадре анимации, поэтому ждём кадр
+			foe49._animate(0.016)
+			var clips49 = foe49.combat_clips
+			_check(clips49 != null, "the fighter loads its clip set from the glb")
+			if clips49 != null:
+				_check(clips49.school == "sword", "a sword fighter gets the gladius school")
+				_check(clips49.bone_count() == 22, "the loaded skeleton has every humanoid bone")
+				_check(clips49.bone_map != null and clips49.profile != null,
+					"BoneMap + SkeletonProfileHumanoid are wired")
+				if clips49.bone_map != null:
+					_check(clips49.bone_map.profile == clips49.profile,
+						"the bone map retargets against the humanoid profile")
+					_check(clips49.mapped_bones >= 12,
+						"profile bones land on the skeleton (%d mapped)" % clips49.mapped_bones)
+					_check(clips49.unmapped_bones.is_empty(),
+						"every rig bone has a profile name")
+				_check(clips49.has("swing_1") and clips49.has("death"),
+					"attack and death clips are in the set")
+				var rest49: Dictionary = clips49.sample("swing_1", 0.0)
+				var peak49: Dictionary = clips49.sample("swing_1", 0.27)
+				_check(rest49.has("arm_r") and peak49.has("arm_r"),
+					"a clip resolves onto the procedural rig joints")
+				if rest49.has("arm_r") and peak49.has("arm_r"):
+					var swept49: float = (rest49["arm_r"] as Quaternion).angle_to(peak49["arm_r"])
+					_check(swept49 > 0.5,
+						"the strike sweeps the sword arm by %.2f rad" % swept49)
+				# живой боец: клип подмешивается в окне удара
+				foe49.stun_t = 0.0
+				foe49.attack_index = 1
+				foe49._set_state("windup")
+				foe49.state_t = 0.10
+				foe49._animate(0.05)
+				_check(foe49.clip_name == "swing_1" and foe49.clip_weight > 0.0,
+					"the wind-up blends swing_1 in (weight %.2f)" % foe49.clip_weight)
+				foe49._set_state("strike")
+				foe49.state_t = 0.04
+				foe49._animate(0.05)
+				_check(foe49.clip_moved >= 6,
+					"the clip drives %d rig joints" % foe49.clip_moved)
+				# смерть: клип доводит тело до позы трупа, физика забирает его оттуда
+				var torso49_before: Quaternion = (foe49.rig["torso"] as Node3D).quaternion
+				foe49.die(Vector3(1, 0, 0), 12.0)
+				var torso49_after: Quaternion = (foe49.rig["torso"] as Node3D).quaternion
+				_check(foe49.clip_name == "death", "the death clip owns the body on the way down")
+				_check(torso49_before.angle_to(torso49_after) > 0.15,
+					"and it sets the corpse pose before physics (%.2f rad)"
+					% torso49_before.angle_to(torso49_after))
+				_check(foe49.ragdoll != null, "the ragdoll takes the body over")
+				_check(not foe49.model.visible, "the procedural model goes dark")
+				_check(foe49.clip_weight > 0.0, "the handoff runs through the clip layer")
+	print("round 49: combat clips carry a real skeleton, retarget through BoneMap and hand the corpse to the ragdoll")
 
 	# --- report
 	print("=== checks: ", checks, " failures: ", failures.size(), " ===")

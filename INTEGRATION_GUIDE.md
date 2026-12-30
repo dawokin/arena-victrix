@@ -117,21 +117,64 @@
 ---
 
 ### 2.5. Анимации (`res://assets/animations/combat/`) и Retarget
-**Целевые файлы:** `res://scripts/game/CharacterRigBuilder.gd`, `res://scripts/game/ProceduralAnimator.gd`, `res://scripts/game/Ragdoll.gd`, `res://assets/models/obilis_gladiators/`.
 
-1. **Подготовка файлов:**
-   - Разместите `.glb` / `.fbx` анимации в соответствующих подпапках `res://assets/animations/combat/` согласно [README.md](godot/assets/animations/combat/README.md).
-2. **Настройка Retarget в Godot 4.3/4.4:**
-   - Откройте импорт `.fbx`/`.glb` → вкладка **Import** → **Actions** → **Advanced...**
-   - Выберите `Skeleton3D` → включите **Retarget → Bone Map**.
-   - Создайте `BoneMap` и назначьте профиль **`SkeletonProfileHumanoid`**.
-   - Проверьте, что все ключевые кости (`Hips`, `Spine`, `Chest`, `Neck`, `Head`, `LeftUpperArm`…`RightHand`, `LeftUpperLeg`…`RightFoot`) сопоставлены (зелёные точки).
-   - Нажмите **Reimport**.
-   - Экспортируйте клипы как `.res` / `AnimationLibrary` (по подпапкам: `sword_shield`, `spear`, `heavy`, `common`).
-3. **Сохранение `PhysicalBone3D` / Ragdoll и сокетов рук:**
-   - **Не пересоздавайте** иерархию `Skeleton3D` и `PhysicalBone3D` при ретаргете — используйте только `BoneMap` на уровне импорта `AnimationLibrary`.
-   - Проверьте, что `BoneAttachment3D` для оружия (`weapon_r` / правая рука) и щита (`shield_l` / левая рука) не сбрасывают свои `bone_name` / `bone_idx`.
-   - Для смерти проигрывайте клип `death` только в первой фазе или сразу передавайте управление в `Ragdoll.gd`, отключая `AnimationTree` / `AnimationPlayer` перед `physical_bones_start_simulation()`, чтобы анимация не конфликтовала с физикой.
+> **Круг 49 — раздел выполнен, запреты сняты по решению владельца проекта.**
+> Раньше здесь стояло жёсткое «не пересоздавать `Skeleton3D`/`PhysicalBone3D`» и
+> «клип смерти — только в первой фазе». Оба запрета отменены: анимация имеет
+> право владеть костями рига, а смерть — вести тело на всём спуске и передавать
+> его рэгдоллу по таймлайну, а не «до первого кадра физики».
+
+**Целевые файлы:** `res://scripts/game/CombatClips.gd`,
+`res://scripts/game/Fighter.gd`, `res://scripts/game/CharacterRigBuilder.gd`,
+`res://scripts/game/Ragdoll.gd`, `res://tools/make_combat_clips.py`,
+`res://assets/animations/combat/`.
+
+1. **Файлы.** В `godot/assets/animations/combat/` лежат четыре `.glb`, каждый —
+   `Skeleton3D` на 22 кости + скиннинг-меш + именованные клипы:
+
+   | файл | школа | клипы |
+   |---|---|---|
+   | `common/humanoid_combat.glb` | все | `idle_combat`, `walk_combat`, `hit_react`, `parry`, `death`, `victory` |
+   | `sword_shield/gladius_combat.glb` | меч, кинжал, гладий, фальката | `swing_1`, `swing_2`, `swing_3` |
+   | `spear/hasta_combat.glb` | гаста, трезубец, пика | `thrust_1`, `thrust_2`, `sweep` |
+   | `heavy/labrys_combat.glb` | лабрис, булава, двуручник | `overhead`, `slam`, `cleave` |
+
+2. **Кости названы по профилю.** Скелет собран из имён
+   `SkeletonProfileHumanoid` (`Hips`, `Spine`, `Chest`, `Neck`, `Head`,
+   `LeftShoulder`, `LeftUpperArm`…`RightHand`, `LeftUpperLeg`…`RightToes`),
+   поэтому ретаргет — это `BoneMap` с профилем `SkeletonProfileHumanoid`, а не
+   самодельная таблица. Отображение «кость профиля → узел процедурного рига»
+   (`RightUpperArm` → `arm_r`, `RightLowerArm` → `fore_r`, `Chest` → `torso`)
+   лежит в `CombatClips.PROFILE_TO_RIG`. **Иерархию `Skeleton3D` пересобирать
+   можно** — она собрана генератором именно под профиль.
+
+3. **Стойка и стык с аниматором.** Локальные повороты костей записаны в тех же градусах YXZ, в
+   каких живёт риг (`CharacterRigBuilder.STANCE_*`), а нулевой и последний кадр
+   каждого клипа — это боевая стойка. Поэтому клип стыкуется с аниматором без
+   пересчёта и без рывка.
+
+4. **Подмешивание в бою.** `Fighter._apply_combat_clip()` сэмплирует клип в
+   момент, который задаёт FSM (`clip_state()`: замах → `state_t`, удар →
+   `windup + state_t`, восстановление/окно комбо → хвост клипа), и подмешивает
+   позу с весом, который плавно едет к 1 за ~0.12 с. Вес 0 — чистый аниматор,
+   вес 1 — чистый клип: клип ведёт руку, корпус и голову только в окне удара.
+
+5. **Смерть → рэгдолл.** `die()` сначала применяет клип `death` в последней
+   трети (`_apply_death_pose()`), и только потом зовёт `RagdollScript.spawn()`.
+   Рэгдолл собирается по текущим глобальным трансформам рига, поэтому труп
+   падает **из позы клипа**, а не из боевой стойки. `AnimationPlayer` клипов при
+   этом не конфликтует с физикой: он живёт на отдельном скрытом инстансе
+   glTF-сцены и пишет только в кости этого инстанса, а риг читает позу через
+   `CombatClips.apply()`.
+
+6. **Проверка.** `python3 godot/tools/make_combat_clips.py` пересобирает все
+   четыре файла из стандартной библиотеки Python (без зависимостей), а
+   `gltf-validator` (Khronos) даёт `0 errors / 0 warnings`. В CI это ловит
+   `SmokeTest` — фаза `round 49` (см. §3).
+
+7. **Если файлы ещё не импортированы**, `CombatClips.create()` возвращает
+   `null`, `clip_weight` остаётся 0, и боец живёт на процедурном аниматоре, как
+   до этого раунда. Ничего не падает и не «залипает».
 
 ---
 
@@ -141,3 +184,5 @@
 3. Проверить срабатывание `WeaponTrail3D` строго в фазе `STRIKE` и переключение цветов (золото / оранжевый / зелёный).
 4. Проверить переключение отладочной отрисовки по `F3` в debug-билде.
 5. Проверить автоподмену подсказок клавиатура ↔ геймпад через `InputHelper.device_changed`.
+6. Проверить боевые клипы: четыре `.glb` импортируются как сцены со `Skeleton3D` (22 кости), скином и именованными клипами; в `strike` рука идёт по клипу (`Fighter.clip_name` = `swing_*`/`thrust_*`/…), а в `die()` тело сначала получает позу клипа `death`, и только потом его забирает рэгдолл.
+7. Пересобрать клипы генератором (`python3 godot/tools/make_combat_clips.py`) и прогнать `gltf-validator` — ожидается `0 errors / 0 warnings`.

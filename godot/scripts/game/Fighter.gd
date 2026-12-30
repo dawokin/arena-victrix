@@ -161,6 +161,15 @@ var _base_colors: Array = []
 var _fade_t: float = 0.0
 var rig: Dictionary = {}
 var animator = null
+## Round 49 — боевые клипы из `.glb` (`scripts/game/CombatClips.gd`):
+## скелет со скином и именованные дорожки поверх процедурного аниматора.
+## Пока файлов нет или боец не в ударе, `clip_weight` = 0 и тело целиком
+## принадлежит аниматору — как до раунда.
+var combat_clips: CombatClips = null
+var combat_clips_pending: bool = true
+var clip_weight: float = 0.0
+var clip_name: String = ""
+var clip_moved: int = 0
 var weapon_kind: String = "sword"
 ## Round 37 — длина клинка и цвет отделки запоминаются при сборке тела: при
 ## смене оружия в забеге меш пересобирается из этих же чисел, а не из cfg.
@@ -433,6 +442,9 @@ func _animate(delta: float) -> void:
 		# round 32: the whirl and the shield glint
 		"special_kind": special_kind,
 	})
+	# Round 49 — клип удара подмешивается ПОВЕРХ аниматора: аниматор
+	# держит стойку и ходьбу, клип ведёт руку, корпус и голову в окне удара.
+	_apply_combat_clip(delta)
 
 	if state == "windup":
 		var parryable = _is_parryable()
@@ -440,6 +452,85 @@ func _animate(delta: float) -> void:
 	else:
 		_set_weapon_glow(Color("000000"), 0.0)
 	_update_shield_glint(delta)
+
+
+## Round 49 — какой клип и в какой момент играет прямо сейчас. Пусто, когда
+## боец не в ударе: тогда тело полностью принадлежит аниматору, и клип даже не
+## сэмплируется.
+func clip_state() -> Dictionary:
+	if combat_clips == null:
+		return {}
+	var name: String = ""
+	var t: float = 0.0
+	match state:
+		"windup":
+			name = CombatClips.attack_clip(weapon_kind, attack_index)
+			t = state_t
+		"strike":
+			name = CombatClips.attack_clip(weapon_kind, attack_index)
+			t = attack_windup + state_t
+		"recover", "recovery_hold", "combo_window", "return_idle":
+			# Хвост клипа держится до конца цепочки: пока идёт окно комбо,
+			# рука остаётся в конечной позе удара, а не прыгает назад.
+			name = CombatClips.attack_clip(weapon_kind, attack_index)
+			t = attack_windup + anim_strike() + state_t
+		_:
+			return {}
+	if name == "" or not combat_clips.has(name):
+		return {}
+	return {"name": name, "time": t}
+
+
+## Клип подмешивается поверх аниматора: вес 0 — чистый аниматор, 1 — чистый
+## клип. Взвод и сброс плавные (8 единиц в секунду), поэтому переход не рвёт
+## позу: аниматор каждый кадр пишет своё, а клип подтягивает к себе.
+func _apply_combat_clip(delta: float) -> void:
+	_ensure_combat_clips()
+	if combat_clips == null or rig.is_empty():
+		return
+	var clip: Dictionary = clip_state()
+	if clip.is_empty():
+		clip_weight = 0.0
+		clip_moved = 0
+		return
+	var name: String = str(clip["name"])
+	clip_weight = minf(1.0, clip_weight + delta * 8.0)
+	clip_name = name
+	clip_moved = combat_clips.apply(rig, name, float(clip["time"]), clip_weight)
+
+
+## Клип смерти доводит тело до последней позы, и физика забирает его уже
+## оттуда: рэгдолл собирается по текущим трансформам рига, поэтому труп падает
+## из позы клипа, а не из боевой стойки.
+func _apply_death_pose() -> void:
+	_ensure_combat_clips()
+	if combat_clips == null or not combat_clips.has("death"):
+		return
+	var length: float = combat_clips.duration("death")
+	if length <= 0.0:
+		return
+	clip_name = "death"
+	clip_weight = 1.0
+	clip_moved = combat_clips.apply(rig, "death", length * 0.9, 1.0)
+
+
+## Набор клипов ленивый: тело могло быть пересобрано (смена оружия), и папка у
+## новой школы своя.
+func _ensure_combat_clips() -> void:
+	if not combat_clips_pending:
+		return
+	combat_clips_pending = false
+	combat_clips = CombatClips.create(weapon_kind, self)
+
+
+func _reset_combat_clips() -> void:
+	if combat_clips != null:
+		combat_clips.dispose()
+	combat_clips = null
+	combat_clips_pending = true
+	clip_weight = 0.0
+	clip_name = ""
+	clip_moved = 0
 
 
 ## Round 32: the rim of the scutum burns gold while the tap block holds. The
@@ -921,6 +1012,10 @@ func die(hit_dir: Vector3 = Vector3.ZERO, hit_force: float = 0.0) -> void:
 	# hand the body over to physics: the procedural model is hidden and eleven
 	# jointed rigid bodies take its place, inheriting the killing blow
 	if ragdoll == null and model != null and arena != null:
+		# Round 49 — сначала клип смерти доводит тело до последней позы, и
+		# только потом физика забирает его: рэгдолл собирается по текущим
+		# трансформам рига, поэтому поза клипа становится позой трупа.
+		_apply_death_pose()
 		var dir: Vector3 = hit_dir
 		if dir.length_squared() < 0.0001:
 			dir = _death_dir
@@ -1083,6 +1178,8 @@ func equip_weapon(cfg: Dictionary) -> void:
 	if model == null or weapon_node == null:
 		return
 	weapon_kind = str(cfg.get("weapon", "sword"))
+	# Round 49: у новой школы своя папка клипов — набор перезагрузится
+	_reset_combat_clips()
 	var prof: Variant = cfg.get("profile", {})
 	weapon_profile = prof if typeof(prof) == TYPE_DICTIONARY else {}
 	left_mode = str(cfg.get("left", CharacterRig.left_mode_for(weapon_kind)))
@@ -1174,6 +1271,8 @@ func _build_body(cfg: Dictionary) -> void:
 	left_mode = str(cfg.get("left", CharacterRig.left_mode_for(weapon_kind)))
 	two_hand = bool(cfg.get("two_hand", left_mode == "grip"))
 	rig = CharacterRig.build(cfg)
+	# Round 49: тело пересобрали — клипы переезжают вместе с ним
+	_reset_combat_clips()
 	model = rig["model"]
 	model.scale = Vector3.ONE * body_scale
 	add_child(model)

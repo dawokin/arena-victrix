@@ -1,42 +1,56 @@
 # Боевые анимации (`res://assets/animations/combat/`)
 
-Эта папка предназначена для локальных `.glb` / `.fbx` анимаций из **Mixamo** или **Quaternius Universal Animation Library (CC0)**, которые будут ретаргетиться в Godot 4.3/4.4 через `BoneMap` → `SkeletonProfileHumanoid`.
+Круг 49: папка больше не «ждёт файлов из Mixamo» — в ней **лежат настоящие
+клипы**, собранные генератором из репозитория.
 
-## Ожидаемая структура и список файлов
+## Что здесь есть
 
-### `sword_shield/` — Меч и щит (`gladius`, `falcata`, `sica`)
-- `gladius_slash_light_1.fbx` / `.glb` — быстрый горизонтальный удар
-- `gladius_slash_light_2.fbx` / `.glb` — обратный диагональный удар
-- `gladius_slash_heavy.fbx` / `.glb` — мощный рубящий удар
-- `gladius_thrust.fbx` / `.glb` — колющий выпад
-- `falcata_cleave.fbx` / `.glb` — рубящий удар фалькатой
-- `shield_bash.fbx` / `.glb` — удар щитом (можно использовать `Anim_ShieldBash.fbx` из пака Obilis)
+| файл | школа | клипы | длина |
+|---|---|---|---|
+| `common/humanoid_combat.glb` | все бойцы | `idle_combat` 1.20 с, `walk_combat` 1.00 с, `hit_react` 0.30 с, `parry` 0.26 с, `death` 0.85 с, `victory` 1.10 с | 34.8 КиБ |
+| `sword_shield/gladius_combat.glb` | меч, гладий, фальката, кинжал, сика, цестус | `swing_1` 0.42 с, `swing_2` 0.40 с, `swing_3` 0.55 с | 20.2 КиБ |
+| `spear/hasta_combat.glb` | гаста, трезубец, пика, пилум | `thrust_1` 0.40 с, `thrust_2` 0.46 с, `sweep` 0.52 с | 19.7 КиБ |
+| `heavy/labrys_combat.glb` | лабрис, булава, двуручник, секира | `overhead` 0.62 с, `slam` 0.66 с, `cleave` 0.58 с | 20.1 КиБ |
 
-### `spear/` — Копьё и трезубец (`hasta`, `trident`)
-- `hasta_thrust_light.fbx` / `.glb` — быстрый укол копьём
-- `hasta_thrust_heavy.fbx` / `.glb` — длинный выпад
-- `trident_thrust.fbx` / `.glb` — тройной выпад трезубцем (можно использовать `Anim_TridentThrust.fbx` из Obilis)
-- `trident_sweep.fbx` / `.glb` — широкий замах
+В каждом файле один и тот же скелет: 22 кости, названные по
+`SkeletonProfileHumanoid` (`Root`, `Hips`, `Spine`, `Chest`, `Neck`, `Head`,
+`LeftShoulder`, `LeftUpperArm`…`RightHand`, `LeftUpperLeg`…`RightToes`), плюс
+крошечный скиннинг-меш. Меш нужен только чтобы Godot собрал `Skeleton3D` со
+скином: рантайм инстанс скрыт (`visible = false`), поза читается с костей.
 
-### `heavy/` — Тяжёлое оружие (`labrys`, `mace`)
-- `labrys_overhead.fbx` / `.glb` — удар сверху вниз
-- `labrys_spin_cleave.fbx` / `.glb` — круговой разрубающий удар
-- `mace_slam.fbx` / `.glb` — сокрушающий удар булавой
-- `mace_combo_2.fbx` / `.glb` — второй удар комбо
+## Как это работает в игре
 
-### `common/` — Общие боевые состояния
-- `idle_combat.fbx` / `.glb` — боевая стойка
-- `walk_combat.fbx` / `.glb` — шаг в боевой стойке
-- `run_combat.fbx` / `.glb` — бег с оружием
-- `dodge_roll.fbx` / `.glb` — перекат / уклонение
-- `dodge_dash.fbx` / `.glb` — рывок в сторону
-- `block_idle.fbx` / `.glb` — удержание блока щитом/оружием
-- `block_hit.fbx` / `.glb` — отдача при попадании в блок
-- `parry.fbx` / `.glb` — активное парирование (короткий отвод оружия)
-- `hit_react.fbx` / `.glb` — получение урона
-- `death.fbx` / `.glb` — анимация смерти (до перехода в `Ragdoll.gd` / `PhysicalBone3D`)
-- `victory.fbx` / `.glb` — победная поза
+- `scripts/game/CombatClips.gd` — загрузка, ретаргет и подмешивание:
+  `BoneMap` + `SkeletonProfileHumanoid` раскладывают профиль на скелет, а
+  `PROFILE_TO_RIG` переводит профильные кости в узлы процедурного рига
+  (`RightUpperArm` → `arm_r`, `RightLowerArm` → `fore_r`, `Chest` → `torso`,
+  `Head` → `head`, ноги → `leg_*`/`shin_*`/`foot_*`).
+- `scripts/game/Fighter.gd` — `_apply_combat_clip()` подмешивает клип поверх
+  `ProceduralAnimator` с весом 0…1 в окне удара (`clip_state()`), а `die()`
+  сначала ставит позу клипа `death` и только потом отдаёт тело `Ragdoll.gd`.
+- Стойка рига (`CharacterRigBuilder.STANCE_*`) — это нулевой и последний кадр
+  каждого клипа, поэтому переход «аниматор → клип → аниматор» не рвётся.
 
-## Советы по импорту
-- При скачивании из **Mixamo** выбирайте **In Place**, формат `FBX Binary (.fbx)` или без скина (`Without Skin`).
-- Инструкция по настройке `Retarget → BoneMap → SkeletonProfileHumanoid` приведена в корневом [`INTEGRATION_GUIDE.md`](../../../../INTEGRATION_GUIDE.md).
+## Как пересобрать
+
+```bash
+python3 godot/tools/make_combat_clips.py
+```
+
+Генератор — только стандартная библиотека Python (никаких `pip`-пакетов),
+поэтому файлы воспроизводимы на любой машине и в CI. Позы заданы в градусах и
+в порядке осей Godot (YXZ), так что правка стойки или дуги удара — это правка
+одной строки в таблице клипов.
+
+Проверка формата (Khronos `gltf-validator`): все четыре файла дают
+`0 errors / 0 warnings`. В CI их дополнительно проверяет `SmokeTest` — фаза
+`round 49`: сцена импортируется, скелет из 22 костей, скин на месте, все клипы
+на месте и нужной длины, `BoneMap` сопоставляет ≥ 12 костей, замах реально
+сдвигает руку, а смерть ставит позу трупа до спавна рэгдолла.
+
+## Чего здесь нет
+
+Клипы `idle_combat`, `walk_combat`, `hit_react`, `parry` и `victory` лежат в
+библиотеке, но в бою пока не включаются: стойку, ходьбу и реакции ведёт
+процедурный аниматор, и дублировать его клипами — отдельная работа. В игре
+сейчас работают удары (все три звена цепочки по школе оружия) и смерть.
