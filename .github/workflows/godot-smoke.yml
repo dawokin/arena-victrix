@@ -160,12 +160,16 @@ jobs:
           fi
           git commit -m "ci: smoke summary [skip ci]"
           branch="${GITHUB_REF_NAME}"
-          for i in 1 2 3 4; do
-            if git push origin "HEAD:${branch}"; then echo pushed; break; fi
-            git fetch -q origin "${branch}"
-            git rebase -q "origin/${branch}" || git rebase --abort || true
-            sleep 4
+          : > /tmp/gitpush.log
+          for i in 1 2 3 4 5 6; do
+            if git push origin "HEAD:${branch}" >>/tmp/gitpush.log 2>&1; then
+              echo "pushed on attempt $i"; break
+            fi
+            git fetch -q origin "${branch}" >>/tmp/gitpush.log 2>&1
+            git rebase -q "origin/${branch}" >>/tmp/gitpush.log 2>&1 || git rebase --abort >>/tmp/gitpush.log 2>&1 || true
+            sleep $((i * 3))
           done
+          { echo "== git =="; git log --oneline -2; git ls-remote origin "refs/heads/${branch}"; tail -10 /tmp/gitpush.log; } > /tmp/gitstate.txt 2>&1
 
       - name: Publish full smoke log as a check run
         if: always()
@@ -173,7 +177,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ ! -f /tmp/smoke.log ]; then echo "no log"; exit 0; fi
-          { cat /tmp/check.log /tmp/smoke.log /tmp/audit.log; } > /tmp/full.log 2>/dev/null || cp /tmp/smoke.log /tmp/full.log
+          { cat /tmp/check.log /tmp/smoke.log /tmp/audit.log /tmp/gitstate.txt; } > /tmp/full.log 2>/dev/null || cp /tmp/smoke.log /tmp/full.log
           gh api repos/${{ github.repository }}/check-runs \
             -f name="smoke-log" \
             -f head_sha="${{ github.sha }}" \
@@ -317,7 +321,7 @@ jobs:
       # записывается здесь же и коммитится ниже, сравнение начнётся со второго.
       - name: Compare the frames with the baselines
         run: |
-          set -o pipefail
+          set -euo pipefail
           python3 godot/tools/shot_diff.py \
             --baseline godot/docs/shots/baseline \
             --current "$HOME/.local/share/godot/app_userdata/Arena Victrix/shots" \
@@ -360,9 +364,56 @@ jobs:
           fi
           git commit -m "ci: render screenshots [skip ci]"
           branch="${GITHUB_REF_NAME}"
-          for i in 1 2 3 4; do
-            if git push origin "HEAD:${branch}"; then echo pushed; break; fi
-            git fetch -q origin "${branch}"
-            git rebase -q "origin/${branch}" || git rebase --abort || true
-            sleep 4
+          pushed=0
+          : > /tmp/gitpush.log
+          # два бот-коммита (smoke и shots) идут в одну ветку одновременно,
+          # поэтому гонка — норма: повторяем с растущей паузой и потом честно
+          # проверяем, что наш sha действительно лежит на remote.
+          for i in 1 2 3 4 5 6; do
+            if git push origin "HEAD:${branch}" >>/tmp/gitpush.log 2>&1; then
+              pushed=1; echo "pushed on attempt $i"; break
+            fi
+            git fetch -q origin "${branch}" >>/tmp/gitpush.log 2>&1
+            git rebase -q "origin/${branch}" >>/tmp/gitpush.log 2>&1 || git rebase --abort >>/tmp/gitpush.log 2>&1 || true
+            sleep $((i * 3))
           done
+          head_sha=$(git rev-parse HEAD)
+          remote_sha=$(git ls-remote origin "refs/heads/${branch}" | cut -f1)
+          {
+            echo "pushed=$pushed local=$head_sha remote=$remote_sha"
+            git log --oneline -2
+          } | tee /tmp/gitstate.txt
+          if [ "$head_sha" != "$remote_sha" ]; then
+            echo "!! bot commit did not reach the branch"; exit 1
+          fi
+
+      # GitHub отдаёт логи шагов только через недоступный раннер, поэтому всё,
+      # что нужно для разбора, кладём в чек-ран: его видно через API.
+      - name: Publish the shots job state as a check run
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          {
+            echo "== git =="
+            git log --oneline -3
+            git status --short | head -20
+            [ -f /tmp/gitstate.txt ] && cat /tmp/gitstate.txt
+            [ -f /tmp/gitpush.log ] && { echo "== push =="; tail -20 /tmp/gitpush.log; }
+            echo "== shot diff =="
+            cat .ci/shot-diff.txt 2>/dev/null || cat /tmp/shot-diff.log 2>/dev/null || echo "no diff log"
+            echo "== gl bench =="
+            cat .ci/perf-gl.txt 2>/dev/null | tail -12 || echo "no gl bench"
+            echo "== files =="
+            ls -la godot/docs/shots/baseline | head -20
+            ls -la "$HOME/.local/share/godot/app_userdata/Arena Victrix" 2>/dev/null | head -20
+          } > /tmp/shots-state.txt 2>&1
+          gh api repos/${{ github.repository }}/check-runs \
+            -f name="shots-log" \
+            -f head_sha="${{ github.sha }}" \
+            -f status=completed \
+            -f conclusion=neutral \
+            -f "output[title]=Shots job state" \
+            -f "output[summary]=git state, shot diff, GL bench" \
+            -F "output[text]=@/tmp/shots-state.txt" > /dev/null && echo "state published" || echo "state publish failed"

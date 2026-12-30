@@ -117,6 +117,16 @@ def diff_image(cur: Image.Image, mask: bytearray, out_path: Path) -> None:
     grey.resize((w * DIFF_SCALE, h * DIFF_SCALE), Image.NEAREST).save(out_path)
 
 
+def write_report(path: str, text: str) -> None:
+    """Отчёт пишется всегда: и на успехе, и на bootstrap, и на ошибке — иначе
+    в CI не остаётся следа о том, что именно решил компаратор."""
+    if not path:
+        return
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(text, encoding="utf-8")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Сравнить скриншоты с эталоном")
     ap.add_argument("--baseline", required=True, help="каталог эталонных PNG")
@@ -136,7 +146,9 @@ def main() -> int:
     base_dir = Path(args.baseline)
     cur_dir = Path(args.current)
     if not cur_dir.is_dir():
-        print("shot_diff: нет каталога со свежими кадрами: %s" % cur_dir)
+        text = "shot_diff: нет каталога со свежими кадрами: %s\nSHOT DIFF FAILED\n" % cur_dir
+        print(text, end="")
+        write_report(args.report, text)
         return 1
     base_dir.mkdir(parents=True, exist_ok=True)
     out_dir = Path(args.out) if args.out else None
@@ -145,22 +157,29 @@ def main() -> int:
 
     current = sorted(p for p in cur_dir.glob("*.png"))
     if not current:
-        print("shot_diff: в %s нет ни одного PNG" % cur_dir)
+        text = "shot_diff: в %s нет ни одного PNG\nSHOT DIFF FAILED\n" % cur_dir
+        print(text, end="")
+        write_report(args.report, text)
         return 1
 
     if args.update:
         for path in current:
             load_grid(path).save(base_dir / path.name)
-        print("shot_diff: эталон обновлён (%d кадров) в %s" % (len(current), base_dir))
+        text = ("shot_diff: эталон обновлён (%d кадров) в %s\n" % (len(current), base_dir))
+        print(text, end="")
+        write_report(args.report, text)
         return 0
 
     have_baseline: bool = any(base_dir.glob("*.png"))
     if not have_baseline and args.bootstrap_if_empty:
         for path in current:
             load_grid(path).save(base_dir / path.name)
-        print("shot_diff: эталона не было — записаны все %d кадров в %s"
-              % (len(current), base_dir))
-        print("shot_diff: это первый прогон, сравнение начнётся со следующего")
+        text = ("shot_diff: эталона не было — записаны все %d кадров в %s\n"
+                % (len(current), base_dir))
+        text += "shot_diff: это первый прогон, сравнение начнётся со следующего\n"
+        text += "SHOT DIFF PASSED (bootstrap)\n"
+        print(text, end="")
+        write_report(args.report, text)
         return 0
 
     lines: list[str] = []
@@ -206,9 +225,7 @@ def main() -> int:
     else:
         text += "\nSHOT DIFF PASSED\n"
     print(text, end="")
-    if args.report:
-        Path(args.report).parent.mkdir(parents=True, exist_ok=True)
-        Path(args.report).write_text(text, encoding="utf-8")
+    write_report(args.report, text)
     return 1 if failures else 0
 
 
