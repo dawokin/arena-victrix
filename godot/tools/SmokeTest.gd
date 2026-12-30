@@ -5598,7 +5598,9 @@ func _run() -> void:
 			and is_equal_approx(DifficultyData.reward_of("champion"), 1.75),
 		"the reward multipliers are 75/100/135/175 %")
 	_check(DifficultyData.reward_label("gladiator") == "×135%",
-		"the menu shows the multiplier as ×135% (%s)" % DifficultyData.reward_label("gladiator"))
+		# «%» внутри строки сообщения экранируется, иначе GDScript ругается
+		# «unsupported format character» и печатает шаблон как есть
+		"the menu shows the multiplier as ×135%% (%s)" % DifficultyData.reward_label("gladiator"))
 	_check(not bool(DifficultyData.get_level("recruit")["step_back"]) \
 			and not bool(DifficultyData.get_level("fighter")["step_back"]) \
 			and bool(DifficultyData.get_level("gladiator")["step_back"]) \
