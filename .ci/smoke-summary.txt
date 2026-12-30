@@ -1,2 +1,6 @@
-=== checks: 1112 failures: 0 ===
-SMOKE TEST PASSED
+  FAIL the wind-up blends swing_1 in (weight 0.00)
+  FAIL a 0.6 s wind-up stays on the raised pose (0.00 s of 0.42 s)
+=== checks: 1115 failures: 2 ===
+FAILED: the wind-up blends swing_1 in (weight 0.00)
+FAILED: a 0.6 s wind-up stays on the raised pose (0.00 s of 0.42 s)
+SMOKE TEST FAILED
