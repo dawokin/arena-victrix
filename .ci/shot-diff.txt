@@ -1,0 +1,3 @@
+shot_diff: эталона не было — записаны все 13 кадров в godot/docs/shots/baseline
+shot_diff: это первый прогон, сравнение начнётся со следующего
+SHOT DIFF PASSED (bootstrap)
