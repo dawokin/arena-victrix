@@ -2,17 +2,15 @@
 01-lobby         ui   bad= 0.00% mean= 0.00 max=  0 luma=0.16  ok
 02-barracks      ui   bad= 0.00% mean= 0.00 max=  0 luma=0.13  ok
 02b-talents      ui   bad= 0.00% mean= 0.00 max=  0 luma=0.13  ok
-03-arena         scene bad=12.40% mean=13.01 max=217 luma=0.56  ok
-04-pause         ui   bad= 4.38% mean= 3.43 max= 81 luma=0.19  FAIL
+03-arena         scene bad=12.50% mean=13.11 max=218 luma=0.56  ok
+04-pause         ui   bad= 0.01% mean= 0.42 max= 21 luma=0.18  ok
 05-overhead      ui   bad= 1.40% mean= 0.91 max=188 luma=0.47  ok
-06-rig           scene bad= 3.66% mean= 4.99 max=251 luma=0.69  ok
-07-ragdoll       scene bad=18.69% mean=14.58 max=240 luma=0.83  ok
-08-telegraph     scene bad=13.05% mean=13.32 max=214 luma=0.56  ok
-09-bash          scene bad= 2.51% mean= 1.63 max=152 luma=0.71  ok
-10-stance        scene bad=10.90% mean=10.14 max=248 luma=0.68  ok
-11-block         scene bad= 0.11% mean= 0.34 max=148 luma=0.71  ok
-12-roles         scene bad= 6.07% mean= 4.02 max=244 luma=0.61  ok
+06-rig           scene bad= 3.65% mean= 4.99 max=251 luma=0.70  ok
+07-ragdoll       scene bad=18.65% mean=14.57 max=240 luma=0.83  ok
+08-telegraph     scene bad=12.89% mean=13.37 max=214 luma=0.56  ok
+09-bash          scene bad= 2.51% mean= 1.65 max=152 luma=0.71  ok
+10-stance        scene bad=10.89% mean=10.19 max=248 luma=0.68  ok
+11-block         scene bad= 0.11% mean= 0.42 max=148 luma=0.71  ok
+12-roles         scene bad= 6.05% mean= 4.02 max=244 luma=0.61  ok
 
-FAILED:
-  - 04-pause: bad 4.4% > 2.0%, mean 3.4 > 2.5
-SHOT DIFF FAILED
+SHOT DIFF PASSED
