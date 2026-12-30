@@ -1,3 +1,16 @@
-shot_diff: эталона не было — записаны все 13 кадров в godot/docs/shots/baseline
-shot_diff: это первый прогон, сравнение начнётся со следующего
-SHOT DIFF PASSED (bootstrap)
+=== shot diff: 13 кадров; порог ui bad<=2.0% mean<=2.5, scene bad<=20.0% mean<=15.0 ===
+01-lobby         ui   bad= 0.00% mean= 0.00 max=  0 luma=0.16  ok
+02-barracks      ui   bad= 0.00% mean= 0.00 max=  0 luma=0.13  ok
+02b-talents      ui   bad= 0.00% mean= 0.00 max=  0 luma=0.13  ok
+03-arena         scene bad= 0.12% mean= 0.35 max= 40 luma=0.56  ok
+04-pause         ui   bad= 0.08% mean= 0.31 max= 28 luma=0.18  ok
+05-overhead      ui   bad= 0.00% mean= 0.06 max=  6 luma=0.47  ok
+06-rig           scene bad= 0.00% mean= 0.00 max=  1 luma=0.70  ok
+07-ragdoll       scene bad= 0.00% mean= 0.22 max= 16 luma=0.82  ok
+08-telegraph     scene bad= 0.38% mean= 0.82 max= 72 luma=0.56  ok
+09-bash          scene bad= 0.00% mean= 0.27 max=  4 luma=0.71  ok
+10-stance        scene bad= 0.00% mean= 0.27 max=  3 luma=0.68  ok
+11-block         scene bad= 0.00% mean= 0.20 max=  4 luma=0.71  ok
+12-roles         scene bad= 0.17% mean= 0.35 max= 31 luma=0.61  ok
+
+SHOT DIFF PASSED
