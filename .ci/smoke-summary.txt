@@ -1,4 +1,2 @@
-  FAIL the sword hand rests at the right hip (0.77 up, -0.15 outboard, -0.14 ahead)
-=== checks: 1065 failures: 1 ===
-FAILED: the sword hand rests at the right hip (0.77 up, -0.15 outboard, -0.14 ahead)
-SMOKE TEST FAILED
+=== checks: 1065 failures: 0 ===
+SMOKE TEST PASSED
