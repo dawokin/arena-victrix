@@ -25,7 +25,7 @@ Godot Engine v4.4.stable.official.4c311cbee - https://godotengine.org
   ok   Music bus follows the saved music slider: -3.10 dB
   ok   a legacy 0..1 volume slider is read as 70 %, not 0.7 %
   ok   the menu bed is actually audible (-7.0 dB), not stuck at -60
-[MUSIC] state=COMBAT track=Tavern Mud-Pit Brawl.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=COMBAT track=Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
   ok   a crossfaded state fades in instead of being muted by the outgoing tween (-7.0 dB)
 [MUSIC] ensure_audible: COMBAT restarted at -7.0 dB
   ok   a stalled silent bed is revived
@@ -113,10 +113,10 @@ phase: music
 [SFX] apply_volume: slider 80% -> -1.94 dB
   ok   music volume is stored in the save
 [SFX] apply_volume: slider 80% -> -1.94 dB
-[MUSIC] state=MENU track=<AudioStreamWAV#-9223371851516869009> bus_db=-3.10 bed_target=-7.0 played=true loop=false
+[MUSIC] state=MENU track=<AudioStreamWAV#-9223371851265210769> bus_db=-3.10 bed_target=-7.0 played=true loop=false
   ok   play_state switches the active state
   ok   the incoming track is playing
-[MUSIC] state=COMBAT track=<AudioStreamWAV#-9223371851500091795> bus_db=-3.10 bed_target=-7.0 played=true loop=false
+[MUSIC] state=COMBAT track=<AudioStreamWAV#-9223371851248433555> bus_db=-3.10 bed_target=-7.0 played=true loop=false
   ok   boss/combat switch takes effect
   ok   crossfade swaps the active player
   ok   the crossfaded track plays
@@ -153,7 +153,7 @@ phase: sfx
 [SFX] apply_volume: slider 80% -> -1.94 dB
 [SFX] play_at hit_slash @ (4.0, 1.0, -7.0) -2.0 dB (world voice playing=true)
   ok   a positional hit is placed at the impact point (4, 1, -7)
-  ok   the voice is pitch-randomised inside 0.94-1.06 (0.992)
+  ok   the voice is pitch-randomised inside 0.94-1.06 (1.016)
   ok   the positional voice carries hit_slash
   ok   hook_buttons() wires the menu click onto a button (1)
 [SFX] play_ui ui_economy @ -12.0 dB (ui voice 2 of 6)
@@ -235,9 +235,9 @@ ERROR: Not supported by this display server.
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
-[MUSIC] state=COMBAT track=Tavern Mud-Pit Brawl.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
-[SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
 [MUSIC] state=COMBAT track=Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
+[MUSIC] state=COMBAT track=Arena Victrix Combat.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
   ok   the audio probe arena is built
@@ -246,11 +246,11 @@ ERROR: Not supported by this display server.
   ok   the combat bed is playing
   ok   the bed faded up to -7.0 dB (floor -60)
   ok   in the editor the library comes from the folder, not the manifest
-[MUSIC] state=BOSS track=Arena Victrix Boss.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=BOSS track=Final Colossus Boss.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
   ok   a boss wave switches the bed to BOSS
 [MUSIC] play_state COMBAT ignored: boss bed still holds (pass force to override)
   ok   the boss bed is not overridden without force
-[MUSIC] state=COMBAT track=Tavern Mud-Pit Brawl.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=COMBAT track=Roman Naval Battle.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
   ok   the next arena forces COMBAT back over a stale boss bed
 [SFX] play_front hit_blunt @ -4.0 dB (front voice 2 of 4)
   ok   the player taking a hit plays a flat hurt sound
@@ -277,9 +277,9 @@ ERROR: Not supported by this display server.
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
-[MUSIC] play_state COMBAT: already playing Tavern Mud-Pit Brawl.ogg
+[MUSIC] play_state COMBAT: already playing Roman Naval Battle.ogg
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
-[MUSIC] state=COMBAT track=Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=COMBAT track=Arena Victrix Combat.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
   ok   run screen created for colosseum
@@ -294,7 +294,7 @@ ERROR: Not supported by this display server.
   ok   hazards built (colosseum)
   ok   weapon is mounted on RightHandSocket inside the right fist
   ok   shield is mounted on LeftForearmSocket inside the left fist
-  ok   the blade leaves the fist in a guard — square to the arm and level with the chest: (-0.287633, 0.27615, -0.917065)
+  ok   the blade leaves the fist in a guard — square to the arm and level with the chest: (-0.466576, 0.230282, -0.853977)
   ok   fighter has a contact shadow on the sand
   ok   player has floor health/stamina arcs
   ok   the body is lofted: cuirass, pelvis, cingulum, limbs and joint guards are all present
@@ -315,10 +315,10 @@ ERROR: Not supported by this display server.
   ok   the weapon socket is called RightHandSocket and is parented to the fist
   ok   the shield socket is called LeftForearmSocket
   ok   the sword is held by the grip: hilt spans -0.11 .. 0.84 m around the fist
-  ok   the guard blade points at the enemy (16° up, 0.86 forward)
-  ok   the shield faces the enemy, convex side out (dot 0.98)
-  ok   the shield hangs in front of the chest (0.26 m ahead, 0.09 m aside)
-  ok   the guard shield hangs on the shield side, off the sword hand (0.09 m)
+  ok   the guard blade points at the enemy (13° up, 0.94 forward)
+  ok   the shield faces the enemy, convex side out (dot 0.99)
+  ok   the shield hangs in front of the chest (0.25 m ahead, 0.12 m aside)
+  ok   the guard shield hangs on the shield side, off the sword hand (0.12 m)
   ok   the sand shader paints anti-aliased concentric rings
   ok   the old blotchy mottle is gone from the sand shader
   ok   the sand albedo is the warm ochre #c89654 (c49555)
@@ -341,17 +341,17 @@ ERROR: Not supported by this display server.
   ok   the wall carries pilasters (14) and a cornice
   ok   banners hang on the inner wall face, not sunk into it (20/20)
   ok   every spectator is a body with a head, not a bare capsule
-  ok   shield board is anchored in front of the chest: (-0.249627, 1.093679, -0.127301)
+  ok   shield board is anchored in front of the chest: (-0.256706, 1.100495, -0.096331)
   ok   rig has knee pivots (left/right shin)
   ok   cape is built from 4 overlapping segments: 4
   ok   crest is built from overlapping arc segments: 7
-  ok   combat idle lowers the hips: 0.85692018270493
+  ok   combat idle lowers the hips: 0.85870426893234
   ok   block blend pulls the shield arm across the chest
   ok   windup winds the weapon arm back: (22.70625, -54.04125, 24.41063)
   ok   enemies spawned (colosseum)
   ok   hostiles_of returns targets (colosseum)
-[SFX] play_at hit_backstab @ (9.3, 1.0, -13.3) -3.0 dB (world voice playing=true)
-[SFX] play_at crowd_cheer @ (9.3, 0.0, -13.3) -8.0 dB (world voice playing=true)
+[SFX] play_at hit_backstab @ (13.3, 1.0, -9.8) -3.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (13.3, 0.0, -9.8) -8.0 dB (world voice playing=true)
   ok   killing an enemy counts (colosseum)
   ok   death spawns a physics ragdoll (colosseum)
   ok   ragdoll has >=10 rigid bodies: 11
@@ -386,7 +386,7 @@ ERROR: Not supported by this display server.
 [SFX] play_front net_grapple @ -2.0 dB (front voice 3 of 4)
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
-[SFX] play_at brazier_burn @ (-13.1, 0.0, -16.1) -2.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (-13.1, 0.0, -16.0) -2.0 dB (world voice playing=true)
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
 [SFX] play_front crowd_cheer @ -6.0 dB (front voice 0 of 4)
@@ -398,13 +398,13 @@ ERROR: Not supported by this display server.
   ok   xp levels the gladiator (colosseum)
 [SFX] play_front hit_blunt @ -4.0 dB (front voice 1 of 4)
 [SFX] play_at brazier_burn @ (8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
-[SFX] play_front hit_blunt @ -4.0 dB (front voice 2 of 4)
-[SFX] play_at brazier_burn @ (8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
-  .. fire colosseum hp after standing in it: 99991.2 / 100000.0
+  .. fire colosseum hp after standing in it: 99995.6 / 100000.0
   ok   fire hazard burns the player (colosseum)
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
-[MUSIC] play_state COMBAT: already playing Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg
+[MUSIC] play_state COMBAT: already playing Arena Victrix Combat.ogg
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
+[SFX] play_front hit_blunt @ -4.0 dB (front voice 2 of 4)
+[SFX] play_at brazier_burn @ (8.3, 0.0, 8.3) -5.0 dB (world voice playing=true)
   ok   wave director starts a wave (colosseum)
   ok   wave deploys enemies (colosseum)
   ok   wave is still running after deploy (colosseum)
@@ -435,9 +435,9 @@ ERROR: Not supported by this display server.
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
-[MUSIC] play_state COMBAT: already playing Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg
+[MUSIC] play_state COMBAT: already playing Arena Victrix Combat.ogg
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
-[MUSIC] state=COMBAT track=Arena Victrix Combat.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=COMBAT track=Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
   ok   run screen created for carthage
@@ -452,8 +452,8 @@ ERROR: Not supported by this display server.
   ok   hazards built (carthage)
   ok   enemies spawned (carthage)
   ok   hostiles_of returns targets (carthage)
-[SFX] play_at hit_backstab @ (-12.9, 1.0, 10.0) -3.0 dB (world voice playing=true)
-[SFX] play_at crowd_cheer @ (-12.9, 0.0, 10.0) -8.0 dB (world voice playing=true)
+[SFX] play_at hit_backstab @ (-13.4, 1.0, -9.7) -3.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (-13.4, 0.0, -9.7) -8.0 dB (world voice playing=true)
   ok   killing an enemy counts (carthage)
   ok   death spawns a physics ragdoll (carthage)
   ok   ragdoll has >=10 rigid bodies: 11
@@ -488,7 +488,7 @@ ERROR: Not supported by this display server.
 [SFX] play_front net_grapple @ -2.0 dB (front voice 3 of 4)
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
-[SFX] play_at brazier_burn @ (-13.1, 0.0, -16.0) -2.0 dB (world voice playing=true)
+[SFX] play_at brazier_burn @ (-13.1, 0.0, -16.1) -2.0 dB (world voice playing=true)
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
 [SFX] play_front crowd_cheer @ -6.0 dB (front voice 0 of 4)
@@ -499,8 +499,8 @@ ERROR: Not supported by this display server.
   ok   boons install mechanics, not percentages (carthage)
   ok   xp levels the gladiator (carthage)
   ok   no fire hazard in carthage (slow/solid only)
-[SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
-[MUSIC] play_state COMBAT: already playing Arena Victrix Combat.ogg
+[SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
+[MUSIC] play_state COMBAT: already playing Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
   ok   wave director starts a wave (carthage)
   ok   wave deploys enemies (carthage)
@@ -508,7 +508,7 @@ ERROR: Not supported by this display server.
   ok   no solid mesh covers the arena (carthage, found 0)
   ok   camera keeps near 0.30 / far 240 inside the 0.3 / 250 budget (carthage)
   ok   the sand is matte, mapped and anisotropic (carthage, roughness 0.90)
-  ok   every flat alpha layer on the sand skips the depth buffer (carthage, 68 layers) []
+  ok   every flat alpha layer on the sand skips the depth buffer (carthage, 61 layers) []
   ok   pause pauses the tree (carthage)
   ok   resume unpauses the tree (carthage)
 ERROR: Not supported by this display server.
@@ -532,9 +532,9 @@ ERROR: Not supported by this display server.
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
-[MUSIC] play_state COMBAT: already playing Arena Victrix Combat.ogg
+[MUSIC] play_state COMBAT: already playing Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
-[MUSIC] state=COMBAT track=Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=COMBAT track=Arena Victrix Combat.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
   ok   run screen created for germania
@@ -549,8 +549,8 @@ ERROR: Not supported by this display server.
   ok   hazards built (germania)
   ok   enemies spawned (germania)
   ok   hostiles_of returns targets (germania)
-[SFX] play_at hit_backstab @ (13.5, 1.0, 9.2) -3.0 dB (world voice playing=true)
-[SFX] play_at crowd_cheer @ (13.5, 0.0, 9.2) -8.0 dB (world voice playing=true)
+[SFX] play_at hit_backstab @ (-11.8, 1.0, 11.6) -3.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (-11.8, 0.0, 11.6) -8.0 dB (world voice playing=true)
   ok   killing an enemy counts (germania)
   ok   death spawns a physics ragdoll (germania)
   ok   ragdoll has >=10 rigid bodies: 11
@@ -596,21 +596,21 @@ ERROR: Not supported by this display server.
   ok   boons install mechanics, not percentages (germania)
   ok   xp levels the gladiator (germania)
 [SFX] play_front hit_blunt @ -4.0 dB (front voice 3 of 4)
-[SFX] play_at brazier_burn @ (-12.0, 0.0, 2.4) -5.0 dB (world voice playing=true)
-[SFX] play_front hit_blunt @ -4.0 dB (front voice 0 of 4)
-[SFX] play_at brazier_burn @ (-12.0, 0.0, 2.4) -5.0 dB (world voice playing=true)
-  .. fire germania hp after standing in it: 99989.6 / 100000.0
+[SFX] play_at brazier_burn @ (11.9, 0.0, -2.6) -5.0 dB (world voice playing=true)
+  .. fire germania hp after standing in it: 99994.8 / 100000.0
   ok   fire hazard burns the player (germania)
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
-[MUSIC] play_state COMBAT: already playing Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg
+[MUSIC] play_state COMBAT: already playing Arena Victrix Combat.ogg
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
+[SFX] play_front hit_blunt @ -4.0 dB (front voice 0 of 4)
+[SFX] play_at brazier_burn @ (11.9, 0.0, -2.6) -5.0 dB (world voice playing=true)
   ok   wave director starts a wave (germania)
   ok   wave deploys enemies (germania)
   ok   wave is still running after deploy (germania)
   ok   no solid mesh covers the arena (germania, found 0)
   ok   camera keeps near 0.30 / far 240 inside the 0.3 / 250 budget (germania)
   ok   the sand is matte, mapped and anisotropic (germania, roughness 0.95)
-  ok   every flat alpha layer on the sand skips the depth buffer (germania, 59 layers) []
+  ok   every flat alpha layer on the sand skips the depth buffer (germania, 60 layers) []
   ok   pause pauses the tree (germania)
   ok   resume unpauses the tree (germania)
 phase: telegraph
@@ -635,9 +635,9 @@ ERROR: Not supported by this display server.
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
-[MUSIC] play_state COMBAT: already playing Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg
+[MUSIC] play_state COMBAT: already playing Arena Victrix Combat.ogg
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
-[MUSIC] state=COMBAT track=Arena Victrix Combat.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=COMBAT track=Tavern Mud-Pit Brawl.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
   ok   arena for the telegraph phase
@@ -671,10 +671,10 @@ ERROR: Not supported by this display server.
   ok   a thrust paints a narrow spike instead of a fan
   ok   a slam paints a full ring
   ok   direction locks before the blow
-[SFX] play_at swing_light @ (11.0, 0.0, -12.6) -10.0 dB (world voice playing=true)
+[SFX] play_at swing_light @ (-11.5, 0.0, 12.1) -10.0 dB (world voice playing=true)
   ok   blow lands in the active window
   ok   recovery returns the token
-[SFX] play_at shield_block @ (11.0, 1.3, -12.6) -13.0 dB (world voice playing=true)
+[SFX] play_at shield_block @ (-11.5, 1.3, 12.1) -13.0 dB (world voice playing=true)
   ok   parry lands inside the window
   ok   a parry staggers the attacker
   ok   stagger releases the token
@@ -734,7 +734,7 @@ ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
-[MUSIC] state=COMBAT track=Tavern Mud-Pit Brawl.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=COMBAT track=Roman Naval Battle.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
   ok   training screen created
@@ -809,7 +809,7 @@ ERROR: Not supported by this display server.
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
-[MUSIC] play_state COMBAT: already playing Tavern Mud-Pit Brawl.ogg
+[MUSIC] play_state COMBAT: already playing Roman Naval Battle.ogg
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
 [MUSIC] state=COMBAT track=Arena Victrix Combat.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 ERROR: Not supported by this display server.
@@ -831,13 +831,13 @@ ERROR: Not supported by this display server.
   ok   a thrown spear is reflected by the parry
   ok   the reflected spear deals double damage (18.0)
   ok   projectiles are registered for reflection
-[SFX] play_front hit_backstab @ -1.0 dB (front voice 3 of 4)
-[SFX] play_front hit_backstab: debounced
+[SFX] play_front hit_slash @ -2.0 dB (front voice 3 of 4)
+[SFX] play_front hit_slash: debounced
   ok   the parry counter hits for x2.5 (15.0 vs 6.0)
   ok   the counter is spent on the next blow
   ok   a broken enemy carries the execution marker
   ok   the execution finds its target
-[SFX] play_front hit_backstab: debounced
+[SFX] play_front hit_backstab @ -1.0 dB (front voice 0 of 4)
 [SFX] play_at hit_backstab @ (-1.0, 1.0, -3.5) -3.0 dB (world voice playing=true)
 [SFX] play_at crowd_cheer @ (-1.0, 0.0, -3.5) -8.0 dB (world voice playing=true)
 [SFX] play_at hit_pierce @ (-1.0, 0.0, -3.5) -1.0 dB (world voice playing=true)
@@ -846,8 +846,8 @@ ERROR: Not supported by this display server.
   ok   the execution pays back health (75 -> 102)
   ok   the crowd approves of an execution
   ok   a heavy hit punches the lens wider (42.00 -> 39.50)
-[SFX] play_front berserk_dash @ -2.0 dB (front voice 0 of 4)
-[SFX] play_front crowd_cheer @ -5.0 dB (front voice 1 of 4)
+[SFX] play_front berserk_dash @ -2.0 dB (front voice 1 of 4)
+[SFX] play_front crowd_cheer @ -5.0 dB (front voice 2 of 4)
   ok   fury at full triggers berserk
   ok   berserk drains the colour out of the arena (1.00)
   ok   the berserk grade desaturates toward crimson (0.80)
@@ -878,7 +878,7 @@ ERROR: Not supported by this display server.
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
 [MUSIC] play_state COMBAT: already playing Arena Victrix Combat.ogg
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
-[MUSIC] state=COMBAT track=Roman Naval Battle.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=COMBAT track=Imperial Palace Duel.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
   ok   arena for the camera/spawn phase
@@ -897,7 +897,8 @@ ERROR: Not supported by this display server.
   ok   a plain swing trails warm gold (fff3c4)
   ok   the empowered counter trails emerald
   ok   berserk paints the ribbon crimson
-[MUSIC] state=BOSS track=Final Colossus Boss.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=BOSS track=Arena Victrix Boss.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[SFX] play_at swing_light @ (10.0, 0.0, -12.1) -10.0 dB (world voice playing=true)
   ok   eight fighters spawned for the bar audit (8)
   ok   every spawn enters with a full pool and a full bar
   ok   no spawn point lands on a brazier
@@ -928,18 +929,18 @@ ERROR: Not supported by this display server.
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
 [MUSIC] play_state COMBAT ignored: boss bed still holds (pass force to override)
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
-[MUSIC] state=COMBAT track=Imperial Palace Duel.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=COMBAT track=Roman Naval Battle.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
   ok   arena for the corpse/blade phase
-[SFX] play_at hit_backstab @ (-12.7, 1.0, -10.8) -3.0 dB (world voice playing=true)
-[SFX] play_at crowd_cheer @ (-12.7, 0.0, -10.8) -8.0 dB (world voice playing=true)
+[SFX] play_at hit_backstab @ (-13.6, 1.0, 9.6) -3.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (-13.6, 0.0, 9.6) -8.0 dB (world voice playing=true)
   ok   the kill spawns a corpse
   ok   every corpse part lives on layer 4 «Corpse»
   ok   corpse parts mask only layer 1 «Ground»: no self-collision
   ok   every corpse part carries the ragdoll damping (0.30 / 2.00)
   ok   the blow pushes the corpse (27.6 N·s)
-  ok   a corpse is shoved, not launched (force 30.0, chest 10.45, fastest 12.46 m/s)
+  ok   a corpse is shoved, not launched (force 30.0, chest 11.50, fastest 12.84 m/s)
   ok   the neck is clamped to 25° swing / 20° twist
   ok   shoulders stay inside the 55–75° cone
   ok   elbows and knees are hinge-like (≤8° twist, ≤110° bend)
@@ -948,7 +949,7 @@ ERROR: Not supported by this display server.
   ok   the corpse shield keeps its colour in vertex paint, not a white slab
   ok   the fighter carries his shield colour into death (b3121a)
   ok   a kill opens a streak window
-[SFX] play_at crowd_cheer @ (-12.7, 0.0, -10.8): debounced
+[SFX] play_at crowd_cheer @ (-13.6, 0.0, 9.6): debounced
   ok   five quick kills build a series of five (5)
   ok   every link of the chain pays fury
   ok   five links buy a frenzy: damage x1.15, swing x1.15
@@ -961,13 +962,13 @@ ERROR: Not supported by this display server.
   ok   the third hit is a full-body finisher (lean 19° vs 7°)
   ok   the shield arm swings back as a counterweight (26° in 0.3 s)
   ok   the whole body sinks into the coil (hips 0.83 m)
-  ok   the chest turns with the swing (19°)
-round 22: corpse parts=11 chest 10.45 m/s hips 0.834 m coil 40° chest 19° counter 26°
+  ok   the chest turns with the swing (18°)
+round 22: corpse parts=11 chest 11.50 m/s hips 0.835 m coil 40° chest 18° counter 26°
 phase: swing chain
   ok   one click opens the chain from the right side
   ok   wind-up 0.10 s and strike 0.06 s sit inside the spec
   ok   hold 0.18 s / window 0.35 s / return 0.22 s sit inside the spec
-[SFX] play_front swing_light @ -4.0 dB (front voice 2 of 4)
+[SFX] play_front swing_light @ -4.0 dB (front voice 3 of 4)
 [SFX] play_front swing_light: debounced
   ok   the coil hands over to the contact beat
   ok   the blow stops at the arc end instead of snapping back to guard
@@ -985,12 +986,12 @@ phase: swing chain
 [SFX] play_front swing_light: debounced
 [SFX] play_front swing_light: debounced
   ok   a spent window sends the arm home on a tween, not a snap
-  ok   the walk home starts fast and settles — EASE_OUT (0.23 early, 0.139 late)
+  ok   the walk home starts fast and settles — EASE_OUT (0.26 early, 0.127 late)
   ok   a click mid-return kills the tween and starts the coil
-  ok   the coil starts from the interrupted angle: no teleport (1.0°)
+  ok   the coil starts from the interrupted angle: no teleport (0.9°)
   ok   the chain alternates sides and the finisher resets the pendulum ([1, -1, 1, 1])
   ok   the left-to-right coil is the mirror of the right-to-left one
-  ok   the held blade breathes in place (1.4° of drift)
+  ok   the held blade breathes in place (1.3° of drift)
   ok   the shield arm is keyed in coil, contact, hold and window
   ok   the right-to-left blow throws the board back and out (0.21 m back, 0.17 m wide)
   ok   the left-to-right blow tucks the board to the chest (+0.14 m up, 0.11 m in)
@@ -998,28 +999,28 @@ phase: swing chain
   ok   the scutum itself travels 0.25 m from the coil to the contact
   ok   the board lags the hand with a live counterweight offset (0.16 m back)
   ok   at rest the counterweight offset dies out (0.00 m)
-round 29: windup 0.10 s strike 0.06 s hold 0.18 s window 0.35 s return 0.22 s hold 84° jump 1.0°
+round 29: windup 0.10 s strike 0.06 s hold 0.18 s window 0.35 s return 0.22 s hold 84° jump 0.9°
 phase: living idle
-  ok   the centre of gravity sits low (hips 0.863 m)
+  ok   the centre of gravity sits low (hips 0.859 m)
   ok   the pelvis stands bladed 22° off the target, not square
-  ok   both knees are pre-bent under the armour (0.14 / 0.13 rad)
+  ok   both knees are pre-bent under the armour (0.18 / 0.09 rad)
   ok   the left foot is forward, the right braces behind (-0.09 / 0.10)
   ok   the feet stand about a shoulder apart (0.40 m)
   ok   the chest rises and falls ±1.5 cm (0.030 m)
   ok   the weight walks from foot to foot (0.040 m)
-  ok   breath 1.97 Hz, weight shift 1.03 Hz sit inside the brief
-  ok   two fighters breathe out of step (2.76 rad apart)
-  ok   and each breath sits inside the brief on its own clock (1.962 Hz, sway 1.005)
+  ok   breath 1.88 Hz, weight shift 1.01 Hz sit inside the brief
+  ok   two fighters breathe out of step (3.06 rad apart)
+  ok   and each breath sits inside the brief on its own clock (1.901 Hz, sway 1.010)
   ok   the sword hand follows the breath 0.35 rad late (as steel should)
   ok   the head turns toward the target (43°)
   ok   the neck stops at 45° instead of breaking (-44°)
   ok   an idle enemy glances around (22° off his guard)
   ok   enemies glance around, the player's eyes stay on the cursor
   ok   below 30 % hp the body sags into the wound (0.81)
-  ok   a wounded fighter stands more hunched (1.4° vs -1.4°)
+  ok   a wounded fighter stands more hunched (1.5° vs -1.2°)
   ok   the idle layers fade out under a run, they do not fight the stride
   ok   the weapon picks the body: hammer → heavy, dagger → light
-  ok   a heavyweight breathes slower and shifts less than a light blade (1.86 vs 2.11 Hz)
+  ok   a heavyweight breathes slower and shifts less than a light blade (1.84 vs 2.10 Hz)
 ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
    at: get_global_transform (scene/3d/node_3d.cpp:466)
 ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
@@ -1587,35 +1588,35 @@ ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
   ok   a fighter at full health hides his bar (was false)
   ok   a hurt fighter shows a bar a third full (0.30)
   ok   and it turns crimson when the pool runs out (ff7a5a)
-round 30: hips 0.868 m blade 22° breath 1.97 Hz sway 1.03 Hz sagged 0.00 stance 0.40 m
+round 30: hips 0.860 m blade 22° breath 1.88 Hz sway 1.01 Hz sagged 0.00 stance 0.40 m
 phase: weapon guard
   ok   the guard probe sees a scutum 0.72 x 1.16 m
   ok   no point of the gladius is inside the scutum in guard (0 samples)
-  ok   the guard blade points 13° up and -0.36 across the chest (0.23 / -0.36)
-  ok   and it looks the enemy in the chest, level with it (0.90 forward)
+  ok   the guard blade points 11° up and -0.34 across the chest (0.20 / -0.34)
+  ok   and it looks the enemy in the chest, level with it (0.92 forward)
   ok   the board hangs on the shield side, clear of the sword hand (0.09 m)
   ok   the blade stays outside a squared block too (0 samples)
   ok   the block turns the board square to the enemy (-0.1°)
   ok   a blow un-cocks the wrist back to the swing base (grip 0.00)
-  ok   the swing base straightens the point at the enemy (23° off guard, 0.69 forward)
+  ok   the swing base straightens the point at the enemy (26° off guard, 0.66 forward)
   ok   no fighter on the sand has his own weapon through his own board (0, )
-round 31: blade 0.23 up / -0.36 out, board aside 0.09 m, board 0.72 x 1.16 m
+round 31: blade 0.20 up / -0.34 out, board aside 0.09 m, board 0.72 x 1.16 m
 phase: legionary guard
   ok   the imported blade straddles the fist (-0.11 .. 0.84 m)
   ok   the imported hilt closes round the fist with the school's trim ring
   ok   the blade leaves the fist square to the forearm (88°)
-  ok   the point stands forward and 10° up, with no sideways skew (0.92 / -0.35)
-  ok   the sword hand rests at the right hip (0.74 up, -0.17 outboard, -0.10 ahead)
-  ok   the shield fist sits behind the board on the shield side (0.05 m off it)
+  ok   the point stands forward and 17° up, with no sideways skew (0.89 / -0.35)
+  ok   the sword hand rests at the right hip (0.73 up, -0.25 outboard, -0.06 ahead)
+  ok   the shield fist sits behind the board on the shield side (0.08 m off it)
   ok   and the guard blade is clear of the scutum's face
   ok   the tap block holds 0.40 s and recovers in 0.62 s
-[SFX] play_front swing_heavy @ -12.0 dB (front voice 3 of 4)
+[SFX] play_front swing_heavy @ -12.0 dB (front voice 0 of 4)
   ok   a tap raises the scutum
   ok   a second tap inside the cooldown is refused
   ok   the board is up inside a tenth of a second (0.90 of the way)
   ok   and the blend settles instead of hovering (1.00 of the way)
   ok   it is thrown out in front of the chest (0.26 → 0.34 m)
-  ok   and the sword hand is thrown back behind the hip (-0.08 → -0.14 m)
+  ok   and the sword hand is thrown back behind the hip (-0.05 → -0.13 m)
   ok   the rim of the board burns gold while the window is open
   ok   the drawn-back blade still clears the centred board
   ok   the board drops by itself after 0.40 s, button still held
@@ -1628,11 +1629,11 @@ phase: legionary guard
   ok   the whirl turns the body a full circle (360°)
   ok   the charge coils the chest 109° and sinks the hips
   ok   a shaft gets a lunge instead of a spin (0.26 m of thrust)
-[SFX] play_front swing_heavy @ -6.0 dB (front voice 0 of 4)
+[SFX] play_front swing_heavy @ -6.0 dB (front voice 1 of 4)
   ok   Q only winds up on the press — no invisible damage around
   ok   a blade takes the whirl (kind whirl)
   ok   nothing is hurt before the blade crosses the front
-[SFX] play_front hit_slash @ -2.0 dB (front voice 1 of 4)
+[SFX] play_front hit_slash @ -2.0 dB (front voice 2 of 4)
 [SFX] play_front hit_slash: debounced
 [SFX] play_front hit_slash: debounced
   ok   the contact beat hits the whole ring (24 / 24 points off)
@@ -1642,21 +1643,21 @@ phase: legionary guard
 [SFX] play_front swing_heavy: debounced
   ok   the mace's Q winds up on the press and spends its cooldown (0.27 s)
   ok   nothing is hurt before the mace head reaches the sand
-[SFX] play_front hit_blunt @ -2.0 dB (front voice 2 of 4)
+[SFX] play_front hit_blunt @ -2.0 dB (front voice 3 of 4)
 [SFX] play_front hit_blunt: debounced
 [SFX] play_front hit_blunt: debounced
   ok   both men in the ring take the slam
   ok   and it launches and stuns for 1.3 s (stun 1.30)
-[SFX] play_front net_grapple @ -6.0 dB (front voice 3 of 4)
+[SFX] play_front net_grapple @ -6.0 dB (front voice 0 of 4)
   ok   the trident's Q is the net (kind net)
-[SFX] play_front hit_pierce @ -2.0 dB (front voice 0 of 4)
+[SFX] play_front hit_pierce @ -2.0 dB (front voice 1 of 4)
 ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
    at: get_global_transform (scene/3d/node_3d.cpp:466)
 [SFX] play_front hit_pierce: debounced
   ok   the net plants its catch for 2 s (root 2.00)
   ok   the onslaught skewers the lane and spares the man behind it
-round 32: wrist 88°, hand 0.17 m out, board +0.08 m, spin 360°, book 0.55 s
-round 32 rig: elbow (0.552708, 0.961281, -0.347871), hand (-0.170412, 0.738378, -0.10267), forearm (-0.164259, -0.974137, 0.155167), blade (-0.348403, 0.173891, 0.921074), guard aim (-0.28554, 0.238408, 0.928239)
+round 32: wrist 88°, hand 0.25 m out, board +0.08 m, spin 360°, book 0.55 s
+round 32 rig: elbow (0.591944, 0.931162, -0.372995), hand (-0.247445, 0.727849, -0.063157), forearm (-0.257679, -0.937216, 0.235005), blade (-0.345394, 0.28625, 0.893736), guard aim (-0.28554, 0.238408, 0.928239)
 phase: abilities and decals
   ok   every ability kind has its own body (14/14)
   ok   a cast swings the sword arm (31° off stance)
@@ -1674,12 +1675,12 @@ phase: abilities and decals
 phase: gait
   ok   the rig has ankle pivots for both feet
   ok   the foot mesh hangs off the ankle, not the shin
-  ok   the legs stride in opposition (L 0.35, R -0.37 rad)
-  ok   the knees flex out of phase (0.61 rad apart)
-  ok   the ankle rolls heel-to-toe (19°)
+  ok   the legs stride in opposition (L 0.38, R -0.42 rad)
+  ok   the knees flex out of phase (0.59 rad apart)
+  ok   the ankle rolls heel-to-toe (23°)
   ok   the stride stays inside the joints: ankle 22°, knee 37°
   ok   the sword arm pumps with the stride (11.0°)
-  ok   the shield arm swings opposite the legs (14.4°)
+  ok   the shield arm swings opposite the legs (14.6°)
   ok   landing compresses the legs (0.041 m)
   ok   the neck cancels the chest roll so the gaze stays level
 phase: shield charge
@@ -1765,13 +1766,13 @@ ERROR: Not supported by this display server.
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
-[MUSIC] state=COMBAT track=Arena Victrix Combat.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=COMBAT track=Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
-[MUSIC] state=COMBAT track=Roman Naval Battle.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=COMBAT track=Imperial Palace Duel.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
   ok   arena for the talent phase (Arena.gd)
-[SFX] play_front parry_perfect @ -2.0 dB (front voice 1 of 4)
+[SFX] play_front parry_perfect @ -2.0 dB (front voice 2 of 4)
   ok   a perfect parry still lands without the talent
   ok   without «Ответный раскат» the parry has no wave
 [SFX] play_front parry_perfect: debounced
@@ -1783,20 +1784,20 @@ WARNING: Target and up vectors are colinear. This is not advised as it may cause
   ok   «Солнечный диск» speeds the comeback by half (24 → 47 m/s)
   ok   the reflected missile carries fire
   ok   the burning steel leaves the target alight (9.0 dps, 1 steps)
-[SFX] play_front hit_backstab @ -1.0 dB (front voice 2 of 4)
-  ok   a backstab resets the dash (0.00 s left)
 [SFX] play_front hit_backstab @ -1.0 dB (front voice 3 of 4)
+  ok   a backstab resets the dash (0.00 s left)
+[SFX] play_front hit_backstab @ -1.0 dB (front voice 0 of 4)
   ok   the second link of the chain does not bleed
 [SFX] play_front hit_backstab: debounced
   ok   the third link of the chain causes bleeding (5.0 dps)
-[SFX] play_at hit_backstab @ (-0.7, 1.0, -1.5) -3.0 dB (world voice playing=true)
-[SFX] play_at crowd_cheer @ (-0.7, 0.0, -1.5) -8.0 dB (world voice playing=true)
-[SFX] play_at hit_pierce @ (-0.7, 0.0, -1.5) -1.0 dB (world voice playing=true)
-[SFX] play_at crowd_cheer @ (-0.7, 0.0, -1.5): debounced
+[SFX] play_at hit_backstab @ (-0.4, 1.0, -1.4) -3.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (-0.4, 0.0, -1.4) -8.0 dB (world voice playing=true)
+[SFX] play_at hit_pierce @ (-0.4, 0.0, -1.4) -1.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (-0.4, 0.0, -1.4): debounced
   ok   «Второе дыхание» extends the berserk (3.0 → 4.5 s)
   ok   the execution also heals fifteen percent (60 → 110)
   ok   in berserk a crushing blow does not break the guard (block)
-[SFX] play_front shield_block @ -3.0 dB (front voice 0 of 4)
+[SFX] play_front shield_block @ -3.0 dB (front voice 1 of 4)
   ok   «Холодная ярость» throws the blocked damage back (52 → 50)
   ok   outside berserk the same blow breaks the guard
 [SFX] play_at brazier_burn @ (4.0, 0.0, 4.0) -2.0 dB (world voice playing=true)
@@ -1888,47 +1889,6 @@ ERROR: Condition "det == 0" is true.
   ok   below 70% the stands keep their purse shut
   ok   without the talent nothing drops
 ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-   at: Quaternion (./core/math/quaternion.h:145)
-[SFX] play_at ui_economy @ (0.1, 0.0, -2.6) -6.0 dB (world voice playing=true)
-ERROR: The vectors must not be zero.
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-   at: Quaternion (./core/math/quaternion.h:145)
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
    at: Quaternion (./core/math/quaternion.h:145)
@@ -1945,33 +1905,36 @@ ERROR: The vectors must not be zero.
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+[SFX] play_at ui_economy @ (0.0, 0.0, -2.5) -6.0 dB (world voice playing=true)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+ERROR: The vectors must not be zero.
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+   at: Quaternion (./core/math/quaternion.h:145)
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
   ok   a denarius coin pays out when walked over (8 → 33)
-[SFX] play_at ui_economy @ (0.1, 0.0, -2.6) -6.0 dB (world voice playing=true)
-ERROR: The vectors must not be zero.
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-   at: Quaternion (./core/math/quaternion.h:145)
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
 ERROR: The vectors must not be zero.
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-   at: Quaternion (./core/math/quaternion.h:145)
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-ERROR: The vectors must not be zero.
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
    at: Quaternion (./core/math/quaternion.h:145)
@@ -1980,11 +1943,49 @@ ERROR: The vectors must not be zero.
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+[SFX] play_at ui_economy @ (0.1, 0.0, -2.6): debounced
+ERROR: The vectors must not be zero.
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
@@ -1994,8 +1995,8 @@ ERROR: The vectors must not be zero.
   ok   a finished crowd contract is recognised
   ok   «Ставка на кровь» doubles the contract (x2.0)
   ok   without the talent the contract pays its base price
-[SFX] play_at hit_backstab @ (-0.6, 1.0, -1.8) -3.0 dB (world voice playing=true)
-[SFX] play_front berserk_dash @ -2.0 dB (front voice 1 of 4)
+[SFX] play_at hit_backstab @ (-0.1, 1.0, -1.0) -3.0 dB (world voice playing=true)
+[SFX] play_front berserk_dash @ -2.0 dB (front voice 2 of 4)
 [SFX] play_ui ui_economy @ -1.0 dB (ui voice 2 of 6)
   ok   «Аватара Марса» pulls the gladiator back (60 HP)
   ok   the avatar comes back in berserk (5.0 s)
@@ -2068,25 +2069,25 @@ phase: round 36 — Q per weapon, traces on the sand
   ok   blood off: the brazier soot is skipped and the sand groove stays
   ok   a rune ring lands on the sand and is counted by kind
   ok   clear_all sweeps the sand clean
-[SFX] play_front swing_heavy @ -6.0 dB (front voice 2 of 4)
+[SFX] play_front swing_heavy @ -6.0 dB (front voice 3 of 4)
   ok   the gladius Q only winds up on the press (kind legion)
   ok   nothing is hurt before the point leaves the board
-[SFX] play_front hit_slash @ -2.0 dB (front voice 3 of 4)
+[SFX] play_front hit_slash @ -2.0 dB (front voice 0 of 4)
 ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
    at: get_global_transform (scene/3d/node_3d.cpp:466)
 [SFX] play_front hit_slash: debounced
   ok   the thrust lands in the middle of the STRIKE (20 points off)
   ok   and the thrust carves the sand as it passes (1 grooves, 0 crosses)
-[SFX] play_front hit_slash: debounced
+[SFX] play_front hit_backstab @ -3.0 dB (front voice 1 of 4)
 [SFX] play_front hit_slash: debounced
   ok   the diagonal slash is a second beat, not a second number on the press
   ok   the cross stays on the sand for two seconds (1)
-[SFX] play_front berserk_dash @ -6.0 dB (front voice 0 of 4)
+[SFX] play_front berserk_dash @ -6.0 dB (front voice 2 of 4)
   ok   the dash leaves golden afterimages and a skid groove (3 ghosts)
   ok   the shield ram ploughs a trench behind it (1)
   ok   a thrown body leaves a circular print and dust where it lands
 [SFX] play_front berserk_dash: debounced
-[SFX] play_front crowd_cheer @ -5.0 dB (front voice 1 of 4)
+[SFX] play_front crowd_cheer @ -5.0 dB (front voice 3 of 4)
   ok   berserk opens with a column of sparks and cracked sand (6.0 s)
   ok   and every stride leaves a smouldering print (2)
   ok   an ability rings the sand with gold and drops petals (2 rings)
@@ -2140,58 +2141,24 @@ phase: round 38 — weapon swap, wall of spears, card frames, ink
   ok   the ink shader is packed with the game
   ok   a canvas_item pass reads the back buffer, inks the edges and hatches the shadows
 ERROR: The vectors must not be zero.
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
-   at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
    at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
@@ -2202,7 +2169,6 @@ ERROR: The vectors must not be zero.
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
@@ -2211,15 +2177,12 @@ ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
 ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
    at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
@@ -2241,17 +2204,10 @@ ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
 ERROR: The vectors must not be zero.
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-   at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
@@ -2260,12 +2216,9 @@ ERROR: The vectors must not be zero.
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
-ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
@@ -2276,18 +2229,12 @@ ERROR: The vectors must not be zero.
 ERROR: The vectors must not be zero.
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
-   at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
@@ -2298,20 +2245,14 @@ ERROR: The vectors must not be zero.
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-   at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
@@ -2322,7 +2263,7 @@ ERROR: The vectors must not be zero.
   ok   the pass is one visible node: on, off, and the rest of the frame is untouched
   ok   the shader keeps its tuning knobs (1.15 px, 0.88 strength)
   ok   the ink sits under the HUD (layer 2 < 5)
-[SFX] play_front swing_heavy @ -5.0 dB (front voice 2 of 4)
+[SFX] play_front swing_heavy @ -5.0 dB (front voice 0 of 4)
 [SFX] play_front swing_heavy: debounced
   ok   the swap puts a spear in the hand, not a longer sword (hasta 0.95 m → hasta 2.30 m)
   ok   the socket is rebuilt in place, never stacked (1 → 1 nodes)
@@ -2334,17 +2275,17 @@ ERROR: Not supported by this display server.
   ok   the Q slot shows the new move and its tooltip (spear_wall)
 [SFX] play_front swing_heavy: debounced
   ok   Q on the hasta plants the feet and starts the volley (spearwall)
+[SFX] play_front hit_backstab @ -3.0 dB (front voice 1 of 4)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:466)
+[SFX] play_front hit_slash @ -8.0 dB (front voice 2 of 4)
 [SFX] play_front hit_pierce @ -2.0 dB (front voice 3 of 4)
 ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
    at: get_global_transform (scene/3d/node_3d.cpp:466)
 ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
    at: get_global_transform (scene/3d/node_3d.cpp:466)
-[SFX] play_front hit_slash @ -8.0 dB (front voice 0 of 4)
-[SFX] play_front hit_pierce: debounced
-ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
-   at: get_global_transform (scene/3d/node_3d.cpp:466)
-ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
-   at: get_global_transform (scene/3d/node_3d.cpp:466)
 [SFX] play_front hit_slash: debounced
 [SFX] play_front hit_pierce: debounced
 ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
@@ -2364,7 +2305,7 @@ ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
 ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
    at: get_global_transform (scene/3d/node_3d.cpp:466)
 [SFX] play_front hit_slash: debounced
-[SFX] play_front hit_pierce: debounced
+[SFX] play_front hit_backstab: debounced
 ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
    at: get_global_transform (scene/3d/node_3d.cpp:466)
 ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
@@ -2377,8 +2318,8 @@ ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
    at: get_global_transform (scene/3d/node_3d.cpp:466)
 [SFX] play_front swing_heavy: debounced
   ok   Shift with the hasta is a piercing lunge that keeps the dodge's invulnerability
-[SFX] play_front hit_backstab @ -1.0 dB (front voice 1 of 4)
-[SFX] play_at hit_pierce @ (-2.7, 0.0, -5.5) -3.0 dB (world voice playing=true)
+[SFX] play_front hit_pierce: debounced
+[SFX] play_at hit_pierce @ (-2.9, 0.0, -5.4) -3.0 dB (world voice playing=true)
   ok   the lunge spears everything on its line
   ok   and drags a dust strip the length of the lunge (1 grooves)
   ok   the lunge flag dies with the dash, so the next Shift is a dodge again
@@ -2390,8 +2331,8 @@ phase: round 39 — co-op: transport, roles, arena scaffolding
   ok   solo stays offline: no transport, no roster, no co-op branch is entered
   ok   the default peer is OfflineMultiplayerPeer (solo never opens a socket)
   ok   offline the local id is the host id and nobody is in the roster
-  ok   host shows a reachable IPv4 for the partner ["172.17.0.1", "10.1.0.54"]
-  ok   the address line ends in port 7000 (172.17.0.1:7000  ·  10.1.0.54:7000)
+  ok   host shows a reachable IPv4 for the partner ["172.17.0.1", "10.1.0.8"]
+  ok   the address line ends in port 7000 (172.17.0.1:7000  ·  10.1.0.8:7000)
   ok   hosting opens the server and flips the co-op flag
   ok   the host registers itself in the roster as peer 1
   ok   one gladiator is not enough: «НАЧАТЬ БОЙ» stays locked
@@ -2417,7 +2358,7 @@ phase: round 39 — co-op: transport, roles, arena scaffolding
   ok   enemies target the nearest living gladiator — the only one in solo
 phase: round 40 — skeleton: sealed joints, wrists, fists, feet
   ok   the fist hangs on its own wrist pivot, not on the forearm
-  ok   the sword is gripped inside the fist, which hangs off the wrist (root/Boot/ArenaMain/@Node3D@63941/Model/Hips/Torso/RightArm/RightForearm/RightWrist/RightHand/RightHandSocket/)
+  ok   the sword is gripped inside the fist, which hangs off the wrist (root/Boot/ArenaMain/@Node3D@65351/Model/Hips/Torso/RightArm/RightForearm/RightWrist/RightHand/RightHandSocket/)
   ok   each fist is a palm with four curled fingers (two bones each) and a thumb (16 + 2)
   ok   both phalanges of every finger curl the same way
   ok   the toes have their own pivot at the ball of the foot
@@ -2460,7 +2401,6 @@ phase: round 42 — dead men do not swing
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
 ERROR: The vectors must not be zero.
-ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
@@ -2469,13 +2409,10 @@ ERROR: The vectors must not be zero.
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
    at: Quaternion (./core/math/quaternion.h:145)
@@ -2490,24 +2427,8 @@ ERROR: The vectors must not be zero.
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
@@ -2532,23 +2453,11 @@ ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
-   at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
-ERROR: The vectors must not be zero.
-ERROR: The vectors must not be zero.
-   at: Quaternion (./core/math/quaternion.h:145)
    at: Quaternion (./core/math/quaternion.h:145)
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
@@ -2574,8 +2483,140 @@ ERROR: The vectors must not be zero.
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
+ERROR: The vectors must not be zero.
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+   at: Quaternion (./core/math/quaternion.h:145)
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+ERROR: The vectors must not be zero.
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+   at: Quaternion (./core/math/quaternion.h:145)
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+   at: Quaternion (./core/math/quaternion.h:145)
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
+ERROR: The vectors must not be zero.
+ERROR: The vectors must not be zero.
+   at: Quaternion (./core/math/quaternion.h:145)
    at: Quaternion (./core/math/quaternion.h:145)
 ERROR: The vectors must not be zero.
    at: Quaternion (./core/math/quaternion.h:145)
@@ -2607,14 +2648,14 @@ ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
-[MUSIC] state=COMBAT track=Imperial Palace Duel.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=COMBAT track=Roman Naval Battle.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
   ok   round 42: a fresh training ground is up
   ok   an enemy took the sand for the death test
   ok   the enemy holds an attack slot and paints its tell
-[SFX] play_at hit_backstab @ (9.8, 1.0, 13.5) -3.0 dB (world voice playing=true)
-[SFX] play_at crowd_cheer @ (9.8, 0.0, 13.5) -8.0 dB (world voice playing=true)
+[SFX] play_at hit_backstab @ (-10.0, 1.0, -13.3) -3.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (-10.0, 0.0, -13.3) -8.0 dB (world voice playing=true)
   ok   a dead body reports is_dead and refuses combat
   ok   death gives the attack slot back at once
   ok   the telegraph FSM drops to IDLE
@@ -2625,7 +2666,7 @@ ERROR: Not supported by this display server.
   ok   and the dead cannot restart the blow
   ok   the tap block refuses to parry a corpse
   ok   and refuses an enemy who is not swinging
-[SFX] play_front parry_perfect @ -2.0 dB (front voice 2 of 4)
+[SFX] play_front parry_perfect @ -2.0 dB (front voice 0 of 4)
   ok   a live enemy in the strike beat still parries
   ok   ragdoll linear damping sits in 0.25..0.4 (0.30)
   ok   angular damping sits in 1.5..2.5 (2.00)
@@ -2635,7 +2676,7 @@ ERROR: Not supported by this display server.
   ok   the hit force is clamped into the 12..30 window
   ok   all ten joints are clamped to anatomy, no free spin
   ok   elbows and knees twist at most 6 degrees: they hinge, not swivel
-[SFX] play_at hit_backstab @ (-10.6, 1.0, -12.9) -3.0 dB (world voice playing=true)
+[SFX] play_at hit_backstab @ (11.6, 1.0, 12.0) -3.0 dB (world voice playing=true)
   ok   the corpse is handed over to the ragdoll
   ok   eleven jointed bodies take the sand (11)
   ok   a corpse only ever touches the ground: neighbours cannot collide
@@ -2709,13 +2750,13 @@ ERROR: Not supported by this display server.
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
   ok   pressing Q alone leaves the group standing
-[SFX] play_at hit_backstab @ (-0.6, 1.0, -5.4) -3.0 dB (world voice playing=true)
+[SFX] play_at hit_backstab @ (-0.7, 1.0, -5.4) -3.0 dB (world voice playing=true)
 [SFX] play_front ui_click: DROPPED (no stream)
 [SFX] play_at ui_click: fallback to ui (stream=false, world_pool=6)
 [SFX] play_ui ui_click: DROPPED (stream=false, pool=6)
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
-[SFX] play_at hit_backstab @ (-2.4, 1.0, -4.8) -3.0 dB (world voice playing=true)
+[SFX] play_at hit_backstab @ (-2.3, 1.0, -4.7) -3.0 dB (world voice playing=true)
 [SFX] play_front ui_click: DROPPED (no stream)
 [SFX] play_at ui_click: fallback to ui (stream=false, world_pool=6)
 [SFX] play_ui ui_click: DROPPED (stream=false, pool=6)
@@ -2729,7 +2770,7 @@ ERROR: Not supported by this display server.
 round 42: the training ground runs 7 steps
 phase: round 43 — the content audit
   ok   the content audit is clean (0 errors, 0 warnings) 
-  ok   the audit makes 2373 checks, not a handful
+  ok   the audit makes 2374 checks, not a handful
   ok   the audit covers tables, texts, waves, project and sources ["tables", "text", "waves", "project", "packs", "source"]
   ok   the audit sees a repeated id
   ok   the audit sees negative hp
@@ -2743,18 +2784,18 @@ phase: round 43 — the content audit
   ok   the one-line headline says the content is clean
   ok   the dev tools are created with the app
 --- content audit (F9) ---
-АУДИТ КОНТЕНТА: чисто — 2373 проверок, 0 ошибок, 0 замечаний
+АУДИТ КОНТЕНТА: чисто — 2374 проверок, 0 ошибок, 0 замечаний
   ok   packs    139 проверок, без замечаний
   ok   project  10 проверок, без замечаний
-  ok   source   751 проверок, без замечаний
+  ok   source   752 проверок, без замечаний
   ok   tables   434 проверок, без замечаний
   ok   text     290 проверок, без замечаний
   ok   waves    749 проверок, без замечаний
-  ok   F9 runs the same audit (2373 checks)
+  ok   F9 runs the same audit (2374 checks)
   ok   F9 opens the audit panel
   ok   the panel is titled as an audit
   ok   F9 closes the panel again
-round 43: the audit makes 2373 checks and finds 0 errors
+round 43: the audit makes 2374 checks and finds 0 errors
 phase: round 44 — the authors
   ok   three third-party packs are credited (3)
   ok   every credit names an author and an https link
@@ -2802,9 +2843,9 @@ ERROR: Not supported by this display server.
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
-[MUSIC] state=COMBAT track=Tavern Mud-Pit Brawl.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=COMBAT track=Imperial Palace Duel.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
-[MUSIC] state=COMBAT track=Arena Victrix Combat.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=COMBAT track=Roman Naval Battle.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
 ERROR: Not supported by this display server.
@@ -2828,9 +2869,9 @@ ERROR: Not supported by this display server.
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
-[MUSIC] play_state COMBAT: already playing Arena Victrix Combat.ogg
+[MUSIC] play_state COMBAT: already playing Roman Naval Battle.ogg
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
-[MUSIC] state=COMBAT track=Exotic Beast Hunt.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=COMBAT track=Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
 ERROR: Not supported by this display server.
@@ -2854,7 +2895,7 @@ ERROR: Not supported by this display server.
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
-[MUSIC] play_state COMBAT: already playing Exotic Beast Hunt.ogg
+[MUSIC] play_state COMBAT: already playing Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
 [MUSIC] state=COMBAT track=Arena Victrix Combat.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 ERROR: Not supported by this display server.
@@ -2950,12 +2991,12 @@ ERROR: Not supported by this display server.
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0) -6.0 dB (world voice playing=true)
 [MUSIC] state=COMBAT track=Imperial Palace Duel.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 [SFX] play_at crowd_cheer @ (0.0, 0.0, 0.0): debounced
-[MUSIC] state=COMBAT track=Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=COMBAT track=Arena Victrix Combat.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
   ok   arena for the difficulty phase
-[SFX] play_at hit_backstab @ (-10.6, 1.0, -12.9) -3.0 dB (world voice playing=true)
-[SFX] play_at crowd_cheer @ (-10.6, 0.0, -12.9) -8.0 dB (world voice playing=true)
+[SFX] play_at hit_backstab @ (-11.3, 1.0, -12.3) -3.0 dB (world voice playing=true)
+[SFX] play_at crowd_cheer @ (-11.3, 0.0, -12.3) -8.0 dB (world voice playing=true)
   ok   the champion tier gives +32% health (52 → 69)
   ok   and +10% pace (4.90 → 5.39 m/s)
   ok   and a shorter telegraph (0.62 → 0.51 s)
@@ -2980,7 +3021,7 @@ ERROR: Not supported by this display server.
   ok   and the board comes home on its own (0.000 left)
 [SFX] play_ui ui_economy @ -8.0 dB (ui voice 5 of 6)
   ok   the result carries the tier and its multiplier (ЧЕМПИОН ×1.75)
-[SFX] play_ui ui_economy: debounced
+[SFX] logging stopped after 240 lines (SFXManager.debug_log = false to silence)
 [MUSIC] state=DEFEAT track=Arena Defeat Stinger.ogg bus_db=-3.10 bed_target=-4.0 played=true loop=false
   ok   the summary screen prints the tier's multiplier under the wave
   ok   and names the difficulty the run was fought on
@@ -3006,9 +3047,8 @@ ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
-[SFX] logging stopped after 240 lines (SFXManager.debug_log = false to silence)
-[MUSIC] state=COMBAT track=Tavern Mud-Pit Brawl.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 [MUSIC] state=COMBAT track=Roman Naval Battle.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=COMBAT track=Tavern Mud-Pit Brawl.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
   ok   arena for the round 47 phase
@@ -3027,7 +3067,7 @@ ERROR: Not supported by this display server.
   ok   clear_all_status_vfx leaves no timer and no overlay
   ok   an enemy can burn and be stunned at the same time
   ok   death wipes every status visual at once
-[MUSIC] state=INTERMISSION track=Roman Catacombs.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=INTERMISSION track=Nocturnal Ancient Ruins.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
   ok   a cleared wave leaves no burning or glowing bodies behind
   ok   the parry window opens 0.15 s before the blow (0.45 s)
   ok   and the dull part of the wind-up is not the window
@@ -3071,12 +3111,12 @@ ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
-[MUSIC] state=COMBAT track=Arena Victrix Combat (Phase 2 Remix - Take 2) 2.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
-[MUSIC] state=COMBAT track=Roman Naval Battle.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=COMBAT track=Imperial Palace Duel.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+[MUSIC] state=COMBAT track=Arena Victrix Combat.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
 ERROR: Not supported by this display server.
    at: keyboard_get_keycode_from_physical (servers/display_server.cpp:740)
   ok   arena for the round 48 phase
-  ok   the arena camera runs on Phantom Camera (ArenaPCam:<Node3D#4814473794546>)
+  ok   the arena camera runs on Phantom Camera (ArenaPCam:<Node3D#4909114075320>)
   ok   and the Camera3D carries a PhantomCameraHost child
   ok   solo follows the gladiator in FollowMode.SIMPLE
   ok   the follow target is the player node itself
@@ -3186,12 +3226,30 @@ phase: round 49 — combat clips from glb
   ok   the clip drives 11 rig joints
   ok   the strike lands on the swing's own beat (0.29 s)
   ok   the death clip owns the body on the way down
-  ok   and it sets the corpse pose before physics (0.80 rad)
+  ok   and it sets the corpse pose before physics (0.79 rad)
   ok   the ragdoll takes the body over
   ok   the procedural model goes dark
   ok   the handoff runs through the clip layer
 round 49: combat clips carry a real skeleton, retarget through BoneMap and hand the corpse to the ragdoll
-=== checks: 1129 failures: 0 ===
+phase: round 52 — body clips (idle, walk, hit, parry, victory)
+  ok   arena for the body-clip phase
+  ok   the gladiator loads a clip set for the body work
+  ok   all five body clips are in the library []
+  ok   a fighter who just stopped still breathes procedurally
+  ok   standing still hands the body to idle_combat (weight 0.35)
+  ok   walking builds the step from walk_combat
+  ok   the clip walks in step with the procedural legs (0.71 s)
+  ok   a blow that lands starts hit_react
+  ok   a caught blow answers with the parry clip
+  ok   a cleared wave raises the blade with the victory clip
+  ok   victory keeps room for the animator (weight 0.90)
+  ok   a foe for the death gate
+  ok   the dead do not celebrate
+  ok   an attack restarts the clip weight instead of sliding into it (0.13)
+[MUSIC] state=INTERMISSION track=Roman Catacombs.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
+  ok   the wave-cleared event raises the blade (1.10 s of clip)
+round 52: idle, walk, hit_react, parry and victory all play, in one clip layer
+=== checks: 1144 failures: 0 ===
 SMOKE TEST PASSED
 WARNING: 1 RID of type "CanvasItem" was leaked.
      at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2677)
@@ -3914,5 +3972,3 @@ ERROR: 2 RID allocations of type 'PN18TextServerAdvanced22ShapedTextDataAdvanced
 ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
 WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
      at: cleanup (core/object/object.cpp:2378)
-ERROR: 8 resources still in use at exit (run with --verbose for details).
-   at: clear (core/io/resource.cpp:614)
