@@ -6707,8 +6707,16 @@ func _run() -> void:
 	for action53_v in Controls.action_ids():
 		if Controls.is_rebindable(str(action53_v)):
 			rebindable53 += 1
-	_check(panel53.rows.size() == rebindable53,
-		"the panel has a row per rebindable action (%d)" % rebindable53)
+	_check(panel53.rows.size() == Controls.action_ids().size(),
+		"the panel has a row per action (%d)" % panel53.rows.size())
+	# мышь и пауза в списке есть, но их плашки заперты: переназначить можно
+	# только то, что отдано клавиатуре
+	_check((panel53.rows["attack"] as Button).disabled \
+			and (panel53.rows["block"] as Button).disabled \
+			and (panel53.rows["pause"] as Button).disabled \
+			and not (panel53.rows["shove"] as Button).disabled,
+		"the mouse actions and the pause key are on the list but locked")
+	_check(rebindable53 == 10, "ten actions take a keyboard key (%d)" % rebindable53)
 	panel53.begin_capture("shove")
 	_check(str((panel53.rows["shove"] as Button).text) == Loc.t("pause.controls.press"),
 		"the plate asks for a key while it listens")

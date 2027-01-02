@@ -9,6 +9,7 @@ extends Control
 
 const Difficulty = preload("res://scripts/data/Difficulty.gd")
 const Ui = preload("res://scripts/ui/Ui.gd")
+const ControlsPanelScene = preload("res://scripts/ui/ControlsPanel.gd")
 const Art = preload("res://scripts/ui/UiArt.gd")
 const Locations = preload("res://scripts/data/Locations.gd")
 const Upgrades = preload("res://scripts/data/Upgrades.gd")
