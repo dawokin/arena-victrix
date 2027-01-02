@@ -1,10 +1,10 @@
 === perf: 3 арены, 6 бойцов, 6 с боя на арену ===
-калибровка машины: 7.5 мс на фиксированный цикл (база нормируется на неё)
+калибровка машины: 12.3 мс на фиксированный цикл (база нормируется на неё)
 godot 4.4-stable (official), headless (гейт)
-colosseum  load  588.0 ms | process p95 482.87 (482.87 max) | physics p95  0.49 | nodes   2298 | objects   8625 | draws     0 | prims       0 | video    0.0 MB | mem  132.7 MB | fps 145.0
-carthage   load  703.0 ms | process p95 10.56 (599.31 max) | physics p95  0.09 | nodes   2042 | objects   8152 | draws     0 | prims       0 | video    0.0 MB | mem  163.4 MB | fps 145.0
-germania   load  267.0 ms | process p95  8.37 (164.35 max) | physics p95  0.10 | nodes   2397 | objects   9254 | draws     0 | prims       0 | video    0.0 MB | mem  176.6 MB | fps 145.0
-worst: process p50 7.64 / p95 482.87 ms, physics p95 0.49 ms, nodes 2397, objects 9254, draws 0, mem 176.6 MB, load 703 ms
+colosseum  load 1019.0 ms | process p95 20.12 (242.24 max) | physics p95  0.15 | nodes   2316 | objects   8649 | draws     0 | prims       0 | video    0.0 MB | mem  125.8 MB | fps 145.0
+carthage   load 1084.0 ms | process p95 13.98 (239.50 max) | physics p95  0.18 | nodes   2043 | objects   8129 | draws     0 | prims       0 | video    0.0 MB | mem  155.7 MB | fps 140.0
+germania   load  352.0 ms | process p95 14.21 (249.84 max) | physics p95  0.16 | nodes   2401 | objects   9244 | draws     0 | prims       0 | video    0.0 MB | mem  169.6 MB | fps 144.0
+worst: process p50 13.44 / p95 20.12 ms, physics p95 0.18 ms, nodes 2401, objects 9244, draws 0, mem 169.6 MB, load 1084 ms
 budgets: process p50 40 ms (p95/max — справочно), physics 10 ms, nodes 45000, objects 60000, draws 5000, mem 900 MB, load 6000 ms
 baseline: res://docs/perf/baseline.json (допуски: время +100 %, структура +20 %)
 BENCH PASSED
