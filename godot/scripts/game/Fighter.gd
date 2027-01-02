@@ -170,6 +170,26 @@ var combat_clips_pending: bool = true
 var clip_weight: float = 0.0
 var clip_name: String = ""
 var clip_moved: int = 0
+## Round 52 — окна клипов тела: сколько ещё секунд живёт каждый клип.
+## До этого раунда подмешивались только удары и смерть, а стойка, шаг, вскрик
+## от удара, парирование и победа лежали в библиотеке мёртвым грузом.
+const HIT_REACT_TIME := 0.30
+const PARRY_CLIP_TIME := 0.26
+const VICTORY_TIME := 1.10
+## Сколько секунд боец должен простоять, чтобы включилась клиповая стойка:
+## сразу после шага или удара тело ещё дышит процедурно.
+const IDLE_CLIP_DWELL := 0.35
+## Насколько сильно клиповая стойка забирает тело у аниматора (0…1).
+const IDLE_CLIP_WEIGHT := 0.35
+## Метров в секунду: ниже — стоим, выше — шагаем клипом.
+const WALK_CLIP_SPEED := 0.35
+var hit_react_t: float = 0.0
+var parry_clip_t: float = 0.0
+var victory_t: float = 0.0
+var idle_dwell: float = 0.0
+## Фаза клиповой ходьбы: набирается из реальной скорости, поэтому шаг не
+## скользит на месте и не «бежит» медленнее, чем тело.
+var walk_phase: float = 0.0
 var weapon_kind: String = "sword"
 ## Round 37 — длина клинка и цвет отделки запоминаются при сборке тела: при
 ## смене оружия в забеге меш пересобирается из этих же чисел, а не из cfg.
@@ -308,6 +328,23 @@ func _tick_timers(delta: float) -> void:
 				if i_m < _base_colors.size():
 					mat.albedo_color = (_base_colors[i_m] as Color).lerp(flash_color, k * 0.85)
 				i_m += 1
+	# Round 52 — окна клипов тела. Каждое окно живёт своей секундой и гаснет
+	# само, поэтому клип не может «залипнуть» ни на смерти, ни на паузе.
+	if hit_react_t > 0.0:
+		hit_react_t = maxf(0.0, hit_react_t - delta)
+	if parry_clip_t > 0.0:
+		parry_clip_t = maxf(0.0, parry_clip_t - delta)
+	if victory_t > 0.0:
+		victory_t = maxf(0.0, victory_t - delta)
+	var speed_now: float = Vector2(desired_vel.x, desired_vel.z).length()
+	if state == "idle" and not blocking and speed_now < WALK_CLIP_SPEED:
+		idle_dwell += delta
+	else:
+		idle_dwell = 0.0
+	if speed_now >= WALK_CLIP_SPEED:
+		# один оборот клипа ходьбы на 1.6 м пути: так нога ставится в песок,
+		# а не молотит воздух на любой скорости
+		walk_phase += speed_now * delta * 1.6
 	if hit_lean > 0.0:
 		hit_lean = maxf(0.0, hit_lean - delta * 3.6)
 		if model != null:
@@ -483,23 +520,85 @@ func _animate(delta: float) -> void:
 	_update_shield_glint(delta)
 
 
-## Round 49 — какой клип и в какой момент играет прямо сейчас. Пусто, когда
-## боец не в ударе: тогда тело полностью принадлежит аниматору, и клип даже не
-## сэмплируется.
+## Round 52 — какой клип и в какой момент играет прямо сейчас. Раньше здесь
+## были только удары; теперь сюда же приходят стойка, шаг, вскрик от удара,
+## парирование и победа — все пять клипов, что лежали в библиотеке без дела.
+## Пусто — тело целиком принадлежит процедурному аниматору.
+##
+## Приоритет: удар (боевой жест важнее всего) → парирование → победа →
+## вскрик → шаг → стойка. Вес — насколько сильно клип забирает у аниматора.
 func clip_state() -> Dictionary:
 	if combat_clips == null:
 		return {}
-	if not (state in ["windup", "strike", "recover", "recovery_hold",
-			"combo_window", "return_idle"]):
-		return {}
-	# Телеграф владеет замахом и сам рисует позу-предупреждение: клип в этом
-	# окне с ним не спорит, иначе игрок теряет подсказку, когда бить.
-	if state == "windup" and telegraph_driven:
-		return {}
-	var name: String = CombatClips.attack_clip(weapon_kind, attack_index)
-	if name == "" or not combat_clips.has(name):
-		return {}
-	return {"name": name, "time": _clip_time_in_phase(combat_clips.duration(name))}
+	if state in ["windup", "strike", "recover", "recovery_hold",
+			"combo_window", "return_idle"]:
+		# Телеграф владеет замахом и сам рисует позу-предупреждение: клип в этом
+		# окне с ним не спорит, иначе игрок теряет подсказку, когда бить.
+		if state == "windup" and telegraph_driven:
+			return {}
+		var strike_clip: String = CombatClips.attack_clip(weapon_kind, attack_index)
+		if strike_clip == "" or not combat_clips.has(strike_clip):
+			return {}
+		return {"name": strike_clip,
+			"time": _clip_time_in_phase(combat_clips.duration(strike_clip)),
+			"weight": 1.0}
+	# Короткий ответ щита: парирование читается телом, а не одной искрой.
+	if parry_clip_t > 0.0 and combat_clips.has("parry"):
+		var parry_len: float = combat_clips.duration("parry")
+		return {"name": "parry",
+			"time": parry_len * (1.0 - clampf(parry_clip_t / PARRY_CLIP_TIME, 0.0, 1.0)),
+			"weight": 0.85}
+	# Волна зачищена: тело выдыхает и поднимает клинок.
+	if victory_t > 0.0 and combat_clips.has("victory"):
+		var win_len: float = combat_clips.duration("victory")
+		return {"name": "victory",
+			"time": win_len * (1.0 - clampf(victory_t / VICTORY_TIME, 0.0, 1.0)),
+			"weight": 0.9}
+	# Пропущенный удар: голова и корпус дёргаются в клипе, а не только в цифре.
+	if hit_react_t > 0.0 and combat_clips.has("hit_react"):
+		var react_len: float = combat_clips.duration("hit_react")
+		return {"name": "hit_react",
+			"time": react_len * (1.0 - clampf(hit_react_t / HIT_REACT_TIME, 0.0, 1.0)),
+			"weight": 0.8}
+	# Стойка и шаг — только на своих ногах и только вне боя.
+	if state == "idle" and not blocking:
+		var speed_now: float = Vector2(desired_vel.x, desired_vel.z).length()
+		if speed_now >= WALK_CLIP_SPEED and combat_clips.has("walk_combat"):
+			var walk_len: float = combat_clips.duration("walk_combat")
+			var gait: float = clampf(speed_now / maxf(move_speed, 0.1), 0.0, 1.0)
+			# Время берётся из фазы процедурных ног, а не из своего счётчика:
+			# две ходьбы идут в ногу, и шаг читается как один, а не как драка
+			# двух циклов. Свой счётчик нужен только до первого кадра аниматора.
+			var stride_phase: float = walk_phase
+			if animator != null:
+				stride_phase = float(animator.phase)
+			var walk_t: float = fposmod(stride_phase, TAU) / TAU * walk_len
+			return {"name": "walk_combat",
+				"time": CombatClips.wrap_time("walk_combat", walk_t, walk_len),
+				"weight": clampf(0.30 + gait * 0.25, 0.0, 0.55)}
+		if idle_dwell >= IDLE_CLIP_DWELL and combat_clips.has("idle_combat"):
+			var idle_len: float = combat_clips.duration("idle_combat")
+			# Вес намеренно небольшой: клип даёт стойке вес и покачивание, но
+			# оставляет аниматору взгляд на противника и микро-движения головы.
+			return {"name": "idle_combat",
+				"time": CombatClips.wrap_time("idle_combat", idle_dwell, idle_len),
+				"weight": IDLE_CLIP_WEIGHT}
+	return {}
+
+
+## Кнопка «парирование удалась»: клип ответа щита. Зовётся из `take_damage`,
+## когда щит поймал удар в окно.
+func play_parry_clip() -> void:
+	parry_clip_t = PARRY_CLIP_TIME
+
+
+## Победа: клип торжества на зачищенной волне (и по контракту толпы, и в
+## обучении). Длительность — длина клипа `victory`, чтобы окно не пережило позу.
+func celebrate(seconds: float = VICTORY_TIME) -> void:
+	if not alive:
+		return
+	hit_react_t = 0.0
+	victory_t = maxf(victory_t, maxf(seconds, 0.1))
 
 
 ## Фаза FSM → момент внутри клипа. Замах, взмах и восстановление растягиваются
@@ -530,11 +629,19 @@ func _apply_combat_clip(delta: float) -> void:
 		return
 	var clip: Dictionary = clip_state()
 	if clip.is_empty():
-		clip_weight = 0.0
+		clip_weight = maxf(0.0, clip_weight - delta * 10.0)
 		clip_moved = 0
+		if clip_weight <= 0.0:
+			clip_name = ""
 		return
 	var name: String = str(clip["name"])
-	clip_weight = minf(1.0, clip_weight + delta * 8.0)
+	var target: float = clampf(float(clip.get("weight", 1.0)), 0.0, 1.0)
+	# Между семьями клипов вес падает в ноль, внутри семьи — тянется дальше:
+	# цепочка из трёх ударов не «моргает», а переход «шаг → удар» не рвёт позу.
+	if clip_name != "" and CombatClips.family(name) != CombatClips.family(clip_name):
+		clip_weight = 0.0
+	var rate: float = 8.0 if target >= clip_weight else 12.0
+	clip_weight = move_toward(clip_weight, target, delta * rate)
 	clip_name = name
 	clip_moved = combat_clips.apply(rig, name, float(clip["time"]), clip_weight)
 
@@ -725,6 +832,9 @@ func trail_color() -> Color:
 
 
 func notify_hit_reaction(blocked: bool, strength: float = 1.0) -> void:
+	# Round 52: тело получает клип-реакцию, а не только наклон в цифре. Сильный
+	# удар держит клип дольше — но окно всегда короче, чем у парирования.
+	hit_react_t = maxf(hit_react_t, HIT_REACT_TIME * clampf(strength, 0.6, 1.2))
 	if animator == null:
 		return
 	if blocked:
@@ -901,6 +1011,7 @@ func take_damage(amount: float, from_pos: Vector3, attacker = null, opts: Dictio
 			if attacker != null and attacker.has_method("on_parried"):
 				attacker.on_parried(self)
 			_spawn_parry_fx()
+			play_parry_clip()
 			return res
 		dmg *= 1.0 - block_reduction()
 		res["blocked"] = true

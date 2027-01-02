@@ -37,6 +37,8 @@ const PackIconsData = preload("res://scripts/ui/PackIcons.gd")
 ## Round 51: проверки разделения толпы и числа одновременных замахов.
 const FighterData = preload("res://scripts/game/Fighter.gd")
 const AttackTokenManagerData = preload("res://scripts/combat/AttackTokenManager.gd")
+## Round 52: клипы тела — стойка, шаг, вскрик, парирование, победа.
+const CombatClipsData = preload("res://scripts/game/CombatClips.gd")
 const WeaponMeshData = preload("res://scripts/game/WeaponMeshBuilder.gd")
 
 var failures: Array = []
@@ -6509,6 +6511,117 @@ func _run() -> void:
 				_check(not foe49.model.visible, "the procedural model goes dark")
 				_check(foe49.clip_weight > 0.0, "the handoff runs through the clip layer")
 	print("round 49: combat clips carry a real skeleton, retarget through BoneMap and hand the corpse to the ragdoll")
+
+	# --- круг 52: пять клипов, которые лежали без дела --------------------
+	# До этого раунда в бою работали только удары и смерть, а стойка, шаг,
+	# вскрик, парирование и победа лежали в библиотеке. Теперь каждый из пяти
+	# включается своей ситуацией, и вот чем это держится.
+	print("phase: round 52 — body clips (idle, walk, hit, parry, victory)")
+	var arena52 = _screen()
+	_check(arena52 != null and arena52.player != null, "arena for the body-clip phase")
+	if arena52 != null and arena52.player != null:
+		if arena52.director != null:
+			arena52.director.state = "off"
+		for stray52 in arena52.fighters.duplicate():
+			if stray52 != null and is_instance_valid(stray52) and stray52 != arena52.player:
+				stray52.queue_free()
+		await _frames(2)
+		var hero52 = arena52.player
+		hero52._animate(0.016)
+		var set52 = hero52.combat_clips
+		_check(set52 != null, "the gladiator loads a clip set for the body work")
+		if set52 != null:
+			var body_missing52: Array = []
+			for clip52 in CombatClipsData.BODY_CLIPS:
+				if not set52.has(str(clip52)):
+					body_missing52.append(str(clip52))
+			_check(body_missing52.is_empty(),
+				"all five body clips are in the library %s" % str(body_missing52))
+			# 1) стойка: тело стоит на месте дольше трети секунды
+			hero52._set_state("idle")
+			hero52.blocking = false
+			hero52.desired_vel = Vector3.ZERO
+			hero52.idle_dwell = 0.0
+			# окна реакций могли остаться от прошлых фаз прогона — гасим их,
+			# иначе «только что остановился» проверит чужой клип
+			hero52.hit_react_t = 0.0
+			hero52.parry_clip_t = 0.0
+			hero52.victory_t = 0.0
+			hero52._animate(0.016)
+			_check(hero52.clip_state().is_empty(),
+				"a fighter who just stopped still breathes procedurally")
+			hero52.idle_dwell = FighterData.IDLE_CLIP_DWELL + 0.05
+			var idle52: Dictionary = hero52.clip_state()
+			_check(str(idle52.get("name", "")) == "idle_combat" \
+					and absf(float(idle52.get("weight", 0.0)) - FighterData.IDLE_CLIP_WEIGHT) < 0.01,
+				"standing still hands the body to idle_combat (weight %.2f)"
+				% float(idle52.get("weight", 0.0)))
+			# 2) шаг: время клипа берётся из фазы процедурных ног
+			hero52.desired_vel = Vector3(0.0, 0.0, hero52.move_speed * 0.8)
+			var walk52: Dictionary = hero52.clip_state()
+			_check(str(walk52.get("name", "")) == "walk_combat",
+				"walking builds the step from walk_combat")
+			var walk_len52: float = set52.duration("walk_combat")
+			var want_t52: float = 0.0
+			if hero52.animator != null:
+				want_t52 = fposmod(float(hero52.animator.phase), TAU) / TAU * walk_len52
+			_check(absf(float(walk52.get("time", 0.0)) - want_t52) < 0.02,
+				"the clip walks in step with the procedural legs (%.2f s)" % want_t52)
+			hero52.desired_vel = Vector3.ZERO
+			# 3) вскрик от удара: окно короткое и гаснет само
+			hero52.notify_hit_reaction(false, 1.0)
+			var hit52: Dictionary = hero52.clip_state()
+			_check(str(hit52.get("name", "")) == "hit_react",
+				"a blow that lands starts hit_react")
+			hero52.hit_react_t = 0.0
+			# 4) парирование: клип ответа щита
+			hero52.play_parry_clip()
+			var parry52: Dictionary = hero52.clip_state()
+			_check(str(parry52.get("name", "")) == "parry",
+				"a caught blow answers with the parry clip")
+			hero52.parry_clip_t = 0.0
+			# 5) победа: клип торжества и окно ровно по длине клипа
+			hero52.celebrate()
+			var win52: Dictionary = hero52.clip_state()
+			_check(str(win52.get("name", "")) == "victory",
+				"a cleared wave raises the blade with the victory clip")
+			_check(absf(float(win52.get("weight", 0.0)) - 0.9) < 0.01,
+				"victory keeps room for the animator (weight %.2f)"
+				% float(win52.get("weight", 0.0)))
+			hero52.victory_t = 0.0
+			# мёртвый не празднует
+			arena52.spawn_enemy("pit_fighter", false, "", "enemy")
+			await _frames(2)
+			var foes52: Array = arena52.hostiles_of(arena52.player)
+			var body52 = foes52[foes52.size() - 1] if foes52.size() > 0 else null
+			_check(body52 != null, "a foe for the death gate")
+			if body52 != null:
+				body52._animate(0.016)
+				body52.die(Vector3(1, 0, 0), 12.0)
+				body52.celebrate()
+				_check(body52.victory_t == 0.0, "the dead do not celebrate")
+			# вес между семьями клипов не перетекает: шаг → удар начинается с нуля
+			hero52.clip_name = "walk_combat"
+			hero52.clip_weight = 0.5
+			hero52._set_state("strike")
+			hero52.state_t = 0.0
+			hero52._animate(0.016)
+			_check(hero52.clip_name != "walk_combat" and hero52.clip_weight < 0.5,
+				"an attack restarts the clip weight instead of sliding into it (%.2f)"
+				% hero52.clip_weight)
+			hero52._set_state("idle")
+			hero52.clear_all_status_vfx()
+	# сцена волны зовёт клип победы: зачистка в обучении уходит в тот же канал
+	if arena52 != null and arena52.player != null:
+		var hero52b = arena52.player
+		var keep_training52: bool = arena52.training_mode
+		arena52.training_mode = true
+		hero52b.victory_t = 0.0
+		arena52.on_wave_cleared(1)
+		_check(hero52b.victory_t > 0.0,
+			"the wave-cleared event raises the blade (%.2f s of clip)" % hero52b.victory_t)
+		arena52.training_mode = keep_training52
+	print("round 52: idle, walk, hit_react, parry and victory all play, in one clip layer")
 
 	# --- report
 	print("=== checks: ", checks, " failures: ", failures.size(), " ===")

@@ -48,6 +48,33 @@ const ATTACK_CLIPS := {
 	"heavy": ["overhead", "slam", "cleave"],
 }
 
+## Round 52 — клипы, которые до этого раунда лежали в библиотеке без дела:
+## стойка, шаг, реакция на удар, парирование и победа. Теперь их включает
+## `Fighter.clip_state()`, а веса подмешивания живут в одном месте.
+const BODY_CLIPS := ["idle_combat", "walk_combat", "hit_react", "parry", "victory"]
+## Клипы, которые крутятся по кругу: их время заворачивается через длину.
+const LOOP_CLIPS := ["idle_combat", "walk_combat"]
+
+## Семья клипа: удар, реакция (урон/парирование/победа) или локомоция.
+## Между семьями вес сбрасывается в ноль, внутри семьи — тянется дальше,
+## чтобы цепочка из трёх ударов не «моргала» на каждом звене.
+static func family(clip: String) -> String:
+	if clip in LOOP_CLIPS:
+		return "locomotion"
+	if clip == "hit_react" or clip == "parry" or clip == "victory":
+		return "reaction"
+	return "attack"
+
+
+## Время клипа, свёрнутое в его длину для зацикленных клипов.
+static func wrap_time(clip: String, t: float, length: float) -> float:
+	if length <= 0.0:
+		return 0.0
+	if clip in LOOP_CLIPS:
+		return fmod(maxf(t, 0.0), length)
+	return clampf(t, 0.0, length)
+
+
 ## Виды оружия, которые бьют древком: укол вперёд и широкий смах.
 const SPEAR_KINDS := ["hasta", "spear", "trident", "pike", "sarissa", "lance", "pilum"]
 ## Двуручное железо: замах сверху и удар-молот.

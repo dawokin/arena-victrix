@@ -1465,6 +1465,10 @@ func on_wave_cleared(cleared: int) -> void:
 			f.clear_all_status_vfx()
 	if crowd != null:
 		crowd.set_excite(1.0)
+	# Round 52 — зачищенная волна: живой гладиатор отвечает клипом победы, а не
+	# продолжает стоять в боевой стойке под фанфары.
+	if player != null and is_instance_valid(player) and player.has_method("celebrate"):
+		player.celebrate()
 	SFXManager.play_at("crowd_cheer", Vector3.ZERO, -4.0, 1.0)
 	_crowd_roar_t = 6.0
 	Music.play_state("INTERMISSION", {"loc": str(run.loc_id), "force": true})
