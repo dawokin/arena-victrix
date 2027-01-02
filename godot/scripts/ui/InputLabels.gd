@@ -1,10 +1,12 @@
 extends RefCounted
 ## Round 48 — подписи управления под текущее устройство (плагин Input Helper).
 ##
-## Проект читает ввод напрямую (`Input.is_key_pressed`, кнопки мыши) и держит
-## собственные плашки `Key_*`, поэтому Input Helper используется по прямому
-## назначению: определить, чем играют **сейчас**, и подписать этим клавиши —
-## включая раскладку (на AZERTY/QWERTZ физическая W превращается в Z/A).
+## С раунда 53 ввод идёт через `Controls` (действия `InputMap`), но плашки
+## по-прежнему передают токен (`Q`, `SHIFT`, `LMB`): здесь токен переводится в
+## действие и в текущую привязку. Поэтому переназначенная клавиша сразу видна
+## на HUD, а не только в панели управления. Input Helper используется по
+## прямому назначению: определить, чем играют **сейчас**, и подписать этим
+## клавиши — включая раскладку (на AZERTY/QWERTZ физическая W превращается в Z/A).
 ##
 ## Если у действия есть joypad-событие в `InputMap`, плашка покажет кнопку
 ## геймпада; пока привязок нет — остаётся клавиатурная, и HUD честно пишет,
@@ -16,7 +18,8 @@ const MOUSE_TOKENS := ["LMB", "RMB", "MMB"]
 ## Токен плашки → действие InputMap (если однажды появится привязка геймпада).
 const ACTION_OF := {
 	"LMB": "attack", "RMB": "block", "Q": "special", "F": "berserk",
-	"G": "shove", "E": "execute", "SHIFT": "dash", "ESC": "pause",
+	"G": "shove", "E": "ability_1", "R": "ability_2", "SHIFT": "dash",
+	"ESC": "pause",
 }
 
 
@@ -77,7 +80,12 @@ static func pad_label(upper: String) -> String:
 ## Клавиатурная подпись с поправкой на физическую раскладку. Переписываются
 ## только одиночные символы: «SHIFT», «ESC», «LMB» — это имена плашек, а не
 ## клавиши, и они обязаны остаться прежними.
+## Round 53: сперва спрашиваем `Controls`, потому что привязку могли поменять.
+## Токен без действия (`W`, `A`, `S`, `D` на плашках движения) остаётся как был.
 static func keyboard_label(token: String) -> String:
+	var upper := token.strip_edges().to_upper()
+	if ACTION_OF.has(upper) and Controls != null and Controls.is_bound(str(ACTION_OF[upper])):
+		return Controls.label(str(ACTION_OF[upper]))
 	if token.strip_edges().length() != 1:
 		return token
 	var h = helper()

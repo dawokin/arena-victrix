@@ -27,6 +27,8 @@ var mode: String = "solo"
 var coop_root: Control = null
 ## Окно «АВТОРЫ» (раунд 44): список сторонних паков из `Credits.LIST`.
 var credits_root: Control = null
+## Round 53 — панель переназначения клавиш из лобби.
+var controls_root: Control = null
 var credits_button: Button = null
 var credits_blob: String = ""
 var coop_status: Label = null
@@ -63,10 +65,15 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton or event is InputEventKey or event is InputEventScreenTouch:
 		Music.unlock_audio()
 	var key := event as InputEventKey
-	if key != null and key.pressed and not key.echo and key.keycode == KEY_ESCAPE \
-			and credits_root != null and is_instance_valid(credits_root):
-		_close_credits()
-		get_viewport().set_input_as_handled()
+	if key != null and key.pressed and not key.echo and key.keycode == KEY_ESCAPE:
+		# Round 53: Esc закрывает и ширму управления, иначе из неё не выйти
+		if controls_root != null and is_instance_valid(controls_root):
+			_close_controls()
+			get_viewport().set_input_as_handled()
+			return
+		if credits_root != null and is_instance_valid(credits_root):
+			_close_credits()
+			get_viewport().set_input_as_handled()
 
 
 func _build() -> void:
@@ -77,6 +84,7 @@ func _build() -> void:
 	toggle_labels.clear()
 	credits_root = null
 	credits_button = null
+	controls_root = null
 	_build_background()
 	_build_frame()
 
@@ -884,6 +892,12 @@ func _build_settings() -> Control:
 	credits_button.custom_minimum_size = Vector2(0, 24)
 	credits_button.pressed.connect(_open_credits)
 	head.add_child(credits_button)
+	var keys_button = Ui.button(Loc.t("pause.controls.open"), 10)
+	keys_button.name = "ControlsButton"
+	keys_button.custom_minimum_size = Vector2(0, 24)
+	keys_button.tooltip_text = Loc.t("pause.controls.hint")
+	keys_button.pressed.connect(_open_controls)
+	head.add_child(keys_button)
 	v.add_child(head)
 
 	v.add_child(_volume_row("menu.music_volume", float(Music.music_volume()), true))
@@ -1120,6 +1134,60 @@ func _start() -> void:
 ## Окно «АВТОРЫ»: та же тёмно-золотая панель, что у кооператива, но содержимое
 ## берётся из `Credits.LIST`, а не из кода. Ссылку можно открыть в браузере:
 ## на вебе это новая вкладка, на десктопе — системный браузер.
+## Round 53 — экран управления из лобби. Тот же `ControlsPanel`, что и в паузе:
+## одна правда о привязках, два входа в неё.
+func _open_controls() -> void:
+	if controls_root != null and is_instance_valid(controls_root):
+		controls_root.queue_free()
+	SFXManager.play_ui("ui_economy", -10.0)
+	controls_root = Control.new()
+	controls_root.name = "ControlsPanelRoot"
+	controls_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	controls_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(controls_root)
+	var scrim = ColorRect.new()
+	scrim.color = Color(0.03, 0.025, 0.02, 0.72)
+	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scrim.mouse_filter = Control.MOUSE_FILTER_STOP
+	controls_root.add_child(scrim)
+	var center = CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	controls_root.add_child(center)
+	var panel = PanelContainer.new()
+	panel.name = "ControlsCard"
+	var ps = Ui.sb(Color(0.086, 0.071, 0.051, 0.98), Color(0.55, 0.40, 0.16, 0.85), 2, 6)
+	ps.content_margin_left = 20
+	ps.content_margin_right = 20
+	ps.content_margin_top = 16
+	ps.content_margin_bottom = 16
+	ps.shadow_color = Color(0, 0, 0, 0.65)
+	ps.shadow_size = 10
+	panel.add_theme_stylebox_override("panel", ps)
+	panel.custom_minimum_size = Vector2(620, 0)
+	center.add_child(panel)
+	var v = VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	panel.add_child(v)
+	v.add_child(Ui.kicker(Loc.t("pause.controls")))
+	v.add_child(Ui.hline(Ui.LINE))
+	var rows = ControlsPanelScene.new()
+	rows.name = "ControlsPanel"
+	v.add_child(rows)
+	var close = Ui.button(Loc.t("pause.controls.back"), 13)
+	close.name = "ControlsClose"
+	close.custom_minimum_size = Vector2(0, 34)
+	close.pressed.connect(_close_controls)
+	v.add_child(close)
+	SFXManager.hook_buttons(controls_root, -12.0)
+
+
+func _close_controls() -> void:
+	if controls_root != null and is_instance_valid(controls_root):
+		controls_root.queue_free()
+	controls_root = null
+
+
 func _open_credits() -> void:
 	if credits_root != null and is_instance_valid(credits_root):
 		credits_root.queue_free()

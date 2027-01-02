@@ -18,6 +18,7 @@ config/icon="res://icon.svg"
 
 Save="*res://scripts/core/SaveManager.gd"
 Loc="*res://scripts/core/Loc.gd"
+Controls="*res://scripts/autoload/Controls.gd"
 SFXManager="*res://scripts/core/SFXManager.gd"
 Music="*res://scripts/core/MusicManager.gd"
 Tokens="*res://scripts/combat/AttackTokenManager.gd"

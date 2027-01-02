@@ -441,14 +441,16 @@ func _think(delta: float) -> void:
 	aim_point = arena.mouse_ground_point()
 	turn_towards(aim_point, delta, 16.0)
 
+	# Round 53 — клавиши читаются через `Controls`, а не сырыми кодами:
+	# переназначенная кнопка обязана работать и в бою, и в подсказках HUD.
 	var move = Vector3.ZERO
-	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+	if Controls.down("move_up"):
 		move.z -= 1.0
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+	if Controls.down("move_down"):
 		move.z += 1.0
-	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+	if Controls.down("move_left"):
 		move.x -= 1.0
-	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+	if Controls.down("move_right"):
 		move.x += 1.0
 	if move.length_squared() > 0.0:
 		move = move.normalized()
@@ -461,7 +463,7 @@ func _think(delta: float) -> void:
 
 	# Round 32: a TAP, not a hold. The press throws the scutum out for 0.40 s; the
 	# shield component lowers it on its own and refuses the next tap for 0.62 s.
-	var rmb_down: bool = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	var rmb_down: bool = Controls.down("block")
 	if rmb_down and not _rmb_down and shield != null:
 		shield.start_block()
 		# Round 36: скутум выносится рывком — металлический блик по кромке и
@@ -480,11 +482,11 @@ func _think(delta: float) -> void:
 	# ground is the aggressive option in this arena. Round 32: the charge reads
 	# the raw button, so the timed block did not take the bash away from the
 	# player — it only took the infinite guard away.
-	if _rmb_down and (Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_SPACE)):
+	if _rmb_down and Controls.down("dash"):
 		_try_bash(move)
-	elif Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not blocking:
+	elif Controls.down("attack") and not blocking:
 		_try_attack()
-	if not _rmb_down and (Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_SPACE)):
+	if not _rmb_down and Controls.down("dash"):
 		_try_dash(move)
 	if state == "bash":
 		_bash_tick(delta)
@@ -496,15 +498,15 @@ func _think(delta: float) -> void:
 		_dash_tick(delta)
 	if berserk_t > 0.0:
 		_berserk_trail(delta)
-	if Input.is_key_pressed(KEY_Q):
+	if Controls.down("special"):
 		_try_special()
-	if Input.is_key_pressed(KEY_E):
+	if Controls.down("ability_1"):
 		_try_ability(0)
-	if Input.is_key_pressed(KEY_R):
+	if Controls.down("ability_2"):
 		_try_ability(1)
-	if Input.is_key_pressed(KEY_F):
+	if Controls.down("berserk"):
 		_try_berserk()
-	if Input.is_key_pressed(KEY_G):
+	if Controls.down("shove"):
 		if _rmb_down or blocking:
 			_try_bash(move)
 		else:

@@ -39,6 +39,10 @@ const FighterData = preload("res://scripts/game/Fighter.gd")
 const AttackTokenManagerData = preload("res://scripts/combat/AttackTokenManager.gd")
 ## Round 52: клипы тела — стойка, шаг, вскрик, парирование, победа.
 const CombatClipsData = preload("res://scripts/game/CombatClips.gd")
+## Round 53: переназначение клавиш — автозагрузка, панель и пауза.
+const InputLabelsData = preload("res://scripts/ui/InputLabels.gd")
+const ControlsPanelData = preload("res://scripts/ui/ControlsPanel.gd")
+const PauseMenuData = preload("res://scripts/ui/PauseMenu.gd")
 const WeaponMeshData = preload("res://scripts/game/WeaponMeshBuilder.gd")
 
 var failures: Array = []
@@ -6622,6 +6626,119 @@ func _run() -> void:
 			"the wave-cleared event raises the blade (%.2f s of clip)" % hero52b.victory_t)
 		arena52.training_mode = keep_training52
 	print("round 52: idle, walk, hit_react, parry and victory all play, in one clip layer")
+
+	# --- круг 53: управление — это данные, а не константы в коде ----------
+	print("phase: round 53 — controls (InputMap, rebinding, save)")
+	var ctl53 = get_node_or_null("/root/Controls")
+	_check(ctl53 != null, "the Controls autoload is up")
+	if ctl53 != null:
+		# 1) все действия из словаря существуют в InputMap, у каждого есть привязка
+		var unbound53: Array = []
+		for action53_v in ctl53.action_ids():
+			var action53 := str(action53_v)
+			if not InputMap.has_action(action53) or not ctl53.is_bound(action53):
+				unbound53.append(action53)
+		_check(unbound53.is_empty(), "every action is in InputMap and bound %s" % str(unbound53))
+		_check(ctl53.label("special") == "Q" and ctl53.label("shove") == "G"
+				and ctl53.label("dash") == "SHIFT",
+			"the defaults read Q / G / SHIFT (%s / %s / %s)"
+			% [ctl53.label("special"), ctl53.label("shove"), ctl53.label("dash")])
+		_check(ctl53.mouse_buttons("attack") == [MOUSE_BUTTON_LEFT]
+				and ctl53.mouse_buttons("block") == [MOUSE_BUTTON_RIGHT],
+			"attack and block are on the mouse buttons")
+		_check(ctl53.keycodes("move_up").size() == 2 and ctl53.keycodes("dash").size() == 2,
+			"movement and dash keep their second key (W+↑, SHIFT+SPACE)")
+		# 2) переназначение: клавиша реально переезжает в InputMap
+		var old_g53: int = int(ctl53.keycodes("shove")[0])
+		_check(ctl53.rebind("shove", KEY_H), "the shove can be moved to H")
+		var ev_h53 := InputEventKey.new()
+		ev_h53.physical_keycode = KEY_H
+		ev_h53.pressed = true
+		var ev_g53 := InputEventKey.new()
+		ev_g53.physical_keycode = old_g53
+		ev_g53.pressed = true
+		_check(ctl53.label("shove") == "H" and InputMap.event_is_action(ev_h53, "shove"),
+			"the new key drives the action (%s)" % ctl53.label("shove"))
+		_check(not InputMap.event_is_action(ev_g53, "shove", true),
+			"the old key no longer fires it")
+		# 3) сейв: отличие от умолчаний записано
+		var saved53: Dictionary = Save.get_setting("controls", {})
+		_check(saved53.has("shove") and int((saved53["shove"] as Array)[0]) == KEY_H,
+			"the binding is written to the save")
+		# 4) обмен: занятая клавиша не отбирается молча
+		_check(ctl53.rebind("berserk", KEY_H), "a taken key trades places instead of being stolen")
+		_check(ctl53.label("berserk") == "H" and ctl53.label("shove") == "F",
+			"the two actions swapped (berserk %s, shove %s)"
+			% [ctl53.label("berserk"), ctl53.label("shove")])
+		# 5) вторую клавишу рывка переназначение не съедает
+		_check(ctl53.rebind("dash", KEY_V), "the dash can move to V")
+		var dash_keys53: Array = ctl53.keycodes("dash")
+		_check(dash_keys53.size() == 2 and int(dash_keys53[0]) == KEY_V
+				and int(dash_keys53[1]) == KEY_SPACE,
+			"the spare key survives a rebind %s" % str(dash_keys53))
+		# 6) закреплённое действие не отдаёт свою клавишу
+		_check(not ctl53.rebind("pause", KEY_T) and ctl53.last_error != "",
+			"a fixed action refuses to be rebound and says why")
+		# 7) бой читает действие, а не клавишу
+		Input.action_press("move_up")
+		var ctl_body53 = arena52.player if arena52 != null else null
+		if ctl_body53 != null:
+			ctl_body53.desired_vel = Vector3.ZERO
+			ctl_body53._think(0.016)
+			_check(ctl_body53.desired_vel.z < -0.01,
+				"the fighter steps forward on the action, not on W (%.2f)" % ctl_body53.desired_vel.z)
+			ctl_body53.desired_vel = Vector3.ZERO
+		Input.action_release("move_up")
+		# 8) HUD: подпись идёт из Controls, а не из строки «Q»
+		var hud_label53: String = InputLabelsData.label("G")
+		_check(hud_label53 == "F",
+			"the HUD plate follows the current binding (%s)" % hud_label53)
+		# 9) сброс возвращает умолчания и чистит сейв
+		ctl53.reset_to_defaults()
+		var saved_after53: Dictionary = Save.get_setting("controls", {})
+		_check(ctl53.label("shove") == "G" and ctl53.label("berserk") == "F"
+				and saved_after53.is_empty(),
+			"reset restores the defaults and empties the save")
+	# 10) панель: строка на действие, ловля клавиши и запись
+	var panel53 = ControlsPanelData.new()
+	add_child(panel53)
+	await _frames(1)
+	var rebindable53 := 0
+	for action53_v in Controls.action_ids():
+		if Controls.is_rebindable(str(action53_v)):
+			rebindable53 += 1
+	_check(panel53.rows.size() == rebindable53,
+		"the panel has a row per rebindable action (%d)" % rebindable53)
+	panel53.begin_capture("shove")
+	_check(str((panel53.rows["shove"] as Button).text) == Loc.t("pause.controls.press"),
+		"the plate asks for a key while it listens")
+	_check(panel53.finish_capture(KEY_J), "the panel writes the pressed key")
+	_check(Controls.label("shove") == "J"
+			and str((panel53.rows["shove"] as Button).text) == "J",
+		"the plate shows the new key")
+	panel53.cancel_capture()
+	_check(panel53.capturing == "" and Controls.label("shove") == "J",
+		"a cancelled capture leaves the binding alone")
+	Controls.reset_to_defaults()
+	panel53.queue_free()
+	# 11) пауза открывает эту панель, и Esc-действие о ней знает
+	if arena52 != null:
+		var pause53 = PauseMenuData.new()
+		pause53.arena = arena52
+		add_child(pause53)
+		await _frames(1)
+		pause53._open_controls()
+		var overlay53 = pause53.controls_overlay
+		_check(overlay53 != null and is_instance_valid(overlay53)
+				and overlay53.find_child("ControlsPanel", true, false) != null,
+			"the pause opens the controls panel over itself")
+		_check(pause53.main_panel != null and not pause53.main_panel.visible,
+			"the settings column steps aside instead of growing")
+		pause53._close_controls()
+		_check(pause53.main_panel.visible, "the settings column comes back")
+		pause53.queue_free()
+		await _frames(1)
+	print("round 53: controls live in InputMap, rebinding swaps keys, the save keeps the difference")
 
 	# --- report
 	print("=== checks: ", checks, " failures: ", failures.size(), " ===")

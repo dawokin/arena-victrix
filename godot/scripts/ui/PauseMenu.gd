@@ -2,6 +2,7 @@ extends CanvasLayer
 ## Pause overlay: run stats, settings, contract and the way out.
 
 const Ui = preload("res://scripts/ui/Ui.gd")
+const ControlsPanelScene = preload("res://scripts/ui/ControlsPanel.gd")
 const Waves = preload("res://scripts/data/Waves.gd")
 
 var arena = null
@@ -9,6 +10,11 @@ var root: Control
 var volume_slider: HSlider
 var toggle_buttons: Dictionary = {}
 var stat_labels: Dictionary = {}
+## Панель настроек и её родитель: панель управления показывается поверх, не
+## растягивая и без того высокую колонку паузы.
+var main_panel: Control = null
+var center_ref: CenterContainer = null
+var controls_overlay: Control = null
 
 
 func _ready() -> void:
@@ -31,6 +37,8 @@ func _ready() -> void:
 	var panel = Ui.panel(22)
 	panel.custom_minimum_size = Vector2(680, 0)
 	center.add_child(panel)
+	main_panel = panel
+	center_ref = center
 	var v = Ui.vbox(10)
 	panel.add_child(v)
 
@@ -130,6 +138,11 @@ func _build_settings() -> Control:
 	var head = Ui.hbox(8)
 	head.add_child(Ui.kicker(Loc.t("pause.settings")))
 	head.add_child(Ui.stretch(true, false))
+	var keys_btn = Ui.button(Loc.t("pause.controls.open"), 11)
+	keys_btn.custom_minimum_size = Vector2(110, 28)
+	keys_btn.tooltip_text = Loc.t("pause.controls.hint")
+	keys_btn.pressed.connect(_open_controls)
+	head.add_child(keys_btn)
 	var fs = Ui.button(Loc.t("pause.fullscreen"), 11)
 	fs.custom_minimum_size = Vector2(150, 28)
 	fs.pressed.connect(_toggle_fullscreen)
@@ -238,10 +251,55 @@ func _build_contract() -> Control:
 	return box
 
 
+## Round 53 — подсказка внизу паузы собирается из ТЕКУЩИХ привязок, поэтому
+## после переназначения она не врёт. Названия действий берутся без клавиши:
+## сама клавиша стоит слева от тире.
+func _controls_hint() -> String:
+	var parts: Array = []
+	for action in ["attack", "block", "special", "dash", "shove"]:
+		parts.append("%s — %s" % [Controls.label(str(action)),
+			Controls.title_of(str(action)).to_upper()])
+	return " · ".join(parts)
+
+
+## Панель управления поверх паузы: та же колонка, другой экран.
+func _open_controls() -> void:
+	if controls_overlay != null and is_instance_valid(controls_overlay):
+		return
+	if main_panel != null:
+		main_panel.visible = false
+	var box = Ui.panel(18)
+	box.custom_minimum_size = Vector2(680, 0)
+	var v = Ui.vbox(10)
+	box.add_child(v)
+	var head = Ui.hbox(8)
+	head.add_child(Ui.kicker(Loc.t("pause.controls")))
+	head.add_child(Ui.stretch(true, false))
+	var back = Ui.button(Loc.t("pause.controls.back"), 11)
+	back.custom_minimum_size = Vector2(110, 28)
+	back.pressed.connect(_close_controls)
+	head.add_child(back)
+	v.add_child(head)
+	var panel = ControlsPanelScene.new()
+	panel.name = "ControlsPanel"
+	v.add_child(panel)
+	center_ref.add_child(box)
+	controls_overlay = box
+	SFXManager.hook_buttons(box, -12.0)
+
+
+func _close_controls() -> void:
+	if controls_overlay != null and is_instance_valid(controls_overlay):
+		controls_overlay.queue_free()
+	controls_overlay = null
+	if main_panel != null:
+		main_panel.visible = true
+
+
 func _build_footer() -> Control:
 	var row = Ui.hbox(8)
 	row.custom_minimum_size = Vector2(0, 16)
-	row.add_child(Ui.label("ЛКМ — атака · ПКМ — щит (тап) · ПКМ+Shift — таран · Q — вихрь · G — толчок", 11, Ui.MUTED))
+	row.add_child(Ui.label(_controls_hint(), 11, Ui.MUTED))
 	row.add_child(Ui.stretch(true, false))
 	var rec = ""
 	if Save.runs > 0:

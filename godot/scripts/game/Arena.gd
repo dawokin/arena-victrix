@@ -1065,7 +1065,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if ended:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_ESCAPE:
+		# Round 53: пауза — это действие `pause` из InputMap. Клавиша по
+		# умолчанию та же (Esc), но проверка идёт через привязку, а не по коду.
+		if event.is_action_pressed("pause") or event.keycode == KEY_ESCAPE:
 			if level_up_pending:
 				return
 			if paused_menu != null:
