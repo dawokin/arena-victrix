@@ -9,22 +9,18 @@ Godot Engine v4.4.stable.official.4c311cbee - https://godotengine.org
 [MUSIC] library states=["BOSS=5", "COMBAT=6", "DEFEAT=1", "INTERMISSION=2", "LUDUS=1", "MENU=2", "SHOP=2", "VICTORY=1"] stingers=1 source=disk
 [MUSIC] bus 'Music' -3.10 dB, bed -7.0 dB, fade 1.25 s, state= track=
 --- content audit ---
-АУДИТ КОНТЕНТА: чисто — 2440 проверок, 0 ошибок, 0 замечаний
+АУДИТ КОНТЕНТА: чисто — 2441 проверок, 0 ошибок, 0 замечаний
   ok   packs    139 проверок, без замечаний
   ok   project  10 проверок, без замечаний
-  ok   source   796 проверок, без замечаний
+  ok   source   797 проверок, без замечаний
   ok   tables   434 проверок, без замечаний
   ok   text     312 проверок, без замечаний
   ok   waves    749 проверок, без замечаний
-=== audit: 2440 checks, 0 errors, 0 warnings, 66 ms ===
+=== audit: 2441 checks, 0 errors, 0 warnings, 68 ms ===
 AUDIT PASSED
 [MUSIC] state=MENU track=Arena Victrix Prelude.ogg bus_db=-3.10 bed_target=-7.0 played=true loop=true
-SCRIPT ERROR: Parse Error: Identifier "ControlsPanelScene" not declared in the current scope.
-          at: GDScript::reload (res://scripts/ui/LudusMenu.gd:1174)
-ERROR: Failed to load script "res://scripts/ui/LudusMenu.gd" with error "Parse error".
-   at: load (modules/gdscript/gdscript.cpp:3022)
-SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'.
-          at: _swap (res://scripts/core/App.gd:79)
+[SFX] apply_volume: slider 80% -> -1.94 dB
+[MUSIC] play_state MENU: already playing Arena Victrix Prelude.ogg
 WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
      at: cleanup (core/object/object.cpp:2378)
 ERROR: 2 resources still in use at exit (run with --verbose for details).

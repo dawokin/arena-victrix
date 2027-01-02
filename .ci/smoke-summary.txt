@@ -1,22 +1,2 @@
-  FAIL compiles: res://scripts/ui/LudusMenu.gd
-  FAIL all 73 scripts compile
-  FAIL lobby screen was created (none)
-  FAIL lobby draws an artwork for every arena (0)
-  FAIL every arena artwork keeps its 303:138 sheet ratio, nothing is cropped (0/0, worst 0.000)
-  FAIL the four mode cards share one row and expand equally (0/0)
-  FAIL the lobby has the co-op panel wired ["_open_coop", "_close_coop", "_refresh_coop", "_on_coop_host", "_on_coop_join", "_on_coop_start"]
-  FAIL the lobby is up for the credits test
-  FAIL the lobby carries four difficulty buttons (0)
-  FAIL the panel has a row per rebindable action (10)
-=== checks: 1161 failures: 10 ===
-FAILED: script failed to compile: res://scripts/ui/LudusMenu.gd
-FAILED: all 73 scripts compile
-FAILED: lobby screen was created (none)
-FAILED: lobby draws an artwork for every arena (0)
-FAILED: every arena artwork keeps its 303:138 sheet ratio, nothing is cropped (0/0, worst 0.000)
-FAILED: the four mode cards share one row and expand equally (0/0)
-FAILED: the lobby has the co-op panel wired ["_open_coop", "_close_coop", "_refresh_coop", "_on_coop_host", "_on_coop_join", "_on_coop_start"]
-FAILED: the lobby is up for the credits test
-FAILED: the lobby carries four difficulty buttons (0)
-FAILED: the panel has a row per rebindable action (10)
-SMOKE TEST FAILED
+=== checks: 1171 failures: 0 ===
+SMOKE TEST PASSED
