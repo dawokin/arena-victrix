@@ -145,8 +145,8 @@ python3 godot/tools/fix_music_imports.py godot
 
 ## 6. Проверка
 
-Автотест (`/tmp/godot-bin --headless --path godot -- --smoke`) — **135 проверок,
-0 падений**; музыкальные:
+Автотест (`/tmp/godot-bin --headless --path godot -- --smoke`) — **1144 проверки,
+0 падений**; музыкальная фаза (`phase: music`) — **35 проверок**:
 
 ```
 phase: music
